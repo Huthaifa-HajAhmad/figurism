@@ -70,7 +70,7 @@ export const NodeShape = memo(function NodeShape({
 
   const labels = [autoLabel || node.label, node.age, node.condition?.slice(0, 20), node.genotype, node.genotype2, ...(node.additionalGenotypes || [])];
   const labelWidth = Math.max(...labels.map((text) => text?.length ?? 0)) * 6.3 * scaleFactor;
-  const labelHeight = computeLabelBelowHeight(node, autoLabel, cfg) * scaleFactor;
+  const labelHeight = computeLabelBelowHeight(node, autoLabel, cfg);
 
   const renderShadingOverlay = () => {
     if (sStyle === "none" || sStyle === "solid" || sStyle === "striped" || sStyle === "cross-hatched" || sStyle === "dots") {

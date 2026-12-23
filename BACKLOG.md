@@ -5,20 +5,6 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 ## Known bugs
 
 1. "Clustered Heatmap" in `PRD.md` promises grouping of similar rows, but `Heatmap.tsx` does not group anything yet.
-2. Changing the chart type keeps the annotations of the old chart (`components/editor/useFigureEditor.ts`), and the
-   bracket form keeps groups that the new data does not have (`tabs/annotations/BracketPanel.tsx`).
-3. A top row without a label gets a pin named "null" or "undefined" (`components/editor/annotation-factory.ts`).
-4. The symbol size slider of the family tree shows 32, but the chart draws 44 until the slider moves
-   (`components/editor/tabs/MarksTab.tsx`, `renderers/PedigreeTree.tsx`).
-5. Only the first 50 features can be pinned by hand, and the page does not say so (`tabs/annotations/PinPanel.tsx`).
-6. Composer: panels hidden by a smaller layout are still counted and offered for caption notes
-   (`sidebar/PanelListSection.tsx`, `CaptionDrawer.tsx`).
-7. Composer: when saved figures cannot be loaded, the dialog says that there are none (`AssignPanelDialog.tsx`).
-8. Composer: the "copied" mark also appears when copying failed, and a second copy loses it early (`CaptionDrawer.tsx`).
-9. Composition breakdown counts an empty or unreadable value as 0 (`renderers/CompositionBreakdown.tsx`).
-10. Family trees wider than 680 px draw larger labels, but the space for labels is computed for the normal size
-    (`computeLabelBelowHeight` in `pedigree/canvasUtils.ts`).
-11. A page asks for a file that does not exist (404), probably the site icon.
 
 ## Features
 

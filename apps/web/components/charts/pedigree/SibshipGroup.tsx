@@ -255,15 +255,15 @@ export function SibshipGroup({
       const c = children[0]!;
       if (Math.abs(p.x - c.x) < 1) {
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          p.x, coupleY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          p.x, coupleY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         paths.push(buildVerticalPathWithBridges(p.x, coupleY, cy(c), showBridges ? verticalCrossings : [], edgeArcRadius));
       } else {
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          p.x, coupleY, barY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          p.x, coupleY, barY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         const childCrossings = computeVerticalCrossingYCoordinates(
-          c.x, barY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          c.x, barY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         paths.push(
           buildVerticalPathWithBridges(p.x, coupleY, barY, showBridges ? verticalCrossings : [], edgeArcRadius),
@@ -291,7 +291,7 @@ export function SibshipGroup({
       if (isStepped) {
         const stepY = barY - 15;
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          parentX, coupleY, stepY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          parentX, coupleY, stepY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         paths.push(
           buildVerticalPathWithBridges(parentX, coupleY, stepY, showBridges ? verticalCrossings : [], edgeArcRadius),
@@ -300,7 +300,7 @@ export function SibshipGroup({
         );
       } else {
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          parentX, coupleY, barY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          parentX, coupleY, barY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         paths.push(
           buildVerticalPathWithBridges(parentX, coupleY, barY, showBridges ? verticalCrossings : [], edgeArcRadius),
@@ -315,7 +315,7 @@ export function SibshipGroup({
         const dropY = barY + TWIN_DROP;
         const isMono = twinMap.get(members[0]!.id)?.twinType === "m";
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          midX, barY, dropY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          midX, barY, dropY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         paths.push(buildVerticalPathWithBridges(midX, barY, dropY, showBridges ? verticalCrossings : [], edgeArcRadius));
         for (const m of members) {
@@ -334,7 +334,7 @@ export function SibshipGroup({
       for (const c of children) {
         if (!twinChildIds.has(c.id)) {
           const verticalCrossings = computeVerticalCrossingYCoordinates(
-            c.x, barY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+            c.x, barY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
           );
           paths.push(buildVerticalPathWithBridges(c.x, barY, cy(c), showBridges ? verticalCrossings : [], edgeArcRadius));
         }
@@ -382,7 +382,7 @@ export function SibshipGroup({
     if (children.length === 1 && Math.abs(midX - children[0]!.x) < 1) {
       const c = children[0]!;
       const verticalCrossings = computeVerticalCrossingYCoordinates(
-        midX, startY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, coupleEdge?.id, annotations
+        midX, startY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, coupleEdge?.id, annotations, cfg
       );
       paths.push(buildVerticalPathWithBridges(midX, startY, cy(c), showBridges ? verticalCrossings : [], edgeArcRadius));
     } else {
@@ -404,7 +404,7 @@ export function SibshipGroup({
       if (isStepped) {
         const stepY = barY - 15;
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          midX, startY, stepY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, coupleEdge?.id, annotations
+          midX, startY, stepY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, coupleEdge?.id, annotations, cfg
         );
         paths.push(
           buildVerticalPathWithBridges(midX, startY, stepY, showBridges ? verticalCrossings : [], edgeArcRadius),
@@ -413,7 +413,7 @@ export function SibshipGroup({
         );
       } else {
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          midX, startY, barY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, coupleEdge?.id, annotations
+          midX, startY, barY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, coupleEdge?.id, annotations, cfg
         );
         paths.push(
           buildVerticalPathWithBridges(midX, startY, barY, showBridges ? verticalCrossings : [], edgeArcRadius),
@@ -428,7 +428,7 @@ export function SibshipGroup({
         const dropY = barY + TWIN_DROP;
         const isMono = twinMap.get(members[0]!.id)?.twinType === "m";
         const verticalCrossings = computeVerticalCrossingYCoordinates(
-          twinMidX, barY, dropY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+          twinMidX, barY, dropY, edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
         );
         paths.push(buildVerticalPathWithBridges(twinMidX, barY, dropY, showBridges ? verticalCrossings : [], edgeArcRadius));
         for (const m of members) {
@@ -447,7 +447,7 @@ export function SibshipGroup({
       for (const c of children) {
         if (!twinChildIds.has(c.id)) {
           const verticalCrossings = computeVerticalCrossingYCoordinates(
-            c.x, barY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations
+            c.x, barY, cy(c), edges, nodes, parentOffsets, S, showAutoLabels, autoLabels, undefined, annotations, cfg
           );
           paths.push(buildVerticalPathWithBridges(c.x, barY, cy(c), showBridges ? verticalCrossings : [], edgeArcRadius));
         }

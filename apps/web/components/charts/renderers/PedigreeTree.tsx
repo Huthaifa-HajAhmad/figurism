@@ -116,7 +116,6 @@ export function PedigreeTree({
       <PedigreeCanvas
         canvasData={canvasData}
         config={{
-          nodeSize: styles?.symbolSize || 44,
           edgeWidthNormal: styles?.lineWidth || 1.75,
           nodeStrokeColor: styles?.colors?.[0] || "#111827",
           edgeColor: styles?.colors?.[0] || "#111827",

@@ -80,6 +80,8 @@ export interface CanvasConfig {
   showGenotypes?: boolean;
   genotypeFontSize?: number;
   genotypeOffset?: number;
+  /** Wide trees are shrunk to fit the page, so their labels are drawn larger by this factor. */
+  labelScale?: number;
   genotypeMutantColor?: string;
   genotypeWildtypeColor?: string;
   genotypeSeparatorColor?: string;

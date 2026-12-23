@@ -26,12 +26,19 @@ interface PedigreeCanvasProps {
   svgRef?: React.Ref<SVGSVGElement>;
 }
 
+/** Trees wider than a journal page (680 px) are shrunk to fit. Their text grows by this factor to stay readable. */
+function computeLabelScale(nodes: PedigreeNode[]): number {
+  const xs = nodes.map((node) => node.x);
+  return Math.max(1, (Math.max(...xs) - Math.min(...xs)) / 680);
+}
+
 export function computeViewBox(
   nodes: PedigreeNode[],
   title?: string,
   legendItemCount = 0
 ): { x: number; y: number; w: number; h: number; scaleFactor: number } {
   if (nodes.length === 0) return { x: 0, y: 0, w: 720, h: 480, scaleFactor: 1 };
+  const scaleFactor = computeLabelScale(nodes);
   const xs = nodes.map((n) => n.x);
   const ys = nodes.map((n) => n.y);
   const minX = Math.min(...xs);
@@ -41,9 +48,6 @@ export function computeViewBox(
 
   const rawW = maxX - minX;
   const rawH = maxY - minY;
-
-  // Scale factor normalized to standard double-column journal width (680px)
-  const scaleFactor = Math.max(1, rawW / 680);
 
   const labelMaxW = Math.max(...nodes.map((n) => (n.label?.length ?? 0) * 7));
   const padX = Math.max(85 * scaleFactor, (labelMaxW + 40) * scaleFactor);
@@ -91,7 +95,8 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
     edgeWidthNormal: styles?.lineWidth || config?.edgeWidthNormal || DEFAULT_CANVAS_CONFIG.edgeWidthNormal,
     nodeStrokeColor: styles?.colors?.[0] || config?.nodeStrokeColor || DEFAULT_CANVAS_CONFIG.nodeStrokeColor,
     edgeColor: styles?.colors?.[0] || config?.edgeColor || DEFAULT_CANVAS_CONFIG.edgeColor,
-  }), [canvasData.settings?.config, config, styles]);
+    labelScale: computeLabelScale(canvasData.nodes),
+  }), [canvasData.settings?.config, canvasData.nodes, config, styles]);
 
   const effectiveTitle = title || styles?.title;
 

@@ -117,7 +117,12 @@ export function useFigureEditor(openedId?: string) {
   const changeChartType = (templateId: string) => {
     setChartType(templateId);
     // "x" means something else in every chart, so the choices for the old chart do not fit the new one.
+    // Annotations, axis titles and limits describe the old chart as well.
     setColumnMappings({});
+    setAnnotations([]);
+    setStyles((current) => ({
+      ...current, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined,
+    }));
   };
 
   const save = async (zoom: number) => {

@@ -27,14 +27,24 @@ describe('getSavedFigures', () => {
     respondWith(401);
     await saveFigure(figure('local_only'));
     respondWith(200, { figures: [figure('on_server')] });
-    expect((await getSavedFigures()).map((f) => f.id)).toEqual(['local_only', 'on_server']);
+    expect((await getSavedFigures()).figures.map((f) => f.id)).toEqual(['local_only', 'on_server']);
   });
 
   it('lists a figure stored in both places once', async () => {
     respondWith(401);
     await saveFigure(figure('same'));
     respondWith(200, { figures: [figure('same')] });
-    expect(await getSavedFigures()).toHaveLength(1);
+    expect((await getSavedFigures()).figures).toHaveLength(1);
+  });
+
+  it('still lists the figures of this browser when the server fails, and says that the list is incomplete', async () => {
+    respondWith(401);
+    await saveFigure(figure('local_only'));
+    expect((await getSavedFigures()).isComplete).toBe(true);
+    respondWith(500);
+    const { figures, isComplete } = await getSavedFigures();
+    expect(figures.map((f) => f.id)).toEqual(['local_only']);
+    expect(isComplete).toBe(false);
   });
 });
 

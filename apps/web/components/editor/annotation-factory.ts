@@ -35,9 +35,13 @@ export function createBracket({ group1, group2, label, elevation }: BracketDraft
   };
 }
 
-/** Pins for the three most striking rows. They alternate between right and left, so the labels overlap less. */
+/**
+ * Pins for the three most striking rows that have a label.
+ * They alternate between right and left, so the labels overlap less.
+ */
 export function createOutlierPins(data: Row[], valueColumn: string, labelColumn: string): FigureAnnotation[] {
-  return findTopRows(data, valueColumn, 3).map((row, index) => ({
+  const labelled = data.filter((row) => readLabel(row[labelColumn]) !== null);
+  return findTopRows(labelled, valueColumn, 3).map((row, index) => ({
     id: `pin_${Date.now()}_${index}`,
     type: 'callout',
     featureId: String(row[labelColumn]),

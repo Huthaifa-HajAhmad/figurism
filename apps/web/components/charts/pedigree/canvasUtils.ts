@@ -67,7 +67,7 @@ export function computeLabelBelowHeight(
       }
     });
   }
-  return h;
+  return h * (config?.labelScale ?? 1);
 }
 
 /**
@@ -439,7 +439,8 @@ export function computeVerticalCrossingYCoordinates(
   showAutoLabels: boolean = false,
   autoLabels?: Map<string, string>,
   ownEdgeId?: string,
-  annotations?: PedigreeAnnotation[]
+  annotations?: PedigreeAnnotation[],
+  config?: Partial<CanvasConfig>
 ): number[] {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const crossYs: number[] = [];
@@ -461,7 +462,7 @@ export function computeVerticalCrossingYCoordinates(
     if (midX < loopLeftX - 1 || midX > loopRightX + 1) continue;
 
     const baseY = computeRelationDropY(
-      sNode, tNode, intermediates, nodes, [], S, renderOffsets, showAutoLabels, autoLabels
+      sNode, tNode, intermediates, nodes, [], S, renderOffsets, showAutoLabels, autoLabels, config
     );
     const trackIndex = computeEdgeLoopTrack(e.id, allEdges, nodes, renderOffsets);
     const yDrop = baseY + trackIndex * 8;
@@ -504,7 +505,7 @@ export function computeVerticalCrossingYCoordinates(
       if (!n) continue;
       const nOff = renderOffsets?.get(n.id) ?? 0;
       const autoLabel = showAutoLabels ? autoLabels?.get(n.id) : undefined;
-      const labelH = computeLabelBelowHeight(n, autoLabel);
+      const labelH = computeLabelBelowHeight(n, autoLabel, config);
       const bottom = n.y + nOff + S / 2 + labelH;
       maxNodeBottom = Math.max(maxNodeBottom, bottom);
     }
@@ -517,7 +518,8 @@ export function computeVerticalCrossingYCoordinates(
           S,
           showAutoLabels,
           autoLabels,
-          renderOffsets
+          renderOffsets,
+          config
         )
       : -Infinity;
 

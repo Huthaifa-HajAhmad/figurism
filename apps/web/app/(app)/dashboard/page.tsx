@@ -20,20 +20,17 @@ import {
 
 export default function DashboardPage() {
   const [figures, setFigures] = useState<SavedFigure[]>([]);
+  const [isListComplete, setIsListComplete] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
 
   const loadFigures = async () => {
     setIsLoading(true);
-    try {
-      const data = await getSavedFigures();
-      setFigures(data);
-    } catch (err) {
-      console.error("Failed to load figures:", err);
-    } finally {
-      setIsLoading(false);
-    }
+    const { figures: savedFigures, isComplete } = await getSavedFigures();
+    setFigures(savedFigures);
+    setIsListComplete(isComplete);
+    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -138,6 +135,12 @@ export default function DashboardPage() {
           </select>
         </div>
       </div>
+
+      {!isListComplete && (
+        <p role="status" className="p-3 text-sm bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">
+          The figures on the server could not be loaded. This list shows only the figures saved in this browser.
+        </p>
+      )}
 
       {/* Loading State */}
       {isLoading ? (

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { getSavedFigures } from "@/lib/figures/storage";
+import { getSavedFigures, type FigureList } from "@/lib/figures/storage";
 import type { SavedFigure } from "@/lib/figures/types";
 import { COMPOSER_EXAMPLES } from "@/lib/sample-data/composer-examples";
 import { slotLetter, type ComposerExample } from "./composition";
@@ -15,7 +15,7 @@ interface AssignPanelDialogProps {
 
 /** Stays mounted while it is closed, so it remembers the last tab and loads the saved figures only once. */
 export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, onClose }: AssignPanelDialogProps) {
-  const savedFigures = useSavedFigures();
+  const saved = useSavedFigures();
   const [tab, setTab] = useState<"saved" | "templates">("saved");
   if (slotIndex === null) return null;
 
@@ -41,7 +41,7 @@ export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, 
 
         <div className="flex border-b border-gray-200 px-6 gap-4 bg-white">
           <TabButton isActive={tab === "saved"} onClick={() => setTab("saved")}>
-            Saved Figures ({savedFigures.length})
+            Saved Figures ({saved?.figures.length ?? "…"})
           </TabButton>
           <TabButton isActive={tab === "templates"} onClick={() => setTab("templates")}>
             Template Library ({COMPOSER_EXAMPLES.length})
@@ -50,7 +50,7 @@ export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, 
 
         <div className="p-6 max-h-96 overflow-y-auto space-y-3">
           {tab === "saved" ? (
-            <SavedFigureList figures={savedFigures} onSelect={(figure) => onSelectFigure(slotIndex, figure)} />
+            <SavedFigureList saved={saved} onSelect={(figure) => onSelectFigure(slotIndex, figure)} />
           ) : (
             <ExampleList onSelect={(example) => onSelectExample(slotIndex, example)} />
           )}
@@ -60,21 +60,15 @@ export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, 
   );
 }
 
+/** Null until the list is loaded. */
 function useSavedFigures() {
-  const [savedFigures, setSavedFigures] = useState<SavedFigure[]>([]);
+  const [saved, setSaved] = useState<FigureList | null>(null);
 
   useEffect(() => {
-    async function loadFigures() {
-      try {
-        setSavedFigures(await getSavedFigures());
-      } catch (err) {
-        console.error("Failed to load figures for composer:", err);
-      }
-    }
-    loadFigures();
+    getSavedFigures().then(setSaved);
   }, []);
 
-  return savedFigures;
+  return saved;
 }
 
 function TabButton({ isActive, onClick, children }: { isActive: boolean; onClick: () => void; children: ReactNode }) {
@@ -92,8 +86,32 @@ function TabButton({ isActive, onClick, children }: { isActive: boolean; onClick
   );
 }
 
-function SavedFigureList({ figures, onSelect }: { figures: SavedFigure[]; onSelect: (figure: SavedFigure) => void }) {
+interface SavedFigureListProps {
+  saved: FigureList | null;
+  onSelect: (figure: SavedFigure) => void;
+}
+
+function SavedFigureList({ saved, onSelect }: SavedFigureListProps) {
+  if (!saved) return <p className="text-center py-8 text-xs text-gray-500">Loading saved figures…</p>;
+  return (
+    <>
+      {!saved.isComplete && (
+        <p role="status" className="p-3 text-xs bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">
+          The figures on the server could not be loaded. This list shows only the figures saved in this browser.
+        </p>
+      )}
+      <FigureRows figures={saved.figures} isComplete={saved.isComplete} onSelect={onSelect} />
+    </>
+  );
+}
+
+interface FigureRowsProps extends FigureList {
+  onSelect: (figure: SavedFigure) => void;
+}
+
+function FigureRows({ figures, isComplete, onSelect }: FigureRowsProps) {
   if (figures.length === 0) {
+    if (!isComplete) return null;
     return (
       <div className="text-center py-8 text-gray-400">
         <p className="text-xs">No saved figures found in your workspace.</p>

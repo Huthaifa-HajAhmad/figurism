@@ -104,3 +104,34 @@ describe('CompositionBreakdown Component', () => {
     expect(legendTop).toBeGreaterThan(Number(title.getAttribute('y')) + 8);
   });
 });
+
+describe('cells without a usable value', () => {
+  const mappings = { category: 'cohort', segment: 'type', value: 'n' };
+  const draw = (data: object[]) => render(<CompositionBreakdown data={data} config={{ mappings }} width={600} height={400} />).container;
+  const texts = (container: Element) => [...container.querySelectorAll('text')].map((node) => node.textContent);
+
+  it('are not drawn as zero, and the chart says how many are left out', () => {
+    const container = draw([
+      { cohort: 'A', type: 'x', n: 4 }, { cohort: 'A', type: 'y', n: 4 }, { cohort: 'B', type: 'x', n: '' },
+      { cohort: 'C', type: 'x', n: 'NA' }, { cohort: 'C', type: 'y', n: -3 },
+    ]);
+    expect(texts(container)).not.toContain('B');
+    expect(texts(container)).not.toContain('C');
+    expect(texts(container)).toContain('3 rows without a usable value are left out');
+  });
+
+  it('keeps a real zero', () => {
+    const container = draw([{ cohort: 'A', type: 'x', n: 4 }, { cohort: 'B', type: 'x', n: 0 }]);
+    expect(texts(container)).toContain('B');
+    expect(texts(container).join()).not.toMatch(/left out/);
+  });
+
+  it('does not make a group out of an empty name', () => {
+    const container = draw([{ cohort: 'A', type: 'x', n: 4 }, { cohort: null, type: 'x', n: 5 }]);
+    expect(texts(container).join()).not.toMatch(/null/);
+  });
+
+  it('explains what is missing when no value can be read', () => {
+    expect(texts(draw([{ cohort: 'A', type: 'x', n: '' }])).join()).toMatch(/choose another value column/i);
+  });
+});

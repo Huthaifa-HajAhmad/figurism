@@ -1,4 +1,5 @@
 import React from 'react';
+import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
 import { hasFeaturePoints, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { SliderField } from '../fields/SliderFields';
@@ -24,7 +25,7 @@ function PedigreeMarks({ styles, updateStyles }: StyleControlsProps) {
         label="NSGC Symbol Size"
         min={18}
         max={48}
-        value={styles.symbolSize || 32}
+        value={styles.symbolSize || DEFAULT_CANVAS_CONFIG.nodeSize}
         onChange={(symbolSize) => updateStyles({ symbolSize })}
       />
       <LineWidthField label="Line Thickness" max={4} styles={styles} updateStyles={updateStyles} />

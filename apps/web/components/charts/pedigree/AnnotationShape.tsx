@@ -1,6 +1,7 @@
 import React, { memo } from "react";
 import type { PedigreeAnnotation, PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG, NODE_SIZE } from "./types";
+import { computeLabelBelowHeight } from "./canvasUtils";
 
 export function getAnnotationBaseOffset(
   position: "above" | "below" | "left" | "right",
@@ -91,18 +92,13 @@ export const AnnotationLayer = memo(function AnnotationLayer({
           by = (ann.y ?? 0) - boxH / 2;
         } else if (node) {
           const stackIndex = stackIndexById.get(ann.id) ?? 0;
-          let labelBelowHeight = 0;
-          if (node.label) labelBelowHeight = 14;
-          if (node.age) labelBelowHeight += 11;
-          if (node.condition) labelBelowHeight += 11;
-
           const offset = getAnnotationBaseOffset(
             ann.position,
             boxW,
             boxH,
             cfg.nodeSize,
             stackIndex,
-            labelBelowHeight
+            computeLabelBelowHeight(node, undefined, cfg)
           );
           bx = node.x + offset.dx + (ann.offsetX ?? 0);
           by = node.y + offset.dy + (ann.offsetY ?? 0);

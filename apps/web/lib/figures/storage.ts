@@ -25,23 +25,33 @@ function setLocalFigures(figures: SavedFigure[]): boolean {
   }
 }
 
-async function getServerFigures(): Promise<SavedFigure[]> {
+export interface FigureList {
+  figures: SavedFigure[];
+  /** False when the server could not be asked, so a signed-in user may have more figures than these. */
+  isComplete: boolean;
+}
+
+async function getServerFigures(): Promise<FigureList> {
   try {
     const res = await fetch('/api/figures', { cache: 'no-store' });
-    return res.ok ? (await res.json()).figures : [];
+    if (res.ok) return { figures: (await res.json()).figures, isComplete: true };
+    // 401 means "not signed in". Guests have no figures on the server.
+    return { figures: [], isComplete: res.status === 401 };
   } catch {
-    return []; // Offline: the figures in this browser are still available.
+    return { figures: [], isComplete: false }; // Offline: the figures in this browser are still available.
   }
 }
 
 /** Lists figures from the server and this browser. When both have a figure, the newer copy wins. */
-export async function getSavedFigures(): Promise<SavedFigure[]> {
+export async function getSavedFigures(): Promise<FigureList> {
+  const { figures: serverFigures, isComplete } = await getServerFigures();
   const newestById = new Map<string, SavedFigure>();
-  for (const figure of [...(await getServerFigures()), ...getLocalFigures()]) {
+  for (const figure of [...serverFigures, ...getLocalFigures()]) {
     const known = newestById.get(figure.id);
     if (!known || figure.updatedAt > known.updatedAt) newestById.set(figure.id, figure);
   }
-  return [...newestById.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const figures = [...newestById.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return { figures, isComplete };
 }
 
 export async function getFigureById(id: string): Promise<SavedFigure | null> {

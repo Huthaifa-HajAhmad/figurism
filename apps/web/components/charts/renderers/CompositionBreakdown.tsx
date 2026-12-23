@@ -6,6 +6,8 @@ import { SvgCanvas } from "../SvgCanvas";
 import { ChartProps } from "./BarChart";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { readLabel, readNumber } from "@/lib/charts/values";
+import { drawMessage } from "../chart-frame";
 
 /**
  * Calculates accessible text color based on ITU-R BT.709 perceived luminance.
@@ -77,22 +79,27 @@ export function CompositionBreakdown({
         : Object.keys(data[0])[2]);
 
     // Unique categories and segments preserving encounter order
-    const categories: string[] = Array.from(new Set(data.map((d) => String(d[categoryKey]))));
-    const segments: string[] = Array.from(new Set(data.map((d) => String(d[segmentKey]))));
-
-    if (categories.length === 0 || segments.length === 0) return;
+    const parts = data.flatMap((d) => {
+      const category = readLabel(d[categoryKey]);
+      const segment = readLabel(d[segmentKey]);
+      const value = readNumber(d[valueKey]);
+      // A part of a whole cannot be negative.
+      return category === null || segment === null || value === null || value < 0 ? [] : [{ category, segment, value }];
+    });
+    if (parts.length === 0) {
+      drawMessage(svg, { width: resolvedW, height: resolvedH }, `Choose another value column: "${valueKey}" has no usable numbers.`);
+      return;
+    }
+    const categories = [...new Set(parts.map((part) => part.category))];
+    const segments = [...new Set(parts.map((part) => part.segment))];
 
     const isNormalized = config?.normalized !== false;
 
     // Single-pass O(N) aggregation map to avoid row drop and O(C*S*N) bottleneck
     const aggMap = new Map<string, number>();
-    for (const d of data) {
-      const cat = String(d[categoryKey]);
-      const seg = String(d[segmentKey]);
-      const rawVal = Number(d[valueKey]);
-      const val = Number.isFinite(rawVal) ? Math.max(0, rawVal) : 0;
-      const key = `${cat}:::${seg}`;
-      aggMap.set(key, (aggMap.get(key) || 0) + val);
+    for (const { category, segment, value } of parts) {
+      const key = `${category}:::${segment}`;
+      aggMap.set(key, (aggMap.get(key) || 0) + value);
     }
 
     interface PivotRow {
@@ -357,6 +364,20 @@ export function CompositionBreakdown({
           curX += len + 24;
         });
       }
+    }
+
+    // Without this note, a percentage could look complete although a part of the whole is unknown.
+    const leftOut = data.length - parts.length;
+    if (leftOut > 0) {
+      svg
+        .append("text")
+        .attr("x", resolvedW - 8)
+        .attr("y", resolvedH - 6)
+        .attr("text-anchor", "end")
+        .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+        .attr("font-size", 9)
+        .attr("fill", "#6B7280")
+        .text(`${leftOut} ${leftOut === 1 ? "row" : "rows"} without a usable value ${leftOut === 1 ? "is" : "are"} left out`);
     }
 
     // Annotations

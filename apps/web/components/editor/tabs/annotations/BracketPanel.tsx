@@ -68,8 +68,10 @@ interface BracketPanelProps extends Pick<FigureEditor, 'data' | 'headers' | 'map
 export function BracketPanel({ data, headers, mappings, addAnnotations, draft, updateDraft }: BracketPanelProps) {
   const groupColumn = mappings.x || mappings.group || headers[0];
   const groups = useMemo(() => uniqueLabels(data, groupColumn), [data, groupColumn]);
-  const group1 = draft.group1 || groups[0];
-  const group2 = draft.group2 || groups[1] || groups[0];
+  // The draft can hold groups of an earlier chart or table.
+  const chosenOr = (chosen: string, other: string) => (groups.includes(chosen) ? chosen : other);
+  const group1 = chosenOr(draft.group1, groups[0]);
+  const group2 = chosenOr(draft.group2, groups[1] ?? groups[0]);
 
   return (
     <Panel>
@@ -88,7 +90,7 @@ export function BracketPanel({ data, headers, mappings, addAnnotations, draft, u
       />
       <button
         onClick={() => addAnnotations([createBracket({ ...draft, group1, group2 })])}
-        disabled={!draft.label.trim()}
+        disabled={!draft.label.trim() || group1 === group2}
         className="disabled:opacity-50 w-full py-1.5 bg-[#0D7377]/10 hover:bg-[#0D7377]/20 text-[#0D7377] text-xs font-semibold rounded-lg border border-[#0D7377]/30 transition-colors flex items-center justify-center gap-1.5"
       >
         <span>+ Add P-Value Bracket</span>

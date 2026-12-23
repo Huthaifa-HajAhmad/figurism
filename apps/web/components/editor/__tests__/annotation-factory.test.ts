@@ -28,6 +28,16 @@ describe('createOutlierPins', () => {
   });
 });
 
+describe('createOutlierPins with missing labels', () => {
+  it('pins the strongest rows that have a name, because a pin without a name says nothing', () => {
+    const data = [
+      { gene: null, pvalue: 1e-12 }, { gene: ' ', pvalue: 1e-11 }, { pvalue: 1e-10 },
+      { gene: 'TP53', pvalue: 1e-9 }, { gene: 'MDM2', pvalue: 1e-7 },
+    ];
+    expect(createOutlierPins(data, 'pvalue', 'gene').map(describeAnnotation)).toEqual(['TP53', 'MDM2']);
+  });
+});
+
 describe('annotations from user input', () => {
   it('drop spaces around the text', () => {
     expect(createBracket({ group1: 'WT', group2: 'KO', label: ' ** ', elevation: 30 })).toMatchObject({ label: '**', yElevation: 30 });

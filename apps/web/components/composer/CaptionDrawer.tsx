@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlignLeft, Check, Copy, X } from "lucide-react";
 import { toFileName } from "@/lib/export/svg-file";
 import { captionToLatex, captionToMarkdown } from "@/lib/figures/caption";
@@ -16,18 +16,32 @@ interface CaptionDrawerProps {
 
 export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps) {
   const { composition, visiblePanels, change } = composer;
-  const [copiedFormat, setCopiedFormat] = useState<CaptionFormat | null>(null);
+  const [lastCopy, setLastCopy] = useState<{ format: CaptionFormat; isDone: boolean } | null>(null);
+
+  // Every copy starts a new timer and stops the old one, so the mark always stays for two seconds.
+  useEffect(() => {
+    if (!lastCopy?.isDone) return;
+    const timer = setTimeout(() => setLastCopy(null), 2000);
+    return () => clearTimeout(timer);
+  }, [lastCopy]);
+
   if (!isOpen) return null;
 
-  const copyCaption = (format: CaptionFormat) => {
+  const copyCaption = async (format: CaptionFormat) => {
     const { title, captionIntroduction, panelLetterFormat } = composition;
     const caption = { title, introduction: captionIntroduction, panels: visiblePanels, letterFormat: panelLetterFormat };
     const textToCopy = format === "latex" ? captionToLatex(caption, toFileName(title)) : captionToMarkdown(caption);
 
-    navigator.clipboard.writeText(textToCopy);
-    setCopiedFormat(format);
-    setTimeout(() => setCopiedFormat(null), 2000);
+    // The browser refuses when the user did not allow it, or when the page has no secure connection.
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setLastCopy({ format, isDone: true });
+    } catch {
+      setLastCopy({ format, isDone: false });
+    }
   };
+
+  const isCopied = (format: CaptionFormat) => lastCopy?.format === format && lastCopy.isDone;
 
   return (
     <div className="bg-white border-t border-gray-200 shadow-xl p-4 max-h-72 overflow-y-auto flex-shrink-0 z-20">
@@ -43,13 +57,13 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
             <CopyButton
               label="Markdown"
               title="Copy formatted markdown caption"
-              isCopied={copiedFormat === "md"}
+              isCopied={isCopied("md")}
               onClick={() => copyCaption("md")}
             />
             <CopyButton
               label="LaTeX"
               title="Copy LaTeX figure block"
-              isCopied={copiedFormat === "latex"}
+              isCopied={isCopied("latex")}
               onClick={() => copyCaption("latex")}
             />
             <button
@@ -60,6 +74,12 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
             </button>
           </div>
         </div>
+
+        {lastCopy && !lastCopy.isDone && (
+          <p role="alert" className="p-2 text-xs bg-red-50 border border-red-200 text-red-800 rounded-lg">
+            The caption could not be copied. Please allow this page to use the clipboard and try again.
+          </p>
+        )}
 
         <div>
           <label className="text-[11px] font-semibold text-gray-600 block mb-1">
@@ -95,19 +115,19 @@ function CopyButton({ label, title, isCopied, onClick }: CopyButtonProps) {
       title={title}
     >
       {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-      <span>{label}</span>
+      <span>{isCopied ? "Copied" : label}</span>
     </button>
   );
 }
 
-function PanelNotes({ composer: { composition, setCaptionNote } }: { composer: Composer }) {
+function PanelNotes({ composer: { composition, visiblePanels, setCaptionNote } }: { composer: Composer }) {
   return (
     <div className="space-y-2 pt-1">
       <label className="text-[11px] font-semibold text-gray-600 block">
         Sub-panel Notes
       </label>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-        {composition.panels.map((p) => (
+        {visiblePanels.map((p) => (
           <div key={p.id} className="flex items-start gap-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
             <span className="font-bold text-xs font-serif text-[#0D7377] pt-1">
               {formatPanelLetter(p.letter || slotLetter(p.slotIndex), composition.panelLetterFormat)}
