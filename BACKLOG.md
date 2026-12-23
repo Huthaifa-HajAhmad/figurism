@@ -4,8 +4,8 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Known bugs
 
-1. `pnpm audit --prod` lists known security problems in `next`, `next-auth`, `papaparse` and packages that they bring along.
-   Update them to the fixed versions before the app is put online.
+1. `pnpm audit --prod` still lists problems in `zod` 3 and in tools that run only while the app is built (`postcss`, the Prisma
+   command line). `zod` needs the step to version 4. The others wait for new versions of `next` and `prisma`.
 
 ## Features
 
