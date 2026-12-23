@@ -36,27 +36,5 @@
       "minRows": 4
     },
     "confidenceBoost": 1.25
-  },
-  "defaultStyles": {
-    "colors": ["#0F4D92", "#8BCF8B", "#B64342", "#42949E", "#9A4D8E"],
-    "axes": {
-      "showGrid": true,
-      "levels": 5,
-      "maxValue": 1.0
-    }
-  },
-  "journalPresets": {
-    "nature_genetics": {
-      "fontFamily": "Helvetica",
-      "fontSize": 11,
-      "dimensions": { "width": 500, "height": 450 }
-    },
-    "ajhg": {
-      "fontFamily": "Arial",
-      "fontSize": 12,
-      "dimensions": { "width": 500, "height": 450 }
-    }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/RadarChart"
+  }
 }

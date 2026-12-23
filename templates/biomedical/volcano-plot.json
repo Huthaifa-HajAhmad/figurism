@@ -38,19 +38,5 @@
       "minRows": 10
     },
     "confidenceBoost": 1.5
-  },
-  "defaultStyles": {
-    "colors": ["#E07A5F", "#0D7377", "#BDC3C7"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "log2(Fold Change)",
-      "yAxisLabel": "-log10(p-value)"
-    }
-  },
-  "journalPresets": {
-    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
-    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/VolcanoPlot"
+  }
 }

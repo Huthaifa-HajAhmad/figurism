@@ -17,12 +17,12 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-export interface ExportOptions {
+interface ExportOptions {
   fileName?: string;
   dpi?: number;
 }
 
-export async function rasterizeSvgClientSide(
+async function rasterizeSvgClientSide(
   svgString: string,
   width: number,
   height: number,

@@ -50,19 +50,5 @@
       "minRows": 3
     },
     "confidenceBoost": 1.5
-  },
-  "defaultStyles": {
-    "colors": ["#0D7377", "#EF4444", "#8B5CF6", "#F59E0B"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "Amino Acid Position",
-      "yAxisLabel": "Mutation Count"
-    }
-  },
-  "journalPresets": {
-    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 750, "height": 380 } },
-    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 750, "height": 380 } }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/MutationLollipop"
+  }
 }

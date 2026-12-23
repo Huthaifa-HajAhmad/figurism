@@ -6,14 +6,13 @@ Read `README.md` for the setup and the folder overview, and `PRD.md` for the pro
 
 - `pnpm check`: lint, types, tests and build of the web app. Run it before you call a change finished.
 - `pnpm --filter @figurism/web test <path>`: one part of the web tests.
-- `pnpm test:api`: tests of the Python service. They need the packages in `apps/api/requirements.txt`, `pytest` and `httpx`.
 
 ## Rules that protect the science
 
 - Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
 - An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
 - Statistics belong in `lib/charts/statistics.ts`, with a test against known values. Renderers only draw.
-- Research data stays in the browser. Free text and personal data are left out by default (`lib/pii`).
+- Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. Free text and personal data are left out by default (`lib/pii`).
 
 ## How charts work
 

@@ -1,7 +1,6 @@
 import { saveFigureFile, type FileOptions } from './save-figure';
 import { findChartSvg } from './svg-file';
 import { SlotLayoutBox, formatPanelLetter } from '@/components/composer/layout-math';
-import { QuadCalculatedLayout } from '@/components/composer/quad-layout-math';
 import { CompositePanelSlot, PanelLetterFormat } from '@/lib/figures/types';
 
 export interface AssembleCompositeSvgOptions {
@@ -94,84 +93,4 @@ export async function exportCompositeFigure(
   options: AssembleCompositeSvgOptions & FileOptions
 ): Promise<void> {
   await saveFigureFile(assembleCompositeSvg(containerEl, options), options.fileName ?? 'composite_figure', options);
-}
-
-export interface AssembleQuadSvgOptions {
-  totalWidth: number;
-  totalHeight: number;
-  layout: QuadCalculatedLayout;
-  title?: string;
-}
-
-export function assembleQuadCompositeSvg(
-  containerEl: HTMLElement,
-  options: AssembleQuadSvgOptions
-): SVGSVGElement {
-  const { totalWidth, totalHeight, layout, title } = options;
-
-  const compositeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  compositeSvg.setAttribute('width', String(totalWidth));
-  compositeSvg.setAttribute('height', String(totalHeight));
-  compositeSvg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
-  compositeSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  compositeSvg.style.backgroundColor = '#FFFFFF';
-
-  // White publication background
-  const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  bgRect.setAttribute('width', '100%');
-  bgRect.setAttribute('height', '100%');
-  bgRect.setAttribute('fill', '#FFFFFF');
-  compositeSvg.appendChild(bgRect);
-
-  // Figure title
-  if (title) {
-    const titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    titleEl.setAttribute('x', '16');
-    titleEl.setAttribute('y', '20');
-    titleEl.setAttribute('font-family', 'DM Serif Display, Georgia, serif');
-    titleEl.setAttribute('font-size', '14');
-    titleEl.setAttribute('font-weight', 'bold');
-    titleEl.setAttribute('fill', '#111827');
-    titleEl.textContent = title;
-    compositeSvg.appendChild(titleEl);
-  }
-
-  // Iterate over all 5 positions in Quad layout
-  const positions: Array<'center' | 'top' | 'bottom' | 'left' | 'right'> = [
-    'center',
-    'top',
-    'bottom',
-    'left',
-    'right',
-  ];
-
-  positions.forEach((pos) => {
-    const box = layout[pos];
-    if (!box || !box.visible) return;
-
-    const trackEl = containerEl.querySelector(`[data-quad-position="${pos}"]`) as HTMLElement;
-    if (!trackEl) return;
-
-    const childSvg = trackEl.querySelector('svg');
-    if (!childSvg) return;
-
-    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    group.setAttribute('transform', `translate(${box.x}, ${box.y})`);
-    group.setAttribute('class', `figurism-quad-${pos}`);
-
-    Array.from(childSvg.childNodes).forEach((node) => {
-      group.appendChild(node.cloneNode(true));
-    });
-
-    compositeSvg.appendChild(group);
-  });
-
-  return compositeSvg;
-}
-
-export async function exportQuadCompositeFigure(
-  containerEl: HTMLElement,
-  options: AssembleQuadSvgOptions & FileOptions
-): Promise<void> {
-  await saveFigureFile(assembleQuadCompositeSvg(containerEl, options), options.fileName ?? 'quad_figure', options);
 }

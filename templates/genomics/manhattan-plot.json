@@ -44,19 +44,5 @@
       "minRows": 20
     },
     "confidenceBoost": 1.5
-  },
-  "defaultStyles": {
-    "colors": ["#0D7377", "#3D405B", "#E07A5F"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "Chromosome",
-      "yAxisLabel": "-log10(p-value)"
-    }
-  },
-  "journalPresets": {
-    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 800, "height": 450 } },
-    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 800, "height": 450 } }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/ManhattanPlot"
+  }
 }

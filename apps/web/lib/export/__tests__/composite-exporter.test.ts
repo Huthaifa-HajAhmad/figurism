@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { assembleCompositeSvg, assembleQuadCompositeSvg } from '../composite-exporter';
+import { assembleCompositeSvg } from '../composite-exporter';
 import { computeCompositeLayout } from '@/components/composer/layout-math';
-import { computeQuadLayout } from '@/components/composer/quad-layout-math';
 
 describe('assembleCompositeSvg', () => {
   it('assembles a unified SVG with panel groups and letter elements', () => {
@@ -115,78 +114,3 @@ describe('assembleCompositeSvg', () => {
     expect(text?.getAttribute('font-size')).toBe('20');
   });
 });
-
-describe('assembleQuadCompositeSvg', () => {
-  it('assembles a unified SVG containing center, top, and left tracks with title', () => {
-    const container = document.createElement('div');
-
-    // Center element
-    const centerEl = document.createElement('div');
-    centerEl.setAttribute('data-quad-position', 'center');
-    const centerSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    rect.setAttribute('fill', '#0D7377');
-    centerSvg.appendChild(rect);
-    centerEl.appendChild(centerSvg);
-    container.appendChild(centerEl);
-
-    // Top track element (dendrogram)
-    const topEl = document.createElement('div');
-    topEl.setAttribute('data-quad-position', 'top');
-    const topSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const topPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    topSvg.appendChild(topPath);
-    topEl.appendChild(topSvg);
-    container.appendChild(topEl);
-
-    // Left track element
-    const leftEl = document.createElement('div');
-    leftEl.setAttribute('data-quad-position', 'left');
-    const leftSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const leftPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    leftSvg.appendChild(leftPath);
-    leftEl.appendChild(leftSvg);
-    container.appendChild(leftEl);
-
-    const layout = computeQuadLayout({
-      totalWidth: 600,
-      totalHeight: 500,
-      gap: 8,
-      topTrackHeight: 60,
-      leftTrackWidth: 60,
-      hasTopTrack: true,
-      hasLeftTrack: true,
-    });
-
-    const compositeSvg = assembleQuadCompositeSvg(container, {
-      totalWidth: 600,
-      totalHeight: 500,
-      layout,
-      title: 'Clustered Expression Heatmap',
-    });
-
-    expect(compositeSvg.tagName.toLowerCase()).toBe('svg');
-    expect(compositeSvg.getAttribute('width')).toBe('600');
-    expect(compositeSvg.getAttribute('height')).toBe('500');
-
-    // Check title element
-    const titleText = Array.from(compositeSvg.querySelectorAll('text')).find(
-      (t) => t.textContent === 'Clustered Expression Heatmap'
-    );
-    expect(titleText).toBeDefined();
-
-    // Check quad groups
-    const centerGroup = compositeSvg.querySelector('.figurism-quad-center');
-    expect(centerGroup).toBeDefined();
-    expect(centerGroup?.getAttribute('transform')).toBe(`translate(${layout.center.x}, ${layout.center.y})`);
-
-    const topGroup = compositeSvg.querySelector('.figurism-quad-top');
-    expect(topGroup).toBeDefined();
-    expect(topGroup?.getAttribute('transform')).toBe(`translate(${layout.top.x}, ${layout.top.y})`);
-
-    const leftGroup = compositeSvg.querySelector('.figurism-quad-left');
-    expect(leftGroup).toBeDefined();
-    expect(leftGroup?.getAttribute('transform')).toBe(`translate(${layout.left.x}, ${layout.left.y})`);
-  });
-});
-

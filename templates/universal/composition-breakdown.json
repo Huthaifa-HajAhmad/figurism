@@ -36,27 +36,5 @@
       "minRows": 4
     },
     "confidenceBoost": 1.2
-  },
-  "defaultStyles": {
-    "colors": ["#0F4D92", "#8BCF8B", "#E9C46A", "#B64342", "#767676"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "Cohort",
-      "yAxisLabel": "Proportion (%)"
-    }
-  },
-  "journalPresets": {
-    "nature_genetics": {
-      "fontFamily": "Helvetica",
-      "fontSize": 11,
-      "dimensions": { "width": 600, "height": 450 }
-    },
-    "ajhg": {
-      "fontFamily": "Arial",
-      "fontSize": 12,
-      "dimensions": { "width": 600, "height": 450 }
-    }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/CompositionBreakdown"
+  }
 }

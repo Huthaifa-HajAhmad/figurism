@@ -30,27 +30,5 @@
       "minRows": 2
     },
     "confidenceBoost": 1.2
-  },
-  "defaultStyles": {
-    "colors": ["#0D7377", "#FAFAF8"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "Category",
-      "yAxisLabel": "Value"
-    }
-  },
-  "journalPresets": {
-    "ajhg": {
-      "fontFamily": "Arial",
-      "fontSize": 12,
-      "dimensions": { "width": 800, "height": 600 }
-    },
-    "nature_genetics": {
-      "fontFamily": "Helvetica",
-      "fontSize": 10,
-      "dimensions": { "width": 800, "height": 600 }
-    }
-  },
-  "renderer": "plotly",
-  "renderModule": "@components/renderers/plotly/BarChart"
+  }
 }

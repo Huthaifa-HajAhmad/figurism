@@ -49,19 +49,5 @@
       "minRows": 3
     },
     "confidenceBoost": 1.4
-  },
-  "defaultStyles": {
-    "colors": ["#0D7377", "#3D405B"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "Effect Size (95% CI)",
-      "yAxisLabel": "Study / Subgroup"
-    }
-  },
-  "journalPresets": {
-    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
-    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/ForestPlot"
+  }
 }

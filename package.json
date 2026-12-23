@@ -3,12 +3,10 @@
   "private": true,
   "scripts": {
     "dev": "turbo run dev",
-    "dev:api": "cd apps/api && python -m uvicorn app.main:app --reload --port 8000",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:api": "cd apps/api && python -m pytest",
     "check": "turbo run lint typecheck test && turbo run build",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

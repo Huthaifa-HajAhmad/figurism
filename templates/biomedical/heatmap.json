@@ -32,20 +32,5 @@
       "col": ["sample", "patient", "condition"],
       "value": ["expression", "zscore", "log2fc", "correlation"]
     }
-  },
-  "defaultStyles": {
-    "colors": ["#0000FF", "#FFFFFF", "#FF0000"],
-    "axes": {
-      "showGrid": false
-    }
-  },
-  "journalPresets": {
-    "nature_genetics": {
-      "fontFamily": "Helvetica",
-      "fontSize": 10,
-      "dimensions": { "width": 1000, "height": 1000 }
-    }
-  },
-  "renderer": "plotly",
-  "renderModule": "@components/renderers/plotly/Heatmap"
+  }
 }

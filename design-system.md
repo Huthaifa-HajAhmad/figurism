@@ -22,16 +22,6 @@ Figurism's design language is **Scholarly Modern** — a deliberate blend of con
 
 ---
 
-## Visual Reference
-
-### Editor View
-![Figurism Editor — volcano plot with properties panel, AJHG journal preset, and data table](C:\Users\HSA19\.gemini\antigravity\brain\a0657e22-b095-4ea8-ae4b-d8399669f16b\figurism_editor_mockup_1788169461322.jpg)
-
-### AI Recommendations View
-![Figurism Recommendations — three ranked suggestion cards with live chart previews and browsable template gallery below](C:\Users\HSA19\.gemini\antigravity\brain\a0657e22-b095-4ea8-ae4b-d8399669f16b\figurism_recommendations_1788169488756.jpg)
-
----
-
 ## Color System
 
 ### Core Palette

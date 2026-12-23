@@ -34,20 +34,5 @@
       "y": ["value", "amount", "total", "rate"],
       "color": ["group", "series", "condition", "cohort", "treatment", "arm"]
     }
-  },
-  "defaultStyles": {
-    "colors": ["#0D7377"],
-    "axes": {
-      "showGrid": true
-    }
-  },
-  "journalPresets": {
-    "ajhg": {
-      "fontFamily": "Arial",
-      "fontSize": 12,
-      "dimensions": { "width": 800, "height": 400 }
-    }
-  },
-  "renderer": "plotly",
-  "renderModule": "@components/renderers/plotly/LineChart"
+  }
 }

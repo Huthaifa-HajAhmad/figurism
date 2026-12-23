@@ -33,23 +33,6 @@ export const TemplateSchema = z.object({
     }).optional(),
     confidenceBoost: z.number().optional(),
   }).optional(),
-  defaultStyles: z.object({
-    colors: z.array(z.string()),
-    axes: z.record(z.any()),
-    thresholds: z.array(z.any()).optional(),
-  }),
-  journalPresets: z.record(
-    z.object({
-      fontFamily: z.string().optional(),
-      fontSize: z.number().optional(),
-      dimensions: z.object({
-        width: z.number(),
-        height: z.number(),
-      }).optional(),
-    })
-  ).optional(),
-  renderer: z.enum(['d3', 'plotly', 'table']),
-  renderModule: z.string(),
 });
 
 export type TemplateConfig = z.infer<typeof TemplateSchema>;

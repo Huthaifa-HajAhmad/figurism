@@ -257,6 +257,12 @@ A unified platform that:
 
 ### 7.1 System Architecture
 
+> [!NOTE]
+> **Decision, December 2026:** there is no Python service and no Redis. The browser does the parsing, statistics and
+> exports. Next.js routes only handle sign-in and saved figures. A saved figure of a signed-in user includes its data.
+> AI features wait until there is clear user consent and a personal-data check on the server.
+> Parts of this section that mention FastAPI, Redis, S3 or an LLM describe the older plan.
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                        CLIENT (Browser)                         │
@@ -784,6 +790,12 @@ Free/Pro/Institutional tiers, Stripe subscriptions, per-month save limits, 150 d
 ---
 
 ## 11. Technical Stack
+
+> [!NOTE]
+> **Decision, December 2026:** there is no Python service and no Redis. The browser does the parsing, statistics and
+> exports. Next.js routes only handle sign-in and saved figures. A saved figure of a signed-in user includes its data.
+> AI features wait until there is clear user consent and a personal-data check on the server.
+> Parts of this section that mention FastAPI, Redis, S3 or an LLM describe the older plan.
 
 | Layer | Technology | Rationale |
 |---|---|---|

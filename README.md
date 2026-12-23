@@ -1,7 +1,7 @@
 # Figurism
 
 Figurism turns research tables (CSV, TSV, PLINK `.ped`, `.ppro` family trees) into figures for scientific journals.
-It is made for genomics and clinical research. Everything important happens in the browser, so research data does not leave the computer.
+It is made for genomics and clinical research. Parsing, statistics and exports happen in the browser. For guests, research data does not leave the computer. When a signed-in user saves a figure, its data is also stored in the server database.
 
 ## Start
 
@@ -20,21 +20,10 @@ This is enough to load data, edit figures and export them. You work as a guest, 
 2. Start the database: `docker-compose up -d db`
 3. Create the tables: `pnpm db:generate` and `pnpm db:push`
 
-### Python service (optional)
-
-`apps/api` offers clustering, data profiles and figures drawn with Matplotlib. The web app does not use it yet.
-It needs Python 3.12 or newer, and PNG export also needs the system library Cairo.
-
-```bash
-pip install -r apps/api/requirements.txt pytest httpx
-pnpm dev:api      # http://localhost:8000/docs
-```
-
 ## Check your changes
 
 ```bash
 pnpm check        # lint, type check, tests and build of the web app
-pnpm test:api     # tests of the Python service
 ```
 
 On some Windows computers, `pnpm build` prints "Attempted to load @next/swc-win32-x64-msvc" and can then stop with
@@ -52,10 +41,9 @@ Next.js there, and Next.js uses a slower one. The build itself is complete; run 
 | `apps/web/lib/pii` | Finds personal data in uploaded tables |
 | `apps/web/lib/export` | SVG, PNG and PDF export |
 | `apps/web/public/sample-data` | Example files, made by `generate_samples.py` |
-| `apps/api` | Python service (FastAPI) |
 | `templates` | One JSON file per chart type: which columns it needs and how to recognise them |
 | `prisma` | Database tables |
 | `PRD.md` | What the product should do |
 
-`implementation_plan.md` and `design-system.md` describe older plans. Where they differ from `PRD.md` or the code, they are out of date.
+`design-system.md` describes colours, fonts and spacing. Where it differs from `PRD.md` or the code, it is out of date.
 The styles use Tailwind CSS 3.

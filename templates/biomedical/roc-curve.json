@@ -38,19 +38,5 @@
       "minRows": 5
     },
     "confidenceBoost": 1.4
-  },
-  "defaultStyles": {
-    "colors": ["#0D7377", "#9C9890"],
-    "axes": {
-      "showGrid": true,
-      "xAxisLabel": "1 - Specificity (False Positive Rate)",
-      "yAxisLabel": "Sensitivity (True Positive Rate)"
-    }
-  },
-  "journalPresets": {
-    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 600, "height": 450 } },
-    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 600, "height": 450 } }
-  },
-  "renderer": "d3",
-  "renderModule": "@/components/charts/renderers/RocCurve"
+  }
 }
