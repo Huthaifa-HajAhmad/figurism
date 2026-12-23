@@ -1,0 +1,104 @@
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ComposerPage from '@/app/(app)/composer/page';
+import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
+import type { CompositePanelSlot } from '@/lib/figures/types';
+import { CompositeCanvas } from '../CompositeCanvas';
+import { computeCompositeLayout } from '../layout-math';
+import { createSharedLegend } from '../shared-legend';
+
+const panel = (slotIndex: number, templateId: string, data: object[], columnMappings: Record<string, string>, colors?: string[]): CompositePanelSlot => ({
+  id: `p${slotIndex}`, slotIndex, letter: 'AB'[slotIndex]!, templateId, data, columnMappings, styles: { colors },
+});
+const rows = (...arms: string[]) => arms.map((arm, i) => ({ arm, day: i, level: i + 1 }));
+
+// The two panels have the same groups in a different order, so each one alone would colour them differently.
+const panels = [
+  panel(0, 'bar-chart', rows('Drug', 'Placebo'), { x: 'arm', y: 'level' }),
+  panel(1, 'line-chart', rows('Placebo', 'Drug', 'Sham'), { x: 'day', y: 'level', color: 'arm' }),
+];
+
+describe('createSharedLegend', () => {
+  it('lists every group of the panels once, each with its own colour', () => {
+    const legend = createSharedLegend(panels, ['#111111', '#222222', '#333333'], 600)!;
+    expect(legend.items.map(({ label, color }) => [label, color])).toEqual([
+      ['Drug', '#111111'], ['Placebo', '#222222'], ['Sham', '#333333'],
+    ]);
+    expect(legend.hasRepeatedColors).toBe(false);
+  });
+
+  it('starts a new line when the figure is too narrow, and needs more height then', () => {
+    const wide = createSharedLegend(panels, ['#1', '#2', '#3'], 600)!;
+    const narrow = createSharedLegend(panels, ['#1', '#2', '#3'], 150)!;
+    expect(new Set(wide.items.map((item) => item.y)).size).toBe(1);
+    expect(new Set(narrow.items.map((item) => item.y)).size).toBeGreaterThan(1);
+    expect(narrow.height).toBeGreaterThan(wide.height);
+  });
+
+  it('reports when groups must share a colour', () => {
+    expect(createSharedLegend(panels, ['#111111', '#222222'], 600)!.hasRepeatedColors).toBe(true);
+  });
+
+  it('does not exist when no panel has groups', () => {
+    expect(createSharedLegend([panel(0, 'volcano-plot', rows('a'), {})], ['#111111'], 600)).toBeNull();
+  });
+});
+
+describe('a figure with a shared legend', () => {
+  afterEach(cleanup);
+  const legend = createSharedLegend(panels, ['#111111', '#222222', '#333333'], 600)!;
+
+  async function renderCanvas() {
+    const { container } = render(
+      <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} legend={legend} onSlotClick={() => {}} onRemoveSlot={() => {}} />
+    );
+    await waitFor(() => expect(container.querySelectorAll('svg[data-figure]')).toHaveLength(2), { timeout: 10000 });
+    return container;
+  }
+
+  it('gives a group the same colour in every panel and hides the legends of the panels', async () => {
+    const container = await renderCanvas();
+    const bars = [...container.querySelectorAll('.bar')].map((bar) => bar.getAttribute('fill'));
+    const lines = [...container.querySelectorAll('.line')].map((line) => line.getAttribute('stroke'));
+    expect(bars).toEqual(['#111111', '#222222']);
+    expect(lines).toEqual(['#222222', '#111111', '#333333']);
+    expect(container.querySelectorAll('.legend-item')).toHaveLength(0);
+  });
+
+  it('is exported with its legend below the panels', async () => {
+    const container = await renderCanvas();
+    const slots = computeCompositeLayout('1x2', 600, 300 - legend.height, 16);
+    const svg = assembleCompositeSvg(container, { totalWidth: 600, totalHeight: 300, slots, panels });
+    const exported = svg.querySelector('[data-shared-legend]')!;
+    expect(exported.textContent).toBe('DrugPlaceboSham');
+    expect(exported.getAttribute('y')).toBe(String(300 - legend.height));
+  });
+});
+
+describe('the composer page', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the legend when the user switches it on', () => {
+    const { container } = render(<ComposerPage />);
+    expect(container.querySelector('[data-shared-legend]')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Shared legend'));
+    // The box plot of the start page compares these two groups.
+    expect(container.querySelector('[data-shared-legend]')!.textContent).toBe('ControlTreated');
+  });
+
+  it('explains why there is no legend when no panel has groups', () => {
+    const { container } = render(<ComposerPage />);
+    fireEvent.click(screen.getByLabelText('Shared legend'));
+    fireEvent.click(screen.getAllByTitle('Remove panel')[1]!);
+    expect(container.querySelector('[data-shared-legend]')).toBeNull();
+    expect(screen.getByText(/no panel has groups/i)).toBeTruthy();
+  });
+});

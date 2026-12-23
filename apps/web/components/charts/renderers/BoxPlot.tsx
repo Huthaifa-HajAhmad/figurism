@@ -6,7 +6,7 @@ import { boxSummary } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, xAxisHeight,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, xAxisHeight,
   type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -76,11 +76,11 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawXAxis(frame, d3.axisBottom(x), xKey, styles, rotation);
   drawYAxis(frame, d3.axisLeft(y), yKey, styles);
 
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const colorOf = groupColor(styles);
   const width = Math.min(40, x.bandwidth());
   groups.forEach(([name, list], i) =>
     drawBox(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, {
-      width, radius: styles?.barRadius ?? 2, color: colors[i % colors.length],
+      width, radius: styles?.barRadius ?? 2, color: colorOf(name, i),
     })
   );
 

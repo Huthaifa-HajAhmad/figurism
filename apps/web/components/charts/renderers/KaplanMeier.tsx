@@ -8,7 +8,7 @@ import {
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, legendWidth, textWidth, type Frame,
+  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth, textWidth, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -101,15 +101,17 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     return;
   }
 
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const colorOf = groupColor(styles);
   const groups: Group[] = [...d3.group(patients, (patient) => patient.group)].map(([name, records], i) => ({
-    name, records, color: colors[i % colors.length],
+    name, records, color: colorOf(name, i),
   }));
-  const legend = groups.map(({ name, records, color }) => ({ label: `${name} (n = ${records.length})`, color }));
   const showRiskTable = styles?.showRiskTable !== false;
+  // A shared legend has no numbers of patients. They are then only in the table, so the legend stays without it.
+  const hasLegend = !styles?.groupColors || !showRiskTable;
+  const legend = hasLegend ? groups.map(({ name, records, color }) => ({ label: `${name} (n = ${records.length})`, color })) : [];
 
   const frame = createFrame(svg, size, styles, {
-    right: legendWidth(legend.map((item) => item.label)),
+    right: hasLegend ? legendWidth(legend.map((item) => item.label)) : 0,
     ...(showRiskTable && { bottom: riskTableHeight(groups.length), left: textWidth(groups.map((group) => group.name), 10) + 22 }),
   });
   const { innerWidth, innerHeight, margin } = frame;

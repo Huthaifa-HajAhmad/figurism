@@ -7,10 +7,10 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 1. In a window of about 1280 px, the left side of a wide figure is cut off in the editor and cannot be scrolled to.
 2. `pnpm audit --prod` lists known security problems in `next`, `next-auth`, `papaparse` and packages that they bring along.
    Update them to the fixed versions before the app is put online.
+3. Exported PNG files use other fonts than the screen, because the file does not contain the web fonts (DM Sans, DM Serif Display).
 
 ## Features
 
-3. Composer: one shared legend made from the real groups of the panels.
 4. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
 5. TIFF export, because many journals ask for it.
 6. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.

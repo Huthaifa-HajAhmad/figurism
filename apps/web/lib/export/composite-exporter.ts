@@ -85,6 +85,14 @@ export function assembleCompositeSvg(
     compositeSvg.appendChild(panelGroup);
   });
 
+  const legend = containerEl.querySelector('svg[data-shared-legend]');
+  if (legend) {
+    const copy = legend.cloneNode(true) as SVGSVGElement;
+    copy.removeAttribute('class');
+    copy.setAttribute('y', String(totalHeight - Number(legend.getAttribute('height'))));
+    compositeSvg.appendChild(copy);
+  }
+
   return compositeSvg;
 }
 

@@ -21,6 +21,8 @@ export interface Composition {
   panelLetterFontFamily: "serif" | "sans";
   harmonizePalette: boolean;
   sharedPaletteId: string;
+  /** One legend below the panels instead of one legend in each panel. */
+  sharedLegend: boolean;
   captionIntroduction: string;
   panels: CompositePanelSlot[];
 }
@@ -47,6 +49,7 @@ export function createInitialComposition(): Composition {
     panelLetterFontFamily: "serif",
     harmonizePalette: false,
     sharedPaletteId: "okabe_ito",
+    sharedLegend: false,
     captionIntroduction: "",
     panels: ["volcano-plot", "box-plot"].map((templateId, slotIndex) =>
       createPanelFromExample(COMPOSER_EXAMPLES.find((example) => example.templateId === templateId)!, slotIndex)

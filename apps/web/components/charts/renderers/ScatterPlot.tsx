@@ -5,7 +5,7 @@ import * as d3 from "d3";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, legendWidth,
+  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, legendWidth,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -28,9 +28,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const groupOf = (row: any) => (groupKey && readLabel(row[groupKey])) || "";
   const groups = [...new Set(points.map(groupOf))];
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
-  const color = d3.scaleOrdinal<string, string>(groups, colors);
-  const legend = groups.filter((label) => label).map((label) => ({ label, color: color(label) }));
+  const colorOf = groupColor(styles);
+  const color = new Map(groups.map((label, i) => [label, colorOf(label, i)]));
+  const legend = styles?.groupColors ? [] : groups.filter((label) => label).map((label) => ({ label, color: color.get(label)! }));
 
   const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(groups) : 0 });
   const { g, innerWidth, innerHeight } = frame;
@@ -46,7 +46,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("cx", (point) => x(point[xKey]))
     .attr("cy", (point) => y(point[yKey]))
     .attr("r", styles?.pointRadius ?? 4)
-    .attr("fill", (point) => color(groupOf(point)))
+    .attr("fill", (point) => color.get(groupOf(point))!)
     .attr("opacity", styles?.pointOpacity ?? 0.8);
 
   drawUserLimits(frame, styles, { x, y });

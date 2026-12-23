@@ -1,6 +1,7 @@
 import type { Composer } from "../useComposer";
 import { GridRatioSection } from "./GridRatioSection";
 import { LayoutSection } from "./LayoutSection";
+import { LegendSection } from "./LegendSection";
 import { LetteringSection } from "./LetteringSection";
 import { PaletteSection } from "./PaletteSection";
 import { PanelListSection } from "./PanelListSection";
@@ -16,6 +17,7 @@ export function ComposerSidebar({ composer }: { composer: Composer }) {
       <LetteringSection composition={composition} onChange={change} />
       <SpacingSection composition={composition} onChange={change} />
       <PaletteSection composition={composition} onChange={change} />
+      <LegendSection composer={composer} />
       <PanelListSection composer={composer} />
     </aside>
   );

@@ -6,7 +6,7 @@ import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values
 import { isDateValue } from "@/lib/parser/column-inference";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, legendWidth,
+  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -61,12 +61,12 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   });
   if (points.length === 0) return drawMessage(svg, size, `Choose another y column: "${yKey}" has no numbers.`);
 
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const colorOf = groupColor(styles);
   const lines = [...d3.group(points, (p) => p.group)].map(([label, list], i) => ({
-    label, points: toLine(list), color: colors[i % colors.length],
+    label, points: toLine(list), color: colorOf(label, i),
   }));
   const isAveraged = d3.sum(lines, (line) => line.points.length) < points.length;
-  const legend = lines.filter((line) => line.label);
+  const legend = styles?.groupColors ? [] : lines.filter((line) => line.label);
 
   const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(legend.map((l) => l.label)) : 0 });
   const { g, innerWidth, innerHeight } = frame;

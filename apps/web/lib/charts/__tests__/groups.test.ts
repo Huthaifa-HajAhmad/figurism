@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { chartGroups } from '../groups';
+
+describe('chartGroups', () => {
+  it('reads the names that a chart shows in different colours', () => {
+    const rows = [{ day: 1, level: 2, arm: 'Drug' }, { day: 1, level: 3, arm: 'Placebo' }, { day: 2, level: 3, arm: 'Drug' }];
+    expect(chartGroups('line-chart', rows, { x: 'day', y: 'level', color: 'arm' })).toEqual(['Drug', 'Placebo']);
+    expect(chartGroups('box-plot', rows, { x: 'arm', y: 'level' })).toEqual(['Drug', 'Placebo']);
+  });
+
+  it('uses the groups of a bar chart, or its categories when it has no groups', () => {
+    const rows = [{ dose: 'low', arm: 'Drug', level: 1 }, { dose: 'high', arm: 'Drug', level: 2 }];
+    expect(chartGroups('bar-chart', rows, { x: 'dose', y: 'level', group: 'arm' })).toEqual(['Drug']);
+    expect(chartGroups('bar-chart', rows, { x: 'dose', y: 'level', group: '' })).toEqual(['low', 'high']);
+  });
+
+  it('leaves out a group that has no value, because the chart does not show it', () => {
+    const rows = [{ arm: 'Drug', level: 1 }, { arm: 'Placebo', level: null }, { arm: '', level: 3 }];
+    expect(chartGroups('violin-plot', rows, { group: 'arm', value: 'level' })).toEqual(['Drug']);
+    const patients = [{ t: 1, dead: 1, arm: 'Drug' }, { t: 2, dead: 'unknown', arm: 'Placebo' }];
+    expect(chartGroups('kaplan-meier', patients, { time: 't', event: 'dead', group: 'arm' })).toEqual(['Drug']);
+  });
+
+  it('is empty for charts without coloured groups', () => {
+    expect(chartGroups('volcano-plot', [{ x: 1 }], { x: 'x' })).toEqual([]);
+    expect(chartGroups('scatter-plot', [{ a: 1, b: 2 }], { x: 'a', y: 'b' })).toEqual([]);
+  });
+});

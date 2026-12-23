@@ -5,7 +5,7 @@ import * as d3 from "d3";
 import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import { CHART_COLORS, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
+import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -47,10 +47,10 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("stroke", "#9CA3AF")
     .attr("stroke-dasharray", "4,4");
 
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const colorOf = groupColor(styles);
   const models = [...d3.group(points, (point) => point.model)];
   models.forEach(([model, list], i) => {
-    const color = colors[i % colors.length];
+    const color = colorOf(model, i);
     const curve = rocCurve(list.map(({ fpr, tpr }) => ({ fpr, tpr })));
     g.append("path")
       .attr("class", "roc-curve")

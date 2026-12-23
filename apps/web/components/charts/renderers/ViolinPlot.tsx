@@ -6,7 +6,7 @@ import { boxSummary, densityCurve } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, xAxisHeight, type Frame,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -88,9 +88,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawXAxis(frame, d3.axisBottom(x), groupKey, styles, rotation);
   drawYAxis(frame, d3.axisLeft(y), valueKey, styles);
 
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const colorOf = groupColor(styles);
   groups.forEach(([name, list], i) =>
-    drawViolin(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, x.bandwidth(), colors[i % colors.length])
+    drawViolin(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, x.bandwidth(), colorOf(name, i))
   );
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });

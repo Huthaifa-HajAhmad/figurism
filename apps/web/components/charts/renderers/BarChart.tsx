@@ -7,8 +7,8 @@ import { barName, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawUserLimits, drawXAxis,
-  drawYAxis, legendWidth, xAxisHeight, type Frame,
+  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawUserLimits, drawXAxis, drawYAxis,
+  groupColor, legendWidth, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -102,10 +102,12 @@ function drawErrors(frame: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>
 
 /** Colours the groups, or the categories when there are no groups. Only groups need a legend. */
 function colorBars(bars: Bar[], names: string[], groups: string[], styles?: EditorStyles) {
-  const palette = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const colorOf = groupColor(styles);
   const isGrouped = groups.some((name) => name !== "");
-  const color = (bar: Bar) => palette[(isGrouped ? groups.indexOf(bar.group) : names.indexOf(bar.category)) % palette.length];
-  return { color, legend: isGrouped ? groups.map((label, i) => ({ label, color: palette[i % palette.length] })) : [] };
+  const color = ({ group, category }: Bar) =>
+    isGrouped ? colorOf(group, groups.indexOf(group)) : colorOf(category, names.indexOf(category));
+  const hasLegend = isGrouped && !styles?.groupColors;
+  return { color, legend: hasLegend ? groups.map((label, i) => ({ label, color: colorOf(label, i) })) : [] };
 }
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {

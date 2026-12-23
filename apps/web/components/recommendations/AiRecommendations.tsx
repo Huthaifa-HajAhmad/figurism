@@ -22,7 +22,7 @@ const STARTING_POINTS: TemplateRecommendation[] = [
   },
   {
     templateId: 'heatmap',
-    templateName: 'Clustered Heatmap',
+    templateName: 'Heatmap',
     rationale: 'Gives an overview of many genes across many samples.',
     suggestedMappings: {},
   },

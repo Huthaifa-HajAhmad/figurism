@@ -10,7 +10,7 @@ interface CanvasViewportProps {
 }
 
 export function CanvasViewport({ composer, canvasRef, zoom, onSlotClick }: CanvasViewportProps) {
-  const { composition, canvasWidth, removePanel, swapPanels } = composer;
+  const { composition, canvasWidth, legend, removePanel, swapPanels } = composer;
 
   return (
     <div
@@ -37,6 +37,7 @@ export function CanvasViewport({ composer, canvasRef, zoom, onSlotClick }: Canva
         onSwapSlots={swapPanels}
         harmonizePalette={composition.harmonizePalette}
         sharedPaletteId={composition.sharedPaletteId}
+        legend={legend}
         zoom={zoom}
       />
     </div>

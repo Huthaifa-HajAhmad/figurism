@@ -14,6 +14,16 @@ const TITLE_FONT = "DM Serif Display, serif";
 
 export const CHART_COLORS = ["#0D7377", "#E07A5F", "#3D405B", "#F4A261", "#2A9D8F", "#8B5CF6"];
 
+/** For groups that a shared legend does not name. */
+const NEUTRAL_COLOR = "#374151";
+
+/** The colour of each group: the next one of the palette, or the one that all panels of a composed figure share. */
+export function groupColor(styles?: EditorStyles): (name: string, index: number) => string {
+  const palette = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const shared = styles?.groupColors;
+  return (name, index) => (shared ? shared[name] ?? NEUTRAL_COLOR : palette[index % palette.length]);
+}
+
 export interface Frame {
   g: Group;
   innerWidth: number;
@@ -60,9 +70,14 @@ export function createFrame(
   };
 }
 
-export function drawGrid({ g, innerWidth }: Frame, yScale: d3.AxisScale<d3.NumberValue>, styles?: EditorStyles, config?: { showGrid?: boolean }) {
+/** About one number for every 24 pixels, so that the numbers of a low plot do not cover each other. */
+const yTickCount = (innerHeight: number) => Math.max(2, Math.min(10, Math.floor(innerHeight / 24)));
+
+export function drawGrid({ g, innerWidth, innerHeight }: Frame, yScale: d3.AxisScale<d3.NumberValue>, styles?: EditorStyles, config?: { showGrid?: boolean }) {
   if (styles?.showGrid === false || config?.showGrid === false) return;
-  const grid = g.append("g").attr("class", "grid").call(d3.axisLeft(yScale).tickSize(-innerWidth).tickFormat(() => ""));
+  const grid = g.append("g").attr("class", "grid").call(
+    d3.axisLeft(yScale).ticks(yTickCount(innerHeight)).tickSize(-innerWidth).tickFormat(() => "")
+  );
   // D3 also draws a frame line (".domain") for every axis. The grid only needs the lines at the ticks.
   grid.select(".domain").remove();
   grid
@@ -107,7 +122,8 @@ export function drawYAxis(frame: Frame, axis: d3.Axis<any>, title: string, style
   const { g, innerHeight, margin } = frame;
   g.append("g")
     .attr("class", "y-axis")
-    .call(axis)
+    // An axis with names has no choice of ticks and ignores this number.
+    .call(axis.ticks(yTickCount(innerHeight)))
     .selectAll("text")
     .attr("font-family", styles?.fontFamily || BODY_FONT)
     .attr("font-size", styles?.yTickFontSize || 11)
@@ -141,13 +157,15 @@ export function drawTitles(svg: Svg, frame: Frame, width: number, styles?: Edito
 
   const title = config?.title || styles?.title;
   if (!title) return;
+  // The title is centred, so the space for the panel letter is needed on both sides.
+  const widestFontSize = (width - 2 * 45) / (title.length * 0.5);
   svg
     .append("text")
     .attr("x", width / 2)
     .attr("y", frame.margin.top / 2 + 5)
     .attr("text-anchor", "middle")
     .attr("font-family", TITLE_FONT)
-    .attr("font-size", styles?.titleFontSize || 16)
+    .attr("font-size", Math.max(9, Math.min(styles?.titleFontSize || 16, widestFontSize)))
     .attr("fill", styles?.titleColor || "#111827")
     .text(title);
 }

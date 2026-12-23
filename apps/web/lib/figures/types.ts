@@ -8,7 +8,12 @@ export interface EditorStyles {
   fontFamily?: string;
   paletteId?: string;
   colors?: string[];
-  
+  /**
+   * The colour of each group name. A composed figure sets it when all panels share one legend.
+   * The charts then leave out their own legend.
+   */
+  groupColors?: Record<string, string>;
+
   // Title & Caption & Panel Letter
   title?: string;
   titleFontSize?: number;
