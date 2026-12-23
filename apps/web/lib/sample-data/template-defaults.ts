@@ -263,10 +263,9 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
     case 'bar-chart':
     default:
       return [
-        { category: 'Control', value: 12.4 },
-        { category: 'Vehicle', value: 14.8 },
-        { category: 'Drug 10uM', value: 24.2 },
-        { category: 'Drug 50uM', value: 38.5 },
-      ];
+        ['Control', 'Wild type', 12.4, 11.1, 13.6], ['Control', 'Knockout', 11.8, 13.0, 10.9],
+        ['Drug 10uM', 'Wild type', 24.2, 21.7, 26.9], ['Drug 10uM', 'Knockout', 15.3, 13.8, 17.1],
+        ['Drug 50uM', 'Wild type', 38.5, 34.9, 41.2], ['Drug 50uM', 'Knockout', 17.6, 20.4, 16.2],
+      ].flatMap(([category, genotype, ...values]) => values.map((value) => ({ category, genotype, value })));
   }
 }

@@ -60,6 +60,48 @@ export function parseEvents(values: unknown[]): (boolean | null)[] {
   });
 }
 
+/** The error that a bar shows: standard deviation, standard error of the mean, or 95% confidence interval. */
+export type ErrorKind = 'sd' | 'sem' | 'ci95';
+
+/**
+ * The share of a t distribution that lies between -t and t. This is the exact formula for whole
+ * degrees of freedom (Abramowitz and Stegun, 26.7.3 and 26.7.4).
+ */
+function tCentralShare(t: number, degrees: number): number {
+  const angle = Math.atan(t / Math.sqrt(degrees));
+  const cos2 = Math.cos(angle) ** 2;
+  const isOdd = degrees % 2 === 1;
+  let term = isOdd ? Math.cos(angle) : 1;
+  let sum = degrees === 1 ? 0 : term;
+  for (let k = isOdd ? 3 : 2; k <= degrees - 2; k += 2) {
+    term *= (cos2 * (k - 1)) / k;
+    sum += term;
+  }
+  return isOdd ? (2 / Math.PI) * (angle + Math.sin(angle) * sum) : Math.sin(angle) * sum;
+}
+
+/** The t value for a two-sided 95% confidence interval. The search halves the range until it is exact. */
+export function tCriticalValue(degrees: number): number {
+  let [low, high] = [0, 13];
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    if (tCentralShare(middle, degrees) < 0.95) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
+/** The mean and its error. One value has no spread, so its error is null and not zero. */
+export function meanWithError(values: number[], kind: ErrorKind): { mean: number; n: number; error: number | null } {
+  const n = values.length;
+  const average = mean(values) ?? NaN;
+  const spread = deviation(values);
+  if (spread === undefined) return { mean: average, n, error: null };
+  const standardError = spread / Math.sqrt(n);
+  const errors = { sd: () => spread, sem: () => standardError, ci95: () => tCriticalValue(n - 1) * standardError };
+  return { mean: average, n, error: errors[kind]() };
+}
+
 export interface BoxSummary {
   q1: number;
   median: number;

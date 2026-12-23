@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { Tag } from 'lucide-react';
+import { barName, readBars } from '@/lib/charts/bars';
+import type { Row } from '@/lib/charts/values';
 import { createBracket, uniqueLabels, type BracketDraft } from '../../annotation-factory';
 import { Panel, PanelHeader } from '../../fields/Panel';
 import { PanelSliderField } from '../../fields/SliderFields';
@@ -60,14 +62,20 @@ function NotationField({ value, onChange }: { value: string; onChange: (notation
   );
 }
 
+/** The names that a bracket can connect: the categories, and the single bars of a grouped bar chart. */
+function bracketTargets(data: Row[], headers: string[], { x, y, group }: Record<string, string>): string[] {
+  const categories = uniqueLabels(data, x || group || headers[0]);
+  if (!x || !y || !group) return categories;
+  return [...categories, ...readBars(data, { x, y, group }).map((bar) => barName(bar.category, bar.group))];
+}
+
 interface BracketPanelProps extends Pick<FigureEditor, 'data' | 'headers' | 'mappings' | 'addAnnotations'> {
   draft: BracketDraft;
   updateDraft: (changes: Partial<BracketDraft>) => void;
 }
 
 export function BracketPanel({ data, headers, mappings, addAnnotations, draft, updateDraft }: BracketPanelProps) {
-  const groupColumn = mappings.x || mappings.group || headers[0];
-  const groups = useMemo(() => uniqueLabels(data, groupColumn), [data, groupColumn]);
+  const groups = useMemo(() => bracketTargets(data, headers, mappings), [data, headers, mappings]);
   // The draft can hold groups of an earlier chart or table.
   const chosenOr = (chosen: string, other: string) => (groups.includes(chosen) ? chosen : other);
   const group1 = chosenOr(draft.group1, groups[0]);

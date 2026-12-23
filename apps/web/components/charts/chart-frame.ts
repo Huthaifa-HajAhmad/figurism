@@ -211,3 +211,16 @@ export function drawMessage(svg: Svg, size: { width: number; height: number }, m
     .attr("fill", "#6B7280")
     .text(message);
 }
+
+/** Writes a short explanation above the plot, on the right side, for example which error the bars show. */
+export function drawNote({ g, innerWidth }: Frame, text: string, styles?: EditorStyles) {
+  g.append("text")
+    .attr("class", "note")
+    .attr("x", innerWidth)
+    .attr("y", -5)
+    .attr("text-anchor", "end")
+    .attr("font-family", styles?.fontFamily || BODY_FONT)
+    .attr("font-size", 10)
+    .attr("fill", "#4B5563")
+    .text(text);
+}

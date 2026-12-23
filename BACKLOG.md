@@ -11,13 +11,13 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Features
 
-4. Bar chart: grouped bars and error bars. The page must say which error is shown (SD, SEM or CI) and from how many values.
-5. Heatmap: hierarchical clustering with a tree drawing, and colours with a middle point for values below and above zero.
-6. Kaplan-Meier: numbers at risk and the log-rank test, tested against published values.
-7. Composer: one shared legend made from the real groups of the panels.
-8. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
-9. TIFF export, because many journals ask for it.
-10. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
+4. Heatmap: hierarchical clustering with a tree drawing, and colours with a middle point for values below and above zero.
+5. Kaplan-Meier: numbers at risk and the log-rank test, tested against published values.
+6. Composer: one shared legend made from the real groups of the panels.
+7. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
+8. TIFF export, because many journals ask for it.
+9. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
+10. Bar chart: read the error from a column, for tables that already hold means.
 
 ## Waiting for a decision or access
 

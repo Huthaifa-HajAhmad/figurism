@@ -2,11 +2,13 @@
 
 import React from "react";
 import * as d3 from "d3";
-import type { FigureAnnotation } from "@/lib/figures/types";
-import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
+import { barName, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
+import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  CHART_COLORS, categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, xAxisHeight,
+  CHART_COLORS, categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawUserLimits, drawXAxis,
+  drawYAxis, legendWidth, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -21,53 +23,127 @@ export interface ChartProps {
   height?: number;
 }
 
-const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
-  const columns = Object.keys(data[0]);
-  const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
-  const yKey = pickColumn(data, config?.mappings?.y, [columns[1]]);
-  if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for category and value.");
+/** Where a bar starts on the x axis, and how wide it is. */
+interface BarPlaces {
+  left: (bar: Pick<Bar, "category" | "group">) => number;
+  width: number;
+}
 
-  const points = data.flatMap((row) => {
-    const x = readLabel(row[xKey]);
-    const y = readNumber(row[yKey]);
-    return x === null || y === null ? [] : [{ x, y }];
-  });
-  if (points.length === 0) return drawMessage(svg, size, `Choose another value column: "${yKey}" has no numbers.`);
+function placeBars(x: d3.ScaleBand<string>, groups: string[]): BarPlaces {
+  const inside = d3.scaleBand().domain(groups).range([0, x.bandwidth()]).padding(groups.length > 1 ? 0.08 : 0);
+  return { left: (bar) => x(bar.category)! + inside(bar.group)!, width: inside.bandwidth() };
+}
 
-  // Several rows of one category would be drawn on top of each other, so the bar shows their mean.
-  const bars = [...d3.group(points, (point) => point.x)].map(([x, list]) => ({ x, y: d3.mean(list, (p) => p.y)! }));
-  const names = bars.map((bar) => bar.x);
-  const rotation = categoryRotation(names, size.width);
-  const frame = createFrame(svg, size, styles, { bottom: xAxisHeight(names, rotation) });
-  const { g, innerWidth, innerHeight } = frame;
+/** Annotations find a whole category by its name, and one bar of a grouped chart by its full name. */
+function annotationScale(x: d3.ScaleBand<string>, bars: Bar[], places: BarPlaces) {
+  const single = new Map(bars.map((bar) => [barName(bar.category, bar.group), places.left(bar)]));
+  const find = (name: string) => {
+    const category = x(name);
+    return category === undefined ? single.get(name) : category + (x.bandwidth() - places.width) / 2;
+  };
+  return Object.assign(find, { bandwidth: () => places.width });
+}
 
-  const shown = [0, ...bars.map((bar) => bar.y)];
+/** The values that the y axis must show: zero, the bars with their errors, and a limit that is switched on. */
+function yDomain(bars: Bar[], styles?: EditorStyles): [number, number] {
+  const shown = [0, ...bars.flatMap((bar) => [bar.mean - (bar.error ?? 0), bar.mean + (bar.error ?? 0)])];
   if (styles?.showThresholds && styles.thresholdY !== undefined) shown.push(styles.thresholdY * 1.1);
-  const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.25);
-  const y = d3.scaleLinear().domain(d3.extent(shown) as [number, number]).nice().range([innerHeight, 0]);
+  return d3.extent(shown) as [number, number];
+}
 
-  drawGrid(frame, y, styles, config);
-  drawXAxis(frame, d3.axisBottom(x), xKey, styles, rotation);
-  drawYAxis(frame, d3.axisLeft(y), bars.length < points.length ? `Mean ${yKey}` : yKey, styles);
-
-  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+function drawBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, color: (bar: Bar) => string, styles?: EditorStyles) {
   g.selectAll(".bar")
     .data(bars)
     .join("rect")
     .attr("class", "bar")
-    .attr("x", (bar) => x(bar.x)!)
-    .attr("y", (bar) => y(Math.max(0, bar.y)))
-    .attr("width", x.bandwidth())
-    .attr("height", (bar) => Math.abs(y(bar.y) - y(0)))
+    .attr("x", places.left)
+    .attr("y", (bar) => y(Math.max(0, bar.mean)))
+    .attr("width", places.width)
+    .attr("height", (bar) => Math.abs(y(bar.mean) - y(0)))
     .attr("rx", styles?.barRadius ?? 3)
-    .attr("fill", (_, i) => colors[i % colors.length])
+    .attr("fill", color)
     .attr("opacity", styles?.pointOpacity ?? 1);
+}
 
+function drawErrorBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces) {
+  for (const bar of bars) {
+    if (bar.error === null) continue;
+    const center = places.left(bar) + places.width / 2;
+    const [top, bottom] = [y(bar.mean + bar.error), y(bar.mean - bar.error)];
+    const cap = Math.min(6, places.width / 4);
+    const mark = g.append("g").attr("class", "error-bar").attr("stroke", "#1F2937").attr("stroke-width", 1.25);
+    mark.append("line").attr("x1", center).attr("x2", center).attr("y1", top).attr("y2", bottom);
+    for (const end of [top, bottom]) {
+      mark.append("line").attr("x1", center - cap).attr("x2", center + cap).attr("y1", end).attr("y2", end);
+    }
+  }
+}
+
+function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces) {
+  g.selectAll(".bar-n")
+    .data(bars)
+    .join("text")
+    .attr("class", "bar-n")
+    .attr("x", (bar) => places.left(bar) + places.width / 2)
+    .attr("y", (bar) => y(Math.max(0, bar.mean + (bar.error ?? 0))) - 4)
+    .attr("text-anchor", "middle")
+    .attr("font-family", "DM Sans, sans-serif")
+    .attr("font-size", 9)
+    .attr("fill", "#4B5563")
+    .text((bar) => bar.n);
+}
+
+function drawErrors(frame: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, styles: EditorStyles) {
+  const { text, showN } = describeErrors(bars, styles.errorBars!);
+  drawErrorBars(frame, bars, y, places);
+  if (showN) drawCounts(frame, bars, y, places);
+  drawNote(frame, text, styles);
+}
+
+/** Colours the groups, or the categories when there are no groups. Only groups need a legend. */
+function colorBars(bars: Bar[], names: string[], groups: string[], styles?: EditorStyles) {
+  const palette = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const isGrouped = groups.some((name) => name !== "");
+  const color = (bar: Bar) => palette[(isGrouped ? groups.indexOf(bar.group) : names.indexOf(bar.category)) % palette.length];
+  return { color, legend: isGrouped ? groups.map((label, i) => ({ label, color: palette[i % palette.length] })) : [] };
+}
+
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const columns = Object.keys(data[0]);
+  const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
+  const yKey = pickColumn(data, config?.mappings?.y, [columns[1]]);
+  const groupKey = pickColumn(data, config?.mappings?.group, []);
+  if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for category and value.");
+
+  // Several rows of one bar would be drawn on top of each other, so the bar shows their mean.
+  const bars = readBars(data, { x: xKey, y: yKey, group: groupKey }, styles?.errorBars);
+  if (bars.length === 0) return drawMessage(svg, size, `Choose other columns: no row has a name and a number in "${yKey}".`);
+
+  const names = [...new Set(bars.map((bar) => bar.category))];
+  const groups = [...new Set(bars.map((bar) => bar.group))];
+  const { color, legend } = colorBars(bars, names, groups, styles);
+  const rotation = categoryRotation(names, size.width);
+  const frame = createFrame(svg, size, styles, {
+    bottom: xAxisHeight(names, rotation), right: legend.length ? legendWidth(groups) : 0,
+  });
+  const { g, innerWidth, innerHeight } = frame;
+  const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.25);
+  const y = d3.scaleLinear().domain(yDomain(bars, styles)).nice().range([innerHeight, 0]);
+  const places = placeBars(x, groups);
+
+  drawGrid(frame, y, styles, config);
+  drawXAxis(frame, d3.axisBottom(x), xKey, styles, rotation);
+  drawYAxis(frame, d3.axisLeft(y), bars.some((bar) => bar.n > 1) ? `Mean ${yKey}` : yKey, styles);
+  drawBars(frame, bars, y, places, color, styles);
   if (y.domain()[0] < 0) {
     g.append("line").attr("x2", innerWidth).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#4B5563");
   }
+  if (styles?.errorBars) drawErrors(frame, bars, y, places, styles);
+  drawLegend(frame, legend, styles);
   drawUserLimits(frame, styles, { y });
-  renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: bars, xKey: "x", yKey: "y" });
+  renderAnnotations(g, annotations, {
+    xScale: annotationScale(x, bars, places), yScale: y, innerWidth, innerHeight, data: bars, xKey: "category", yKey: "mean",
+  });
   drawTitles(svg, frame, size.width, styles, config);
 };
 

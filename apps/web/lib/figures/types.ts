@@ -1,4 +1,5 @@
 import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { ErrorKind } from '@/lib/charts/statistics';
 
 export interface EditorStyles {
   // Global & Typography
@@ -38,6 +39,8 @@ export interface EditorStyles {
   pointRadius?: number; // 2 to 12
   pointOpacity?: number; // 0.1 to 1.0
   barRadius?: number; // 0 to 8
+  /** The error bars of a bar chart. Without a choice, none are drawn. */
+  errorBars?: ErrorKind;
   lineWidth?: number; // 1 to 4
   symbolSize?: number; // 18 to 48 (Pedigree symbols)
   showGenotypes?: boolean;

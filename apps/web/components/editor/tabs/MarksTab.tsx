@@ -1,5 +1,7 @@
 import React from 'react';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import type { ErrorKind } from '@/lib/charts/statistics';
 import { hasFeaturePoints, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { SliderField } from '../fields/SliderFields';
@@ -60,6 +62,40 @@ function LollipopMarks({ styles, updateStyles }: StyleControlsProps) {
   );
 }
 
+const ERROR_BAR_OPTIONS = [
+  { value: '', label: 'None' },
+  { value: 'sd', label: 'Standard deviation (SD)' },
+  { value: 'sem', label: 'Standard error of the mean (SEM)' },
+  { value: 'ci95', label: '95% confidence interval (CI)' },
+];
+
+function BarMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
+  return (
+    <>
+      <SliderField
+        label="Bar Corner Radius"
+        min={0}
+        max={8}
+        value={styles.barRadius ?? 3}
+        onChange={(barRadius) => updateStyles({ barRadius })}
+      />
+      <div>
+        <label htmlFor="error-bars" className="text-xs font-medium text-gray-600 block mb-1">Error Bars</label>
+        <CustomSelect
+          id="error-bars"
+          size="sm"
+          value={styles.errorBars ?? ''}
+          options={ERROR_BAR_OPTIONS}
+          onChange={(kind) => updateStyles({ errorBars: (kind || undefined) as ErrorKind | undefined })}
+        />
+        <p className="text-[11px] text-gray-500 mt-1">
+          Calculated from the rows of each bar. The figure states the kind of error and the number of values (n).
+        </p>
+      </div>
+    </>
+  );
+}
+
 function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
   return (
     <>
@@ -82,15 +118,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
           onChange={(percent) => updateStyles({ pointOpacity: percent / 100 })}
         />
       )}
-      {chartType === 'bar-chart' && (
-        <SliderField
-          label="Bar Corner Radius"
-          min={0}
-          max={8}
-          value={styles.barRadius ?? 3}
-          onChange={(barRadius) => updateStyles({ barRadius })}
-        />
-      )}
+      {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} />}
       {['line-chart', 'kaplan-meier', 'roc-curve', 'forest-plot'].includes(chartType) && (
         <LineWidthField label="Line Width" max={5} styles={styles} updateStyles={updateStyles} />
       )}

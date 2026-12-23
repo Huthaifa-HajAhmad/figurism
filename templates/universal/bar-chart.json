@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "category": "universal",
   "tags": ["categorical", "comparison", "frequency"],
-  "description": "A standard bar chart for comparing categories.",
+  "description": "A bar chart for comparing categories, with groups side by side and error bars.",
   "bestFor": "Comparing frequencies, counts, or other measures across categorical variables.",
   "dataRequirements": {
     "minColumns": 2,
@@ -19,12 +19,20 @@
         "label": "Value",
         "acceptedTypes": ["number", "integer"]
       }
+    ],
+    "optionalSlots": [
+      {
+        "name": "group",
+        "label": "Group (bars side by side)",
+        "acceptedTypes": ["categorical", "string", "text"]
+      }
     ]
   },
   "detectionRules": {
     "columnNameHints": {
-      "x": ["category", "group", "type", "name", "id", "sample"],
-      "y": ["count", "value", "total", "amount", "score", "measure"]
+      "x": ["category", "group", "type", "name", "id", "sample", "condition", "treatment"],
+      "y": ["count", "value", "total", "amount", "score", "measure"],
+      "group": ["subgroup", "series", "condition", "treatment", "arm", "genotype"]
     },
     "dataShapeHints": {
       "minRows": 2
