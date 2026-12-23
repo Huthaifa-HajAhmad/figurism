@@ -7,12 +7,14 @@ import { stripPii } from '@/lib/pii/stripper';
 
 interface DataState {
   parsedData: ParsedData | null;
+  /** All sheets of an Excel file with more than one sheet, so that the user can change to another one. */
+  sheets: ParsedData[];
   piiScanResult: PiiScanResult | null;
   isPiiStripped: boolean;
   isLoading: boolean;
   error: string | null;
   /** Replaces the current dataset and looks for personal data in the new one. */
-  loadData: (data: ParsedData) => void;
+  loadData: (data: ParsedData, sheets?: ParsedData[]) => void;
   setParsedData: (data: ParsedData) => void;
   updateColumnType: (columnIndex: number, newType: ColumnType) => void;
   setPiiScanResult: (result: PiiScanResult) => void;
@@ -25,14 +27,16 @@ interface DataState {
 
 export const useDataStore = create<DataState>((set, get) => ({
   parsedData: null,
+  sheets: [],
   piiScanResult: null,
   isPiiStripped: false,
   isLoading: false,
   error: null,
-  loadData: (data) => {
+  loadData: (data, sheets = []) => {
     const scan = detectPii(data.headers, data.rows);
     set({
       parsedData: data,
+      sheets,
       piiScanResult: scan.hasPii ? scan : null,
       isPiiStripped: false,
       error: null,
@@ -74,6 +78,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   },
   resetData: () => set({
     parsedData: null,
+    sheets: [],
     piiScanResult: null,
     isPiiStripped: false,
     error: null,

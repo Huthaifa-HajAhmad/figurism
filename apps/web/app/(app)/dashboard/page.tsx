@@ -160,7 +160,7 @@ export default function DashboardPage() {
           <p className="text-xs text-gray-500 max-w-sm mb-6">
             {searchQuery 
               ? "Try adjusting your search query or clear the filter to view all projects."
-              : "Upload a dataset (CSV or TSV) or explore our genomic templates to create and save your first publication figure."}
+              : "Upload a dataset (Excel, CSV or TSV) or explore our genomic templates to create and save your first publication figure."}
           </p>
           <div className="flex gap-3">
             <Link

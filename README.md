@@ -1,6 +1,6 @@
 # Figurism
 
-Figurism turns research tables (CSV, TSV, PLINK `.ped`, `.ppro` family trees) into figures for scientific journals.
+Figurism turns research tables (Excel `.xlsx`, CSV, TSV, PLINK `.ped`, `.ppro` family trees) into figures for scientific journals.
 It is made for genomics and clinical research. Parsing, statistics and exports happen in the browser. For guests, research data does not leave the computer. When a signed-in user saves a figure, its data is also stored in the server database.
 
 ## Start

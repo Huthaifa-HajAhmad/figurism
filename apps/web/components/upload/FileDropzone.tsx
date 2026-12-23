@@ -20,16 +20,28 @@ export function FileDropzone() {
       'application/json',
       'text/json',
     ];
-    const validExtensions = /\.(csv|tsv|txt|ppro|ped|fam|json)$/i;
+    const validExtensions = /\.(xlsx|csv|tsv|txt|ppro|ped|fam|json)$/i;
+
+    if (/\.xls$/i.test(file.name)) {
+      setError('Old Excel files (.xls) cannot be read. Open the file in Excel and save it as .xlsx.');
+      return;
+    }
 
     if (!validTypes.includes(file.type) && !file.name.match(validExtensions)) {
-      setError('Invalid file type. Please upload a .csv, .tsv, .txt, .ppro, .ped, .fam, or .json file.');
+      setError('Invalid file type. Please upload a .xlsx, .csv, .tsv, .txt, .ppro, .ped, .fam, or .json file.');
       setLoading(false);
       return;
     }
 
     try {
-      loadData(await parseFile(file));
+      if (/\.xlsx$/i.test(file.name)) {
+        // The Excel reader is loaded only when somebody needs it, so the page stays small.
+        const { readWorkbook } = await import('@/lib/parser/xlsx-parser');
+        const sheets = await readWorkbook(file);
+        loadData(sheets[0], sheets);
+      } else {
+        loadData(await parseFile(file));
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to parse file.');
     } finally {
@@ -89,7 +101,7 @@ export function FileDropzone() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".csv,.tsv,.txt,.ppro,.ped,.fam,.json,text/csv,text/tab-separated-values,text/plain,application/json"
+        accept=".xlsx,.csv,.tsv,.txt,.ppro,.ped,.fam,.json,text/csv,text/tab-separated-values,text/plain,application/json"
         onChange={handleFileInputChange}
         className="hidden"
       />
@@ -102,7 +114,7 @@ export function FileDropzone() {
         Drag and drop your file here, or <span className="text-[#0D7377] underline">browse</span>
       </p>
       <p className="text-xs text-gray-500 mt-1 pointer-events-none">
-        Supports .csv, .tsv, .txt, .ppro, .ped, .fam, .json
+        Supports .xlsx, .csv, .tsv, .txt, .ppro, .ped, .fam, .json
       </p>
     </div>
   );

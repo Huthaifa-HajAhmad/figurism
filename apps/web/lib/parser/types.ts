@@ -32,6 +32,8 @@ export interface ParsedData {
   rowCount: number;
   columns: ColumnProfile[];
   fileName?: string;
+  /** The sheet of an Excel file that this table comes from. */
+  sheetName?: string;
   parseErrors: ParseError[];
   canvasData?: CanvasData;
 }

@@ -3,6 +3,7 @@
 import React from 'react';
 import { useDataStore } from '@/stores/data-store';
 import { ColumnTypeEditor } from './ColumnTypeEditor';
+import { SheetPicker } from './SheetPicker';
 import Link from 'next/link';
 
 export function DataPreview() {
@@ -17,6 +18,7 @@ export function DataPreview() {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <h2 className="text-xl font-semibold text-gray-900 font-serif">Data Preview</h2>
+          <SheetPicker />
           <div className="flex space-x-2 text-sm text-gray-500">
             <span className="bg-gray-100 px-2 py-1 rounded">{parsedData.rows.length} rows</span>
             <span className="bg-gray-100 px-2 py-1 rounded">{parsedData.columns.length} columns</span>
