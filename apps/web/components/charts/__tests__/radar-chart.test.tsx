@@ -108,4 +108,50 @@ describe('RadarChart Component', () => {
     const texts = Array.from(container.querySelectorAll('text')).map((t) => t.textContent);
     expect(texts.some((t) => t?.includes('at least 3 distinct metrics'))).toBe(true);
   });
+
+  const mappings = { axis: 'metric', series: 'method', value: 'score' };
+  const threeMetrics = (method: string, scores: unknown[]) =>
+    scores.map((score, i) => ({ metric: ['Speed', 'Recall', 'Cost'][i % 3], method, score }));
+  const draw = (data: object[], styles = {}) =>
+    render(<RadarChart data={data} config={{ mappings }} styles={styles} width={500} height={450} />).container;
+  const texts = (container: Element) => [...container.querySelectorAll('text')].map((node) => node.textContent);
+
+  it('says that it cannot show values below 0 instead of drawing them as 0', () => {
+    const container = draw(threeMetrics('A', [5, -2, 3]));
+    expect(container.querySelector('.radar-series path')).toBeNull();
+    expect(texts(container).join()).toMatch(/below 0/);
+  });
+
+  it('shows the mean of repeated values and says so', () => {
+    const container = draw(threeMetrics('A', [2, 4, 4, 4, 4, 4]));
+    const [speed, recall] = [...container.querySelectorAll('.radar-series circle')].map((dot) =>
+      Math.hypot(Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy')))
+    );
+    expect(speed / recall).toBeCloseTo(3 / 4);
+    expect(texts(container).join()).toMatch(/mean of repeated values/i);
+  });
+
+  it('makes no axis and no group out of an empty name', () => {
+    const container = draw([...threeMetrics('A', [1, 2, 3]), { metric: null, method: 'A', score: 1 }, { metric: 'Speed', method: '', score: 1 }]);
+    expect(container.querySelectorAll('.axis-spokes line')).toHaveLength(3);
+    expect(container.querySelectorAll('.radar-series path')).toHaveLength(1);
+  });
+
+  it('marks its rings with round numbers', () => {
+    const container = draw(threeMetrics('A', [37, 20, 10]));
+    expect([...container.querySelectorAll('.grid-levels text')].map((node) => node.textContent)).toEqual(['10', '20', '30', '40']);
+  });
+
+  it('keeps the numbers of the rings apart in a small panel', () => {
+    const { container } = render(<RadarChart data={threeMetrics('A', [1, 2, 3])} config={{ mappings }} width={330} height={230} />);
+    const heights = [...container.querySelectorAll('.grid-levels text')].map((node) => Number(node.getAttribute('y')));
+    expect(heights.length).toBeGreaterThan(1);
+    heights.slice(1).forEach((height, i) => expect(heights[i] - height).toBeGreaterThan(9));
+  });
+
+  it('uses the colours that all panels of a composed figure share', () => {
+    const data = [...threeMetrics('A', [1, 2, 3]), ...threeMetrics('B', [3, 2, 1])];
+    const container = draw(data, { groupColors: { A: '#111111', B: '#222222' } });
+    expect([...container.querySelectorAll('.radar-series path')].map((path) => path.getAttribute('stroke'))).toEqual(['#111111', '#222222']);
+  });
 });

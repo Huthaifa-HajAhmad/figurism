@@ -29,7 +29,7 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `templates/**/*.json` names the roles ("slots") of a chart and the column names that suggest them.
 - `lib/templates/column-matching.ts` connects columns to slots. The result reaches a renderer as `config.mappings`.
 - A renderer is a `draw` function that `useChart` calls. Margins, axes, titles and legends come from `chart-frame.ts`.
-  `RadarChart`, `CompositionBreakdown` and the family tree do not use these helpers yet.
+  The family tree does not use these helpers yet.
 - Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
 - The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
 - The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element.

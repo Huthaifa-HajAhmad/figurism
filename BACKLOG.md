@@ -9,7 +9,8 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Features
 
-2. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
+2. Move the family tree to the shared chart helpers, and split its files above 300 lines (`canvasUtils.ts`, `SibshipGroup.tsx`,
+   `NodeShape.tsx`).
 3. Bar chart: read the error from a column, for tables that already hold means.
 
 ## Waiting for a decision or access

@@ -8,6 +8,12 @@ describe('chartGroups', () => {
     expect(chartGroups('box-plot', rows, { x: 'arm', y: 'level' })).toEqual(['Drug', 'Placebo']);
   });
 
+  it('knows the groups of the radar chart and the parts of the composition chart', () => {
+    const rows = [{ metric: 'Speed', method: 'A', n: 1 }, { metric: 'Speed', method: 'B', n: 2 }];
+    expect(chartGroups('radar-comparison', rows, { axis: 'metric', series: 'method', value: 'n' })).toEqual(['A', 'B']);
+    expect(chartGroups('composition-breakdown', rows, { category: 'metric', segment: 'method', value: 'n' })).toEqual(['A', 'B']);
+  });
+
   it('uses the groups of a bar chart, or its categories when it has no groups', () => {
     const rows = [{ dose: 'low', arm: 'Drug', level: 1 }, { dose: 'high', arm: 'Drug', level: 2 }];
     expect(chartGroups('bar-chart', rows, { x: 'dose', y: 'level', group: 'arm' })).toEqual(['Drug']);

@@ -88,20 +88,38 @@ describe('CompositionBreakdown Component', () => {
     expect(texts.some((t) => t === '50')).toBe(true);
   });
 
-  it('keeps the legend below the title when the user sets a small top margin', () => {
+  it('puts the legend next to the bars, so that it never meets the title', () => {
     const { container } = render(
       <CompositionBreakdown
         data={sampleCohortData}
         config={{ title: 'Title', mappings: { category: 'cohort', segment: 'consequence', value: 'count' } }}
-        styles={{ marginTop: 45 }}
+        styles={{ marginTop: 45, marginRight: 10 }}
         width={600}
         height={450}
       />
     );
-    const title = [...container.querySelectorAll('text')].find((node) => node.textContent === 'Title')!;
-    const legendY = Number(container.querySelector('.composition-legend')!.getAttribute('transform')!.match(/, ([\d.]+)/)![1]);
-    const legendTop = legendY - 8;
-    expect(legendTop).toBeGreaterThan(Number(title.getAttribute('y')) + 8);
+    const rightEdge = Math.max(...[...container.querySelectorAll('.stacked-series rect')].map((bar) => Number(bar.getAttribute('x')) + Number(bar.getAttribute('width'))));
+    const items = [...container.querySelectorAll('.legend-item')];
+    expect(items.map((item) => item.textContent)).toEqual(['Missense', 'Nonsense']);
+    for (const item of items) expect(Number(item.getAttribute('transform')!.match(/\(([\d.]+)/)![1])).toBeGreaterThan(rightEdge);
+  });
+
+  it('names the x axis after the column of the user', () => {
+    const { container } = render(
+      <CompositionBreakdown data={sampleCohortData} config={{ mappings: { category: 'cohort', segment: 'consequence', value: 'count' } }} />
+    );
+    expect([...container.querySelectorAll('text')].map((node) => node.textContent)).toContain('cohort');
+  });
+
+  it('uses the colours that all panels of a composed figure share', () => {
+    const { container } = render(
+      <CompositionBreakdown
+        data={sampleCohortData}
+        config={{ mappings: { category: 'cohort', segment: 'consequence', value: 'count' } }}
+        styles={{ groupColors: { Missense: '#111111', Nonsense: '#222222' } }}
+      />
+    );
+    expect([...container.querySelectorAll('.stacked-series rect')].map((bar) => bar.getAttribute('fill'))).toEqual(['#111111', '#222222', '#111111', '#222222']);
   });
 });
 

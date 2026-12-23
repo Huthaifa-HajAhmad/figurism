@@ -1,354 +1,139 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
+import { readMatrix, type Matrix } from "@/lib/charts/matrix";
+import { pickColumn, readLabel, type Row } from "@/lib/charts/values";
+import type { EditorStyles } from "@/lib/figures/types";
+import { createFrame, drawLegend, drawMessage, drawNote, drawTitles, groupColor, legendWidth, textWidth, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
-import { ChartProps } from "./BarChart";
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
-import { readNumber } from "@/lib/charts/values";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-export function RadarChart({
-  data,
-  config,
-  styles,
-  annotations,
-  journalPreset,
-  width,
-  height,
-}: ChartProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+const FEWEST_AXES = 3;
+const MOST_RINGS = 5;
+/** The numbers of rings that are closer together than this cover each other. */
+const SMALLEST_RING_DISTANCE = 20;
+const LABEL_DISTANCE = 14;
 
-  useEffect(() => {
-    if (!svgRef.current) return;
+/** The place of a value on one of the axes. The first axis points up, the others follow clockwise. */
+type Place = (value: number, axis: number) => [number, number];
 
-    const svg = d3.select(svgRef.current);
-    // Clear canvas unconditionally on any update or empty data transition
-    svg.selectAll("*").remove();
+/** One row of values for each group. A metric without any value keeps its axis, so that nobody overlooks the gap. */
+function readShapes(data: Row[], keys: { row: string; col: string; value: string }): Matrix {
+  const matrix = readMatrix(data, keys);
+  const cols = [...new Set(data.map((row) => readLabel(row[keys.col])).filter((name) => name !== null))];
+  return { ...matrix, cols, values: matrix.values.map((row) => cols.map((name) => row[matrix.cols.indexOf(name)] ?? null)) };
+}
 
-    if (!data || data.length === 0) return;
+function drawRings(g: Frame["g"], scale: d3.ScaleLinear<number, number>, ringCount: number, axisCount: number, place: Place, styles?: EditorStyles) {
+  const rings = g.append("g").attr("class", "grid-levels");
+  const format = scale.tickFormat(ringCount);
+  for (const level of scale.ticks(ringCount).slice(1)) {
+    rings
+      .append("polygon")
+      .attr("points", d3.range(axisCount).map((axis) => place(level, axis).join(",")).join(" "))
+      .attr("fill", "none")
+      .attr("stroke", styles?.gridColor || "#E5E7EB")
+      .attr("stroke-dasharray", styles?.gridStyle === "solid" ? "none" : "3,3");
+    rings
+      .append("text")
+      .attr("x", 4)
+      .attr("y", place(level, 0)[1] + 3)
+      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-size", styles?.yTickFontSize || 9)
+      .attr("fill", styles?.yTickColor || "#6B7280")
+      .text(format(level));
+  }
+}
 
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      500,
-      450
-    );
+function drawAxes(g: Frame["g"], names: string[], largest: number, place: Place, fontSize: number, styles?: EditorStyles) {
+  const axes = g.append("g").attr("class", "axis-spokes");
+  names.forEach((name, axis) => {
+    const [x, y] = place(largest, axis);
+    const length = Math.hypot(x, y);
+    const [right, down] = [x / length, y / length];
+    axes.append("line").attr("x2", x).attr("y2", y).attr("stroke", "#D1D5DB");
+    axes
+      .append("text")
+      .attr("x", x + right * LABEL_DISTANCE)
+      .attr("y", y + down * LABEL_DISTANCE)
+      .attr("text-anchor", Math.abs(right) < 0.3 ? "middle" : right > 0 ? "start" : "end")
+      .attr("dominant-baseline", "middle")
+      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-size", fontSize)
+      .attr("font-weight", "600")
+      .attr("fill", styles?.xTickColor || "#374151")
+      .text(name);
+  });
+}
 
-    // Data keys
-    const axisKey =
-      config?.mappings?.axis ||
-      ("axis" in data[0]
-        ? "axis"
-        : "metric" in data[0]
-        ? "metric"
-        : Object.keys(data[0])[0]);
-
-    const seriesKey =
-      config?.mappings?.series ||
-      ("series" in data[0]
-        ? "series"
-        : "method" in data[0]
-        ? "method"
-        : "model" in data[0]
-        ? "model"
-        : Object.keys(data[0])[1]);
-
-    const valueKey =
-      config?.mappings?.value ||
-      ("value" in data[0]
-        ? "value"
-        : "score" in data[0]
-        ? "score"
-        : Object.keys(data[0])[2]);
-
-    // Unique axes and series preserving order of appearance
-    const axes: string[] = Array.from(new Set(data.map((d) => String(d[axisKey]))));
-    const seriesList: string[] = Array.from(new Set(data.map((d) => String(d[seriesKey]))));
-
-    // Handle degenerate radar plots (< 3 orthogonal metrics)
-    if (axes.length < 3) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", resolvedH / 2)
-        .attr("text-anchor", "middle")
-        .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-        .attr("font-size", 13)
-        .attr("fill", "#6b7280")
-        .text("Radar comparison plot requires at least 3 distinct metrics / axes.");
-      return;
-    }
-
-    // Palette & Styles
-    const palette = styles?.colors || [
-      "#0F4D92", // Deep Sapphire
-      "#8BCF8B", // Sage Green
-      "#B64342", // Rust Red
-      "#42949E", // Teal
-      "#9A4D8E", // Muted Violet
-    ];
-    const colorScale = d3.scaleOrdinal<string, string>().domain(seriesList).range(palette);
-
-    const levels = config?.axes?.levels || styles?.levels || 5;
-    const specifiedMax = config?.axes?.maxValue ?? styles?.maxValue;
-    const computedMax =
-      d3.max(data, (d) => {
-        const raw = Number(d[valueKey]);
-        return Number.isFinite(raw) ? raw : 0;
-      }) || 1.0;
-    // Guard against non-positive or NaN maxValue
-    const maxValue = Math.max(0.001, specifiedMax !== undefined && Number.isFinite(Number(specifiedMax)) ? Number(specifiedMax) : Math.max(1.0, computedMax));
-
-    // Layout margins
-    const margin = {
-      top: styles?.marginTop || 55,
-      right: styles?.marginRight || 65,
-      bottom: styles?.marginBottom || 65,
-      left: styles?.marginLeft || 65,
-    };
-
-    const innerWidth = resolvedW - margin.left - margin.right;
-    const innerHeight = resolvedH - margin.top - margin.bottom;
-    const radius = Math.min(innerWidth, innerHeight) / 2 - 20;
-    const center = {
-      x: margin.left + innerWidth / 2,
-      y: margin.top + innerHeight / 2,
-    };
-
-    const g = svg
+/** Draws one shape for each group. An axis without a value gets no dot: a dot in the centre would mean a measured 0. */
+function drawShapes(g: Frame["g"], { rows, values }: Matrix, place: Place, styles?: EditorStyles) {
+  const colorOf = groupColor(styles);
+  const shapes = g.append("g").attr("class", "radar-series");
+  rows.forEach((name, i) => {
+    const color = colorOf(name, i);
+    const corners = values[i].flatMap((value, axis) => (value === null ? [] : [place(value, axis)]));
+    shapes
+      .append("path")
+      .attr("d", d3.line().curve(d3.curveLinearClosed)(corners))
+      .attr("fill", color)
+      .attr("fill-opacity", 0.2)
+      .attr("stroke", color)
+      .attr("stroke-width", styles?.lineWidth || 2);
+    shapes
       .append("g")
-      .attr("transform", `translate(${center.x},${center.y})`);
+      .selectAll("circle")
+      .data(corners)
+      .join("circle")
+      .attr("cx", ([x]) => x)
+      .attr("cy", ([, y]) => y)
+      .attr("r", 3.5)
+      .attr("fill", color)
+      .attr("stroke", "#FFFFFF");
+  });
+}
 
-    const angleSlice = (Math.PI * 2) / axes.length;
+const draw: DrawChart = (svg, { data, config, styles }, size) => {
+  const mappings = config?.mappings;
+  const axisKey = pickColumn(data, mappings?.axis, ["axis", "metric"]);
+  const seriesKey = pickColumn(data, mappings?.series, ["series", "method", "model"]);
+  const valueKey = pickColumn(data, mappings?.value, ["value", "score"]);
+  if (!axisKey || !seriesKey || !valueKey) return drawMessage(svg, size, "Choose the columns for metric, group and value.");
 
-    // 1. Concentric background grid polygons and level tick labels
-    const gridG = g.append("g").attr("class", "grid-levels");
+  const matrix = readShapes(data, { row: seriesKey, col: axisKey, value: valueKey });
+  const numbers = matrix.values.flat().filter((value) => value !== null);
+  if (numbers.length === 0) return drawMessage(svg, size, `Choose another value column: "${valueKey}" has no numbers.`);
+  if (matrix.cols.length < FEWEST_AXES) return drawMessage(svg, size, `A radar chart needs at least ${FEWEST_AXES} distinct metrics.`);
+  if (d3.min(numbers)! < 0) return drawMessage(svg, size, "A radar chart cannot show values below 0. A bar chart can.");
 
-    for (let level = 1; level <= levels; level++) {
-      const levelFactor = (radius / levels) * level;
-      const levelValue = ((maxValue / levels) * level).toFixed(
-        maxValue <= 1 ? 2 : 1
-      );
+  const colorOf = groupColor(styles);
+  const legend = styles?.groupColors ? [] : matrix.rows.map((label, i) => ({ label, color: colorOf(label, i) }));
+  // There is no axis title at the left and at the bottom, so these sides need little space.
+  const margins = { marginLeft: styles?.marginLeft ?? 15, marginRight: styles?.marginRight ?? 15, marginBottom: styles?.marginBottom ?? 15 };
+  const frame = createFrame(svg, size, { ...styles, ...margins }, { right: legend.length ? legendWidth(matrix.rows) : 0 });
+  const { g, innerWidth, innerHeight } = frame;
 
-      // Concentric polygon
-      const points = axes.map((_, i) => {
-        const x = levelFactor * Math.cos(angleSlice * i - Math.PI / 2);
-        const y = levelFactor * Math.sin(angleSlice * i - Math.PI / 2);
-        return `${x},${y}`;
-      });
+  const fontSize = styles?.xTickFontSize || 11;
+  const labelRoom = textWidth(matrix.cols, fontSize) + LABEL_DISTANCE;
+  const radius = Math.max(20, Math.min(innerWidth / 2 - labelRoom, innerHeight / 2 - LABEL_DISTANCE - fontSize));
+  const ringCount = Math.max(2, Math.min(MOST_RINGS, Math.floor(radius / SMALLEST_RING_DISTANCE)));
+  // Scores and rates end at 1, so their scale does the same.
+  const scale = d3.scaleLinear().domain([0, Math.max(1, d3.max(numbers)!)]).nice(ringCount).range([0, radius]);
+  const place: Place = (value, axis) => d3.pointRadial((axis / matrix.cols.length) * 2 * Math.PI, scale(value));
 
-      gridG
-        .append("polygon")
-        .attr("points", points.join(" "))
-        .attr("fill", level % 2 === 0 ? "#f9fafb" : "#ffffff")
-        .attr("stroke", styles?.gridColor || "#e5e7eb")
-        .attr("stroke-width", 0.9)
-        .attr("stroke-dasharray", styles?.gridStyle === "solid" ? "none" : "2,2");
+  const center = g.append("g").attr("transform", `translate(${innerWidth / 2},${innerHeight / 2})`);
+  if (styles?.showGrid !== false && config?.showGrid !== false) drawRings(center, scale, ringCount, matrix.cols.length, place, styles);
+  drawAxes(center, matrix.cols, scale.domain()[1], place, fontSize, styles);
+  drawShapes(center, matrix, place, styles);
 
-      // Level text label along the vertical axis (angle = -Math.PI / 2)
-      gridG
-        .append("text")
-        .attr("x", 4)
-        .attr("y", -levelFactor + 3)
-        .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-        .attr("font-size", 9)
-        .attr("fill", "#9ca3af")
-        .attr("font-weight", "500")
-        .text(levelValue);
-    }
+  drawLegend(frame, legend, styles);
+  if (matrix.isAveraged) drawNote(frame, "Mean of repeated values", styles);
+  drawTitles(svg, frame, size.width, styles, config);
+};
 
-    // 2. Radial Axis Spokes & Axis Labels
-    const axisG = g.append("g").attr("class", "axis-spokes");
-
-    axes.forEach((axisName, i) => {
-      const angle = angleSlice * i - Math.PI / 2;
-      const xEnd = radius * Math.cos(angle);
-      const yEnd = radius * Math.sin(angle);
-
-      // Spoke line
-      axisG
-        .append("line")
-        .attr("x1", 0)
-        .attr("y1", 0)
-        .attr("x2", xEnd)
-        .attr("y2", yEnd)
-        .attr("stroke", "#d1d5db")
-        .attr("stroke-width", 1.2);
-
-      // Axis label position
-      const labelRadius = radius + 18;
-      const xLabel = labelRadius * Math.cos(angle);
-      const yLabel = labelRadius * Math.sin(angle);
-
-      // Smart alignment based on position around circle
-      const cosVal = Math.cos(angle);
-      const sinVal = Math.sin(angle);
-      let textAnchor = "middle";
-      if (Math.abs(cosVal) > 0.3) {
-        textAnchor = cosVal > 0 ? "start" : "end";
-      }
-
-      let dominantBaseline = "middle";
-      if (Math.abs(sinVal) > 0.8) {
-        dominantBaseline = sinVal > 0 ? "hanging" : "baseline";
-      }
-
-      axisG
-        .append("text")
-        .attr("x", xLabel)
-        .attr("y", yLabel)
-        .attr("text-anchor", textAnchor)
-        .attr("dominant-baseline", dominantBaseline)
-        .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-        .attr("font-size", styles?.fontSize ? styles.fontSize : 11)
-        .attr("font-weight", "600")
-        .attr("fill", styles?.axisColor || "#1f2937")
-        .text(axisName);
-    });
-
-    // 3. Series Polygons with Defensive NaN Sanitization
-    const radarLine = d3
-      .lineRadial<{ radius: number; axis: number }>()
-      .radius((d) => d.radius)
-      .angle((d) => d.axis * angleSlice)
-      .curve(d3.curveLinearClosed);
-
-    const seriesG = g.append("g").attr("class", "radar-series");
-
-    seriesList.forEach((seriesName) => {
-      const seriesColor = colorScale(seriesName);
-      const seriesRows = data.filter((d) => String(d[seriesKey]) === seriesName);
-
-      // A missing value is left out: a point in the centre would look like a measured 0
-      const valueMap = new Map<string, number>();
-      for (const row of seriesRows) {
-        const value = readNumber(row[valueKey]);
-        if (value !== null) valueMap.set(String(row[axisKey]), value);
-      }
-      if (valueMap.size === 0) return;
-
-      // Map values for each axis in order
-      const radii = axes.map((axisName) => {
-        const val = valueMap.get(axisName);
-        if (val === undefined) return null;
-        const normalized = Math.max(0, Math.min(1.0, val / maxValue));
-        return normalized * radius;
-      });
-
-      // Polygon path
-      seriesG
-        .append("path")
-        .datum(radii.flatMap((radius, axis) => (radius === null ? [] : [{ radius, axis }])))
-        .attr("d", radarLine)
-        .attr("fill", seriesColor)
-        .attr("fill-opacity", 0.22)
-        .attr("stroke", seriesColor)
-        .attr("stroke-width", 2.2);
-
-      // Vertex dots
-      radii.forEach((dotRadius, i) => {
-        if (dotRadius === null) return;
-        const angle = angleSlice * i - Math.PI / 2;
-        const x = dotRadius * Math.cos(angle);
-        const y = dotRadius * Math.sin(angle);
-
-        seriesG
-          .append("circle")
-          .attr("cx", Number.isFinite(x) ? x : 0)
-          .attr("cy", Number.isFinite(y) ? y : 0)
-          .attr("r", 3.5)
-          .attr("fill", seriesColor)
-          .attr("stroke", "#ffffff")
-          .attr("stroke-width", 1.5);
-      });
-    });
-
-    // 4. Adaptive Multi-Row Publication Legend
-    if (seriesList.length > 1) {
-      const legendG = svg.append("g").attr("class", "radar-legend");
-      const maxLegendWidth = resolvedW - margin.left - margin.right;
-      const rowHeight = 18;
-      let curX = 0;
-      let curY = 0;
-
-      const itemsG = legendG.append("g");
-      seriesList.forEach((seriesName) => {
-        const color = colorScale(seriesName);
-        const approxItemWidth = seriesName.length * 7.5 + 24;
-
-        if (curX + approxItemWidth > maxLegendWidth && curX > 0) {
-          curX = 0;
-          curY += rowHeight;
-        }
-
-        const itemG = itemsG.append("g").attr("transform", `translate(${curX}, ${curY})`);
-        itemG
-          .append("rect")
-          .attr("x", 0)
-          .attr("y", 0)
-          .attr("width", 12)
-          .attr("height", 12)
-          .attr("rx", 2)
-          .attr("fill", color);
-
-        itemG
-          .append("text")
-          .attr("x", 16)
-          .attr("y", 10)
-          .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-          .attr("font-size", 11)
-          .attr("font-weight", "500")
-          .attr("fill", "#374151")
-          .text(seriesName);
-
-        curX += approxItemWidth + 16;
-      });
-
-      const totalLegendHeight = curY + rowHeight;
-      legendG.attr(
-        "transform",
-        `translate(${margin.left}, ${resolvedH - totalLegendHeight - 6})`
-      );
-    }
-
-    // 5. Scientific Panel Letter (e.g. "(A)")
-    if (styles?.panelLetter) {
-      svg
-        .append("text")
-        .attr("x", 16)
-        .attr("y", 26)
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", 18)
-        .attr("font-weight", "bold")
-        .attr("fill", "#111827")
-        .text(styles.panelLetter);
-    }
-
-    // 6. Title
-    const titleText = config?.title || styles?.title;
-    if (titleText) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", 24)
-        .attr("text-anchor", "middle")
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", styles?.titleFontSize || (styles?.fontSize || 12) + 4)
-        .attr("font-weight", "600")
-        .attr("fill", styles?.titleColor || "#111827")
-        .text(titleText);
-    }
-
-    // Note: Polar plots do not directly map standard Cartesian annotation brackets.
-  }, [data, config, styles, width, height, journalPreset, annotations]);
-
-  return (
-    <SvgCanvas
-      ref={svgRef}
-      width={width}
-      height={height}
-      journalPreset={journalPreset}
-    />
-  );
+export function RadarChart(props: ChartProps) {
+  const svgRef = useChart(props, draw, { width: 500, height: 450 });
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
 }

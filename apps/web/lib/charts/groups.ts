@@ -17,6 +17,8 @@ const GROUP_SOURCES: Record<string, GroupSource> = {
   'scatter-plot': { slots: ['color'], numbers: ['x', 'y'] },
   'kaplan-meier': { slots: ['group'], numbers: ['time'] },
   'roc-curve': { slots: ['group'], numbers: ['fpr', 'tpr'] },
+  'radar-comparison': { slots: ['series'], numbers: ['value'] },
+  'composition-breakdown': { slots: ['segment'], numbers: ['value'] },
 };
 
 /** The group names that a chart really shows, in the order of the data. */
