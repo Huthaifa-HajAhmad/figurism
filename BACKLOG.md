@@ -10,12 +10,11 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Features
 
-3. Kaplan-Meier: numbers at risk and the log-rank test, tested against published values.
-4. Composer: one shared legend made from the real groups of the panels.
-5. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
-6. TIFF export, because many journals ask for it.
-7. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
-8. Bar chart: read the error from a column, for tables that already hold means.
+3. Composer: one shared legend made from the real groups of the panels.
+4. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
+5. TIFF export, because many journals ask for it.
+6. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
+7. Bar chart: read the error from a column, for tables that already hold means.
 
 ## Waiting for a decision or access
 

@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { boxSummary, densityCurve, kaplanMeier, parseEvents, rocCurve } from '../statistics';
+import {
+  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, parseEvents, rocCurve, type SurvivalRecord,
+} from '../statistics';
+
+const patients = (events: number[], censored: number[]): SurvivalRecord[] => [
+  ...events.map((time) => ({ time, event: true })),
+  ...censored.map((time) => ({ time, event: false })),
+];
+
+// The leukaemia study of Freireich (1963), a common example in textbooks: time until the disease came back, in weeks.
+const drug6mp = patients([6, 6, 6, 7, 10, 13, 16, 22, 23], [6, 9, 10, 11, 17, 19, 20, 25, 32, 32, 34, 35]);
+const placebo = patients([1, 1, 2, 2, 3, 4, 4, 5, 5, 8, 8, 8, 8, 11, 11, 12, 12, 15, 17, 22, 23], []);
 
 describe('kaplanMeier', () => {
   it('matches the published 6-MP leukaemia example (Freireich 1963), which has many censored patients', () => {
-    const died = [6, 6, 6, 7, 10, 13, 16, 22, 23].map((time) => ({ time, event: true }));
-    const censored = [6, 9, 10, 11, 17, 19, 20, 25, 32, 32, 34, 35].map((time) => ({ time, event: false }));
-    const { steps } = kaplanMeier([...died, ...censored]);
+    const { steps } = kaplanMeier(drug6mp);
     const survival = steps.slice(1).map(({ time, survival }) => [time, Number(survival.toFixed(3))]);
     expect(survival).toEqual([
       [6, 0.857], [7, 0.807], [10, 0.753], [13, 0.69], [16, 0.627], [22, 0.538], [23, 0.448], [35, 0.448],
@@ -15,6 +24,47 @@ describe('kaplanMeier', () => {
   it('marks censored patients at the height of the curve', () => {
     const { censored } = kaplanMeier([{ time: 1, event: true }, { time: 2, event: false }]);
     expect(censored).toEqual([{ time: 2, survival: 0.5 }]);
+  });
+});
+
+describe('countAtRisk', () => {
+  it('counts the patients who are still in the study just before each time', () => {
+    expect(countAtRisk(drug6mp, [0, 6, 7, 10, 22, 23, 35, 36])).toEqual([21, 21, 17, 15, 7, 6, 1, 0]);
+  });
+});
+
+describe('chiSquareTail', () => {
+  // The first four are the 5% limits of the printed table. The last two were calculated with SciPy.
+  it.each([
+    [3.841459, 1, 0.05], [5.991465, 2, 0.05], [7.814728, 3, 0.05], [11.0705, 5, 0.05],
+    [16.79, 1, 4.17528e-5], [60, 1, 9.48574e-15],
+  ])('is the chance of a value above %d with %i degrees of freedom', (value, degrees, expected) => {
+    expect(chiSquareTail(value, degrees) / expected).toBeCloseTo(1, 4);
+  });
+});
+
+describe('logRankTest', () => {
+  it('matches the published result for the leukaemia study', () => {
+    // Textbooks and the R function survdiff give 16.79. SciPy and statsmodels give the same p-value.
+    const result = logRankTest([drug6mp, placebo])!;
+    expect(result.chiSquare).toBeCloseTo(16.79294, 5);
+    expect(result.degrees).toBe(1);
+    expect(result.p).toBeCloseTo(4.16881e-5, 9);
+  });
+
+  it('compares three groups with one test, as statsmodels does', () => {
+    const third = patients([3, 5, 9, 12, 18], [4, 14, 21]);
+    const result = logRankTest([drug6mp, placebo, third])!;
+    expect(result.chiSquare).toBeCloseTo(17.444533, 5);
+    expect(result.degrees).toBe(2);
+    expect(result.p).toBeCloseTo(1.629175e-4, 9);
+  });
+
+  it('gives no result when there is nothing to compare', () => {
+    expect(logRankTest([drug6mp])).toBeNull();
+    expect(logRankTest([patients([], [1, 2]), patients([], [3])])).toBeNull();
+    // At the only event time, one group has already left the study.
+    expect(logRankTest([patients([], [1]), patients([5], [6])])).toBeNull();
   });
 });
 

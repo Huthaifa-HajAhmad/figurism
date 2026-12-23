@@ -43,6 +43,11 @@ export interface EditorStyles {
   /** The error bars of a bar chart. Without a choice, none are drawn. */
   errorBars?: ErrorKind;
 
+  // Survival curves
+  /** The table with the numbers at risk. It is shown unless the user switches it off. */
+  showRiskTable?: boolean;
+  showLogRank?: boolean;
+
   // Heatmap
   clusterRows?: boolean;
   clusterColumns?: boolean;

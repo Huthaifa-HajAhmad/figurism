@@ -1,4 +1,4 @@
-import { ascending, deviation, extent, group, mean, quantileSorted, range } from 'd3';
+import { ascending, deviation, extent, group, mean, quantileSorted, range, sum } from 'd3';
 import { readNumber } from './values';
 
 export interface SurvivalRecord {
@@ -37,6 +37,83 @@ export function kaplanMeier(records: SurvivalRecord[]): { steps: SurvivalPoint[]
   const lastTime = byTime.at(-1)?.[0] ?? 0;
   if (lastTime > steps[steps.length - 1].time) steps.push({ time: lastTime, survival });
   return { steps, censored };
+}
+
+/** How many patients are still in the study just before each time. */
+export function countAtRisk(records: SurvivalRecord[], times: number[]): number[] {
+  return times.map((time) => records.filter((record) => record.time >= time).length);
+}
+
+/**
+ * The chance that a chi-square value is larger than "value", which is the p-value of a chi-square test.
+ * It starts with the formula for 1 or 2 degrees of freedom and adds one term for every two more.
+ */
+export function chiSquareTail(value: number, degrees: number): number {
+  const half = value / 2;
+  const isOdd = degrees % 2 === 1;
+  // For 1 degree of freedom: Craig's integral of the normal distribution. It stays exact for very small results.
+  const steps = 200;
+  const angles = range(steps).map((i) => ((i + 0.5) * Math.PI) / (2 * steps));
+  let tail = isOdd ? mean(angles, (angle) => Math.exp(-half / Math.sin(angle) ** 2))! : Math.exp(-half);
+  let term = isOdd ? Math.exp(-half) * Math.sqrt(half) * (2 / Math.sqrt(Math.PI)) : Math.exp(-half) * half;
+  for (let k = isOdd ? 1 : 2; k < degrees; k += 2) {
+    tail += term;
+    term *= half / (k / 2 + 1);
+  }
+  return tail;
+}
+
+/** Solves "matrix * x = right" with Gaussian elimination. null means that there is no single solution. */
+function solve(matrix: number[][], right: number[]): number[] | null {
+  const rows = matrix.map((row, i) => [...row, right[i]]);
+  for (let i = 0; i < rows.length; i++) {
+    const best = range(i, rows.length).reduce((a, b) => (Math.abs(rows[b][i]) > Math.abs(rows[a][i]) ? b : a));
+    [rows[i], rows[best]] = [rows[best], rows[i]];
+    if (Math.abs(rows[i][i]) < 1e-12) return null;
+    rows.forEach((row, j) => {
+      if (j === i) return;
+      const factor = row[i] / rows[i][i];
+      rows[j] = row.map((cell, column) => cell - factor * rows[i][column]);
+    });
+  }
+  return rows.map((row, i) => row[rows.length] / row[i]);
+}
+
+export interface LogRankResult {
+  chiSquare: number;
+  degrees: number;
+  p: number;
+}
+
+/**
+ * The log-rank test: do the groups have the same survival? At each event time it compares the events
+ * of a group with the number expected if all groups were equal. null means that there is nothing to compare.
+ */
+export function logRankTest(groups: SurvivalRecord[][]): LogRankResult | null {
+  const eventTimes = [...new Set(groups.flat().filter((record) => record.event).map((record) => record.time))];
+  // A group that left the study before the first event says nothing. The R function survdiff leaves it out too.
+  const compared = groups.filter((records) => records.some((record) => eventTimes.some((time) => record.time >= time)));
+  const degrees = compared.length - 1;
+  if (degrees < 1) return null;
+
+  // The last group follows from the others, so the test uses all groups but one.
+  const difference = Array<number>(degrees).fill(0);
+  const variance = range(degrees).map(() => Array<number>(degrees).fill(0));
+  for (const time of eventTimes) {
+    const atRisk = compared.map((records) => countAtRisk(records, [time])[0]);
+    const events = compared.map((records) => records.filter((record) => record.event && record.time === time).length);
+    const [allAtRisk, allEvents] = [sum(atRisk), sum(events)];
+    const spread = allAtRisk > 1 ? (allEvents * (allAtRisk - allEvents)) / (allAtRisk - 1) : 0;
+    for (let i = 0; i < degrees; i++) {
+      const share = atRisk[i] / allAtRisk;
+      difference[i] += events[i] - allEvents * share;
+      for (let j = 0; j < degrees; j++) variance[i][j] += spread * share * ((i === j ? 1 : 0) - atRisk[j] / allAtRisk);
+    }
+  }
+  const solution = solve(variance, difference);
+  if (!solution) return null;
+  const chiSquare = sum(solution, (value, i) => value * difference[i]);
+  return { chiSquare, degrees, p: chiSquareTail(chiSquare, degrees) };
 }
 
 const EVENT_WORDS = /^(1|true|yes|y|event|died|dead|death|deceased)$/;

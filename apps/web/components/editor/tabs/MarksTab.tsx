@@ -120,6 +120,20 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
         />
       )}
       {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} />}
+      {chartType === 'kaplan-meier' && (
+        <>
+          <CheckboxField
+            label="Numbers at risk"
+            checked={styles.showRiskTable !== false}
+            onChange={(showRiskTable) => updateStyles({ showRiskTable })}
+          />
+          <CheckboxField
+            label="Log-rank test"
+            checked={Boolean(styles.showLogRank)}
+            onChange={(showLogRank) => updateStyles({ showLogRank })}
+          />
+        </>
+      )}
       {['line-chart', 'kaplan-meier', 'roc-curve', 'forest-plot'].includes(chartType) && (
         <LineWidthField label="Line Width" max={5} styles={styles} updateStyles={updateStyles} />
       )}
