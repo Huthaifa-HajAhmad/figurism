@@ -11,7 +11,9 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 
 ## Where state lives
 
-- `components/editor/useFigureEditor.ts`: everything that belongs to a figure. View settings such as zoom stay in the components.
+- `components/editor/useFigureEditor.ts`: everything that belongs to a figure, with its undo history
+  (`useFigureHistory.ts`). Every change goes through `change`. View settings such as zoom stay in the components.
+- `stores/template-store.ts`: only what the user picked in the template gallery. The editor copies it once.
 - `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure.
 - Charts draw only what they get as props. They never read a store.
 

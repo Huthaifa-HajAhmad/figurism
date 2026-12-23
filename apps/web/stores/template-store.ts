@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+/** What the user picked in the template gallery. The editor starts with it and keeps the figure itself. */
 interface TemplateState {
   selectedTemplateId: string | null;
   /** Which dataset column fills which role of the chart, for example { x: 'log2FoldChange' }. */
@@ -7,9 +8,6 @@ interface TemplateState {
   figureTitle: string;
 
   selectTemplate: (template: { id: string; name: string }, mappings?: Record<string, string>) => void;
-  setColumnMapping: (slotName: string, columnName: string) => void;
-  setColumnMappings: (mappings: Record<string, string>) => void;
-  setFigureTitle: (title: string) => void;
 }
 
 export const useTemplateStore = create<TemplateState>((set) => ({
@@ -19,11 +17,4 @@ export const useTemplateStore = create<TemplateState>((set) => ({
 
   selectTemplate: (template, mappings = {}) =>
     set({ selectedTemplateId: template.id, columnMappings: mappings, figureTitle: template.name }),
-
-  setColumnMapping: (slotName, columnName) =>
-    set((state) => ({ columnMappings: { ...state.columnMappings, [slotName]: columnName } })),
-
-  setColumnMappings: (mappings) => set({ columnMappings: mappings }),
-
-  setFigureTitle: (title) => set({ figureTitle: title }),
 }));

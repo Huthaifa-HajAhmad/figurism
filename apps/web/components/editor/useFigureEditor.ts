@@ -1,41 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getFigureById, saveFigure } from '@/lib/figures/storage';
-import type { EditorStyles, FigureAnnotation, FigureDataSnapshot } from '@/lib/figures/types';
+import type { EditorStyles, FigureAnnotation, FigureDataSnapshot, SavedFigure } from '@/lib/figures/types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import type { ParsedData } from '@/lib/parser/types';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { useDataStore } from '@/stores/data-store';
-import { useTemplateStore } from '@/stores/template-store';
-import { isWide } from './chart-kind';
+import { DEFAULT_STYLES } from './default-styles';
 import { useChartData } from './useChartData';
-
-const DEFAULT_STYLES: EditorStyles = {
-  fontSize: 12,
-  showGrid: true,
-  gridStyle: 'dashed',
-  gridColor: '#E5E7EB',
-  xAxisTitle: '',
-  xAxisFontSize: 12,
-  xAxisColor: '#374151',
-  xTickFontSize: 11,
-  xTickColor: '#4B5563',
-  xTickRotation: 0,
-  yAxisTitle: '',
-  yAxisFontSize: 12,
-  yAxisColor: '#374151',
-  yTickFontSize: 11,
-  yTickColor: '#4B5563',
-  pointRadius: 4,
-  pointOpacity: 0.8,
-  barRadius: 3,
-  lineWidth: 2,
-  panelLetter: '',
-  marginTop: 45,
-  marginRight: 30,
-  marginBottom: 55,
-  marginLeft: 65,
-};
+import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
+import { useUndoKeys } from './useUndoKeys';
 
 const createFigureId = () => `fig_${Math.random().toString(36).substring(2, 9)}_${Date.now().toString(36)}`;
 
@@ -51,50 +25,66 @@ function toParsedData({ headers, rows, fileName, canvasData }: FigureDataSnapsho
   };
 }
 
-/** The state of the figure. It starts with the chart from the template gallery, or with a saved figure. */
-function useFigureState(openedId?: string) {
-  const { parsedData, setParsedData } = useDataStore();
-  const { selectedTemplateId, columnMappings, setColumnMapping, setColumnMappings, figureTitle, setFigureTitle } =
-    useTemplateStore();
-  const [figureId, setFigureId] = useState(openedId);
+function toFigure({ title, templateId, journalPreset, editorState }: SavedFigure): Figure {
+  return {
+    title,
+    chartType: templateId,
+    journalPreset,
+    columnMappings: editorState.columnMappings ?? {},
+    styles: { ...DEFAULT_STYLES, ...editorState.styles },
+    annotations: editorState.annotations ?? [],
+  };
+}
+
+/** Loads the saved figure of the page address. Returns true when there is no such figure. */
+function useSavedFigure(openedId: string | undefined, replace: (figure: Figure) => void): boolean {
+  const setParsedData = useDataStore((state) => state.setParsedData);
   const [isMissing, setIsMissing] = useState(false);
-  const [chartType, setChartType] = useState(selectedTemplateId || 'pedigree-tree');
-  const [journalPreset, setJournalPreset] = useState(isWide(chartType) ? 'nature_genetics_2col' : 'ajhg');
-  const [styles, setStyles] = useState(DEFAULT_STYLES);
-  const [annotations, setAnnotations] = useState<FigureAnnotation[]>([]);
 
-  // Follows the chart type that the user picks in the template gallery.
-  useEffect(() => {
-    if (!selectedTemplateId) return;
-    setChartType(selectedTemplateId);
-    if (isWide(selectedTemplateId)) setJournalPreset('nature_genetics_2col');
-  }, [selectedTemplateId]);
-
-  // Opens a saved figure. The effect depends on the address only: saving a new figure also gives it an id,
+  // The effect depends on the address only: saving a new figure also gives it an id,
   // and loading it again at that moment would undo changes that the user makes in the meantime.
   useEffect(() => {
     if (!openedId) return;
-    getFigureById(openedId).then((figure) => {
-      if (!figure) {
+    getFigureById(openedId).then((saved) => {
+      if (!saved) {
         setIsMissing(true);
         return;
       }
-      setFigureTitle(figure.title);
-      setChartType(figure.templateId);
-      setJournalPreset(figure.journalPreset);
-      setStyles((current) => ({ ...current, ...figure.editorState.styles }));
-      setAnnotations(figure.editorState.annotations ?? []);
-      setColumnMappings(figure.editorState.columnMappings ?? {});
-      setParsedData(toParsedData(figure.dataSnapshot));
+      replace(toFigure(saved));
+      setParsedData(toParsedData(saved.dataSnapshot));
     });
-  }, [openedId, setColumnMappings, setFigureTitle, setParsedData]);
+  }, [openedId, replace, setParsedData]);
 
-  return {
-    parsedData, columnMappings, setColumnMapping, setColumnMappings, figureTitle, setFigureTitle,
-    figureId, setFigureId, isMissing, chartType, setChartType, journalPreset, setJournalPreset,
-    styles, setStyles, annotations, setAnnotations,
-  };
+  return isMissing;
 }
+
+/** What a new chart type resets. "x" means something else in every chart, and annotations describe the old one. */
+const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> => ({
+  chartType,
+  columnMappings: {},
+  annotations: [],
+  styles: {
+    ...styles, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined,
+  },
+});
+
+/** The ways to change a figure. Each one is a step that the user can undo. */
+const createActions = (change: ChangeFigure) => ({
+  setFigureTitle: (title: string) => change(() => ({ title })),
+  setJournalPreset: (journalPreset: string) => change(() => ({ journalPreset })),
+  setColumnMapping: (slot: string, column: string) =>
+    change(({ columnMappings }) => ({ columnMappings: { ...columnMappings, [slot]: column } })),
+  changeChartType: (chartType: string) => change(changeType(chartType)),
+  updateStyles: (changes: EditorStyles) =>
+    change(({ styles }) => {
+      const settings = Object.keys(changes) as (keyof EditorStyles)[];
+      return settings.every((key) => styles[key] === changes[key]) ? {} : { styles: { ...styles, ...changes } };
+    }, `styles: ${Object.keys(changes)}`),
+  addAnnotations: (added: FigureAnnotation[]) => change(({ annotations }) => ({ annotations: [...annotations, ...added] })),
+  removeAnnotation: (id: string) =>
+    change(({ annotations }) => ({ annotations: annotations.filter((item) => item.id !== id) })),
+  clearAnnotations: () => change(() => ({ annotations: [] })),
+});
 
 export type FigureEditor = ReturnType<typeof useFigureEditor>;
 
@@ -103,27 +93,20 @@ export type FigureEditor = ReturnType<typeof useFigureEditor>;
  * How the page shows the figure (zoom, open tab) is kept elsewhere.
  */
 export function useFigureEditor(openedId?: string) {
-  const { parsedData, columnMappings, setColumnMappings, setFigureId, setChartType, setStyles, setAnnotations, ...figure } =
-    useFigureState(openedId);
-  const { figureId, figureTitle, chartType, journalPreset, styles, annotations } = figure;
+  const parsedData = useDataStore((state) => state.parsedData);
+  const { figure, change, replace, undo, redo, canUndo, canRedo } = useFigureHistory();
+  const [figureId, setFigureId] = useState(openedId);
+  const isMissing = useSavedFigure(openedId, replace);
+  useUndoKeys(undo, redo);
 
+  const { title: figureTitle, chartType, journalPreset, columnMappings, styles, annotations } = figure;
   const { records: data, headers, rows, columns } = useChartData(parsedData, chartType);
   const template = TemplateRegistry.getById(chartType);
   const mappings = useMemo(
     () => (template ? completeMappings(template, columns, columnMappings) : columnMappings),
     [template, columns, columnMappings]
   );
-
-  const changeChartType = (templateId: string) => {
-    setChartType(templateId);
-    // "x" means something else in every chart, so the choices for the old chart do not fit the new one.
-    // Annotations, axis titles and limits describe the old chart as well.
-    setColumnMappings({});
-    setAnnotations([]);
-    setStyles((current) => ({
-      ...current, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined,
-    }));
-  };
+  const actions = useMemo(() => createActions(change), [change]);
 
   const save = async (zoom: number) => {
     const now = new Date().toISOString();
@@ -142,17 +125,10 @@ export function useFigureEditor(openedId?: string) {
   };
 
   return {
-    ...figure,
-    data,
-    canvasData: parsedData?.canvasData,
-    headers,
-    template,
-    mappings,
-    changeChartType,
-    updateStyles: (changes: EditorStyles) => setStyles((current) => ({ ...current, ...changes })),
-    addAnnotations: (added: FigureAnnotation[]) => setAnnotations((current) => [...current, ...added]),
-    removeAnnotation: (id: string) => setAnnotations((current) => current.filter((item) => item.id !== id)),
-    clearAnnotations: () => setAnnotations([]),
-    save,
+    figureTitle, chartType, journalPreset, styles, annotations, mappings,
+    ...actions,
+    undo, redo, canUndo, canRedo,
+    data, headers, template, canvasData: parsedData?.canvasData,
+    figureId, isMissing, save,
   };
 }

@@ -8,7 +8,6 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Features
 
-1. Undo and redo in the editor. The figure state is in `useFigureEditor`; title and column choices are in the template store.
 2. Excel files (`.xlsx`) as input, read in the browser.
 3. Bar chart: grouped bars and error bars. The page must say which error is shown (SD, SEM or CI) and from how many values.
 4. Heatmap: hierarchical clustering with a tree drawing, and colours with a middle point for values below and above zero.

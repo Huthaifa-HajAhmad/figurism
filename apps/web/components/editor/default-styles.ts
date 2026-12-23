@@ -1,0 +1,28 @@
+import type { EditorStyles } from '@/lib/figures/types';
+
+export const DEFAULT_STYLES: EditorStyles = {
+  fontSize: 12,
+  showGrid: true,
+  gridStyle: 'dashed',
+  gridColor: '#E5E7EB',
+  xAxisTitle: '',
+  xAxisFontSize: 12,
+  xAxisColor: '#374151',
+  xTickFontSize: 11,
+  xTickColor: '#4B5563',
+  xTickRotation: 0,
+  yAxisTitle: '',
+  yAxisFontSize: 12,
+  yAxisColor: '#374151',
+  yTickFontSize: 11,
+  yTickColor: '#4B5563',
+  pointRadius: 4,
+  pointOpacity: 0.8,
+  barRadius: 3,
+  lineWidth: 2,
+  panelLetter: '',
+  marginTop: 45,
+  marginRight: 30,
+  marginBottom: 55,
+  marginLeft: 65,
+};

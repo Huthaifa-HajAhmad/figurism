@@ -5,6 +5,7 @@ import { EditableTitle } from './EditableTitle';
 import { ExportButtons } from './ExportButtons';
 import { JOURNAL_PRESETS } from './journal-presets';
 import { SaveButton } from './SaveButton';
+import { UndoButtons } from './UndoButtons';
 import type { FigureEditor } from './useFigureEditor';
 import { ZoomControls } from './ZoomControls';
 
@@ -26,6 +27,7 @@ export function EditorToolbar({ editor, zoom, onZoomChange, canvasRef }: EditorT
         />
       </div>
       <div className="flex items-center space-x-3">
+        <UndoButtons {...editor} />
         <SaveButton onSave={() => save(zoom)} disabled={isMissing} />
         <div className="h-5 w-px bg-gray-200" />
         <div className="w-56">
