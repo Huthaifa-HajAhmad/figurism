@@ -1,11 +1,19 @@
 # Working on Figurism
 
-Read `README.md` for the setup and the folder overview, and `PRD.md` for the product rules.
+Read `README.md` for the setup and the folder overview, and `PRD.md` for the product rules. `BACKLOG.md` lists open bugs and the next features.
 
 ## Commands
 
 - `pnpm check`: lint, types, tests and build of the web app. Run it before you call a change finished.
 - `pnpm --filter @figurism/web test <path>`: one part of the web tests.
+
+Run `pnpm check` in the main folder, not in `apps/web`.
+
+## Where state lives
+
+- `components/editor/useFigureEditor.ts`: everything that belongs to a figure. View settings such as zoom stay in the components.
+- `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure.
+- Charts draw only what they get as props. They never read a store.
 
 ## Rules that protect the science
 
