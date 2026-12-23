@@ -1,0 +1,62 @@
+{
+  "id": "radar-comparison",
+  "name": "Radar Comparison Plot",
+  "version": "1.0.0",
+  "category": "universal",
+  "tags": ["multivariate", "benchmark", "comparison", "radar", "spider", "model-evaluation"],
+  "description": "Multi-axis polar plot for benchmarking methods, models, or cohorts across orthogonal performance metrics.",
+  "bestFor": "Comparing 2–5 algorithms, pipelines, or patient cohorts across multiple continuous metrics (e.g. Accuracy, Sensitivity, Specificity, F1, AUROC).",
+  "dataRequirements": {
+    "minColumns": 3,
+    "requiredSlots": [
+      {
+        "name": "axis",
+        "label": "Metric / Axis",
+        "acceptedTypes": ["string", "categorical"]
+      },
+      {
+        "name": "series",
+        "label": "Method / Cohort",
+        "acceptedTypes": ["string", "categorical"]
+      },
+      {
+        "name": "value",
+        "label": "Score / Value",
+        "acceptedTypes": ["number", "integer"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "axis": ["metric", "axis", "attribute", "feature", "parameter", "measure"],
+      "series": ["method", "model", "cohort", "algorithm", "condition", "group"],
+      "value": ["score", "value", "performance", "auc", "accuracy", "f1", "rate"]
+    },
+    "dataShapeHints": {
+      "minRows": 4
+    },
+    "confidenceBoost": 1.25
+  },
+  "defaultStyles": {
+    "colors": ["#0F4D92", "#8BCF8B", "#B64342", "#42949E", "#9A4D8E"],
+    "axes": {
+      "showGrid": true,
+      "levels": 5,
+      "maxValue": 1.0
+    }
+  },
+  "journalPresets": {
+    "nature_genetics": {
+      "fontFamily": "Helvetica",
+      "fontSize": 11,
+      "dimensions": { "width": 500, "height": 450 }
+    },
+    "ajhg": {
+      "fontFamily": "Arial",
+      "fontSize": 12,
+      "dimensions": { "width": 500, "height": 450 }
+    }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/RadarChart"
+}

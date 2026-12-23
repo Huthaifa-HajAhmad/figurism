@@ -1,0 +1,57 @@
+{
+  "id": "scatter-plot",
+  "name": "Scatter Plot",
+  "version": "1.0.0",
+  "category": "universal",
+  "tags": ["correlation", "distribution"],
+  "description": "Displays individual data points across two continuous variables.",
+  "bestFor": "Identifying relationships or correlations between two numerical measures.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "x",
+        "label": "X Axis",
+        "acceptedTypes": ["number", "integer", "float"]
+      },
+      {
+        "name": "y",
+        "label": "Y Axis",
+        "acceptedTypes": ["number", "integer", "float"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "color",
+        "label": "Color By",
+        "acceptedTypes": ["string", "boolean", "number"]
+      },
+      {
+        "name": "size",
+        "label": "Size By",
+        "acceptedTypes": ["number", "integer", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "x": ["x", "width", "length", "val1"],
+      "y": ["y", "height", "weight", "val2"]
+    }
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#E0E0E0"],
+    "axes": {
+      "showGrid": true
+    }
+  },
+  "journalPresets": {
+    "ajhg": {
+      "fontFamily": "Arial",
+      "fontSize": 12,
+      "dimensions": { "width": 600, "height": 600 }
+    }
+  },
+  "renderer": "plotly",
+  "renderModule": "@components/renderers/plotly/ScatterPlot"
+}

@@ -1,0 +1,63 @@
+{
+  "id": "bar-chart",
+  "name": "Bar Chart",
+  "version": "1.0.0",
+  "category": "universal",
+  "tags": ["categorical", "comparison", "frequency"],
+  "description": "A standard bar chart for comparing categories.",
+  "bestFor": "Comparing frequencies, counts, or other measures across categorical variables.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "x",
+        "label": "Category",
+        "acceptedTypes": ["string", "boolean", "date"]
+      },
+      {
+        "name": "y",
+        "label": "Value",
+        "acceptedTypes": ["number", "integer"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "color",
+        "label": "Color By",
+        "acceptedTypes": ["string", "boolean"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "x": ["category", "group", "type", "name", "id", "sample"],
+      "y": ["count", "value", "total", "amount", "score", "measure"]
+    },
+    "dataShapeHints": {
+      "minRows": 2
+    },
+    "confidenceBoost": 1.2
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#FAFAF8"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "Category",
+      "yAxisLabel": "Value"
+    }
+  },
+  "journalPresets": {
+    "ajhg": {
+      "fontFamily": "Arial",
+      "fontSize": 12,
+      "dimensions": { "width": 800, "height": 600 }
+    },
+    "nature_genetics": {
+      "fontFamily": "Helvetica",
+      "fontSize": 10,
+      "dimensions": { "width": 800, "height": 600 }
+    }
+  },
+  "renderer": "plotly",
+  "renderModule": "@components/renderers/plotly/BarChart"
+}

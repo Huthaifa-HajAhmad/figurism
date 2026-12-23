@@ -1,0 +1,67 @@
+{
+  "id": "forest-plot",
+  "name": "Forest Plot",
+  "version": "1.0.0",
+  "category": "biomedical",
+  "tags": ["meta-analysis", "clinical-trials", "odds-ratio", "hazard-ratio", "epidemiology"],
+  "description": "Displays effect estimates and 95% confidence intervals across multiple studies or subgroups.",
+  "bestFor": "Comparing clinical trial outcomes, odds ratios, and meta-analytic evidence against a null effect baseline.",
+  "dataRequirements": {
+    "minColumns": 4,
+    "requiredSlots": [
+      {
+        "name": "study",
+        "label": "Study / Subgroup Name",
+        "acceptedTypes": ["categorical", "string", "text"]
+      },
+      {
+        "name": "effect",
+        "label": "Effect Estimate (OR / HR / RR)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      },
+      {
+        "name": "ci_lower",
+        "label": "95% CI Lower Bound",
+        "acceptedTypes": ["numerical", "number", "float"]
+      },
+      {
+        "name": "ci_upper",
+        "label": "95% CI Upper Bound",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "weight",
+        "label": "Study Weight (%)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "study": ["study", "trial", "author", "subgroup", "cohort"],
+      "effect": ["effect", "or", "hr", "rr", "odds_ratio", "hazard_ratio", "estimate"],
+      "ci_lower": ["ci_lower", "lower", "lower_95", "ci_min", "ci95_low"],
+      "ci_upper": ["ci_upper", "upper", "upper_95", "ci_max", "ci95_high"]
+    },
+    "dataShapeHints": {
+      "minRows": 3
+    },
+    "confidenceBoost": 1.4
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#3D405B"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "Effect Size (95% CI)",
+      "yAxisLabel": "Study / Subgroup"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/ForestPlot"
+}

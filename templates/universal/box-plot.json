@@ -1,0 +1,45 @@
+{
+  "id": "box-plot",
+  "name": "Box Plot",
+  "version": "1.0.0",
+  "category": "universal",
+  "tags": ["distribution", "statistics"],
+  "description": "Visualizes distributions of numerical data through quartiles.",
+  "bestFor": "Comparing distributions between multiple groups.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "x",
+        "label": "Group",
+        "acceptedTypes": ["string", "boolean"]
+      },
+      {
+        "name": "y",
+        "label": "Value",
+        "acceptedTypes": ["number", "float", "integer"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "x": ["group", "cohort", "treatment", "condition"],
+      "y": ["expression", "level", "score"]
+    }
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377"],
+    "axes": {
+      "showGrid": true
+    }
+  },
+  "journalPresets": {
+    "ajhg": {
+      "fontFamily": "Arial",
+      "fontSize": 12,
+      "dimensions": { "width": 600, "height": 600 }
+    }
+  },
+  "renderer": "plotly",
+  "renderModule": "@components/renderers/plotly/BoxPlot"
+}

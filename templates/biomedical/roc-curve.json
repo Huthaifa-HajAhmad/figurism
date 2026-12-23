@@ -1,0 +1,48 @@
+{
+  "id": "roc-curve",
+  "name": "ROC Curve",
+  "version": "1.0.0",
+  "category": "biomedical",
+  "tags": ["machine-learning", "diagnostics", "auc", "classifier", "biomarker"],
+  "description": "Receiver Operating Characteristic curve plotting Sensitivity (TPR) vs 1-Specificity (FPR) with automated AUC calculation.",
+  "bestFor": "Evaluating diagnostic biomarker sensitivity/specificity and binary classification models.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "fpr",
+        "label": "False Positive Rate (1 - Specificity)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      },
+      {
+        "name": "tpr",
+        "label": "True Positive Rate (Sensitivity)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "fpr": ["fpr", "1_specificity", "false_positive_rate", "false_positives"],
+      "tpr": ["tpr", "sensitivity", "true_positive_rate", "true_positives", "recall"]
+    },
+    "dataShapeHints": {
+      "minRows": 5
+    },
+    "confidenceBoost": 1.4
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#9C9890"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "1 - Specificity (False Positive Rate)",
+      "yAxisLabel": "Sensitivity (True Positive Rate)"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 600, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 600, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/RocCurve"
+}

@@ -1,0 +1,56 @@
+{
+  "id": "kaplan-meier",
+  "name": "Kaplan-Meier Survival Curve",
+  "version": "1.0.0",
+  "category": "biomedical",
+  "tags": ["survival", "clinical", "cohort", "oncology", "time-to-event"],
+  "description": "Step-function curves estimating the survival probability over time across clinical cohorts.",
+  "bestFor": "Comparing survival times and disease progression probabilities between patient subgroups.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "time",
+        "label": "Time (months / days)",
+        "acceptedTypes": ["numerical", "number", "integer", "float"]
+      },
+      {
+        "name": "event",
+        "label": "Event Status (0=censored, 1=event)",
+        "acceptedTypes": ["numerical", "number", "integer", "boolean"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "group",
+        "label": "Cohort / Genotype Group",
+        "acceptedTypes": ["categorical", "string", "text"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "time": ["time", "months", "days", "survival_time", "os_months", "pfs_time"],
+      "event": ["status", "event", "censored", "os_status", "death", "outcome"],
+      "group": ["group", "cohort", "genotype", "arm", "treatment", "strata"]
+    },
+    "dataShapeHints": {
+      "minRows": 10
+    },
+    "confidenceBoost": 1.4
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#E07A5F", "#3D405B", "#81B29A"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "Time (Months)",
+      "yAxisLabel": "Survival Probability"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/KaplanMeier"
+}

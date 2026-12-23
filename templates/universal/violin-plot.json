@@ -1,0 +1,48 @@
+{
+  "id": "violin-plot",
+  "name": "Violin Plot",
+  "version": "1.0.0",
+  "category": "universal",
+  "tags": ["distribution", "density", "kde", "comparison", "biomarker"],
+  "description": "Mirrored Kernel Density Estimation curves visualizing probability density and summary quartiles across groups.",
+  "bestFor": "Comparing multi-modal distributions, expression variance, and continuous measurements across phenotypic categories.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "group",
+        "label": "Category / Group",
+        "acceptedTypes": ["categorical", "string", "text"]
+      },
+      {
+        "name": "value",
+        "label": "Continuous Value",
+        "acceptedTypes": ["numerical", "number", "float", "integer"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "group": ["group", "cohort", "phenotype", "treatment", "category", "genotype"],
+      "value": ["value", "expression", "score", "level", "tpm", "fpkm", "count"]
+    },
+    "dataShapeHints": {
+      "minRows": 15
+    },
+    "confidenceBoost": 1.3
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#E07A5F", "#3D405B", "#81B29A"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "Group",
+      "yAxisLabel": "Value"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/ViolinPlot"
+}

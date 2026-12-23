@@ -1,0 +1,62 @@
+{
+  "id": "manhattan-plot",
+  "name": "Manhattan Plot",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["gwas", "genomics", "variants", "chromosomes", "genome-wide"],
+  "description": "Genome-wide scatter plot displaying variant association p-values across chromosomes with significance thresholds.",
+  "bestFor": "Identifying genetic loci and loci peaks strongly associated with complex traits or rare disease phenotypes.",
+  "dataRequirements": {
+    "minColumns": 3,
+    "requiredSlots": [
+      {
+        "name": "chromosome",
+        "label": "Chromosome (1-22, X, Y)",
+        "acceptedTypes": ["categorical", "numerical", "string", "integer"]
+      },
+      {
+        "name": "position",
+        "label": "Base Pair Position",
+        "acceptedTypes": ["numerical", "number", "integer"]
+      },
+      {
+        "name": "pvalue",
+        "label": "P-value / Significance",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "rsid",
+        "label": "Variant ID (rsID)",
+        "acceptedTypes": ["genomic_id", "string", "text"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "chromosome": ["chr", "chromosome", "chrom", "chr_id"],
+      "position": ["pos", "position", "bp", "base_pair", "coordinate"],
+      "pvalue": ["pvalue", "pval", "p_val", "p", "p_value"],
+      "rsid": ["rsid", "snp", "variant", "variant_id", "id"]
+    },
+    "dataShapeHints": {
+      "minRows": 20
+    },
+    "confidenceBoost": 1.5
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#3D405B", "#E07A5F"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "Chromosome",
+      "yAxisLabel": "-log10(p-value)"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 800, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 800, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/ManhattanPlot"
+}

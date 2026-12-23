@@ -1,0 +1,1 @@
+"""Figurism API application."""

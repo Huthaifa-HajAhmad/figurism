@@ -1,0 +1,51 @@
+{
+  "id": "heatmap",
+  "name": "Heatmap",
+  "version": "1.0.0",
+  "category": "biomedical",
+  "tags": ["matrix", "expression", "correlation"],
+  "description": "A 2D matrix representing values through color gradients.",
+  "bestFor": "Visualizing gene expression matrices or correlation tables.",
+  "dataRequirements": {
+    "minColumns": 3,
+    "requiredSlots": [
+      {
+        "name": "row",
+        "label": "Row (e.g. Gene)",
+        "acceptedTypes": ["string"]
+      },
+      {
+        "name": "col",
+        "label": "Column (e.g. Sample)",
+        "acceptedTypes": ["string"]
+      },
+      {
+        "name": "value",
+        "label": "Value",
+        "acceptedTypes": ["number", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "row": ["gene", "id", "feature"],
+      "col": ["sample", "patient", "condition"],
+      "value": ["expression", "zscore", "log2fc", "correlation"]
+    }
+  },
+  "defaultStyles": {
+    "colors": ["#0000FF", "#FFFFFF", "#FF0000"],
+    "axes": {
+      "showGrid": false
+    }
+  },
+  "journalPresets": {
+    "nature_genetics": {
+      "fontFamily": "Helvetica",
+      "fontSize": 10,
+      "dimensions": { "width": 1000, "height": 1000 }
+    }
+  },
+  "renderer": "plotly",
+  "renderModule": "@components/renderers/plotly/Heatmap"
+}

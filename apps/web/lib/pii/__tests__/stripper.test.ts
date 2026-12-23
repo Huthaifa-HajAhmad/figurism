@@ -1,0 +1,128 @@
+import { describe, it, expect } from 'vitest';
+import { stripPii } from '../stripper';
+import { PiiMatch } from '../types';
+
+describe('PII Stripper', () => {
+  it('replaces names with sequential IDs consistently', () => {
+    const headers = ['id', 'patient_name'];
+    const rows = [[1, 'John Doe'], [2, 'Jane Doe'], [3, 'John Doe']];
+    const matches: PiiMatch[] = [{
+      columnIndex: 1,
+      columnName: 'patient_name',
+      piiType: 'NAME',
+      confidence: 1,
+      detectionMethod: 'column_name',
+      sampleMatches: [],
+      recommendation: 'replace',
+    }];
+    
+    const result = stripPii(headers, rows, matches);
+    
+    expect(result.rows[0][1]).toBe('SUBJECT_001');
+    expect(result.rows[1][1]).toBe('SUBJECT_002');
+    expect(result.rows[2][1]).toBe('SUBJECT_001'); // Consistent ID for same name
+    expect(result.columnsReplaced).toContain('patient_name');
+  });
+
+  it('converts DOB to age', () => {
+    const headers = ['id', 'dob'];
+    // Assuming today's year is dynamically greater, let's use a fixed far past date for testing logic
+    const rows = [[1, '1990-01-01'], [2, 'invalid_date']];
+    const matches: PiiMatch[] = [{
+      columnIndex: 1,
+      columnName: 'dob',
+      piiType: 'DATE_OF_BIRTH',
+      confidence: 0.95,
+      detectionMethod: 'both',
+      sampleMatches: [],
+      recommendation: 'replace',
+    }];
+
+    const result = stripPii(headers, rows, matches);
+    
+    expect(typeof result.rows[0][1]).toBe('number'); // age
+    expect(result.rows[1][1]).toBe('REDACTED'); // invalid date handling
+    expect(result.headers[1]).toBe('dob_AGE'); // header rename
+  });
+
+  it('removes EMAIL, PHONE, SSN (replaces with empty string)', () => {
+    const headers = ['email', 'phone'];
+    const rows = [['test@test.com', '123-456-7890']];
+    const matches: PiiMatch[] = [
+      { columnIndex: 0, columnName: 'email', piiType: 'EMAIL', confidence: 1, detectionMethod: 'column_name', sampleMatches: [], recommendation: 'strip' },
+      { columnIndex: 1, columnName: 'phone', piiType: 'PHONE', confidence: 1, detectionMethod: 'column_name', sampleMatches: [], recommendation: 'strip' },
+    ];
+
+    const result = stripPii(headers, rows, matches);
+
+    expect(result.rows[0][0]).toBe('');
+    expect(result.rows[0][1]).toBe('');
+    expect(result.columnsRemoved).toContain('email');
+    expect(result.columnsRemoved).toContain('phone');
+  });
+
+  it('does not modify FREE_TEXT columns', () => {
+    const headers = ['notes'];
+    const rows = [['Sensitive clinical note text here']];
+    const matches: PiiMatch[] = [{
+      columnIndex: 0,
+      columnName: 'notes',
+      piiType: 'FREE_TEXT',
+      confidence: 0.8,
+      detectionMethod: 'column_name',
+      sampleMatches: [],
+      recommendation: 'flag_for_review',
+    }];
+
+    const result = stripPii(headers, rows, matches);
+    
+    expect(result.rows[0][0]).toBe('Sensitive clinical note text here');
+    expect(result.columnsRemoved).toHaveLength(0);
+    expect(result.columnsReplaced).toHaveLength(0);
+  });
+
+  it('does not mutate original data arrays', () => {
+    const headers = ['patient_name'];
+    const rows = [['John Doe']];
+    const matches: PiiMatch[] = [{
+      columnIndex: 0,
+      columnName: 'patient_name',
+      piiType: 'NAME',
+      confidence: 0.9,
+      detectionMethod: 'column_name',
+      sampleMatches: [],
+      recommendation: 'replace',
+    }];
+
+    const result = stripPii(headers, rows, matches);
+
+    expect(rows[0][0]).toBe('John Doe'); // Unchanged original
+    expect(result.rows[0][0]).toBe('SUBJECT_001'); // Changed copy
+    expect(result.rows).not.toBe(rows);
+    expect(result.rows[0]).not.toBe(rows[0]);
+  });
+
+  it('generates an accurate replacement log', () => {
+    const headers = ['email'];
+    const rows = [['test1@test.com'], ['test2@test.com']];
+    const matches: PiiMatch[] = [{
+      columnIndex: 0,
+      columnName: 'email',
+      piiType: 'EMAIL',
+      confidence: 1,
+      detectionMethod: 'column_name',
+      sampleMatches: [],
+      recommendation: 'strip'
+    }];
+
+    const result = stripPii(headers, rows, matches);
+
+    expect(result.replacements).toHaveLength(1);
+    expect(result.replacements[0]).toEqual({
+      columnName: 'email',
+      piiType: 'EMAIL',
+      strategy: 'remove',
+      affectedRows: 2,
+    });
+  });
+});

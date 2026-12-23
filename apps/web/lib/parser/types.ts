@@ -1,0 +1,49 @@
+export type ColumnType = 
+  | 'numerical'
+  | 'categorical'
+  | 'text'
+  | 'date'
+  | 'boolean'
+  | 'genomic_id'
+  | 'unknown';
+
+export interface ColumnProfile {
+  name: string;
+  inferredType: ColumnType;
+  confidence: number; // 0-1
+  uniqueCount: number;
+  nullCount: number;
+  totalCount: number;
+  sampleValues: unknown[];
+  // Numerical stats (only for numerical columns)
+  min?: number;
+  max?: number;
+  mean?: number;
+  median?: number;
+  // Categorical info
+  categories?: string[];
+}
+
+import type { CanvasData } from '@/components/charts/pedigree/types';
+
+export interface ParsedData {
+  headers: string[];
+  rows: unknown[][];
+  rowCount: number;
+  columns: ColumnProfile[];
+  fileName?: string;
+  parseErrors: ParseError[];
+  canvasData?: CanvasData;
+}
+
+export interface ParseError {
+  row: number;
+  message: string;
+}
+
+export interface ParseOptions {
+  delimiter?: string; // auto-detect if not specified
+  hasHeader?: boolean; // default true
+  maxRows?: number; // for preview, default all
+  encoding?: string; // default utf-8
+}

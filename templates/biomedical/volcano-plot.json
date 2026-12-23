@@ -1,0 +1,56 @@
+{
+  "id": "volcano-plot",
+  "name": "Volcano Plot",
+  "version": "1.0.0",
+  "category": "biomedical",
+  "tags": ["genomics", "differential-expression", "rna-seq", "significance"],
+  "description": "Plots log2 fold change versus statistical significance (-log10 p-value).",
+  "bestFor": "Visualizing high-throughput differential expression experiments to highlight biologically significant genes.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "x",
+        "label": "Log2 Fold Change",
+        "acceptedTypes": ["numerical", "number", "float"]
+      },
+      {
+        "name": "y",
+        "label": "Significance (-log10 P-value or P-adj)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "label",
+        "label": "Gene Symbol",
+        "acceptedTypes": ["genomic_id", "string", "text"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "x": ["log2foldchange", "log2fc", "foldchange", "fc", "logfc"],
+      "y": ["pvalue", "padj", "pval", "p_val", "fdr", "qval"],
+      "label": ["gene", "symbol", "gene_symbol", "hgnc", "name"]
+    },
+    "dataShapeHints": {
+      "minRows": 10
+    },
+    "confidenceBoost": 1.5
+  },
+  "defaultStyles": {
+    "colors": ["#E07A5F", "#0D7377", "#BDC3C7"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "log2(Fold Change)",
+      "yAxisLabel": "-log10(p-value)"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/VolcanoPlot"
+}

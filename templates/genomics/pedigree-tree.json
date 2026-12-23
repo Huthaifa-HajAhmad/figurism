@@ -1,0 +1,96 @@
+{
+  "id": "pedigree-tree",
+  "name": "Clinical Pedigree Tree",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["pedigree", "clinical", "genetics", "family-tree", "mendelian", "hpo", "ppro"],
+  "description": "Multi-generational clinical family pedigree following NSGC standard nomenclature with disease status, carrier dots, deceased slashes, and proband arrow.",
+  "bestFor": "Mapping Mendelian inheritance patterns, familial variant segregation, and clinical case reports.",
+  "dataRequirements": {
+    "minColumns": 3,
+    "requiredSlots": [
+      {
+        "name": "individualId",
+        "label": "Individual ID",
+        "acceptedTypes": ["string", "text", "categorical", "genomic_id"]
+      },
+      {
+        "name": "sex",
+        "label": "Sex (Male, Female, Unknown)",
+        "acceptedTypes": ["categorical", "string", "text", "numerical"]
+      },
+      {
+        "name": "affected",
+        "label": "Affected Status",
+        "acceptedTypes": ["boolean", "numerical", "categorical", "string"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "paternalId",
+        "label": "Father ID",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "maternalId",
+        "label": "Mother ID",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "genotype",
+        "label": "Genotype / HGVS",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "age",
+        "label": "Age / Age of Onset",
+        "acceptedTypes": ["numerical", "integer", "string"]
+      },
+      {
+        "name": "deceased",
+        "label": "Deceased Status",
+        "acceptedTypes": ["boolean", "numerical", "categorical"]
+      },
+      {
+        "name": "proband",
+        "label": "Proband / Index Case",
+        "acceptedTypes": ["boolean", "numerical", "categorical"]
+      },
+      {
+        "name": "carrier",
+        "label": "Carrier Status",
+        "acceptedTypes": ["boolean", "numerical", "categorical"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "individualId": ["id", "individual_id", "indiv_id", "sample_id", "member"],
+      "paternalId": ["father", "dad", "paternal_id", "father_id", "pat_id"],
+      "maternalId": ["mother", "mom", "maternal_id", "mother_id", "mat_id"],
+      "sex": ["sex", "gender"],
+      "affected": ["affected", "phenotype", "status", "disease"],
+      "genotype": ["genotype", "variant", "mutation", "hgvs", "allele"],
+      "age": ["age", "age_at_onset", "dx_age", "dob"],
+      "deceased": ["deceased", "dead", "vital_status"],
+      "proband": ["proband", "index", "index_case", "consultand"],
+      "carrier": ["carrier", "carrier_status", "heterozygote"]
+    },
+    "dataShapeHints": {
+      "minRows": 2
+    },
+    "confidenceBoost": 1.6
+  },
+  "defaultStyles": {
+    "colors": ["#111827", "#0D7377", "#EF4444"],
+    "axes": {
+      "showGrid": false
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 650, "height": 450 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 650, "height": 450 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/PedigreeTree"
+}

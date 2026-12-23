@@ -1,0 +1,257 @@
+/**
+ * Template-Aware Default Sample Datasets
+ * Provides rich, zero-empty-state default data for all 15 scientific templates.
+ */
+
+export function getTemplateDefaultData(templateId: string): Record<string, unknown>[] {
+  switch (templateId) {
+    case 'pedigree-tree':
+    case 'pedigree':
+      return [
+        {
+          individualId: 'I-1',
+          sex: 'male',
+          affected: false,
+          deceased: true,
+          age: 'd.78',
+          genotype: 'wt',
+          label: 'Grandfather',
+        },
+        {
+          individualId: 'I-2',
+          sex: 'female',
+          affected: true,
+          deceased: false,
+          age: '74y',
+          genotype: 'c.5266dupC (+/-)',
+          condition: 'Breast Ca (48y)',
+          label: 'Grandmother',
+        },
+        {
+          individualId: 'II-1',
+          paternalId: 'I-1',
+          maternalId: 'I-2',
+          sex: 'female',
+          affected: true,
+          carrier: true,
+          proband: true,
+          age: '42y',
+          genotype: 'c.5266dupC (+/-)',
+          condition: 'Ovarian Ca (40y)',
+          label: 'Proband',
+        },
+        {
+          individualId: 'II-2',
+          paternalId: 'I-1',
+          maternalId: 'I-2',
+          sex: 'male',
+          affected: false,
+          carrier: true,
+          deceased: false,
+          age: '45y',
+          genotype: 'c.5266dupC (+/-)',
+          label: 'Brother',
+        },
+        {
+          individualId: 'III-1',
+          paternalId: 'II-2',
+          sex: 'female',
+          affected: false,
+          carrier: true,
+          deceased: false,
+          age: '18y',
+          genotype: 'c.5266dupC (+/-)',
+          label: 'Niece',
+        },
+        {
+          individualId: 'III-2',
+          paternalId: 'II-2',
+          sex: 'male',
+          affected: false,
+          carrier: false,
+          deceased: false,
+          age: '15y',
+          genotype: 'wt',
+          label: 'Nephew',
+        },
+      ];
+
+    case 'mutation-lollipop':
+    case 'lollipop':
+      return [
+        { pos: 175, count: 48, hgvsp: 'p.R175H', mutation_type: 'missense', domain: 'DBD' },
+        { pos: 196, count: 18, hgvsp: 'p.R196*', mutation_type: 'nonsense', domain: 'DBD' },
+        { pos: 213, count: 14, hgvsp: 'p.Y213*', mutation_type: 'nonsense', domain: 'DBD' },
+        { pos: 248, count: 62, hgvsp: 'p.R248Q', mutation_type: 'missense', domain: 'DBD' },
+        { pos: 273, count: 55, hgvsp: 'p.R273H', mutation_type: 'missense', domain: 'DBD' },
+        { pos: 282, count: 28, hgvsp: 'p.R282W', mutation_type: 'missense', domain: 'DBD' },
+        { pos: 342, count: 9, hgvsp: 'p.R342fs', mutation_type: 'frameshift', domain: 'OD' },
+      ];
+
+    case 'volcano-plot':
+      return [
+        { gene: 'BRCA1', log2fc: 3.4, pvalue: 0.0001, padj: 0.0001 },
+        { gene: 'TP53', log2fc: -2.1, pvalue: 0.003, padj: 0.004 },
+        { gene: 'EGFR', log2fc: 4.8, pvalue: 0.00005, padj: 0.00008 },
+        { gene: 'MYC', log2fc: 1.9, pvalue: 0.012, padj: 0.015 },
+        { gene: 'VEGFA', log2fc: -1.2, pvalue: 0.045, padj: 0.052 },
+        { gene: 'PTEN', log2fc: -3.8, pvalue: 0.0002, padj: 0.0003 },
+        { gene: 'TNF', log2fc: 0.4, pvalue: 0.23, padj: 0.28 },
+        { gene: 'GAPDH', log2fc: 0.05, pvalue: 0.88, padj: 0.91 },
+      ];
+
+    case 'manhattan-plot':
+      return [
+        { chromosome: '1', position: 12000000, pvalue: 0.45, rsid: 'rs101' },
+        { chromosome: '1', position: 85000000, pvalue: 0.00000004, rsid: 'rs102' },
+        { chromosome: '2', position: 34000000, pvalue: 0.12, rsid: 'rs201' },
+        { chromosome: '2', position: 156000000, pvalue: 0.00000001, rsid: 'rs202' },
+        { chromosome: '3', position: 52000000, pvalue: 0.03, rsid: 'rs301' },
+        { chromosome: '4', position: 98000000, pvalue: 0.0000000008, rsid: 'rs401' },
+        { chromosome: '5', position: 41000000, pvalue: 0.22, rsid: 'rs501' },
+        { chromosome: '6', position: 32000000, pvalue: 0.000000002, rsid: 'rs601' },
+      ];
+
+    case 'kaplan-meier':
+      return [
+        { time: 0, survival: 1.0, group: 'Wildtype' },
+        { time: 6, survival: 0.92, group: 'Wildtype' },
+        { time: 12, survival: 0.85, group: 'Wildtype' },
+        { time: 24, survival: 0.76, group: 'Wildtype' },
+        { time: 36, survival: 0.68, group: 'Wildtype' },
+        { time: 48, survival: 0.62, group: 'Wildtype' },
+        { time: 0, survival: 1.0, group: 'Mutant' },
+        { time: 6, survival: 0.78, group: 'Mutant' },
+        { time: 12, survival: 0.58, group: 'Mutant' },
+        { time: 24, survival: 0.38, group: 'Mutant' },
+        { time: 36, survival: 0.24, group: 'Mutant' },
+        { time: 48, survival: 0.15, group: 'Mutant' },
+      ];
+
+    case 'box-plot':
+    case 'boxplot':
+      return [
+        { category: 'Control', value: 12.4 },
+        { category: 'Control', value: 14.1 },
+        { category: 'Control', value: 13.5 },
+        { category: 'Control', value: 15.2 },
+        { category: 'Treated', value: 24.2 },
+        { category: 'Treated', value: 26.8 },
+        { category: 'Treated', value: 22.9 },
+        { category: 'Treated', value: 28.1 },
+      ];
+
+    case 'forest-plot':
+      return [
+        { study: 'Smith et al. (2021)', or: 1.45, ciLower: 1.12, ciUpper: 1.88, weight: 24.5 },
+        { study: 'Chen et al. (2022)', or: 1.62, ciLower: 1.25, ciUpper: 2.10, weight: 31.2 },
+        { study: 'Garcia et al. (2023)', or: 1.28, ciLower: 0.95, ciUpper: 1.72, weight: 18.3 },
+        { study: 'Overall Pooled Effect', or: 1.48, ciLower: 1.24, ciUpper: 1.76, weight: 100.0 },
+      ];
+
+    case 'roc-curve':
+      return [
+        { fpr: 0.0, tpr: 0.0, model: 'Multi-Gene Model (AUC 0.92)' },
+        { fpr: 0.05, tpr: 0.55, model: 'Multi-Gene Model (AUC 0.92)' },
+        { fpr: 0.12, tpr: 0.82, model: 'Multi-Gene Model (AUC 0.92)' },
+        { fpr: 0.25, tpr: 0.91, model: 'Multi-Gene Model (AUC 0.92)' },
+        { fpr: 0.50, tpr: 0.96, model: 'Multi-Gene Model (AUC 0.92)' },
+        { fpr: 1.0, tpr: 1.0, model: 'Multi-Gene Model (AUC 0.92)' },
+      ];
+
+    case 'heatmap':
+    case 'clustered-heatmap':
+      return [
+        { gene: 'BRCA1', sample: 'Tumor_1', value: 4.8 },
+        { gene: 'BRCA1', sample: 'Tumor_2', value: 5.2 },
+        { gene: 'BRCA1', sample: 'Normal_1', value: 1.1 },
+        { gene: 'TP53', sample: 'Tumor_1', value: 0.4 },
+        { gene: 'TP53', sample: 'Tumor_2', value: 0.8 },
+        { gene: 'TP53', sample: 'Normal_1', value: 4.2 },
+      ];
+
+    case 'violin-plot':
+      return [
+        { category: 'Wildtype', value: 18.2 },
+        { category: 'Wildtype', value: 19.5 },
+        { category: 'Wildtype', value: 20.1 },
+        { category: 'Mutant', value: 34.5 },
+        { category: 'Mutant', value: 36.2 },
+        { category: 'Mutant', value: 38.0 },
+      ];
+
+    case 'scatter':
+    case 'scatter-plot':
+      return [
+        { x: 1.2, y: 15.4, label: 'Sample 1' },
+        { x: 2.4, y: 22.1, label: 'Sample 2' },
+        { x: 3.1, y: 28.5, label: 'Sample 3' },
+        { x: 4.5, y: 35.2, label: 'Sample 4' },
+        { x: 5.2, y: 44.0, label: 'Sample 5' },
+      ];
+
+    case 'line':
+    case 'line-chart':
+      return [
+        { x: 0, y: 10, group: 'A' },
+        { x: 24, y: 28, group: 'A' },
+        { x: 48, y: 45, group: 'A' },
+        { x: 72, y: 65, group: 'A' },
+        { x: 0, y: 12, group: 'B' },
+        { x: 24, y: 18, group: 'B' },
+        { x: 48, y: 22, group: 'B' },
+        { x: 72, y: 26, group: 'B' },
+      ];
+
+    case 'radar-comparison':
+    case 'radar':
+      return [
+        { metric: 'Accuracy', method: 'DeepVariant', score: 0.98 },
+        { metric: 'Sensitivity', method: 'DeepVariant', score: 0.96 },
+        { metric: 'Specificity', method: 'DeepVariant', score: 0.99 },
+        { metric: 'F1-Score', method: 'DeepVariant', score: 0.97 },
+        { metric: 'AUROC', method: 'DeepVariant', score: 0.99 },
+        { metric: 'Accuracy', method: 'GATK4-HC', score: 0.93 },
+        { metric: 'Sensitivity', method: 'GATK4-HC', score: 0.89 },
+        { metric: 'Specificity', method: 'GATK4-HC', score: 0.95 },
+        { metric: 'F1-Score', method: 'GATK4-HC', score: 0.91 },
+        { metric: 'AUROC', method: 'GATK4-HC', score: 0.94 },
+        { metric: 'Accuracy', method: 'Clair3', score: 0.95 },
+        { metric: 'Sensitivity', method: 'Clair3', score: 0.92 },
+        { metric: 'Specificity', method: 'Clair3', score: 0.96 },
+        { metric: 'F1-Score', method: 'Clair3', score: 0.93 },
+        { metric: 'AUROC', method: 'Clair3', score: 0.96 },
+      ];
+
+    case 'composition-breakdown':
+    case 'composition':
+      return [
+        { cohort: 'Pediatric AML', consequence: 'Missense', count: 48 },
+        { cohort: 'Pediatric AML', consequence: 'Nonsense', count: 18 },
+        { cohort: 'Pediatric AML', consequence: 'Frameshift', count: 22 },
+        { cohort: 'Pediatric AML', consequence: 'Splice Site', count: 12 },
+        { cohort: 'Adult AML', consequence: 'Missense', count: 62 },
+        { cohort: 'Adult AML', consequence: 'Nonsense', count: 24 },
+        { cohort: 'Adult AML', consequence: 'Frameshift', count: 15 },
+        { cohort: 'Adult AML', consequence: 'Splice Site', count: 9 },
+        { cohort: 'MDS', consequence: 'Missense', count: 35 },
+        { cohort: 'MDS', consequence: 'Nonsense', count: 14 },
+        { cohort: 'MDS', consequence: 'Frameshift', count: 8 },
+        { cohort: 'MDS', consequence: 'Splice Site', count: 16 },
+        { cohort: 'Control', consequence: 'Missense', count: 12 },
+        { cohort: 'Control', consequence: 'Nonsense', count: 3 },
+        { cohort: 'Control', consequence: 'Frameshift', count: 2 },
+        { cohort: 'Control', consequence: 'Splice Site', count: 1 },
+      ];
+
+    case 'bar':
+    case 'bar-chart':
+    default:
+      return [
+        { category: 'Control', value: 12.4 },
+        { category: 'Vehicle', value: 14.8 },
+        { category: 'Drug 10uM', value: 24.2 },
+        { category: 'Drug 50uM', value: 38.5 },
+      ];
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "mutation-lollipop",
+  "name": "Mutation Lollipop Plot",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["mutation", "lollipop", "variants", "protein", "domains", "hotspots", "cancer"],
+  "description": "Visualizes genetic variant recurrence along protein amino acid sequences with functional domain capsules and consequence color coding.",
+  "bestFor": "Displaying somatic hotspot mutations, protein domain disruptions, and clinical variant distributions.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "pos",
+        "label": "Amino Acid Position (1-N)",
+        "acceptedTypes": ["numerical", "integer", "number"]
+      },
+      {
+        "name": "count",
+        "label": "Mutation Count / Recurrence",
+        "acceptedTypes": ["numerical", "integer", "number"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "hgvsp",
+        "label": "Protein Change (e.g. p.R175H)",
+        "acceptedTypes": ["genomic_id", "string", "text"]
+      },
+      {
+        "name": "mutation_type",
+        "label": "Mutation Type (Missense, Nonsense, etc.)",
+        "acceptedTypes": ["categorical", "string", "text"]
+      },
+      {
+        "name": "domain",
+        "label": "Protein Domain Name",
+        "acceptedTypes": ["categorical", "string", "text"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "pos": ["pos", "position", "aa_pos", "amino_acid", "residue", "codon"],
+      "count": ["count", "freq", "recurrence", "samples", "num_mutations"],
+      "hgvsp": ["hgvsp", "protein_change", "variant", "mutation", "aa_change"],
+      "mutation_type": ["mutation_type", "type", "consequence", "variant_class", "impact"],
+      "domain": ["domain", "protein_domain", "region"]
+    },
+    "dataShapeHints": {
+      "minRows": 3
+    },
+    "confidenceBoost": 1.5
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377", "#EF4444", "#8B5CF6", "#F59E0B"],
+    "axes": {
+      "showGrid": true,
+      "xAxisLabel": "Amino Acid Position",
+      "yAxisLabel": "Mutation Count"
+    }
+  },
+  "journalPresets": {
+    "ajhg": { "fontFamily": "Arial", "fontSize": 10, "dimensions": { "width": 750, "height": 380 } },
+    "nature_genetics": { "fontFamily": "Helvetica", "fontSize": 9, "dimensions": { "width": 750, "height": 380 } }
+  },
+  "renderer": "d3",
+  "renderModule": "@/components/charts/renderers/MutationLollipop"
+}

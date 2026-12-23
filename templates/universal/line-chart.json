@@ -1,0 +1,45 @@
+{
+  "id": "line-chart",
+  "name": "Line Chart",
+  "version": "1.0.0",
+  "category": "universal",
+  "tags": ["trends", "time-series"],
+  "description": "A line chart to visualize trends over time or ordered categories.",
+  "bestFor": "Tracking continuous data over regular intervals.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "x",
+        "label": "Time/Order",
+        "acceptedTypes": ["date", "number", "integer"]
+      },
+      {
+        "name": "y",
+        "label": "Value",
+        "acceptedTypes": ["number", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "x": ["date", "time", "year", "month", "day", "index"],
+      "y": ["value", "amount", "total", "rate"]
+    }
+  },
+  "defaultStyles": {
+    "colors": ["#0D7377"],
+    "axes": {
+      "showGrid": true
+    }
+  },
+  "journalPresets": {
+    "ajhg": {
+      "fontFamily": "Arial",
+      "fontSize": 12,
+      "dimensions": { "width": 800, "height": 400 }
+    }
+  },
+  "renderer": "plotly",
+  "renderModule": "@components/renderers/plotly/LineChart"
+}

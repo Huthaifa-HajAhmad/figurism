@@ -1,0 +1,64 @@
+/* Fonts loaded via next/font/google in layout.tsx — no @import needed */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-canvas: #FAFAF8;
+    --color-surface: #F5F4F0;
+    --color-surface-elevated: #FFFFFF;
+    --color-border: #E8E6E1;
+    --color-border-strong: #D4D1CA;
+    --color-text-primary: #1A1918;
+    --color-text-secondary: #6B6860;
+    --color-text-tertiary: #9C9890;
+    --color-text-inverse: #FAFAF8;
+    --color-accent: #0D7377;
+    --color-accent-hover: #0A5C5F;
+    --color-accent-light: #E6F4F4;
+    --color-accent-subtle: #F0F9F9;
+    --color-success: #047857;
+    --color-warning: #D97706;
+    --color-error: #DC2626;
+    --color-info: #2563EB;
+  }
+
+  .dark {
+    --color-canvas: #141413;
+    --color-surface: #1E1E1C;
+    --color-surface-elevated: #282826;
+    --color-border: #3A3936;
+    --color-border-strong: #504E49;
+    --color-text-primary: #F5F4F0;
+    --color-text-secondary: #A8A49C;
+    --color-text-tertiary: #706C64;
+    --color-text-inverse: #141413;
+    --color-accent: #14B8B8;
+    --color-accent-hover: #0D9999;
+    --color-accent-light: rgba(13, 115, 119, 0.1);
+    --color-accent-subtle: rgba(13, 115, 119, 0.05);
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
+    @apply backdrop-blur-md border border-border shadow-sm;
+  }
+
+  .shimmer {
+    @apply relative overflow-hidden bg-surface-elevated before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent;
+  }
+  
+  .dark .shimmer {
+    @apply before:via-white/5;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
