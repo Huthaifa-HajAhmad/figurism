@@ -183,6 +183,8 @@ export interface CompositePanelSlot {
   title?: string;
   captionNote?: string;
   data: any[];
+  /** Positions and relations of a saved family tree. */
+  canvasData?: CanvasData;
   columnMappings: Record<string, string>;
   styles: EditorStyles;
   annotations?: FigureAnnotation[];

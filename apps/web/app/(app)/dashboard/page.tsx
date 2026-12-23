@@ -209,7 +209,8 @@ export default function DashboardPage() {
                         data={chartData}
                         config={{
                           title: fig.title,
-                          mappings: fig.editorState?.columnMappings || {}
+                          mappings: fig.editorState?.columnMappings || {},
+                          canvasData: fig.dataSnapshot?.canvasData
                         }}
                         styles={fig.editorState?.styles || { fontSize: 12 }}
                         journalPreset={fig.journalPreset}

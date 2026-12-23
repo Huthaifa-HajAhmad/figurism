@@ -26,7 +26,7 @@ interface CanvasAreaProps {
 }
 
 export function CanvasArea({ editor, zoom, canvasRef }: CanvasAreaProps) {
-  const { isMissing, chartType, data, figureTitle, mappings, styles, annotations, journalPreset } = editor;
+  const { isMissing, chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset } = editor;
   return (
     <>
       <PresetBanner journalPreset={journalPreset} />
@@ -54,7 +54,7 @@ export function CanvasArea({ editor, zoom, canvasRef }: CanvasAreaProps) {
             <ChartRenderer
               templateId={chartType}
               data={data}
-              config={{ title: figureTitle, mappings, showGrid: styles.showGrid !== false }}
+              config={{ title: figureTitle, mappings, canvasData, showGrid: styles.showGrid !== false }}
               styles={styles}
               annotations={annotations}
               journalPreset={journalPreset}

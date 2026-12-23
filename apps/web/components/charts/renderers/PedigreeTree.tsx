@@ -6,7 +6,6 @@ import { PedigreeCanvas } from "../pedigree/PedigreeCanvas";
 import { computeAutoLayout } from "../pedigree/auto-layout";
 import { readAffectedColumn, readSex, readYesNo } from "../pedigree/clinical-values";
 import type { CanvasData, PedigreeNode, PedigreeEdge } from "../pedigree/types";
-import { useDataStore } from "@/stores/data-store";
 
 export function PedigreeTree({
   data,
@@ -17,14 +16,11 @@ export function PedigreeTree({
   width,
   height,
 }: ChartProps) {
-  const storeCanvasData = useDataStore((state) => state.parsedData?.canvasData);
-
-  // Determine whether to use direct Raw CanvasData Passthrough (Channel 1) or Tabular Auto-Layout (Channel 2)
+  // A .ppro file brings its own positions and relations. Without them, the layout is computed from the table.
   const canvasData: CanvasData = useMemo(() => {
-    // 1. Check if raw canvasData was passed explicitly or in data store
-    const explicitCanvas = (data as any)?.canvasData || config?.canvasData || styles?.canvasData || storeCanvasData;
+    const explicitCanvas = config?.canvasData;
     if (explicitCanvas && Array.isArray(explicitCanvas.nodes) && explicitCanvas.nodes.length > 0) {
-      // If store canvas data matches current row count or data is empty/default, use it directly
+      // A different number of people means that the positions do not belong to this table.
       if (!data || data.length === 0 || explicitCanvas.nodes.length === data.length) {
         return {
           nodes: explicitCanvas.nodes,
@@ -35,7 +31,6 @@ export function PedigreeTree({
       }
     }
 
-    // 2. Otherwise, convert tabular data rows into PedigreeNode and compute auto-layout
     if (!data || data.length === 0) {
       return { nodes: [], edges: [], annotations: [] };
     }
@@ -114,7 +109,7 @@ export function PedigreeTree({
       ...layoutResult,
       annotations: (annotations as any) || [],
     };
-  }, [data, config, styles, annotations, storeCanvasData]);
+  }, [data, config, annotations]);
 
   return (
     <div className="w-full h-full flex items-center justify-center overflow-visible">

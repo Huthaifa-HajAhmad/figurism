@@ -15,6 +15,7 @@ export function useTemplatePreview({ templateId, suggestedMappings }: TemplateRe
       return {
         data: rowsToRecords(parsedData.headers, parsedData.rows.slice(0, maxRows)),
         mappings: suggestedMappings,
+        canvasData: parsedData.canvasData,
       };
     }
     const data = getTemplateDefaultData(templateId);

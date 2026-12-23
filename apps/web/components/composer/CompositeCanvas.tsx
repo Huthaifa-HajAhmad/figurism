@@ -150,6 +150,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                         config={{
                           title: panel.title || "",
                           mappings: panel.columnMappings,
+                          canvasData: panel.canvasData,
                           showGrid: effectiveStyles.showGrid !== false,
                         }}
                         styles={effectiveStyles}

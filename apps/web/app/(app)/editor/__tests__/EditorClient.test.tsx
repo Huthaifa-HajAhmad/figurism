@@ -63,6 +63,23 @@ describe('EditorClient', () => {
     render(<EditorClient figureId="fig_gone" />);
     expect(await screen.findByText(/could not be found/i)).toBeTruthy();
     expect(document.querySelector('svg[data-figure]')).toBeNull();
+    // Saving here would store example data under the id of the missing figure.
+    expect((screen.getByText('Save Figure').closest('button') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('draws a family tree with its saved positions', async () => {
+    const people = ['Ada', 'Bea'].map((label, index) => ({
+      id: label, type: 'female' as const, label, age: '', x: 700 * index, y: 100, affected: false, carrier: false, deceased: false, proband: false,
+    }));
+    storage.getFigureById.mockResolvedValue({
+      ...saved,
+      templateId: 'pedigree-tree',
+      dataSnapshot: { headers: ['individualId'], rows: [['Ada'], ['Bea']], canvasData: { nodes: people, edges: [], annotations: [] } },
+      editorState: { ...saved.editorState, columnMappings: {} },
+    });
+    render(<EditorClient figureId="fig_1" />);
+    await waitFor(() => expect(chartTexts()).toContain('Bea'), { timeout: 5000 });
+    expect(document.querySelector('[aria-label="female: Bea"]')!.getAttribute('transform')).toBe('translate(700, 100)');
   });
 
   it('offers every chart type', () => {

@@ -75,3 +75,15 @@ describe('createInitialComposition', () => {
     expect(panels.every(({ title }) => title?.includes('example'))).toBe(true);
   });
 });
+
+describe('a saved family tree', () => {
+  it('keeps its positions and relations in a panel', () => {
+    const canvasData = { nodes: [], edges: [], annotations: [] };
+    const figure: SavedFigure = {
+      id: 'f', title: 'Family', templateId: 'pedigree-tree', journalPreset: 'ajhg', createdAt: '', updatedAt: '',
+      dataSnapshot: { headers: [], rows: [], canvasData },
+      editorState: { columnMappings: {}, styles: {}, zoom: 100 },
+    };
+    expect(createPanelFromFigure(figure, 0).canvasData).toBe(canvasData);
+  });
+});

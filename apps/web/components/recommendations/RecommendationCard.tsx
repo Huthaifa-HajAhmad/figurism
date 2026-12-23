@@ -33,7 +33,7 @@ export function RecommendationCard({ rank, recommendation, onPreview }: Recommen
           <ChartRenderer 
             templateId={templateId} 
             data={preview.data} 
-            config={{ title: '', mappings: preview.mappings }} 
+            config={{ title: '', mappings: preview.mappings, canvasData: preview.canvasData }} 
             width={260} 
             height={130} 
           />

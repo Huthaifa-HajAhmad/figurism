@@ -15,7 +15,7 @@ interface QuickPreviewModalProps {
 export function QuickPreviewModal({ recommendation, onClose }: QuickPreviewModalProps) {
   const { templateId, templateName, suggestedMappings } = recommendation;
   const { selectTemplate } = useTemplateStore();
-  const { data, mappings } = useTemplatePreview(recommendation);
+  const { data, mappings, canvasData } = useTemplatePreview(recommendation);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
@@ -45,7 +45,7 @@ export function QuickPreviewModal({ recommendation, onClose }: QuickPreviewModal
             <ChartRenderer 
               templateId={templateId} 
               data={data} 
-              config={{ title: templateName, showGrid: true, mappings }} 
+              config={{ title: templateName, showGrid: true, mappings, canvasData }} 
               width={650} 
               height={420} 
             />

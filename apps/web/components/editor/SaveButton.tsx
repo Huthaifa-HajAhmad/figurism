@@ -7,7 +7,7 @@ const STATES = {
   saved: { text: 'Saved!', icon: Check, iconClass: 'w-3.5 h-3.5' },
 };
 
-export function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
+export function SaveButton({ onSave, disabled }: { onSave: () => Promise<void>; disabled: boolean }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const { text, icon: Icon, iconClass } = STATES[isSaving ? 'saving' : isSaved ? 'saved' : 'ready'];
@@ -29,8 +29,8 @@ export function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
   return (
     <button
       onClick={handleClick}
-      disabled={isSaving}
-      className={`px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 ${
+      disabled={isSaving || disabled}
+      className={`px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 ${
         isSaved
           ? 'bg-emerald-600 text-white'
           : 'bg-[#0D7377]/10 text-[#0D7377] hover:bg-[#0D7377]/20 border border-[#0D7377]/30'

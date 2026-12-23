@@ -139,6 +139,7 @@ export function useFigureEditor(openedId?: string) {
   return {
     ...figure,
     data,
+    canvasData: parsedData?.canvasData,
     headers,
     template,
     mappings,
