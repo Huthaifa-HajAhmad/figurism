@@ -74,7 +74,7 @@ export function assembleCompositeSvg(
     letterElement.setAttribute('y', '24');
     letterElement.setAttribute(
       'font-family',
-      panelLetterFontFamily === 'serif' ? 'DM Serif Display, Georgia, serif' : 'Inter, -apple-system, sans-serif'
+      panelLetterFontFamily === 'serif' ? 'Georgia, serif' : 'Inter, -apple-system, sans-serif'
     );
     letterElement.setAttribute('font-size', String(panelLetterFontSize));
     letterElement.setAttribute('font-weight', 'bold');
