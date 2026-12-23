@@ -1,4 +1,5 @@
 import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { ClusterDistance, ClusterLinkage } from '@/lib/charts/clustering';
 import type { ErrorKind } from '@/lib/charts/statistics';
 
 export interface EditorStyles {
@@ -41,6 +42,14 @@ export interface EditorStyles {
   barRadius?: number; // 0 to 8
   /** The error bars of a bar chart. Without a choice, none are drawn. */
   errorBars?: ErrorKind;
+
+  // Heatmap
+  clusterRows?: boolean;
+  clusterColumns?: boolean;
+  clusterDistance?: ClusterDistance;
+  clusterLinkage?: ClusterLinkage;
+  /** The value in the middle of a two-sided colour scale, for example 0 for log2 fold changes. */
+  colorMidpoint?: number;
   lineWidth?: number; // 1 to 4
   symbolSize?: number; // 18 to 48 (Pedigree symbols)
   showGenotypes?: boolean;

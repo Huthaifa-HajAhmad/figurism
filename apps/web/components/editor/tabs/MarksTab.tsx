@@ -2,10 +2,11 @@ import React from 'react';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import type { ErrorKind } from '@/lib/charts/statistics';
-import { hasFeaturePoints, isLollipop, isPedigree } from '../chart-kind';
+import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
+import { HeatmapMarks } from './HeatmapMarks';
 import type { StyleControlsProps } from './types';
 
 function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControlsProps, 'chartType'> & { label: string; max: number }) {
@@ -129,6 +130,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
 function MarkControls(props: StyleControlsProps) {
   if (isPedigree(props.chartType)) return <PedigreeMarks {...props} />;
   if (isLollipop(props.chartType)) return <LollipopMarks {...props} />;
+  if (isHeatmap(props.chartType)) return <HeatmapMarks {...props} />;
   return <GeneralMarks {...props} />;
 }
 

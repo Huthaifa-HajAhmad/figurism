@@ -4,20 +4,18 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Known bugs
 
-1. "Clustered Heatmap" in `PRD.md` promises grouping of similar rows, but `Heatmap.tsx` does not group anything yet.
-2. In a window of about 1280 px, the left side of a wide figure is cut off in the editor and cannot be scrolled to.
-3. `pnpm audit --prod` lists known security problems in `next`, `next-auth`, `papaparse` and packages that they bring along.
+1. In a window of about 1280 px, the left side of a wide figure is cut off in the editor and cannot be scrolled to.
+2. `pnpm audit --prod` lists known security problems in `next`, `next-auth`, `papaparse` and packages that they bring along.
    Update them to the fixed versions before the app is put online.
 
 ## Features
 
-4. Heatmap: hierarchical clustering with a tree drawing, and colours with a middle point for values below and above zero.
-5. Kaplan-Meier: numbers at risk and the log-rank test, tested against published values.
-6. Composer: one shared legend made from the real groups of the panels.
-7. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
-8. TIFF export, because many journals ask for it.
-9. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
-10. Bar chart: read the error from a column, for tables that already hold means.
+3. Kaplan-Meier: numbers at risk and the log-rank test, tested against published values.
+4. Composer: one shared legend made from the real groups of the panels.
+5. Accessibility: keyboard use of the assign dialog, names for icon buttons, visible focus, text alternatives for charts.
+6. TIFF export, because many journals ask for it.
+7. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
+8. Bar chart: read the error from a column, for tables that already hold means.
 
 ## Waiting for a decision or access
 

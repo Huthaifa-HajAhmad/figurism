@@ -41,10 +41,10 @@ export function createFrame(
   svg: Svg,
   size: { width: number; height: number },
   styles: EditorStyles | undefined,
-  needed: { right?: number; left?: number; bottom?: number } = {}
+  needed: { top?: number; right?: number; left?: number; bottom?: number } = {}
 ): Frame {
   const margin = {
-    top: styles?.marginTop ?? 45,
+    top: Math.max(styles?.marginTop ?? 45, needed.top ?? 0),
     right: Math.max(styles?.marginRight ?? 30, needed.right ?? 0),
     bottom: Math.max(styles?.marginBottom ?? 55, needed.bottom ?? 0),
     left: Math.max(styles?.marginLeft ?? 65, needed.left ?? 0),
@@ -213,11 +213,11 @@ export function drawMessage(svg: Svg, size: { width: number; height: number }, m
 }
 
 /** Writes a short explanation above the plot, on the right side, for example which error the bars show. */
-export function drawNote({ g, innerWidth }: Frame, text: string, styles?: EditorStyles) {
+export function drawNote({ g, innerWidth }: Frame, text: string, styles?: EditorStyles, distance = 5) {
   g.append("text")
     .attr("class", "note")
     .attr("x", innerWidth)
-    .attr("y", -5)
+    .attr("y", -distance)
     .attr("text-anchor", "end")
     .attr("font-family", styles?.fontFamily || BODY_FONT)
     .attr("font-size", 10)

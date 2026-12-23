@@ -1,0 +1,92 @@
+import React from 'react';
+import * as d3 from 'd3';
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { EditorStyles } from '@/lib/figures/types';
+import { Heatmap } from '../renderers/Heatmap';
+
+afterEach(cleanup);
+
+const mappings = { row: 'gene', col: 'sample', value: 'z' };
+
+/** Turns a small table such as { G1: [1, 2] } into one record for each cell. */
+const records = (table: Record<string, (number | null)[]>) =>
+  Object.entries(table).flatMap(([gene, values]) => values.map((z, i) => ({ gene, sample: `S${i + 1}`, z })));
+
+function draw(data: object[], styles: EditorStyles = {}) {
+  const { container } = render(<Heatmap data={data} config={{ mappings }} styles={styles} width={600} height={400} />);
+  const labels = (axis: string) => [...container.querySelectorAll(`.${axis} .tick text`)].map((node) => node.textContent);
+  const text = [...container.querySelectorAll('text')].map((node) => node.textContent).join('|');
+  return { container, labels, text };
+}
+
+const mixed = records({ G1: [0, 9, 1], G2: [10, 1, 10], G3: [1, 8, 0], G4: [9, 0, 11] });
+
+describe('grouping of similar rows and columns', () => {
+  it('is off until the user switches it on', () => {
+    const { container, labels } = draw(mixed);
+    expect(labels('y-axis')).toEqual(['G1', 'G2', 'G3', 'G4']);
+    expect(container.querySelector('.row-tree, .column-tree')).toBeNull();
+  });
+
+  it('orders the rows and columns, draws both trees and names the method', () => {
+    const { container, labels, text } = draw(mixed, { clusterRows: true, clusterColumns: true });
+    expect(labels('y-axis')).toEqual(['G1', 'G3', 'G2', 'G4']);
+    expect(labels('x-axis')).toEqual(['S1', 'S3', 'S2']);
+    expect(container.querySelectorAll('.row-tree line')).toHaveLength(9);
+    expect(container.querySelectorAll('.column-tree line')).toHaveLength(6);
+    expect(text).toContain('Rows and columns grouped: Euclidean distance, average linkage');
+  });
+
+  it('uses the method that the user picked', () => {
+    const { text } = draw(mixed, { clusterRows: true, clusterDistance: 'correlation', clusterLinkage: 'complete' });
+    expect(text).toContain('Rows grouped: 1 − Pearson correlation, complete linkage');
+  });
+
+  it('says so when the rows cannot be compared', () => {
+    const { container, labels, text } = draw(records({ G1: [1, null], G2: [null, 2] }), { clusterRows: true });
+    expect(container.querySelector('.row-tree')).toBeNull();
+    expect(labels('y-axis')).toEqual(['G1', 'G2']);
+    expect(text).toContain('Rows not grouped: some cannot be compared');
+  });
+});
+
+describe('colours', () => {
+  const colorOf = (container: HTMLElement, index: number) => d3.color(container.querySelectorAll('.cell')[index].getAttribute('fill')!)!.formatHex();
+  const styles = { colors: ['#0000ff', '#ff0000'] };
+
+  it('have a light middle at the chosen point, and the same strength on both sides', () => {
+    const { container, text } = draw(records({ G1: [-4, 0, 4, 2] }), { ...styles, colorMidpoint: 0 });
+    expect([0, 1, 2].map((i) => colorOf(container, i))).toEqual(['#0000ff', '#f7f7f7', '#ff0000']);
+    expect(text).toContain('z');
+  });
+
+  it('do not make a small negative value look as strong as a large positive one', () => {
+    const { container } = draw(records({ G1: [-1, 0, 10] }), { ...styles, colorMidpoint: 0 });
+    // The scale goes from -10 to 10, so -1 is still very light.
+    expect(d3.lab(colorOf(container, 0)).l).toBeGreaterThan(85);
+    expect(colorOf(container, 2)).toBe('#ff0000');
+  });
+
+  it('mark cells without a value, so that they are not taken for a measurement', () => {
+    const { container, text } = draw(records({ G1: [1, null], G2: [2, 3] }));
+    expect(container.querySelectorAll('.missing-cell')).toHaveLength(1);
+    expect(text).toContain('No value');
+    expect(draw(records({ G1: [1, 2] })).text).not.toContain('No value');
+  });
+});
+
+it('shows the mean of repeated cells and says so', () => {
+  const { container, text } = draw([...records({ G1: [2, 8, 3] }), { gene: 'G1', sample: 'S1', z: 4 }]);
+  const cells = [...container.querySelectorAll('.cell')].map((cell) => cell.getAttribute('fill'));
+  expect(cells).toHaveLength(3);
+  expect(cells[0]).toBe(cells[2]);
+  expect(text).toContain('Mean z');
+});
+
+it('hides row names that would cover each other and gives their number', () => {
+  const many = records(Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`G${i}`, [i, i + 1]])));
+  const { labels, text } = draw(many);
+  expect(labels('y-axis')).toEqual([]);
+  expect(text).toContain('gene (120)');
+});
