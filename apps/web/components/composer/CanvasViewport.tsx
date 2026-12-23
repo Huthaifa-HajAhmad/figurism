@@ -14,7 +14,7 @@ export function CanvasViewport({ composer, canvasRef, zoom, onSlotClick }: Canva
 
   return (
     <div
-      className="flex-1 overflow-auto flex items-center justify-center p-8 relative"
+      className="flex-1 overflow-auto flex p-8 relative"
       style={{
         backgroundImage: "radial-gradient(#d1d5db 1.2px, transparent 1.2px)",
         backgroundSize: "24px 24px",

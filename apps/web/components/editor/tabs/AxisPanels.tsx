@@ -12,11 +12,12 @@ const TICK_ROTATIONS = [0, -35, -45, -90];
 function TickRotation({ value, onChange }: { value: number; onChange: (degrees: number) => void }) {
   return (
     <div className="pt-2 border-t border-gray-200/60">
-      <label className="text-xs font-medium text-gray-700 block mb-1.5">X Tick Rotation</label>
-      <div className="grid grid-cols-4 gap-1">
+      <span className="text-xs font-medium text-gray-700 block mb-1.5">X Tick Rotation</span>
+      <div role="group" aria-label="X Tick Rotation" className="grid grid-cols-4 gap-1">
         {TICK_ROTATIONS.map((degrees) => (
           <button
             key={degrees}
+            aria-pressed={value === degrees}
             onClick={() => onChange(degrees)}
             className={`py-1 text-xs rounded border transition-colors ${
               value === degrees

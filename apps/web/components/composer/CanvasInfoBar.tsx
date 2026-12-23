@@ -14,7 +14,7 @@ export function CanvasInfoBar({ composer, isCaptionOpen, onToggleCaption }: Canv
   const preset = JOURNAL_PRESETS.find((p) => p.value === composition.journalPreset);
 
   return (
-    <div className="px-4 py-2 bg-white/80 backdrop-blur-xs border-b border-gray-200/60 flex items-center justify-between text-xs text-gray-500 flex-shrink-0 z-10">
+    <div className="px-4 py-2 bg-white/80 backdrop-blur-xs border-b border-gray-200/60 flex items-center justify-between text-xs text-gray-600 flex-shrink-0 z-10">
       <span className="flex items-center gap-1.5 font-medium text-gray-700">
         <span className="w-2 h-2 rounded-full bg-[#0D7377]" />
         {preset?.label} • {pxToMm(canvasWidth).toFixed(0)} × {pxToMm(composition.canvasHeight).toFixed(0)} mm

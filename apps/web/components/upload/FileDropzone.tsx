@@ -105,7 +105,7 @@ export function FileDropzone() {
         onChange={handleFileInputChange}
         className="hidden"
       />
-      <div className="text-gray-500 mb-2 pointer-events-none">
+      <div className="text-gray-600 mb-2 pointer-events-none">
         <svg className="w-10 h-10 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
         </svg>
@@ -113,7 +113,7 @@ export function FileDropzone() {
       <p className="text-sm text-gray-700 font-medium pointer-events-none">
         Drag and drop your file here, or <span className="text-[#0D7377] underline">browse</span>
       </p>
-      <p className="text-xs text-gray-500 mt-1 pointer-events-none">
+      <p className="text-xs text-gray-600 mt-1 pointer-events-none">
         Supports .xlsx, .csv, .tsv, .txt, .ppro, .ped, .fam, .json
       </p>
     </div>

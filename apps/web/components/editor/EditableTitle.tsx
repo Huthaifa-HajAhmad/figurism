@@ -48,11 +48,12 @@ export function EditableTitle({ title, onChange, className = '' }: EditableTitle
         <input
           ref={inputRef}
           type="text"
+          aria-label="Figure title"
           value={tempTitle}
           onChange={(e) => setTempTitle(e.target.value)}
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
-          className="font-serif text-lg font-bold text-[#0D7377] bg-white border border-[#0D7377] rounded px-2 py-0.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0D7377]/20 min-w-[200px]"
+          className="font-serif text-lg font-bold text-[#0D7377] bg-white border border-[#0D7377] rounded px-2 py-0.5 shadow-sm focus:ring-2 focus:ring-[#0D7377]/20 min-w-[200px]"
           placeholder="Figure Title..."
         />
         <button 
@@ -73,7 +74,7 @@ export function EditableTitle({ title, onChange, className = '' }: EditableTitle
       title="Click to rename figure"
     >
       <span className="truncate max-w-[320px]">{title || 'Untitled Figure'}</span>
-      <Pencil className="w-3.5 h-3.5 opacity-0 group-hover:opacity-60 transition-opacity text-gray-500" />
+      <Pencil className="w-3.5 h-3.5 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 transition-opacity text-gray-600" />
     </button>
   );
 }

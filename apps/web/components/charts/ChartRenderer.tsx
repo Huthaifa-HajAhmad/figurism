@@ -1,4 +1,6 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useMemo } from "react";
+import { describeChart } from "@/lib/charts/describe-chart";
+import { ChartDescription } from "./chart-description";
 
 const BarChart = React.lazy(() => import("./renderers/BarChart").then(m => ({ default: m.BarChart })));
 const ScatterPlot = React.lazy(() => import("./renderers/ScatterPlot").then(m => ({ default: m.ScatterPlot })));
@@ -28,8 +30,9 @@ export interface ChartRendererProps {
 }
 
 export function ChartRenderer({ templateId, data, config, styles, annotations, journalPreset, width, height }: ChartRendererProps) {
+  const description = useMemo(() => describeChart(templateId, data ?? [], config ?? {}), [templateId, data, config]);
   if (!data || data.length === 0) {
-    return <div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-400">No data available</div>;
+    return <div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-500">No data available</div>;
   }
 
   const effectiveAnnotations = annotations || styles?.annotations;
@@ -81,8 +84,10 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
   };
 
   return (
-    <Suspense fallback={<div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-400">Loading chart...</div>}>
-      {renderChart()}
-    </Suspense>
+    <ChartDescription.Provider value={description}>
+      <Suspense fallback={<div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-500">Loading chart...</div>}>
+        {renderChart()}
+      </Suspense>
+    </ChartDescription.Provider>
   );
 }

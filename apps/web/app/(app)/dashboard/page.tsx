@@ -79,7 +79,7 @@ export default function DashboardPage() {
           <h1 className="font-serif text-3xl font-bold text-[#0D7377] tracking-tight">
             Scientific Figures Workspace
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-gray-600 text-sm mt-1">
             Manage, customize, and export publication-grade figures across clinical cohorts and genomic studies.
           </p>
         </div>
@@ -112,21 +112,23 @@ export default function DashboardPage() {
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-gray-200/80 shadow-xs">
         <div className="relative flex-1 w-full sm:w-auto">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            aria-label="Search saved figures"
             placeholder="Search saved figures by title or type..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-1.5 text-xs bg-gray-50/70 border border-gray-200 rounded-lg focus:outline-none focus:border-[#0D7377] focus:bg-white transition-all"
+            className="w-full pl-9 pr-4 py-1.5 text-xs bg-gray-50/70 border border-gray-200 rounded-lg focus:border-[#0D7377] focus:bg-white transition-all"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
           <select
+            aria-label="Chart type"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="px-3 py-1.5 text-xs bg-gray-50/70 border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-[#0D7377] cursor-pointer"
+            className="px-3 py-1.5 text-xs bg-gray-50/70 border border-gray-200 rounded-lg text-gray-700 focus:border-[#0D7377] cursor-pointer"
           >
             <option value="all">All Chart Types ({figures.length})</option>
             {uniqueTemplates.map(t => (
@@ -144,7 +146,7 @@ export default function DashboardPage() {
 
       {/* Loading State */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-16 text-gray-400 gap-3">
+        <div className="flex flex-col items-center justify-center p-16 text-gray-500 gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-[#0D7377]" />
           <span className="text-sm font-medium">Loading your scientific workspace...</span>
         </div>
@@ -154,10 +156,10 @@ export default function DashboardPage() {
           <div className="w-14 h-14 rounded-full bg-[#0D7377]/10 flex items-center justify-center text-[#0D7377] mb-4">
             <Sparkles className="w-7 h-7" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-gray-900 mb-1">
+          <h2 className="font-serif text-lg font-bold text-gray-900 mb-1">
             {searchQuery ? "No figures match your search" : "No saved figures yet"}
-          </h3>
-          <p className="text-xs text-gray-500 max-w-sm mb-6">
+          </h2>
+          <p className="text-xs text-gray-600 max-w-sm mb-6">
             {searchQuery 
               ? "Try adjusting your search query or clear the filter to view all projects."
               : "Upload a dataset (Excel, CSV or TSV) or explore our genomic templates to create and save your first publication figure."}
@@ -221,11 +223,11 @@ export default function DashboardPage() {
                         height={260}
                       />
                     ) : (
-                      <div className="text-gray-400 font-mono text-sm">Figure Canvas</div>
+                      <div className="text-gray-500 font-mono text-sm">Figure Canvas</div>
                     )}
                   </div>
 
-                  <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-xs px-2 py-1 rounded text-[11px] font-medium text-[#0D7377] flex items-center gap-1 shadow-xs">
+                  <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity bg-white/90 backdrop-blur-xs px-2 py-1 rounded text-[11px] font-medium text-[#0D7377] flex items-center gap-1 shadow-xs">
                     <span>Open Studio</span>
                     <ExternalLink className="w-3 h-3" />
                   </div>
@@ -238,22 +240,22 @@ export default function DashboardPage() {
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0D7377] bg-[#0D7377]/10 px-2 py-0.5 rounded">
                         {fig.templateId.replace("-", " ")}
                       </span>
-                      <span className="text-[10px] font-mono text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-mono text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">
                         {fig.journalPreset.toUpperCase()}
                       </span>
                     </div>
 
                     <Link href={`/editor/${fig.id}`}>
-                      <h3 className="font-serif text-base font-bold text-gray-900 hover:text-[#0D7377] transition-colors line-clamp-1">
+                      <h2 className="font-serif text-base font-bold text-gray-900 hover:text-[#0D7377] transition-colors line-clamp-1">
                         {fig.title || "Untitled Figure"}
-                      </h3>
+                      </h2>
                     </Link>
                   </div>
 
                   {/* Card Footer: Metadata & Actions */}
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
                     <div className="flex items-center gap-1 text-[11px]">
-                      <Clock className="w-3 h-3 text-gray-400" />
+                      <Clock className="w-3 h-3 text-gray-500" />
                       <span>{new Date(fig.updatedAt).toLocaleDateString()}</span>
                     </div>
 

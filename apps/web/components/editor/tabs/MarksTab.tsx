@@ -89,7 +89,7 @@ function BarMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'
           options={ERROR_BAR_OPTIONS}
           onChange={(kind) => updateStyles({ errorBars: (kind || undefined) as ErrorKind | undefined })}
         />
-        <p className="text-[11px] text-gray-500 mt-1">
+        <p className="text-[11px] text-gray-600 mt-1">
           Calculated from the rows of each bar. The figure states the kind of error and the number of values (n).
         </p>
       </div>
@@ -152,14 +152,14 @@ export function MarksTab(props: StyleControlsProps) {
   return (
     <div className="space-y-5">
       <section className="space-y-3">
-        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 block">Color Palette</label>
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Color Palette</span>
         <PalettePicker
           selectedId={props.styles.paletteId}
           onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
         />
       </section>
       <section className="space-y-4 pt-3 border-t border-gray-100">
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 block">Geometry Refinement</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Geometry Refinement</span>
         <div className="space-y-4">
           <MarkControls {...props} />
         </div>

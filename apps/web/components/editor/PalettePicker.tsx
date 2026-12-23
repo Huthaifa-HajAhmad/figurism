@@ -20,6 +20,7 @@ export function PalettePicker({ selectedId = 'scholarly', onSelect }: PalettePic
             <button
               key={palette.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelect(palette.id, palette.colors)}
               className={`flex items-center justify-between p-2 rounded-lg border text-left transition-all ${
                 isSelected
@@ -32,7 +33,7 @@ export function PalettePicker({ selectedId = 'scholarly', onSelect }: PalettePic
                   {palette.name}
                 </span>
                 {palette.description && (
-                  <span className="text-[10px] text-gray-400 block truncate">
+                  <span className="text-[10px] text-gray-500 block truncate">
                     {palette.description}
                   </span>
                 )}
@@ -46,7 +47,7 @@ export function PalettePicker({ selectedId = 'scholarly', onSelect }: PalettePic
                   />
                 ))}
                 {palette.colors.length > 5 && (
-                  <span className="text-[10px] text-gray-400 self-center pl-0.5 font-mono">
+                  <span className="text-[10px] text-gray-500 self-center pl-0.5 font-mono">
                     +{palette.colors.length - 5}
                   </span>
                 )}

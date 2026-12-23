@@ -26,7 +26,7 @@ export function ZoomControls({ zoom, onChange }: ZoomControlsProps) {
       </button>
       <button
         onClick={() => onChange(100)}
-        className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors ml-0.5 text-gray-400 hover:text-gray-700"
+        className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors ml-0.5 text-gray-500 hover:text-gray-700"
         title="Reset zoom to 100%"
       >
         <RotateCcw className="w-3 h-3" />

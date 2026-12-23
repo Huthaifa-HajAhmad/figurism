@@ -10,6 +10,7 @@ import { AxesTab } from "@/components/editor/tabs/AxesTab";
 import { DataTab } from "@/components/editor/tabs/DataTab";
 import { MarginsTab } from "@/components/editor/tabs/MarginsTab";
 import { MarksTab } from "@/components/editor/tabs/MarksTab";
+import { TabPanel } from "@/components/ui/Tabs";
 import { useAnnotationDrafts } from "@/components/editor/useAnnotationDrafts";
 import { useFigureEditor } from "@/components/editor/useFigureEditor";
 
@@ -24,20 +25,20 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
     <div className="flex flex-col h-screen w-full bg-[#FAFAF8] text-gray-900 font-sans overflow-hidden">
       <EditorToolbar editor={editor} zoom={zoom} onZoomChange={setZoom} canvasRef={canvasRef} />
       <div className="flex flex-1 overflow-hidden relative">
-        <aside className="w-84 flex-shrink-0 bg-white border-r border-gray-200 flex flex-col shadow-xs z-10">
+        <aside aria-label="Figure settings" className="w-84 flex-shrink-0 bg-white border-r border-gray-200 flex flex-col shadow-xs z-10">
           <TabBar chartType={editor.chartType} activeTab={activeTab} onChange={setActiveTab} />
-          <div className="flex-1 overflow-y-auto p-5 space-y-6">
+          <TabPanel name="editor" active={activeTab} className="flex-1 overflow-y-auto p-5 space-y-6">
             {activeTab === "data" && <DataTab {...editor} />}
             {activeTab === "axes" && <AxesTab {...editor} />}
             {activeTab === "marks" && <MarksTab {...editor} />}
             {activeTab === "annotations" && <AnnotationsTab editor={editor} drafts={drafts} />}
             {activeTab === "margins" && <MarginsTab {...editor} />}
-          </div>
+          </TabPanel>
         </aside>
-        <main className="flex-1 flex flex-col relative overflow-hidden bg-[#F4F4F1]">
+        <div className="flex-1 flex flex-col relative overflow-hidden bg-[#F4F4F1]">
           <CanvasArea editor={editor} zoom={zoom} canvasRef={canvasRef} />
           <DataDrawer data={editor.data} headers={editor.headers} />
-        </main>
+        </div>
       </div>
     </div>
   );

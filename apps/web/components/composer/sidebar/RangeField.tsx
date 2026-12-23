@@ -18,6 +18,8 @@ export function RangeField({ label, display, min, max, step, value, onChange }: 
       </div>
       <input
         type="range"
+        aria-label={label}
+        aria-valuetext={display}
         min={min}
         max={max}
         step={step}

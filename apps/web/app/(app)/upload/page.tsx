@@ -6,7 +6,13 @@ import { PasteInput } from '@/components/upload/PasteInput';
 import { PiiScanner } from '@/components/pii/PiiScanner';
 import { DataPreview } from '@/components/upload/DataPreview';
 import { SampleDataLoader } from '@/components/upload/SampleDataLoader';
+import { TabList, TabPanel } from '@/components/ui/Tabs';
 import { useDataStore } from '@/stores/data-store';
+
+const SOURCES = [
+  { id: 'upload', content: 'File Upload' },
+  { id: 'paste', content: 'Paste Data' },
+] as const;
 
 export default function UploadPage() {
   const [activeTab, setActiveTab] = useState<'upload' | 'paste'>('upload');
@@ -22,36 +28,25 @@ export default function UploadPage() {
       <PiiScanner />
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg">
+        <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg">
           {error}
         </div>
       )}
 
       <div className="bg-white rounded-xl shadow-sm border p-6 mb-8">
-        <div className="flex space-x-6 border-b mb-6">
-          <button
-            onClick={() => setActiveTab('upload')}
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'upload' 
-                ? 'border-[#0D7377] text-[#0D7377]' 
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            File Upload
-          </button>
-          <button
-            onClick={() => setActiveTab('paste')}
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'paste' 
-                ? 'border-[#0D7377] text-[#0D7377]' 
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Paste Data
-          </button>
-        </div>
+        <TabList
+          name="upload"
+          label="Source of the data"
+          tabs={SOURCES}
+          active={activeTab}
+          onChange={setActiveTab}
+          className="space-x-6 mb-6"
+          tabClassName="pb-3 text-sm"
+        />
 
-        {activeTab === 'upload' ? <FileDropzone /> : <PasteInput />}
+        <TabPanel name="upload" active={activeTab}>
+          {activeTab === 'upload' ? <FileDropzone /> : <PasteInput />}
+        </TabPanel>
       </div>
 
       <SampleDataLoader />

@@ -19,7 +19,7 @@ export function DataPreview() {
         <div className="flex items-center space-x-4">
           <h2 className="text-xl font-semibold text-gray-900 font-serif">Data Preview</h2>
           <SheetPicker />
-          <div className="flex space-x-2 text-sm text-gray-500">
+          <div className="flex space-x-2 text-sm text-gray-600">
             <span className="bg-gray-100 px-2 py-1 rounded">{parsedData.rows.length} rows</span>
             <span className="bg-gray-100 px-2 py-1 rounded">{parsedData.columns.length} columns</span>
             {isPiiStripped && (
@@ -48,11 +48,11 @@ export function DataPreview() {
         <table className="w-full text-left border-collapse text-sm font-mono">
           <thead className="bg-gray-50 border-b">
             <tr>
-              <th className="py-3 px-4 text-xs font-semibold text-gray-500 w-12 text-center border-r">#</th>
+              <th className="py-3 px-4 text-xs font-semibold text-gray-600 w-12 text-center border-r">#</th>
               {parsedData.columns.map((col, idx) => (
                 <th key={idx} className="py-3 px-4 border-r last:border-r-0 min-w-[150px]">
                   <div className="font-semibold text-gray-900">{col.name}</div>
-                  <ColumnTypeEditor columnIndex={idx} currentType={col.inferredType} />
+                  <ColumnTypeEditor columnIndex={idx} columnName={col.name} currentType={col.inferredType} />
                 </th>
               ))}
             </tr>
@@ -60,7 +60,7 @@ export function DataPreview() {
           <tbody className="divide-y">
             {displayRows.map((row, rowIdx) => (
               <tr key={rowIdx} className="hover:bg-gray-50">
-                <td className="py-2 px-4 text-gray-400 text-xs text-center border-r">{rowIdx + 1}</td>
+                <td className="py-2 px-4 text-gray-500 text-xs text-center border-r">{rowIdx + 1}</td>
                 {parsedData.columns.map((col, colIdx) => (
                   <td key={colIdx} className="py-2 px-4 border-r last:border-r-0 text-gray-700 truncate max-w-[200px]" title={String(row[colIdx] ?? '')}>
                     {String(row[colIdx] ?? '')}

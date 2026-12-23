@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Dialog } from '@/components/ui/Dialog';
 import type { PiiType } from '@/lib/pii/types';
 import { useDataStore } from '@/stores/data-store';
 
@@ -42,11 +43,11 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
     setKeptColumns((kept) => (kept.includes(index) ? kept.filter((i) => i !== index) : [...kept, index]));
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="pii-review-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+    <Dialog label="Review Personal Data" onClose={onClose} className="bg-white rounded-lg shadow-xl max-w-2xl">
+      <div className="max-h-[90vh] flex flex-col">
         <div className="p-6 border-b">
-          <h2 id="pii-review-title" className="text-xl font-bold text-gray-900">Review Personal Data</h2>
-          <p className="text-sm text-gray-500 mt-1">
+          <h2 className="text-xl font-bold text-gray-900">Review Personal Data</h2>
+          <p className="text-sm text-gray-600 mt-1">
             These columns may identify a person. Clear the check mark of a column that is not personal data to keep it unchanged.
           </p>
         </div>
@@ -54,7 +55,7 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
         <div className="p-6 overflow-y-auto flex-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b text-sm text-gray-500">
+              <tr className="border-b text-sm text-gray-600">
                 <th className="py-2 w-16">Strip</th>
                 <th className="py-2">Column</th>
                 <th className="py-2">Detected Type</th>
@@ -100,6 +101,6 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

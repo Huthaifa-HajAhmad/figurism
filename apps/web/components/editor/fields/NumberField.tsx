@@ -28,7 +28,7 @@ export function NumberField({ label, value, onChange }: NumberFieldProps) {
         value={shown}
         onChange={(event) => change(event.target.value)}
         onBlur={() => setText(String(value))}
-        className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#0D7377]"
+        className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:border-[#0D7377]"
       />
     </div>
   );

@@ -22,7 +22,7 @@ export function ComposerToolbar({ composition, onChange, zoom, onZoomChange, isE
       <div className="flex items-center gap-3">
         <Link
           href="/dashboard"
-          className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1 text-xs font-medium"
+          className="p-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1 text-xs font-medium"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Workspace</span>
@@ -30,11 +30,13 @@ export function ComposerToolbar({ composition, onChange, zoom, onZoomChange, isE
 
         <div className="h-4 w-px bg-gray-200" />
 
+        <h1 className="sr-only">Manuscript composer</h1>
         <input
           type="text"
+          aria-label="Title of the composed figure"
           value={composition.title}
           onChange={(e) => onChange({ title: e.target.value })}
-          className="text-sm font-bold text-gray-900 bg-transparent hover:bg-gray-50 focus:bg-white px-2 py-1 rounded border border-transparent focus:border-[#0D7377] outline-none transition-colors w-96 truncate"
+          className="text-sm font-bold text-gray-900 bg-transparent hover:bg-gray-50 focus:bg-white px-2 py-1 rounded border border-transparent focus:border-[#0D7377] transition-colors w-96 truncate"
         />
       </div>
 
@@ -52,9 +54,10 @@ function JournalSelect({ composition, onChange }: CompositionControlProps) {
     <div className="flex items-center gap-1.5 bg-gray-100/80 p-1 rounded-lg border border-gray-200/60">
       <span className="text-[11px] font-semibold text-gray-600 px-1.5 uppercase tracking-wide">Journal:</span>
       <select
+        aria-label="Journal"
         value={composition.journalPreset}
         onChange={(e) => onChange({ journalPreset: e.target.value })}
-        className="bg-white text-xs font-semibold text-gray-800 rounded px-2 py-1 border border-gray-200 shadow-2xs focus:outline-none focus:border-[#0D7377]"
+        className="bg-white text-xs font-semibold text-gray-800 rounded px-2 py-1 border border-gray-200 shadow-2xs focus:border-[#0D7377]"
       >
         {JOURNAL_PRESETS.map((p) => (
           <option key={p.value} value={p.value}>
@@ -88,7 +91,7 @@ function ZoomControls({ zoom, onZoomChange }: ZoomControlsProps) {
       </button>
       <button
         onClick={() => onZoomChange(100)}
-        className="p-1 text-gray-500 hover:text-gray-900 rounded ml-0.5"
+        className="p-1 text-gray-600 hover:text-gray-900 rounded ml-0.5"
         title="Reset Zoom"
       >
         <RotateCcw className="w-3 h-3" />

@@ -13,11 +13,11 @@ interface PositionFieldProps {
 function PositionField({ label, value, onChange }: PositionFieldProps) {
   return (
     <div>
-      <div className="flex justify-between text-[10px] text-gray-500 mb-0.5">
+      <div className="flex justify-between text-[10px] text-gray-600 mb-0.5">
         <span>{label}</span>
         <span>{value}%</span>
       </div>
-      <RangeInput min={5} max={95} value={value} onChange={onChange} />
+      <RangeInput label={label} min={5} max={95} value={value} onChange={onChange} />
     </div>
   );
 }
@@ -40,10 +40,11 @@ export function TextLabelPanel({ placeholder, draft, updateDraft, addAnnotations
       <div className="space-y-2">
         <input
           type="text"
+          aria-label="Text of the label"
           value={draft.text}
           onChange={(e) => updateDraft({ text: e.target.value })}
           placeholder={placeholder}
-          className="w-full bg-white border border-gray-200 rounded px-2.5 py-1 text-xs focus:outline-none focus:border-[#0D7377]"
+          className="w-full bg-white border border-gray-200 rounded px-2.5 py-1 text-xs focus:border-[#0D7377]"
         />
         <div className="grid grid-cols-2 gap-2">
           <PositionField label="X Position" value={draft.xPercent} onChange={(xPercent) => updateDraft({ xPercent })} />

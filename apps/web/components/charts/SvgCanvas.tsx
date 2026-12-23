@@ -1,7 +1,8 @@
 "use client";
 
-import React, { forwardRef } from "react";
+import React, { forwardRef, useContext } from "react";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { ChartDescription } from "./chart-description";
 
 export interface SvgCanvasProps extends React.SVGProps<SVGSVGElement> {
   width?: number;
@@ -13,11 +14,14 @@ export interface SvgCanvasProps extends React.SVGProps<SVGSVGElement> {
 export const SvgCanvas = forwardRef<SVGSVGElement, SvgCanvasProps>(
   ({ width, height, journalPreset, children, className, ...props }, ref) => {
     const { width: w, height: h } = resolveChartDimensions(journalPreset, width, height);
+    const description = useContext(ChartDescription);
 
     return (
       <svg
         ref={ref}
         data-figure="true"
+        role="img"
+        aria-label={description}
         width={w}
         height={h}
         viewBox={`0 0 ${w} ${h}`}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AlignLeft, Check, Copy, X } from "lucide-react";
 import { toFileName } from "@/lib/export/svg-file";
 import { captionToLatex, captionToMarkdown } from "@/lib/figures/caption";
@@ -16,6 +16,7 @@ interface CaptionDrawerProps {
 
 export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps) {
   const { composition, visiblePanels, change } = composer;
+  const introductionId = useId();
   const [lastCopy, setLastCopy] = useState<{ format: CaptionFormat; isDone: boolean } | null>(null);
 
   // Every copy starts a new timer and stops the old one, so the mark always stays for two seconds.
@@ -49,9 +50,9 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlignLeft className="w-4 h-4 text-[#0D7377]" />
-            <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wide">
+            <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wide">
               Publication Manuscript Caption Builder
-            </h4>
+            </h2>
           </div>
           <div className="flex items-center gap-2">
             <CopyButton
@@ -68,7 +69,8 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
             />
             <button
               onClick={onClose}
-              className="p-1 text-gray-400 hover:text-gray-600 rounded"
+              aria-label="Close caption"
+              className="p-1 text-gray-500 hover:text-gray-700 rounded"
             >
               <X className="w-4 h-4" />
             </button>
@@ -82,14 +84,15 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
         )}
 
         <div>
-          <label className="text-[11px] font-semibold text-gray-600 block mb-1">
+          <label htmlFor={introductionId} className="text-[11px] font-semibold text-gray-600 block mb-1">
             Figure Overview & Context
           </label>
           <textarea
+            id={introductionId}
             value={composition.captionIntroduction}
             onChange={(e) => change({ captionIntroduction: e.target.value })}
             rows={2}
-            className="w-full text-xs p-2 border border-gray-200 rounded-lg outline-none focus:border-[#0D7377] resize-none"
+            className="w-full text-xs p-2 border border-gray-200 rounded-lg focus:border-[#0D7377] resize-none"
             placeholder="Enter main figure overview description..."
           />
         </div>
@@ -123,9 +126,9 @@ function CopyButton({ label, title, isCopied, onClick }: CopyButtonProps) {
 function PanelNotes({ composer: { composition, visiblePanels, setCaptionNote } }: { composer: Composer }) {
   return (
     <div className="space-y-2 pt-1">
-      <label className="text-[11px] font-semibold text-gray-600 block">
+      <span className="text-[11px] font-semibold text-gray-600 block">
         Sub-panel Notes
-      </label>
+      </span>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {visiblePanels.map((p) => (
           <div key={p.id} className="flex items-start gap-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
@@ -134,9 +137,10 @@ function PanelNotes({ composer: { composition, visiblePanels, setCaptionNote } }
             </span>
             <input
               type="text"
+              aria-label={`Note for panel ${p.letter || slotLetter(p.slotIndex)}`}
               value={p.captionNote || ""}
               onChange={(e) => setCaptionNote(p.id, e.target.value)}
-              className="flex-1 text-xs bg-white border border-gray-200 rounded px-2 py-1 outline-none focus:border-[#0D7377]"
+              className="flex-1 text-xs bg-white border border-gray-200 rounded px-2 py-1 focus:border-[#0D7377]"
               placeholder={`Describe Panel ${p.letter}...`}
             />
           </div>

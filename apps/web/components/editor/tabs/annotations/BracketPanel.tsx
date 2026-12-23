@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import { Tag } from 'lucide-react';
 import { barName, readBars } from '@/lib/charts/bars';
 import type { Row } from '@/lib/charts/values';
@@ -15,10 +15,12 @@ interface GroupSelectProps {
 }
 
 function GroupSelect({ label, value, groups, onChange }: GroupSelectProps) {
+  const id = useId();
   return (
     <div>
-      <label className="text-[11px] text-gray-600 block mb-1">{label}</label>
+      <label htmlFor={id} className="text-[11px] text-gray-600 block mb-1">{label}</label>
       <select
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full bg-white border border-gray-200 rounded px-2 py-1 text-xs text-gray-700"
@@ -32,14 +34,16 @@ function GroupSelect({ label, value, groups, onChange }: GroupSelectProps) {
 }
 
 function NotationField({ value, onChange }: { value: string; onChange: (notation: string) => void }) {
+  const id = useId();
   return (
     <div>
-      <label className="text-[11px] text-gray-600 block mb-1">Significance Notation</label>
+      <label htmlFor={id} className="text-[11px] text-gray-600 block mb-1">Significance Notation</label>
       <div className="grid grid-cols-4 gap-1 mb-2">
         {['***', '**', '*', 'ns'].map((notation) => (
           <button
             key={notation}
             type="button"
+            aria-pressed={value === notation}
             onClick={() => onChange(notation)}
             className={`py-1 text-xs font-semibold rounded border transition-colors ${
               value === notation
@@ -52,11 +56,12 @@ function NotationField({ value, onChange }: { value: string; onChange: (notation
         ))}
       </div>
       <input
+        id={id}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="e.g. p = 0.002"
-        className="w-full bg-white border border-gray-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#0D7377]"
+        className="w-full bg-white border border-gray-200 rounded px-2 py-1 text-xs focus:border-[#0D7377]"
       />
     </div>
   );

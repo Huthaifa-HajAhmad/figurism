@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
+    <main className="min-h-screen flex items-center justify-center bg-canvas p-4">
       <div className="glass-panel max-w-md w-full rounded-xl p-8 flex flex-col items-center gap-6 text-center shadow-lg">
         <div>
           <h1 className="font-display text-h1 text-accent mb-2">Figurism</h1>
@@ -27,6 +27,6 @@ export default function LoginPage() {
           Back to home
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

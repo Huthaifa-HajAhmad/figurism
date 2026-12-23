@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useContext, useMemo } from "react";
 import type { CanvasData, PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG } from "./types";
 import { NodeShape } from "./NodeShape";
@@ -10,6 +10,7 @@ import { AnnotationLayer } from "./AnnotationShape";
 import { findFamilies, groupIntoRows, makeRoomForLabels } from "./label-room";
 import { getActiveLegendItems, legendSize, PedigreeLegend } from "./PedigreeLegend";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { ChartDescription } from "../chart-description";
 
 interface PedigreeCanvasProps {
   canvasData: CanvasData;
@@ -130,12 +131,15 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
     });
   }, [canvasData.edges]);
 
+  const description = useContext(ChartDescription);
   const minNodeX = Math.min(...nodes.map((n) => n.x));
 
   return (
     <svg
       ref={ref}
       data-figure="true"
+      role="img"
+      aria-label={description}
       width={resolvedW}
       height={resolvedH}
       viewBox={`${x} ${y} ${w} ${h}`}

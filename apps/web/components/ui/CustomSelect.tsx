@@ -11,6 +11,8 @@ export interface SelectOption {
 
 interface CustomSelectProps {
   id?: string;
+  /** The name for screen readers, where no visible label is linked with the id. */
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
@@ -22,6 +24,7 @@ interface CustomSelectProps {
 
 export function CustomSelect({
   id,
+  label,
   value,
   onChange,
   options,
@@ -37,13 +40,14 @@ export function CustomSelect({
     <div className={`relative inline-block w-full ${className}`}>
       <select
         id={id}
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className={`w-full appearance-none bg-white border border-gray-200 hover:border-gray-300 rounded-lg pl-3 pr-9 ${pyClass} ${textClass} text-gray-800 font-sans shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#0D7377]/20 focus:border-[#0D7377] disabled:opacity-50 disabled:bg-gray-50 disabled:cursor-not-allowed cursor-pointer`}
+        className={`w-full appearance-none bg-white border border-gray-200 hover:border-gray-300 rounded-lg pl-3 pr-9 ${pyClass} ${textClass} text-gray-800 font-sans shadow-sm transition-all focus:ring-2 focus:ring-[#0D7377]/20 focus:border-[#0D7377] disabled:opacity-50 disabled:bg-gray-50 disabled:cursor-not-allowed cursor-pointer`}
       >
         {placeholder && (
-          <option value="" disabled className="text-gray-400">
+          <option value="" disabled className="text-gray-500">
             {placeholder}
           </option>
         )}
@@ -53,8 +57,8 @@ export function CustomSelect({
           </option>
         ))}
       </select>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400">
-        <ChevronDown className="w-4 h-4 text-gray-500 transition-transform" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-500">
+        <ChevronDown className="w-4 h-4 text-gray-600 transition-transform" />
       </div>
     </div>
   );

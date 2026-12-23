@@ -33,7 +33,7 @@ export default function ComposerPage() {
       <div className="flex flex-1 overflow-hidden relative">
         <ComposerSidebar composer={composer} />
 
-        <main className="flex-1 flex flex-col relative overflow-hidden bg-[#F4F4F1]">
+        <div className="flex-1 flex flex-col relative overflow-hidden bg-[#F4F4F1]">
           <CanvasInfoBar
             composer={composer}
             isCaptionOpen={isCaptionOpen}
@@ -41,7 +41,7 @@ export default function ComposerPage() {
           />
           <CanvasViewport composer={composer} canvasRef={canvasRef} zoom={zoom} onSlotClick={setSlotToAssign} />
           <CaptionDrawer composer={composer} isOpen={isCaptionOpen} onClose={() => setIsCaptionOpen(false)} />
-        </main>
+        </div>
       </div>
 
       <AssignPanelDialog

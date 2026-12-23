@@ -26,7 +26,8 @@ export function PasteInput() {
   return (
     <div className="flex flex-col space-y-4">
       <textarea
-        className="w-full h-64 p-4 font-mono text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0D7377] resize-none"
+        aria-label="Data to paste"
+        className="w-full h-64 p-4 font-mono text-sm border rounded-lg focus:ring-2 focus:ring-[#0D7377] resize-none"
         placeholder="patient_id, age, gender, blood_pressure&#10;P001, 45, M, 120/80&#10;P002, 34, F, 110/75"
         value={text}
         onChange={(e) => setText(e.target.value)}

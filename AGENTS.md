@@ -32,6 +32,12 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   `RadarChart`, `CompositionBreakdown` and the family tree do not use these helpers yet.
 - Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
 - The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
+- The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element.
 
 To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, write the renderer, add it to
 `ChartRenderer.tsx`, and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.
+
+## Pages and controls
+
+- Every field and icon button needs a name for screen readers. `app/(app)/__tests__/accessibility.test.tsx` checks all pages with axe-core.
+- Use `components/ui/Dialog.tsx` and `components/ui/Tabs.tsx`: they bring the keyboard behaviour. Do not remove the focus outline.

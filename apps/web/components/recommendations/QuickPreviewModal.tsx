@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ChartRenderer } from '@/components/charts/ChartRenderer';
+import { Dialog } from '@/components/ui/Dialog';
 import type { TemplateRecommendation } from '@/lib/ai/types';
 import { useTemplateStore } from '@/stores/template-store';
 import { useTemplatePreview } from './useTemplatePreview';
@@ -17,15 +18,13 @@ export function QuickPreviewModal({ recommendation, onClose }: QuickPreviewModal
   const { selectTemplate } = useTemplateStore();
   const { data, mappings, canvasData } = useTemplatePreview(recommendation);
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [onClose]);
-
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Preview: ${templateName}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-[#FAFAF8] rounded-2xl shadow-2xl border border-border w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+    <Dialog
+      label={`Preview: ${templateName}`}
+      onClose={onClose}
+      className="bg-[#FAFAF8] rounded-2xl shadow-2xl border border-border max-w-4xl backdrop:backdrop-blur-sm"
+    >
+      <div className="max-h-[90vh] flex flex-col">
         <div className="px-6 py-4 border-b border-border bg-white flex justify-between items-center">
           <div>
             <h2 className="font-display text-2xl text-accent">{templateName}</h2>
@@ -76,6 +75,6 @@ export function QuickPreviewModal({ recommendation, onClose }: QuickPreviewModal
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

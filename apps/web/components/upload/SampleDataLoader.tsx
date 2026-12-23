@@ -54,7 +54,7 @@ export function SampleDataLoader() {
               <span className="text-2xl">{icons[dataset.id] || '📄'}</span>
               <h3 className="font-medium text-gray-900">{dataset.name}</h3>
             </div>
-            <p className="text-xs text-gray-500 mb-3 flex-grow">{dataset.description}</p>
+            <p className="text-xs text-gray-600 mb-3 flex-grow">{dataset.description}</p>
             <span className="text-xs font-mono bg-gray-100 text-gray-600 px-2 py-1 rounded">
               {dataset.rowCount} rows
             </span>

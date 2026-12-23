@@ -46,7 +46,7 @@ export function TemplateCard({ template, compatibility }: TemplateCardProps) {
         </span>
       </div>
       
-      <h3 className="font-serif text-xl font-medium text-neutral-900 mb-1">{template.name}</h3>
+      <h2 className="font-serif text-xl font-medium text-neutral-900 mb-1">{template.name}</h2>
       <p className="text-sm text-neutral-500 line-clamp-2 mb-3">{template.description}</p>
       
       <div className="mt-4 pt-4 border-t border-neutral-100">
@@ -78,6 +78,7 @@ export function TemplateCard({ template, compatibility }: TemplateCardProps) {
         }}
       >
         {isSelected ? 'Open in Editor' : 'Select Template'}
+        <span className="sr-only">: {template.name}</span>
       </button>
     </div>
   );

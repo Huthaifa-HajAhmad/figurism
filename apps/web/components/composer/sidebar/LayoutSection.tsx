@@ -20,13 +20,14 @@ export function LayoutSection({ composition, onChange }: CompositionControlProps
     <section className="space-y-2.5">
       <div className="flex items-center justify-between">
         <SectionTitle icon={LayoutGrid}>Layout Template</SectionTitle>
-        <span className="text-[10px] font-mono text-gray-400">9 Presets</span>
+        <span className="text-[10px] font-mono text-gray-500">9 Presets</span>
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">
         {GRID_OPTIONS.map((opt) => (
           <button
             key={opt.value}
+            aria-pressed={composition.layoutGrid === opt.value}
             onClick={() => onChange({ layoutGrid: opt.value })}
             className={`p-2 rounded-xl border text-left transition-all ${
               composition.layoutGrid === opt.value
@@ -35,7 +36,7 @@ export function LayoutSection({ composition, onChange }: CompositionControlProps
             }`}
           >
             <span className="text-xs font-bold text-gray-900 block">{opt.label}</span>
-            <span className="text-[10px] text-gray-500 block leading-tight mt-0.5">
+            <span className="text-[10px] text-gray-600 block leading-tight mt-0.5">
               {opt.description}
             </span>
           </button>

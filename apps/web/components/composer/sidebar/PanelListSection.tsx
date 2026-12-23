@@ -13,7 +13,7 @@ export function PanelListSection({ composer }: { composer: Composer }) {
         <span className="text-xs font-bold text-gray-800 uppercase tracking-wide block">
           Active Panel Slots
         </span>
-        <span className="text-[10px] text-gray-400 font-mono">
+        <span className="text-[10px] text-gray-500 font-mono">
           {visiblePanels.length} Assigned
         </span>
       </div>
@@ -33,7 +33,7 @@ export function PanelListSection({ composer }: { composer: Composer }) {
             </div>
             <button
               onClick={() => removePanel(p.slotIndex)}
-              className="p-1 text-gray-400 hover:text-red-500 rounded hover:bg-red-50 transition-colors"
+              className="p-1 text-gray-500 hover:text-red-500 rounded hover:bg-red-50 transition-colors"
               title="Remove panel"
             >
               <X className="w-3.5 h-3.5" />
@@ -42,7 +42,7 @@ export function PanelListSection({ composer }: { composer: Composer }) {
         ))}
       </div>
       {hiddenCount > 0 && (
-        <p className="text-[11px] text-gray-500">
+        <p className="text-[11px] text-gray-600">
           {hiddenCount} more {hiddenCount === 1 ? "panel is" : "panels are"} hidden, because this layout has fewer slots.
         </p>
       )}

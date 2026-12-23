@@ -18,7 +18,7 @@ export function PanelHeader({ title, note, icon: Icon }: { title: string; note: 
       ) : (
         <span className={titleClass}>{title}</span>
       )}
-      <span className="text-[10px] text-gray-400 font-mono">{note}</span>
+      <span className="text-[10px] text-gray-500 font-mono">{note}</span>
     </div>
   );
 }

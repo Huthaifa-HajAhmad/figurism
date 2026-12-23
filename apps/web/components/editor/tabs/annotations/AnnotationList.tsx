@@ -30,7 +30,7 @@ export function AnnotationList({ annotations, removeAnnotation, clearAnnotations
             </div>
             <button
               onClick={() => removeAnnotation(annotation.id)}
-              className="p-1 text-gray-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors ml-1 flex-shrink-0 cursor-pointer"
+              className="p-1 text-gray-500 hover:text-red-600 rounded hover:bg-red-50 transition-colors ml-1 flex-shrink-0 cursor-pointer"
               title="Delete annotation"
             >
               <Trash2 className="w-3.5 h-3.5" />

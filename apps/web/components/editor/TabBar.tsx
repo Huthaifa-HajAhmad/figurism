@@ -1,5 +1,6 @@
 import React from 'react';
 import { Maximize2, Paintbrush, Ruler, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { TabList } from '@/components/ui/Tabs';
 import { isHeatmap, isLollipop, isPedigree } from './chart-kind';
 
 export type EditorTab = 'data' | 'axes' | 'marks' | 'annotations' | 'margins';
@@ -26,21 +27,14 @@ export function TabBar({ chartType, activeTab, onChange }: TabBarProps) {
   ] as const;
 
   return (
-    <div className="flex items-center border-b border-gray-200 bg-gray-50/70 px-2 pt-2 gap-1 overflow-x-auto select-none">
-      {tabs.map(({ id, name, icon: Icon }) => (
-        <button
-          key={id}
-          onClick={() => onChange(id)}
-          className={`px-3 py-2 text-xs font-semibold border-b-2 rounded-t transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === id
-              ? 'border-[#0D7377] text-[#0D7377] bg-white'
-              : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <Icon className="w-3.5 h-3.5" />
-          <span>{name}</span>
-        </button>
-      ))}
-    </div>
+    <TabList
+      name="editor"
+      label="Figure settings"
+      tabs={tabs.map(({ id, name, icon: Icon }) => ({ id, content: <><Icon className="w-3.5 h-3.5" /><span>{name}</span></> }))}
+      active={activeTab}
+      onChange={onChange}
+      className="items-center bg-gray-50/70 px-2 pt-2 gap-1 overflow-x-auto select-none"
+      tabClassName="px-3 py-2 text-xs rounded-t flex items-center gap-1.5 whitespace-nowrap aria-selected:bg-white"
+    />
   );
 }

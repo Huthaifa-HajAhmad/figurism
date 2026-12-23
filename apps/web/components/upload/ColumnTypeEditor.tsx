@@ -6,6 +6,7 @@ import { useDataStore } from '@/stores/data-store';
 
 interface ColumnTypeEditorProps {
   columnIndex: number;
+  columnName: string;
   currentType: ColumnType;
 }
 
@@ -21,15 +22,16 @@ const typeColors: Record<ColumnType, string> = {
 
 const types: ColumnType[] = ['numerical', 'categorical', 'text', 'date', 'boolean', 'genomic_id'];
 
-export function ColumnTypeEditor({ columnIndex, currentType }: ColumnTypeEditorProps) {
+export function ColumnTypeEditor({ columnIndex, columnName, currentType }: ColumnTypeEditorProps) {
   const { updateColumnType } = useDataStore();
 
   return (
     <div className="relative inline-block mt-2">
       <select
+        aria-label={`Type of the column ${columnName}`}
         value={currentType}
         onChange={(e) => updateColumnType(columnIndex, e.target.value as ColumnType)}
-        className={`appearance-none text-xs pl-2 pr-6 py-1 rounded border ${typeColors[currentType] || typeColors.text} focus:outline-none focus:ring-1 focus:ring-black cursor-pointer font-medium`}
+        className={`appearance-none text-xs pl-2 pr-6 py-1 rounded border ${typeColors[currentType] || typeColors.text} focus:ring-1 focus:ring-black cursor-pointer font-medium`}
       >
         {types.map(type => (
           <option key={type} value={type}>

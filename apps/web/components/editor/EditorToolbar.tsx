@@ -20,6 +20,7 @@ export function EditorToolbar({ editor, zoom, onZoomChange, canvasRef }: EditorT
   const { isMissing, figureId, figureTitle, setFigureTitle, journalPreset, setJournalPreset, save } = editor;
   return (
     <header className="h-14 flex items-center justify-between px-5 border-b border-gray-200 bg-white shadow-xs z-20 flex-shrink-0">
+      <h1 className="sr-only">Figure editor</h1>
       <div className="flex items-center space-x-3">
         <EditableTitle
           title={figureTitle || (figureId ? `Figure ${figureId}` : 'New Figure')}
@@ -31,7 +32,7 @@ export function EditorToolbar({ editor, zoom, onZoomChange, canvasRef }: EditorT
         <SaveButton onSave={() => save(zoom)} disabled={isMissing} />
         <div className="h-5 w-px bg-gray-200" />
         <div className="w-56">
-          <CustomSelect size="sm" value={journalPreset} onChange={setJournalPreset} options={JOURNAL_PRESETS} />
+          <CustomSelect label="Journal" size="sm" value={journalPreset} onChange={setJournalPreset} options={JOURNAL_PRESETS} />
         </div>
         <ZoomControls zoom={zoom} onChange={onZoomChange} />
         <ExportButtons canvasRef={canvasRef} fileName={`${toFileName(figureTitle)}-${journalPreset}`} />

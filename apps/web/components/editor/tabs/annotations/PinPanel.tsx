@@ -37,7 +37,7 @@ function FeatureField({ features, value, onChange }: FeatureFieldProps) {
         ))}
       </datalist>
       {matches.length > MAX_SUGGESTIONS && (
-        <p className="text-[11px] text-gray-500 mt-1">
+        <p className="text-[11px] text-gray-600 mt-1">
           The list shows the first {MAX_SUGGESTIONS} of {matches.length}. Type a part of the name to find others.
         </p>
       )}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { CheckboxField } from '../../fields/CheckboxField';
 import { ColorInput } from '../../fields/ColorFields';
 import { Panel } from '../../fields/Panel';
@@ -12,10 +12,12 @@ interface CutoffFieldProps {
 
 /** An empty field means: use the usual limit of this chart. */
 function CutoffField({ label, value, onChange }: CutoffFieldProps) {
+  const id = useId();
   return (
     <div>
-      <label className="text-[11px] text-gray-600 block mb-1">{label}</label>
+      <label htmlFor={id} className="text-[11px] text-gray-600 block mb-1">{label}</label>
       <input
+        id={id}
         type="number"
         step="0.1"
         value={value ?? ''}
@@ -52,8 +54,9 @@ export function ThresholdPanel({ chartType, styles, updateStyles }: StyleControl
             onChange={(thresholdX) => updateStyles({ thresholdX })}
           />
           <div className="flex items-center justify-between">
-            <label className="text-[11px] text-gray-600">Threshold Line Color</label>
+            <span className="text-[11px] text-gray-600">Threshold Line Color</span>
             <ColorInput
+              label="Threshold Line Color"
               value={styles.thresholdColor || '#EF4444'}
               onChange={(thresholdColor) => updateStyles({ thresholdColor })}
             />

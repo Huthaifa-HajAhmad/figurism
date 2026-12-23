@@ -8,7 +8,7 @@ function DataTable({ data, headers }: DataDrawerProps) {
   return (
     <div className="flex-1 overflow-auto p-3 bg-white">
       <table className="w-full text-xs text-left border-collapse">
-        <thead className="text-[11px] font-mono text-gray-500 uppercase bg-gray-50/80 sticky top-0 border-b border-gray-200">
+        <thead className="text-[11px] font-mono text-gray-600 uppercase bg-gray-50/80 sticky top-0 border-b border-gray-200">
           <tr>
             {headers.map((header) => (
               <th key={header} className="px-3 py-2 font-semibold tracking-wider">{header}</th>
@@ -47,13 +47,13 @@ export function DataDrawer({ data, headers }: DataDrawerProps) {
         <div className="flex items-center gap-2">
           <Table2 className="w-4 h-4 text-[#0D7377]" />
           <span className="text-xs font-semibold text-gray-700">Data Source Preview</span>
-          <span className="text-[11px] font-mono text-gray-500 bg-gray-200/80 px-2 py-0.5 rounded-full">
+          <span className="text-[11px] font-mono text-gray-600 bg-gray-200/80 px-2 py-0.5 rounded-full">
             {data.length} records • {headers.length} columns
           </span>
         </div>
-        <div className="flex items-center gap-1 text-xs text-gray-500">
+        <div className="flex items-center gap-1 text-xs text-gray-600">
           <span>{isOpen ? 'Hide Data' : 'Show Data'}</span>
-          <Chevron className="w-4 h-4 text-gray-500" />
+          <Chevron className="w-4 h-4 text-gray-600" />
         </div>
       </button>
       {isOpen && <DataTable data={data} headers={headers} />}

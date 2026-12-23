@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { CustomSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import type { FigureEditor } from '../useFigureEditor';
@@ -15,10 +15,11 @@ interface ColumnFieldProps {
 }
 
 function ColumnField({ label, labelColor = 'text-gray-600', value, ...select }: ColumnFieldProps) {
+  const id = useId();
   return (
     <div>
-      <label className={`text-xs font-medium ${labelColor} block mb-1`}>{label}</label>
-      <CustomSelect value={value || ''} size="sm" {...select} />
+      <label htmlFor={id} className={`text-xs font-medium ${labelColor} block mb-1`}>{label}</label>
+      <CustomSelect id={id} value={value || ''} size="sm" {...select} />
     </div>
   );
 }
@@ -37,7 +38,7 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
   return (
     <section className="space-y-3 pt-2 border-t border-gray-100">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 block">Slot Mapping</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Slot Mapping</span>
         <span className="text-[10px] text-[#0D7377] font-semibold bg-[#0D7377]/10 px-2 py-0.5 rounded">
           {template?.name || 'Dynamic'}
         </span>
@@ -57,7 +58,7 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
       {optionalSlots.map((slot) => (
         <ColumnField
           key={slot.name}
-          label={<>{slot.label} <span className="text-gray-400 text-[10px]">(Optional)</span></>}
+          label={<>{slot.label} <span className="text-gray-500 text-[10px]">(Optional)</span></>}
           options={[{ value: '', label: 'None / Default' }, ...columns]}
           placeholder="None (Auto)"
           {...fieldProps(slot.name)}
@@ -77,11 +78,12 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
 type DataTabProps = SlotMappingProps & Pick<FigureEditor, 'chartType' | 'changeChartType'>;
 
 export function DataTab({ chartType, changeChartType, ...slotMapping }: DataTabProps) {
+  const id = useId();
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 block">Chart Template</label>
-        <CustomSelect value={chartType} onChange={changeChartType} options={CHART_TYPES} />
+        <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Chart Template</label>
+        <CustomSelect id={id} value={chartType} onChange={changeChartType} options={CHART_TYPES} />
       </section>
       <SlotMapping {...slotMapping} />
     </div>

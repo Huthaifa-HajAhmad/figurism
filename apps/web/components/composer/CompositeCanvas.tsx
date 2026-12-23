@@ -48,8 +48,8 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
     <div
       ref={ref}
       id="figurism-composite-canvas"
-      className="relative bg-white shadow-2xl rounded-xl border border-gray-200/90 transition-transform origin-center select-none flex flex-col"
-      style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom / 100})` }}
+      className="m-auto shrink-0 relative bg-white shadow-2xl rounded-xl border border-gray-200/90 select-none flex flex-col"
+      style={{ width: `${width}px`, height: `${height}px`, zoom: zoom / 100 }}
     >
       <div className="relative flex-1 w-full overflow-hidden">
         {slots.map(({ slotIndex, defaultLetter, x, y, width: slotWidth, height: slotHeight }) => {

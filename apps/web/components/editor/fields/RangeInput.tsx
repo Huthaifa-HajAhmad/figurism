@@ -1,16 +1,18 @@
 import React from 'react';
 
 export interface RangeProps {
+  label: string;
   value: number;
   min: number;
   max: number;
   onChange: (value: number) => void;
 }
 
-export function RangeInput({ value, min, max, onChange }: RangeProps) {
+export function RangeInput({ label, value, min, max, onChange }: RangeProps) {
   return (
     <input
       type="range"
+      aria-label={label}
       min={min}
       max={max}
       value={value}

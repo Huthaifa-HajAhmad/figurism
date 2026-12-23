@@ -16,16 +16,16 @@ function PanelActions({ onSwap, onReplace, onRemove }: PanelActionsProps) {
   return (
     <div className="absolute top-2 right-2 z-30 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center gap-1 bg-white/95 backdrop-blur-xs p-1 rounded-lg border border-gray-200/90 shadow-sm">
       {onSwap && (
-        <button onClick={onSwap} className={`${ACTION_CLASS} text-gray-500 hover:text-[#0D7377] hover:bg-gray-100`} title="Cycle slot position">
+        <button onClick={onSwap} className={`${ACTION_CLASS} text-gray-600 hover:text-[#0D7377] hover:bg-gray-100`} title="Cycle slot position">
           <ArrowLeftRight className="w-3.5 h-3.5" />
           <span className="text-[10px] font-semibold">Shift</span>
         </button>
       )}
-      <button onClick={onReplace} className={`${ACTION_CLASS} text-gray-500 hover:text-[#0D7377] hover:bg-gray-100`} title="Replace figure in this slot">
+      <button onClick={onReplace} className={`${ACTION_CLASS} text-gray-600 hover:text-[#0D7377] hover:bg-gray-100`} title="Replace figure in this slot">
         <RefreshCw className="w-3.5 h-3.5" />
         <span className="text-[10px] font-semibold">Replace</span>
       </button>
-      <button onClick={onRemove} className={`${ACTION_CLASS} text-gray-400 hover:text-red-600 hover:bg-red-50`} title="Remove panel">
+      <button onClick={onRemove} className={`${ACTION_CLASS} text-gray-500 hover:text-red-600 hover:bg-red-50`} title="Remove panel">
         <X className="w-3.5 h-3.5" />
       </button>
     </div>
@@ -94,7 +94,7 @@ export function EmptySlot({ letter, slotName, letterFontClass, onClick }: EmptyS
         <Plus className="w-3.5 h-3.5 text-[#0D7377]" />
         <span>Assign Panel {slotName}</span>
       </span>
-      <span className="text-[10px] text-gray-400 block">Choose saved figure or template</span>
+      <span className="text-[10px] text-gray-500 block">Choose saved figure or template</span>
     </button>
   );
 }

@@ -22,6 +22,7 @@ export function LetteringSection({ composition, onChange }: CompositionControlPr
           {FONT_FAMILIES.map(({ value, label }) => (
             <button
               key={value}
+              aria-pressed={panelLetterFontFamily === value}
               type="button"
               onClick={() => onChange({ panelLetterFontFamily: value })}
               className={`px-1.5 py-0.5 rounded transition-colors ${panelLetterFontFamily === value ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-600'}`}
@@ -33,11 +34,12 @@ export function LetteringSection({ composition, onChange }: CompositionControlPr
       </div>
 
       <div>
-        <label className="text-[11px] text-gray-600 block mb-1">Lettering Format</label>
-        <div className="grid grid-cols-4 gap-1">
+        <span className="text-[11px] text-gray-600 block mb-1">Lettering Format</span>
+        <div role="group" aria-label="Lettering Format" className="grid grid-cols-4 gap-1">
           {LETTER_FORMATS.map((format) => (
             <button
               key={format}
+              aria-pressed={panelLetterFormat === format}
               type="button"
               onClick={() => onChange({ panelLetterFormat: format })}
               className={`py-1 text-xs font-semibold rounded border transition-colors ${
