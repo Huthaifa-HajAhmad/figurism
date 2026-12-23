@@ -1,0 +1,124 @@
+import React from 'react';
+import { hasFeaturePoints, isLollipop, isPedigree } from '../chart-kind';
+import { CheckboxField } from '../fields/CheckboxField';
+import { SliderField } from '../fields/SliderFields';
+import { PalettePicker } from '../PalettePicker';
+import type { StyleControlsProps } from './types';
+
+function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControlsProps, 'chartType'> & { label: string; max: number }) {
+  return (
+    <SliderField
+      label={label}
+      min={1}
+      max={max}
+      value={styles.lineWidth || 2}
+      onChange={(lineWidth) => updateStyles({ lineWidth })}
+    />
+  );
+}
+
+function PedigreeMarks({ styles, updateStyles }: StyleControlsProps) {
+  return (
+    <>
+      <SliderField
+        label="NSGC Symbol Size"
+        min={18}
+        max={48}
+        value={styles.symbolSize || 32}
+        onChange={(symbolSize) => updateStyles({ symbolSize })}
+      />
+      <LineWidthField label="Line Thickness" max={4} styles={styles} updateStyles={updateStyles} />
+      <div className="space-y-2.5 pt-2 border-t border-gray-100">
+        <CheckboxField
+          label="Show Genotype Sub-labels"
+          checked={styles.showGenotypes !== false}
+          onChange={(showGenotypes) => updateStyles({ showGenotypes })}
+        />
+        <CheckboxField
+          label="Show Age & Phenotypes"
+          checked={styles.showPhenotypes !== false}
+          onChange={(showPhenotypes) => updateStyles({ showPhenotypes })}
+        />
+      </div>
+    </>
+  );
+}
+
+function LollipopMarks({ styles, updateStyles }: StyleControlsProps) {
+  return (
+    <>
+      <SliderField
+        label="Lollipop Head Radius"
+        min={3}
+        max={10}
+        value={styles.pointRadius || 5}
+        onChange={(pointRadius) => updateStyles({ pointRadius })}
+      />
+      <LineWidthField label="Pin Thickness" max={4} styles={styles} updateStyles={updateStyles} />
+    </>
+  );
+}
+
+function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
+  return (
+    <>
+      {hasFeaturePoints(chartType) && (
+        <SliderField
+          label="Point Radius"
+          min={2}
+          max={12}
+          value={styles.pointRadius || 4}
+          onChange={(pointRadius) => updateStyles({ pointRadius })}
+        />
+      )}
+      {(hasFeaturePoints(chartType) || chartType === 'violin-plot') && (
+        <SliderField
+          label="Point Opacity (Alpha)"
+          unit="%"
+          min={20}
+          max={100}
+          value={Math.round((styles.pointOpacity ?? 0.8) * 100)}
+          onChange={(percent) => updateStyles({ pointOpacity: percent / 100 })}
+        />
+      )}
+      {chartType === 'bar-chart' && (
+        <SliderField
+          label="Bar Corner Radius"
+          min={0}
+          max={8}
+          value={styles.barRadius ?? 3}
+          onChange={(barRadius) => updateStyles({ barRadius })}
+        />
+      )}
+      {['line-chart', 'kaplan-meier', 'roc-curve', 'forest-plot'].includes(chartType) && (
+        <LineWidthField label="Line Width" max={5} styles={styles} updateStyles={updateStyles} />
+      )}
+    </>
+  );
+}
+
+function MarkControls(props: StyleControlsProps) {
+  if (isPedigree(props.chartType)) return <PedigreeMarks {...props} />;
+  if (isLollipop(props.chartType)) return <LollipopMarks {...props} />;
+  return <GeneralMarks {...props} />;
+}
+
+export function MarksTab(props: StyleControlsProps) {
+  return (
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 block">Color Palette</label>
+        <PalettePicker
+          selectedId={props.styles.paletteId}
+          onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
+        />
+      </section>
+      <section className="space-y-4 pt-3 border-t border-gray-100">
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 block">Geometry Refinement</span>
+        <div className="space-y-4">
+          <MarkControls {...props} />
+        </div>
+      </section>
+    </div>
+  );
+}
