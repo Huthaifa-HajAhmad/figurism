@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
-import { saveFigureFile } from '@/lib/export/save-figure';
+import { saveFigureFile, type ExportFormat } from '@/lib/export/save-figure';
 import { findChartSvg } from '@/lib/export/svg-file';
 
 interface ExportButtonsProps {
@@ -8,15 +8,16 @@ interface ExportButtonsProps {
   fileName: string;
 }
 
-const VECTOR_FORMATS = [
+const OTHER_FORMATS = [
   { format: 'pdf', title: 'Vector PDF: opens the print window, choose Save as PDF' },
   { format: 'svg', title: 'Export as raw vector SVG' },
+  { format: 'tiff', title: 'TIFF picture with 300 DPI, for journals that ask for it' },
 ] as const;
 
 export function ExportButtons({ canvasRef, fileName }: ExportButtonsProps) {
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = async (format: 'png' | 'svg' | 'pdf') => {
+  const handleExport = async (format: ExportFormat) => {
     const svg = canvasRef.current && findChartSvg(canvasRef.current);
     if (!svg) {
       alert('The chart is not ready yet. Please try again in a moment.');
@@ -35,7 +36,7 @@ export function ExportButtons({ canvasRef, fileName }: ExportButtonsProps) {
 
   return (
     <div className="flex items-center gap-1 pl-1">
-      {VECTOR_FORMATS.map(({ format, title }) => (
+      {OTHER_FORMATS.map(({ format, title }) => (
         <button
           key={format}
           onClick={() => handleExport(format)}
@@ -50,7 +51,7 @@ export function ExportButtons({ canvasRef, fileName }: ExportButtonsProps) {
         onClick={() => handleExport('png')}
         disabled={isExporting}
         className="bg-[#0D7377] hover:bg-[#0b5a5d] text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50"
-        title="Export at 300 DPI publication raster"
+        title="PNG picture with 300 DPI"
       >
         {isExporting ? (
           <>
@@ -60,7 +61,7 @@ export function ExportButtons({ canvasRef, fileName }: ExportButtonsProps) {
         ) : (
           <>
             <Download className="w-3.5 h-3.5" />
-            <span>300 DPI</span>
+            <span>PNG</span>
           </>
         )}
       </button>

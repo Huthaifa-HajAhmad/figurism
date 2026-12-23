@@ -6,13 +6,12 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 1. `pnpm audit --prod` lists known security problems in `next`, `next-auth`, `papaparse` and packages that they bring along.
    Update them to the fixed versions before the app is put online.
-2. Exported PNG files use other fonts than the screen, because the file does not contain the web fonts (DM Sans, DM Serif Display).
+2. Exported PNG and TIFF files use other fonts than the screen, because the file does not contain the web fonts (DM Sans, DM Serif Display).
 
 ## Features
 
-3. TIFF export, because many journals ask for it.
-4. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
-5. Bar chart: read the error from a column, for tables that already hold means.
+3. Move `RadarChart`, `CompositionBreakdown` and the family tree to the shared chart helpers. Split the files above 300 lines.
+4. Bar chart: read the error from a column, for tables that already hold means.
 
 ## Waiting for a decision or access
 

@@ -39,7 +39,7 @@ Next.js there, and Next.js uses a slower one. The build itself is complete; run 
 | `apps/web/lib/charts` | Statistics and reading of values, without drawing |
 | `apps/web/lib/parser` | File reading and column types |
 | `apps/web/lib/pii` | Finds personal data in uploaded tables |
-| `apps/web/lib/export` | SVG, PNG and PDF export |
+| `apps/web/lib/export` | SVG, PNG, TIFF and PDF export |
 | `apps/web/public/sample-data` | Example files, made by `generate_samples.py` |
 | `templates` | One JSON file per chart type: which columns it needs and how to recognise them |
 | `prisma` | Database tables |

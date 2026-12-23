@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import { exportCompositeFigure } from "@/lib/export/composite-exporter";
+import type { ExportFormat } from "@/lib/export/save-figure";
 import { toFileName } from "@/lib/export/svg-file";
 import type { Composer } from "./useComposer";
-
-export type ExportFormat = "png" | "svg" | "pdf";
 
 /** Exports the charts that are drawn inside the element with `canvasRef`. */
 export function useCompositeExport({ composition, canvasWidth, slots, visiblePanels }: Composer) {

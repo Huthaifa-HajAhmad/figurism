@@ -33,7 +33,7 @@ export function CanvasInfoBar({ composer, isCaptionOpen, onToggleCaption }: Canv
           {isCaptionOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
         </button>
         <span className="font-mono text-[11px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 border border-gray-200/60">
-          PNG export: 300 DPI
+          PNG and TIFF: 300 DPI
         </span>
       </div>
     </div>

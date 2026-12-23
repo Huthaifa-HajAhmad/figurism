@@ -1,17 +1,46 @@
 import { exportToPdf } from './pdf-exporter';
-import { downloadBlob, exportSvgToPng } from './png-exporter';
+import { setPngDpi } from './png-dpi';
+import { rasterize } from './rasterize';
 import { toSvgFile } from './svg-file';
+import { encodeTiff } from './tiff';
+
+export type ExportFormat = 'png' | 'tiff' | 'svg' | 'pdf';
 
 export interface FileOptions {
-  format: 'png' | 'svg' | 'pdf';
+  format: ExportFormat;
   /** The name without its ending, for example "figure-1". */
   fileName?: string;
   dpi?: number;
 }
 
+export function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+async function toPng({ canvas }: CanvasRenderingContext2D, dpi: number): Promise<Uint8Array<ArrayBuffer>> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('The browser could not write the PNG file.');
+  return setPngDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+}
+
+function toTiff(context: CanvasRenderingContext2D, dpi: number): Uint8Array<ArrayBuffer> {
+  return encodeTiff(context.getImageData(0, 0, context.canvas.width, context.canvas.height), dpi);
+}
+
 /** Saves a chart as a file. PDF opens the print window of the browser. */
 export async function saveFigureFile(svg: SVGSVGElement, fileName: string, { format, dpi = 300 }: FileOptions): Promise<void> {
   if (format === 'pdf') return exportToPdf(svg, fileName);
-  if (format === 'png') return exportSvgToPng(svg, { fileName: `${fileName}.png`, dpi });
-  downloadBlob(new Blob([toSvgFile(svg)], { type: 'image/svg+xml;charset=utf-8' }), `${fileName}.svg`);
+  if (format === 'svg') {
+    return downloadBlob(new Blob([toSvgFile(svg)], { type: 'image/svg+xml;charset=utf-8' }), `${fileName}.svg`);
+  }
+  const picture = await rasterize(svg, dpi);
+  const file = format === 'png' ? await toPng(picture, dpi) : toTiff(picture, dpi);
+  downloadBlob(new Blob([file], { type: `image/${format}` }), `${fileName}.${format}`);
 }

@@ -1,8 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft, Download, Loader2, Printer, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Download, Loader2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import type { ExportFormat } from "@/lib/export/save-figure";
 import type { CompositionControlProps } from "./composition";
 import { JOURNAL_PRESETS } from "./journal-presets";
-import type { ExportFormat } from "./useCompositeExport";
+
+const OTHER_FORMATS = [
+  { format: "pdf", title: "Vector PDF: opens the print window, choose Save as PDF" },
+  { format: "svg", title: "Export as vector SVG" },
+  { format: "tiff", title: "TIFF picture with 300 DPI, for journals that ask for it" },
+] as const;
 
 interface ZoomControlsProps {
   zoom: number;
@@ -18,8 +24,8 @@ type ComposerToolbarProps = CompositionControlProps & ZoomControlsProps & Export
 
 export function ComposerToolbar({ composition, onChange, zoom, onZoomChange, isExporting, onExport }: ComposerToolbarProps) {
   return (
-    <header className="h-14 border-b border-gray-200 bg-white px-4 flex items-center justify-between flex-shrink-0 z-20 shadow-2xs">
-      <div className="flex items-center gap-3">
+    <header className="h-14 border-b border-gray-200 bg-white px-4 flex items-center justify-between gap-3 flex-shrink-0 z-20 shadow-2xs">
+      <div className="flex items-center gap-3 min-w-0">
         <Link
           href="/dashboard"
           className="p-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1 text-xs font-medium"
@@ -36,11 +42,11 @@ export function ComposerToolbar({ composition, onChange, zoom, onZoomChange, isE
           aria-label="Title of the composed figure"
           value={composition.title}
           onChange={(e) => onChange({ title: e.target.value })}
-          className="text-sm font-bold text-gray-900 bg-transparent hover:bg-gray-50 focus:bg-white px-2 py-1 rounded border border-transparent focus:border-[#0D7377] transition-colors w-96 truncate"
+          className="text-sm font-bold text-gray-900 bg-transparent hover:bg-gray-50 focus:bg-white px-2 py-1 rounded border border-transparent focus:border-[#0D7377] transition-colors w-96 min-w-0 truncate"
         />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-shrink-0">
         <JournalSelect composition={composition} onChange={onChange} />
         <ZoomControls zoom={zoom} onZoomChange={onZoomChange} />
         <ExportButtons isExporting={isExporting} onExport={onExport} />
@@ -103,30 +109,23 @@ function ZoomControls({ zoom, onZoomChange }: ZoomControlsProps) {
 function ExportButtons({ isExporting, onExport }: ExportButtonsProps) {
   return (
     <div className="flex items-center gap-2">
-      <button
-        onClick={() => onExport("svg")}
-        disabled={isExporting}
-        className="border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] bg-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs disabled:opacity-50"
-        title="Export as vector SVG"
-      >
-        Vector SVG
-      </button>
-
-      <button
-        onClick={() => onExport("pdf")}
-        disabled={isExporting}
-        className="border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] bg-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs disabled:opacity-50 flex items-center gap-1"
-        title="Vector PDF: opens the print window, choose Save as PDF"
-      >
-        <Printer className="w-3.5 h-3.5" />
-        <span>PDF</span>
-      </button>
+      {OTHER_FORMATS.map(({ format, title }) => (
+        <button
+          key={format}
+          onClick={() => onExport(format)}
+          disabled={isExporting}
+          className="border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] bg-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs disabled:opacity-50"
+          title={title}
+        >
+          {format.toUpperCase()}
+        </button>
+      ))}
 
       <button
         onClick={() => onExport("png")}
         disabled={isExporting}
         className="bg-[#0D7377] hover:bg-[#0b5a5d] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50"
-        title="Export at 300 DPI publication raster"
+        title="PNG picture with 300 DPI"
       >
         {isExporting ? (
           <>
@@ -136,7 +135,7 @@ function ExportButtons({ isExporting, onExport }: ExportButtonsProps) {
         ) : (
           <>
             <Download className="w-3.5 h-3.5" />
-            <span>300 DPI PNG</span>
+            <span>PNG</span>
           </>
         )}
       </button>

@@ -35,7 +35,7 @@ export default function AppLayout({
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-auto bg-canvas min-h-screen">
+      <main className="flex-1 min-w-0 overflow-auto bg-canvas min-h-screen">
         {children}
       </main>
     </div>

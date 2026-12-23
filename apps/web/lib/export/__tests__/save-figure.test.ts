@@ -1,23 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { exportSvgToString, downloadBlob } from '../png-exporter';
+import { downloadBlob } from '../save-figure';
 
-describe('png-exporter', () => {
-  describe('exportSvgToString', () => {
-    it('should serialize an SVG element to a string', () => {
-      // Mock XMLSerializer
-      const mockSerializeToString = vi.fn().mockReturnValue('<svg></svg>');
-      global.XMLSerializer = vi.fn().mockImplementation(() => ({
-        serializeToString: mockSerializeToString,
-      })) as any;
-
-      const svgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      const result = exportSvgToString(svgElement);
-
-      expect(result).toBe('<svg></svg>');
-      expect(mockSerializeToString).toHaveBeenCalledWith(svgElement);
-    });
-  });
-
+describe('save-figure', () => {
   describe('downloadBlob', () => {
     it('should trigger a download with the correct file name', () => {
       const mockCreateObjectURL = vi.fn().mockReturnValue('blob:url');
