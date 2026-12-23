@@ -30,6 +30,18 @@ export function DataPreview() {
         </div>
       </div>
 
+      {parsedData.parseErrors.length > 0 && (
+        <div role="status" className="p-3 text-sm bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">
+          <p className="font-medium">Please check your file:</p>
+          <ul className="list-disc ml-5">
+            {parsedData.parseErrors.slice(0, 5).map((error, index) => (
+              <li key={index}>{error.row >= 0 ? `Row ${error.row + 1}: ` : ''}{error.message}</li>
+            ))}
+          </ul>
+          {parsedData.parseErrors.length > 5 && <p>…and {parsedData.parseErrors.length - 5} more messages.</p>}
+        </div>
+      )}
+
       <div className="border rounded-lg overflow-x-auto shadow-sm bg-white">
         <table className="w-full text-left border-collapse text-sm font-mono">
           <thead className="bg-gray-50 border-b">

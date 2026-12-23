@@ -24,19 +24,15 @@
       {
         "name": "color",
         "label": "Color By",
-        "acceptedTypes": ["string", "boolean", "number"]
-      },
-      {
-        "name": "size",
-        "label": "Size By",
-        "acceptedTypes": ["number", "integer", "float"]
+        "acceptedTypes": ["categorical", "string", "boolean"]
       }
     ]
   },
   "detectionRules": {
     "columnNameHints": {
       "x": ["x", "width", "length", "val1"],
-      "y": ["y", "height", "weight", "val2"]
+      "y": ["y", "height", "weight", "val2"],
+      "color": ["group", "condition", "cohort", "cluster", "treatment", "type"]
     }
   },
   "defaultStyles": {

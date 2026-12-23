@@ -11,7 +11,7 @@ export default function LandingPage() {
           Turn raw data into <span className="text-accent italic font-serif">publication-ready</span> figures.
         </h1>
         <p className="font-body text-xl text-text-secondary max-w-2xl leading-relaxed">
-          AI-driven scientific visualization tailored for genomic medicine, rare disease phenotypes, and high-impact journals.
+          Scientific visualization tailored for genomic medicine, rare disease phenotypes, and high-impact journals.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-4 mt-2">
           <Link 
@@ -24,7 +24,7 @@ export default function LandingPage() {
             href="/templates" 
             className="border border-border bg-surface hover:bg-surface-elevated text-text-primary px-7 py-3.5 rounded-xl font-body font-medium transition-colors"
           >
-            Explore 11 Templates
+            Explore Templates
           </Link>
         </div>
       </main>

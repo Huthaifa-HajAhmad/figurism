@@ -1,21 +1,24 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { ChartRenderer } from "@/components/charts/ChartRenderer";
 import { useDataStore } from "@/stores/data-store";
 import { useTemplateStore } from "@/stores/template-store";
-import { exportSvgToPng } from "@/lib/export/png-exporter";
-import { exportToPdf, exportToSvg } from "@/lib/export/pdf-exporter";
+import { useChartData } from "@/components/editor/useChartData";
+import { sizeLabel } from "@/lib/charts/resolve-dimensions";
+import { findTopRows } from "@/lib/charts/top-rows";
+import { pickColumn, readLabel } from "@/lib/charts/values";
+import { saveFigureFile } from "@/lib/export/save-figure";
+import { findChartSvg, toFileName } from "@/lib/export/svg-file";
+import { inferColumnTypes } from "@/lib/parser/column-inference";
 import { PalettePicker } from "@/components/editor/PalettePicker";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { EditableTitle } from "@/components/editor/EditableTitle";
 import { getFigureById, saveFigure } from "@/lib/figures/storage";
 import { EditorStyles, SavedFigure, FigureAnnotation } from "@/lib/figures/types";
-import { getTemplateDefaultData } from "@/lib/sample-data/template-defaults";
+import { completeMappings } from "@/lib/templates/column-matching";
 import { TemplateRegistry } from "@/lib/templates/registry";
 import { 
-  Undo2, 
-  Redo2, 
   ZoomIn, 
   ZoomOut, 
   RotateCcw, 
@@ -37,21 +40,7 @@ import {
   Tag
 } from "lucide-react";
 
-const CHART_TYPES = [
-  { value: "pedigree-tree", label: "Clinical Pedigree Tree (NSGC / .ppro)", badge: "Clinical Genomics" },
-  { value: "mutation-lollipop", label: "Mutation Lollipop Plot", badge: "Genomics" },
-  { value: "volcano-plot", label: "Volcano Plot (RNA-seq)", badge: "Genomics" },
-  { value: "manhattan-plot", label: "Manhattan Plot (GWAS)", badge: "Genomics" },
-  { value: "kaplan-meier", label: "Kaplan-Meier Survival", badge: "Clinical" },
-  { value: "roc-curve", label: "ROC Curve (Diagnostic)", badge: "Clinical" },
-  { value: "forest-plot", label: "Forest Plot (Meta-analysis)", badge: "Biomedical" },
-  { value: "heatmap", label: "Clustered Heatmap", badge: "Biomedical" },
-  { value: "box-plot", label: "Box Plot", badge: "Statistical" },
-  { value: "violin-plot", label: "Violin Plot (Distribution)", badge: "Statistical" },
-  { value: "bar-chart", label: "Bar Chart" },
-  { value: "scatter-plot", label: "Scatter Plot" },
-  { value: "line-chart", label: "Line Chart" },
-];
+const CHART_TYPES = TemplateRegistry.getAll().map(({ id, name }) => ({ value: id, label: name }));
 
 const JOURNAL_PRESETS = [
   { value: "nature_genetics_2col", label: "Nature Genetics (183mm Double Column)", badge: "183mm" },
@@ -61,16 +50,6 @@ const JOURNAL_PRESETS = [
   { value: "ajhg", label: "AJHG (85mm Single Column)", badge: "85mm" },
   { value: "gim", label: "Genetics in Medicine (86mm Single Column)", badge: "86mm" },
 ];
-
-const JOURNAL_DIMENSIONS: Record<string, string> = {
-  nature_genetics_2col: "183mm × 120mm (Double Column)",
-  ajhg_2col: "174mm × 115mm (Double Column)",
-  gim_2col: "178mm × 115mm (Double Column)",
-  nature_genetics: "89mm × 89mm (Single Column)",
-  ajhg: "85mm × 85mm (Single Column)",
-  ajmg: "83mm × 83mm (Single Column)",
-  gim: "86mm × 86mm (Single Column)",
-};
 
 const DEFAULT_STYLES: EditorStyles = {
   fontSize: 12,
@@ -92,10 +71,6 @@ const DEFAULT_STYLES: EditorStyles = {
   pointOpacity: 0.8,
   barRadius: 3,
   lineWidth: 2,
-  thresholdY: 1.301,
-  thresholdX: 1.0,
-  thresholdColor: "#EF4444",
-  showThresholds: false,
   panelLetter: "",
   marginTop: 45,
   marginRight: 30,
@@ -109,9 +84,9 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   const { parsedData, setParsedData } = useDataStore();
   const { 
     selectedTemplateId, 
-    currentTemplate, 
     columnMappings, 
     setColumnMapping,
+    setColumnMappings,
     figureTitle,
     setFigureTitle
   } = useTemplateStore();
@@ -131,6 +106,8 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isDataDrawerOpen, setIsDataDrawerOpen] = useState(false);
+  const [isMissing, setIsMissing] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
 
   // Synchronize when selectedTemplateId changes from template gallery / store
   useEffect(() => {
@@ -146,7 +123,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   // Annotation Sub-controls State
   const [bracketG1, setBracketG1] = useState<string>("");
   const [bracketG2, setBracketG2] = useState<string>("");
-  const [bracketLabel, setBracketLabel] = useState<string>("***");
+  const [bracketLabel, setBracketLabel] = useState<string>("");
   const [bracketElevation, setBracketElevation] = useState<number>(30);
   const [selectedFeatureToPin, setSelectedFeatureToPin] = useState<string>("");
   const [customPinLabel, setCustomPinLabel] = useState<string>("");
@@ -154,54 +131,33 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   const [textXPercent, setTextXPercent] = useState<number>(50);
   const [textYPercent, setTextYPercent] = useState<number>(20);
 
-  // Rehydration on mount when figureId is provided
+  // Opens a saved figure. The effect depends on the address only: saving a new figure also gives it an id,
+  // and loading it again at that moment would undo changes that the user makes in the meantime.
   useEffect(() => {
-    if (!currentFigId) return;
-    async function loadFigure() {
-      try {
-        const fig = await getFigureById(currentFigId!);
-        if (fig) {
-          if (fig.title) setFigureTitle(fig.title);
-          if (fig.templateId) setChartType(fig.templateId);
-          if (fig.journalPreset) setJournalPreset(fig.journalPreset);
-          if (fig.editorState?.styles) {
-            setStyles(s => ({ ...s, ...fig.editorState.styles }));
-          }
-          if (fig.editorState?.annotations) {
-            setAnnotations(fig.editorState.annotations);
-          }
-          if (fig.editorState?.columnMappings) {
-            Object.entries(fig.editorState.columnMappings).forEach(([k, v]) => {
-              setColumnMapping(k, v);
-            });
-          }
-          if (fig.dataSnapshot?.headers && fig.dataSnapshot?.rows && fig.dataSnapshot.rows.length > 0) {
-            const cols = fig.dataSnapshot.headers.map((h) => ({
-              name: h,
-              inferredType: "text" as const,
-              confidence: 1,
-              uniqueCount: 0,
-              nullCount: 0,
-              totalCount: fig.dataSnapshot.rows.length,
-              sampleValues: [],
-            }));
-
-            setParsedData({
-              headers: fig.dataSnapshot.headers,
-              rows: fig.dataSnapshot.rows,
-              rowCount: fig.dataSnapshot.rows.length,
-              columns: cols,
-              fileName: fig.dataSnapshot.fileName || "loaded_figure_data.csv",
-              parseErrors: [],
-            });
-          }
-        }
-      } catch (err) {
-        console.error("Failed to rehydrate saved figure:", err);
+    if (!figureId) return;
+    getFigureById(figureId).then((fig) => {
+      if (!fig) {
+        setIsMissing(true);
+        return;
       }
-    }
-    loadFigure();
-  }, [currentFigId]);
+      const { headers, rows, fileName, canvasData } = fig.dataSnapshot;
+      setFigureTitle(fig.title);
+      setChartType(fig.templateId);
+      setJournalPreset(fig.journalPreset);
+      setStyles(s => ({ ...s, ...fig.editorState.styles }));
+      setAnnotations(fig.editorState.annotations ?? []);
+      setColumnMappings(fig.editorState.columnMappings ?? {});
+      setParsedData({
+        headers,
+        rows,
+        rowCount: rows.length,
+        columns: inferColumnTypes(headers, rows),
+        fileName,
+        parseErrors: [],
+        canvasData,
+      });
+    });
+  }, [figureId, setColumnMappings, setFigureTitle, setParsedData]);
 
   const isPedigree = chartType === "pedigree-tree" || chartType === "pedigree";
   const isLollipop = chartType === "mutation-lollipop" || chartType === "lollipop";
@@ -209,6 +165,8 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   const isComparison = chartType === "bar-chart" || chartType === "box-plot" || chartType === "violin-plot";
   const isGenomicOrOutlier = chartType === "volcano-plot" || chartType === "manhattan-plot" || chartType === "mutation-lollipop" || chartType === "scatter-plot";
   const isCartesian = !isPedigree && !isHeatmap;
+  // These two charts show their usual limits until the user switches them off.
+  const showThresholds = styles.showThresholds ?? (chartType === "volcano-plot" || chartType === "manhattan-plot");
 
   const handleAutoFitMargins = () => {
     if (isPedigree) {
@@ -235,66 +193,29 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
     return activeTemplateConfig?.dataRequirements?.optionalSlots || [];
   }, [activeTemplateConfig]);
 
-  // Rich Template-Aware Default Sample Dataset
-  const templateDefaultData = useMemo(() => {
-    return getTemplateDefaultData(chartType);
-  }, [chartType]);
+  const { records: data, headers: availableHeaders, rows, columns } = useChartData(parsedData, chartType);
 
-  const data = useMemo(() => {
-    if (parsedData && parsedData.headers.length > 0 && parsedData.rows.length > 0) {
-      return parsedData.rows.map((row) => {
-        const obj: Record<string, unknown> = {};
-        parsedData.headers.forEach((h, idx) => {
-          obj[h] = row[idx];
-        });
-        return obj;
-      });
-    }
-    return templateDefaultData;
-  }, [parsedData, templateDefaultData]);
+  const mappings = useMemo(
+    () => (activeTemplateConfig ? completeMappings(activeTemplateConfig, columns, columnMappings) : columnMappings),
+    [activeTemplateConfig, columns, columnMappings]
+  );
 
-  const availableHeaders = useMemo(() => {
-    if (parsedData && parsedData.headers.length > 0) {
-      return parsedData.headers;
-    }
-    if (templateDefaultData.length > 0) {
-      return Object.keys(templateDefaultData[0]);
-    }
-    return [];
-  }, [parsedData, templateDefaultData]);
-
-  // Auto-map slots when dataset headers or template changes
-  useEffect(() => {
-    if (!activeTemplateConfig) return;
-    const hints = activeTemplateConfig.detectionRules?.columnNameHints || {};
-    const allSlots = [...requiredSlots, ...optionalSlots];
-
-    allSlots.forEach((slot) => {
-      // If already validly mapped, keep it
-      if (columnMappings[slot.name] && availableHeaders.includes(columnMappings[slot.name])) {
-        return;
-      }
-      const slotHints: string[] = hints[slot.name] || [slot.name];
-      const match = availableHeaders.find((h) =>
-        slotHints.some((hint) => h.toLowerCase().includes(hint.toLowerCase())) ||
-        h.toLowerCase().includes(slot.name.toLowerCase())
-      );
-      if (match) {
-        setColumnMapping(slot.name, match);
-      }
-    });
-  }, [activeTemplateConfig, availableHeaders, requiredSlots, optionalSlots]);
+  const handleChartTypeChange = (templateId: string) => {
+    setChartType(templateId);
+    // "x" means something else in every chart, so the choices for the old chart do not fit the new one.
+    setColumnMappings({});
+  };
 
   const categoricalValues = useMemo(() => {
-    const xKey = columnMappings.x || columnMappings.individualId || (availableHeaders.length > 0 ? availableHeaders[0] : "category");
-    const vals = Array.from(new Set(data.map(d => String((d as any)[xKey] || "")).filter(Boolean)));
-    return vals.length > 0 ? vals : ["Group 1", "Group 2"];
-  }, [data, columnMappings, availableHeaders]);
+    const groupColumn = mappings.x || mappings.group || availableHeaders[0];
+    return [...new Set(data.map((row) => readLabel(row[groupColumn])).filter((label) => label !== null))];
+  }, [data, mappings, availableHeaders]);
 
-  const featureValues = useMemo(() => {
-    const labelKey = columnMappings.label || columnMappings.hgvsp || columnMappings.individualId || columnMappings.x || (availableHeaders.length > 0 ? availableHeaders[0] : "category");
-    return Array.from(new Set(data.map(d => String((d as any)[labelKey] || "")).filter(Boolean)));
-  }, [data, columnMappings, availableHeaders]);
+  const labelColumn = mappings.label || mappings.rsid || mappings.hgvsp || pickColumn(data, "label", []) || mappings.x || availableHeaders[0];
+  const featureValues = useMemo(
+    () => [...new Set(data.map((row) => readLabel(row[labelColumn])).filter((label) => label !== null))],
+    [data, labelColumn]
+  );
 
   const columnSelectOptions = useMemo(() => {
     return availableHeaders.map((h) => ({
@@ -302,20 +223,6 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
       label: h,
     }));
   }, [availableHeaders]);
-
-  const colorSelectOptions = useMemo(() => {
-    return [
-      { value: "", label: "None (Default Accent)" },
-      ...columnSelectOptions
-    ];
-  }, [columnSelectOptions]);
-
-  const sanitizedFileName = useMemo(() => {
-    return (figureTitle || "figure")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-  }, [figureTitle]);
 
   const handleAddBracket = () => {
     const g1 = bracketG1 || categoricalValues[0];
@@ -326,7 +233,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
       group1: g1,
       group2: g2,
       yElevation: bracketElevation,
-      label: bracketLabel || "***",
+      label: bracketLabel.trim(),
       color: "#1F2937",
       fontSize: 12,
     };
@@ -334,21 +241,13 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   };
 
   const handlePinTopOutliers = () => {
-    const pKey = columnMappings.y || "pvalue";
-    const labelKey = columnMappings.label || columnMappings.x || "category";
-    
-    // Sort by lowest p-value or highest magnitude
-    const sorted = [...data].sort((a: any, b: any) => {
-      const vA = Number(a[pKey]) || 0;
-      const vB = Number(b[pKey]) || 0;
-      return vA - vB;
-    }).slice(0, 3);
+    const valueColumn = mappings.pvalue || mappings.count || mappings.y;
+    if (!valueColumn) return;
 
-    const newPins: FigureAnnotation[] = sorted.map((row: any, idx) => ({
+    const newPins: FigureAnnotation[] = findTopRows(data, valueColumn, 3).map((row, idx) => ({
       id: `pin_${Date.now()}_${idx}`,
       type: "callout",
-      featureId: String(row[labelKey] || `Hit ${idx + 1}`),
-      customLabel: String(row[labelKey] || `Marker ${idx + 1}`),
+      featureId: String(row[labelColumn]),
       dx: idx % 2 === 0 ? 40 : -40,
       dy: -30 - idx * 12,
       color: "#0D7377",
@@ -408,11 +307,12 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
       updatedAt: new Date().toISOString(),
       dataSnapshot: {
         headers: availableHeaders,
-        rows: parsedData?.rows || templateDefaultData.map(d => Object.values(d)),
-        fileName: parsedData?.fileName || "figure_dataset.csv"
+        rows,
+        fileName: parsedData?.fileName,
+        canvasData: parsedData?.canvasData,
       },
       editorState: {
-        columnMappings,
+        columnMappings: mappings,
         styles,
         annotations,
         zoom
@@ -431,74 +331,39 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
       console.error("Save error:", err);
-      alert("Failed to save figure. Please try again.");
+      alert((err as Error).message);
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleExportPng = async () => {
-    const svgEl = document.querySelector("main svg");
-    if (!svgEl) {
-      alert("No SVG chart found to export.");
+  const handleExport = async (format: "png" | "svg" | "pdf") => {
+    const svg = canvasRef.current && findChartSvg(canvasRef.current);
+    if (!svg) {
+      alert("The chart is not ready yet. Please try again in a moment.");
       return;
     }
     setIsExporting(true);
     try {
-      await exportSvgToPng(svgEl as SVGSVGElement, {
-        fileName: `${sanitizedFileName}-${journalPreset}.png`,
-        dpi: 300,
-      });
+      await saveFigureFile(svg, `${toFileName(figureTitle)}-${journalPreset}`, { format, dpi: 300 });
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export figure. Please try again.");
+      alert("The figure could not be exported. Please try again.");
     } finally {
       setIsExporting(false);
     }
-  };
-
-  const handleExportPdf = async () => {
-    const svgEl = document.querySelector("main svg");
-    if (!svgEl) return;
-    setIsExporting(true);
-    try {
-      await exportToPdf(svgEl as SVGSVGElement, `${sanitizedFileName}-${journalPreset}.pdf`);
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const handleExportSvg = () => {
-    const svgEl = document.querySelector("main svg");
-    if (!svgEl) return;
-    exportToSvg(svgEl as SVGSVGElement, `${sanitizedFileName}-${journalPreset}.svg`);
   };
 
   return (
     <div className="flex flex-col h-screen w-full bg-[#FAFAF8] text-gray-900 font-sans overflow-hidden">
       {/* Top Toolbar */}
       <header className="h-14 flex items-center justify-between px-5 border-b border-gray-200 bg-white shadow-xs z-20 flex-shrink-0">
-        {/* Left: Title & History */}
+        {/* Left: Title */}
         <div className="flex items-center space-x-3">
           <EditableTitle 
             title={figureTitle || (currentFigId ? `Figure ${currentFigId}` : "New Figure")} 
             onChange={setFigureTitle} 
           />
-          <div className="h-5 w-px bg-gray-200" />
-          <div className="flex items-center space-x-1">
-            <button 
-              className="p-1.5 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-md transition-colors"
-              title="Undo"
-            >
-              <Undo2 className="w-4 h-4" />
-            </button>
-            <button 
-              className="p-1.5 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-md transition-colors"
-              title="Redo"
-            >
-              <Redo2 className="w-4 h-4" />
-            </button>
-          </div>
         </div>
         
         {/* Right: Controls, Save & Exports */}
@@ -575,15 +440,15 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
           {/* Export Suite Buttons */}
           <div className="flex items-center gap-1 pl-1">
             <button 
-              onClick={handleExportPdf}
+              onClick={() => handleExport("pdf")}
               disabled={isExporting}
               className="border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] bg-white px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-[#0D7377]/5 transition-all shadow-xs disabled:opacity-50"
-              title="Export as vector PDF"
+              title="Vector PDF: opens the print window, choose Save as PDF"
             >
               PDF
             </button>
             <button 
-              onClick={handleExportSvg}
+              onClick={() => handleExport("svg")}
               disabled={isExporting}
               className="border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] bg-white px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-[#0D7377]/5 transition-all shadow-xs disabled:opacity-50"
               title="Export as raw vector SVG"
@@ -591,7 +456,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
               SVG
             </button>
             <button 
-              onClick={handleExportPng}
+              onClick={() => handleExport("png")}
               disabled={isExporting}
               className="bg-[#0D7377] hover:bg-[#0b5a5d] text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50"
               title="Export at 300 DPI publication raster"
@@ -686,7 +551,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                   </label>
                   <CustomSelect 
                     value={chartType} 
-                    onChange={setChartType}
+                    onChange={handleChartTypeChange}
                     options={CHART_TYPES}
                   />
                 </section>
@@ -708,7 +573,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                         {slot.label} <span className="text-red-500 font-bold">*</span>
                       </label>
                       <CustomSelect 
-                        value={columnMappings[slot.name] || ""}
+                        value={mappings[slot.name] || ""}
                         onChange={(val) => setColumnMapping(slot.name, val)}
                         options={columnSelectOptions}
                         placeholder={`Select ${slot.label}...`}
@@ -724,7 +589,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                         {slot.label} <span className="text-gray-400 text-[10px]">(Optional)</span>
                       </label>
                       <CustomSelect 
-                        value={columnMappings[slot.name] || ""}
+                        value={mappings[slot.name] || ""}
                         onChange={(val) => setColumnMapping(slot.name, val)}
                         options={[
                           { value: "", label: "None / Default" },
@@ -742,7 +607,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                       <div>
                         <label className="text-xs font-medium text-gray-600 block mb-1">X Axis Column</label>
                         <CustomSelect 
-                          value={columnMappings.x || ""}
+                          value={mappings.x || ""}
                           onChange={(val) => setColumnMapping("x", val)}
                           options={columnSelectOptions}
                           placeholder="Select X column..."
@@ -752,7 +617,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                       <div>
                         <label className="text-xs font-medium text-gray-600 block mb-1">Y Axis Column</label>
                         <CustomSelect 
-                          value={columnMappings.y || ""}
+                          value={mappings.y || ""}
                           onChange={(val) => setColumnMapping("y", val)}
                           options={columnSelectOptions}
                           placeholder="Select Y column..."
@@ -831,7 +696,8 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                       <label className="text-xs font-medium text-gray-600 block mb-1">Y-Axis Title</label>
                       <input 
                         type="text" 
-                        value={styles.yAxisTitle || "Mutation Recurrence"} 
+                        value={styles.yAxisTitle || ""} 
+                        placeholder="e.g. Number of patients"
                         onChange={(e) => setStyles(s => ({ ...s, yAxisTitle: e.target.value }))}
                         className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#0D7377]"
                       />
@@ -1140,11 +1006,11 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <label className="text-xs font-medium text-gray-600">Bar Corner Radius</label>
-                            <span className="text-xs font-mono text-gray-500">{styles.barRadius || 3}px</span>
+                            <span className="text-xs font-mono text-gray-500">{styles.barRadius ?? 3}px</span>
                           </div>
                           <input 
                             type="range" min="0" max="8" 
-                            value={styles.barRadius || 3}
+                            value={styles.barRadius ?? 3}
                             onChange={(e) => setStyles(s => ({ ...s, barRadius: parseInt(e.target.value) }))}
                             className="w-full accent-[#0D7377]"
                           />
@@ -1257,7 +1123,8 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
 
                     <button
                       onClick={handleAddBracket}
-                      className="w-full py-1.5 bg-[#0D7377]/10 hover:bg-[#0D7377]/20 text-[#0D7377] text-xs font-semibold rounded-lg border border-[#0D7377]/30 transition-colors flex items-center justify-center gap-1.5"
+                      disabled={!bracketLabel.trim()}
+                      className="disabled:opacity-50 w-full py-1.5 bg-[#0D7377]/10 hover:bg-[#0D7377]/20 text-[#0D7377] text-xs font-semibold rounded-lg border border-[#0D7377]/30 transition-colors flex items-center justify-center gap-1.5"
                     >
                       <span>+ Add P-Value Bracket</span>
                     </button>
@@ -1313,21 +1180,22 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                       <span>Cutoff & Threshold Lines</span>
                       <input 
                         type="checkbox" 
-                        checked={styles.showThresholds || false} 
+                        checked={showThresholds} 
                         onChange={(e) => setStyles(s => ({ ...s, showThresholds: e.target.checked }))}
                         className="rounded border-gray-300 text-[#0D7377] focus:ring-[#0D7377] w-4 h-4 cursor-pointer" 
                       />
                     </label>
 
-                    {styles.showThresholds && (
+                    {showThresholds && (
                       <div className="space-y-3 pt-2 border-t border-gray-200/60">
                         <div>
-                          <label className="text-[11px] text-gray-600 block mb-1">Y Cutoff (e.g. 1.301 for p=0.05)</label>
+                          <label className="text-[11px] text-gray-600 block mb-1">Y Cutoff (on the scale of the axis, e.g. 1.3 for p = 0.05)</label>
                           <input 
                             type="number" 
                             step="0.1"
-                            value={styles.thresholdY ?? 1.301} 
-                            onChange={(e) => setStyles(s => ({ ...s, thresholdY: parseFloat(e.target.value) }))}
+                            value={styles.thresholdY ?? ""} 
+                            placeholder="Standard for this chart"
+                            onChange={(e) => setStyles(s => ({ ...s, thresholdY: e.target.value === "" ? undefined : Number(e.target.value) }))}
                             className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-xs"
                           />
                         </div>
@@ -1336,8 +1204,9 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                           <input 
                             type="number" 
                             step="0.1"
-                            value={styles.thresholdX ?? 1.0} 
-                            onChange={(e) => setStyles(s => ({ ...s, thresholdX: parseFloat(e.target.value) }))}
+                            value={styles.thresholdX ?? ""} 
+                            placeholder="Standard for this chart"
+                            onChange={(e) => setStyles(s => ({ ...s, thresholdX: e.target.value === "" ? undefined : Number(e.target.value) }))}
                             className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-xs"
                           />
                         </div>
@@ -1586,7 +1455,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
               {JOURNAL_PRESETS.find(p => p.value === journalPreset)?.label.split('(')[0].trim() || 'Custom'} Preset
             </span>
             <span className="font-mono text-[11px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 border border-gray-200/60">
-              {JOURNAL_DIMENSIONS[journalPreset] || "85mm × 85mm"} • 300 DPI
+              {sizeLabel(journalPreset)} • 300 DPI
             </span>
           </div>
 
@@ -1598,7 +1467,13 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
               backgroundSize: '24px 24px'
             }}
           >
+            {isMissing ? (
+              <p className="text-sm text-gray-600">
+                This figure could not be found. It may have been deleted, or it was saved in another browser.
+              </p>
+            ) : (
             <div 
+              ref={canvasRef}
               style={{ 
                 transform: `scale(${zoom / 100})`, 
                 transformOrigin: "center center", 
@@ -1610,9 +1485,8 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                 templateId={chartType} 
                 data={data} 
                 config={{
-                  ...currentTemplate,
                   title: figureTitle,
-                  mappings: columnMappings,
+                  mappings,
                   showGrid: styles.showGrid !== false
                 }} 
                 styles={styles} 
@@ -1620,6 +1494,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
                 journalPreset={journalPreset} 
               />
             </div>
+            )}
           </div>
 
           {/* Bottom Collapsible Data Preview Drawer */}

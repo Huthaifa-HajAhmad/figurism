@@ -1,96 +1,71 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { RecommendationCard } from './RecommendationCard';
 import { QuickPreviewModal } from './QuickPreviewModal';
-import { useAiStore } from '@/stores/ai-store';
+import { getQuickRecommendations } from '@/lib/ai/recommender';
+import type { TemplateRecommendation } from '@/lib/ai/types';
 import { useDataStore } from '@/stores/data-store';
+
+const STARTING_POINTS: TemplateRecommendation[] = [
+  {
+    templateId: 'volcano-plot',
+    templateName: 'Volcano Plot',
+    rationale: 'Shows which genes changed, using fold change and p-values from a differential expression study.',
+    suggestedMappings: {},
+  },
+  {
+    templateId: 'scatter-plot',
+    templateName: 'Scatter Plot',
+    rationale: 'Compares two measurements of the same samples.',
+    suggestedMappings: {},
+  },
+  {
+    templateId: 'heatmap',
+    templateName: 'Clustered Heatmap',
+    rationale: 'Gives an overview of many genes across many samples.',
+    suggestedMappings: {},
+  },
+];
 
 export function AiRecommendations() {
   const { parsedData } = useDataStore();
-  const { quickRecommendations, quickLoading, fetchQuickRecommendations } = useAiStore();
-  const [previewTemplate, setPreviewTemplate] = useState<{ id: string; name: string } | null>(null);
+  const [preview, setPreview] = useState<TemplateRecommendation | null>(null);
 
-  useEffect(() => {
-    if (parsedData && parsedData.columns.length > 0) {
-      fetchQuickRecommendations(parsedData.columns, parsedData.rowCount, parsedData.fileName);
-    }
-  }, [parsedData, fetchQuickRecommendations]);
-
-  const activeRecs = useMemo(() => {
-    if (quickRecommendations && quickRecommendations.length > 0) {
-      return quickRecommendations;
-    }
-    // Fallback default recommendations if no data is uploaded yet
-    return [
-      {
-        templateId: 'volcano-plot',
-        templateName: 'Volcano Plot',
-        badge: '1st' as const,
-        confidenceScore: 95,
-        category: 'Genomics',
-        rationale: 'Highlights significant changes effectively, ideal for differential expression data with fold change and p-values.',
-        suggestedMappings: { x: 'log2FoldChange', y: 'padj' }
-      },
-      {
-        templateId: 'scatter-plot',
-        templateName: 'Scatter Plot',
-        badge: '2nd' as const,
-        confidenceScore: 88,
-        category: 'Universal',
-        rationale: 'Optimal for evaluating correlation and clustering across continuous variables.',
-        suggestedMappings: { x: 'x_value', y: 'y_value' }
-      },
-      {
-        templateId: 'heatmap',
-        templateName: 'Clustered Heatmap',
-        badge: '3rd' as const,
-        confidenceScore: 82,
-        category: 'Biomedical',
-        rationale: 'Provides an overview of expression intensity and sample correlation patterns.',
-        suggestedMappings: { x: 'sample', y: 'gene' }
-      },
-    ];
-  }, [quickRecommendations]);
+  const recommendations = useMemo(
+    () => (parsedData ? getQuickRecommendations(parsedData.columns) : STARTING_POINTS),
+    [parsedData]
+  );
 
   return (
     <div className="w-full my-8">
-      <h2 className="font-display text-2xl text-[#1A1918] mb-4">Top AI Recommendations</h2>
-      
-      {quickLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="animate-pulse flex flex-col p-4 border border-border bg-white/50 rounded-xl gap-4 h-64">
-              <div className="h-6 bg-gray-200 rounded w-1/2"></div>
-              <div className="h-32 bg-gray-200 rounded w-full"></div>
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {activeRecs.slice(0, 3).map((rec, index) => {
-            const rank = (index + 1) as 1 | 2 | 3;
-            return (
-              <RecommendationCard 
-                key={rec.templateId}
-                rank={rank}
-                templateId={rec.templateId}
-                templateName={rec.templateName}
-                rationale={rec.rationale}
-                onPreview={() => setPreviewTemplate({ id: rec.templateId, name: rec.templateName })}
-              />
-            );
-          })}
-        </div>
+      <h2 className="font-display text-2xl text-[#1A1918] mb-1">
+        {parsedData ? 'Recommended for Your Data' : 'Good Starting Points'}
+      </h2>
+      <p className="text-sm text-text-secondary mb-4">
+        {parsedData
+          ? 'Fixed rules compare your column names and types with each template. Your data stays in this browser.'
+          : 'Examples with built-in sample data. Upload a dataset to get suggestions for your own columns.'}
+      </p>
+
+      {recommendations.length === 0 && (
+        <p className="p-4 border border-border rounded-xl bg-white text-sm text-text-secondary">
+          No template fits these columns automatically. Choose one below and assign the columns yourself.
+        </p>
       )}
 
-      <QuickPreviewModal 
-        isOpen={!!previewTemplate}
-        onClose={() => setPreviewTemplate(null)}
-        templateId={previewTemplate?.id || ''}
-        templateName={previewTemplate?.name || ''}
-      />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {recommendations.map((recommendation, index) => (
+          <RecommendationCard
+            key={recommendation.templateId}
+            rank={(index + 1) as 1 | 2 | 3}
+            recommendation={recommendation}
+            onPreview={() => setPreview(recommendation)}
+          />
+        ))}
+      </div>
+
+      {preview && <QuickPreviewModal recommendation={preview} onClose={() => setPreview(null)} />}
     </div>
   );
 }

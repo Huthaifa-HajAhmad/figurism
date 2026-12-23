@@ -1,8 +1,9 @@
 """Utilities for detecting genomic identifiers."""
 
 import re
+
 import pandas as pd
-from typing import List
+
 
 def is_gene_symbol(value: str) -> bool:
     """Checks if a string looks like a gene symbol.
@@ -31,7 +32,7 @@ def is_rsid(value: str) -> bool:
         return False
     return bool(re.match(r'^rs\d+$', value))
 
-def detect_genomic_columns(df: pd.DataFrame) -> List[str]:
+def detect_genomic_columns(df: pd.DataFrame) -> list[str]:
     """Detects columns that likely contain genomic identifiers.
     
     Args:
@@ -49,10 +50,7 @@ def detect_genomic_columns(df: pd.DataFrame) -> List[str]:
                 continue
                 
             # Check if majority are rsIDs
-            if sample.apply(is_rsid).mean() > 0.8:
-                genomic_cols.append(str(col))
-            # Check if majority are gene symbols
-            elif sample.apply(is_gene_symbol).mean() > 0.8:
+            if sample.apply(is_rsid).mean() > 0.8 or sample.apply(is_gene_symbol).mean() > 0.8:
                 genomic_cols.append(str(col))
                 
     return genomic_cols

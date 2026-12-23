@@ -17,6 +17,7 @@ export const SvgCanvas = forwardRef<SVGSVGElement, SvgCanvasProps>(
     return (
       <svg
         ref={ref}
+        data-figure="true"
         width={w}
         height={h}
         viewBox={`0 0 ${w} ${h}`}

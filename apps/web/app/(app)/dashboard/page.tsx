@@ -14,7 +14,6 @@ import {
   Layers, 
   Sparkles, 
   Clock, 
-  Table2, 
   Loader2,
   LayoutGrid
 } from "lucide-react";
@@ -43,15 +42,21 @@ export default function DashboardPage() {
 
   const handleDelete = async (id: string, title: string) => {
     if (confirm(`Are you sure you want to delete "${title}"?`)) {
-      await deleteFigure(id);
-      setFigures(prev => prev.filter(f => f.id !== id));
+      try {
+        await deleteFigure(id);
+        setFigures(prev => prev.filter(f => f.id !== id));
+      } catch (err) {
+        alert((err as Error).message);
+      }
     }
   };
 
   const handleDuplicate = async (id: string) => {
-    const copy = await duplicateFigure(id);
-    if (copy) {
-      setFigures(prev => [copy, ...prev]);
+    try {
+      const copy = await duplicateFigure(id);
+      if (copy) setFigures(prev => [copy, ...prev]);
+    } catch (err) {
+      alert((err as Error).message);
     }
   };
 
@@ -152,7 +157,7 @@ export default function DashboardPage() {
           <p className="text-xs text-gray-500 max-w-sm mb-6">
             {searchQuery 
               ? "Try adjusting your search query or clear the filter to view all projects."
-              : "Upload a dataset (CSV, TSV, Excel) or explore our genomic templates to create and save your first publication figure."}
+              : "Upload a dataset (CSV or TSV) or explore our genomic templates to create and save your first publication figure."}
           </p>
           <div className="flex gap-3">
             <Link

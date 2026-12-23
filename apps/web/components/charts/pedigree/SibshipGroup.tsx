@@ -77,7 +77,7 @@ export function computeFamilyChildYOffset(
   );
 
   let maxNodeBottom = -Infinity;
-  for (const n of [...parentIds.map((id) => nodeMap.get(id)), ...intermediateNodeIds].filter(Boolean) as PedigreeNode[]) {
+  for (const n of [...parentIds, ...intermediateNodeIds].map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n)) {
     const nOff = parentOffsets?.get(n.id) ?? 0;
     const autoLabel = showAutoLabels ? autoLabels?.get(n.id) : undefined;
     const labelH = computeLabelBelowHeight(n, autoLabel, config);

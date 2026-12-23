@@ -1,3 +1,5 @@
+import type { CanvasData } from '@/components/charts/pedigree/types';
+
 export interface EditorStyles {
   // Global & Typography
   fontSize?: number;
@@ -125,6 +127,8 @@ export interface FigureDataSnapshot {
   headers: string[];
   rows: unknown[][];
   fileName?: string;
+  /** Positions and relations of a family tree (.ppro file). The table alone does not hold them. */
+  canvasData?: CanvasData;
   summaryStats?: Record<string, unknown>;
 }
 
@@ -158,7 +162,6 @@ export type MultiPanelLayoutGrid =
   | '3x1'
   | '1x3'
   | '3x2'
-  | 'genomics_trio_legend'
   | '1_track_2_bottom';
 
 export type PanelLetterFormat = 
@@ -183,26 +186,6 @@ export interface CompositePanelSlot {
   columnMappings: Record<string, string>;
   styles: EditorStyles;
   annotations?: FigureAnnotation[];
-}
-
-export interface CompositeFigure {
-  id: string;
-  title: string;
-  caption?: string;
-  layoutGrid: MultiPanelLayoutGrid;
-  journalPreset: string;
-  gap: number;
-  splitRatioRow?: number; // 0.2 - 0.8
-  splitRatioCol?: number; // 0.2 - 0.8
-  harmonizePalette?: boolean;
-  sharedPaletteId?: string;
-  panelLetterFormat: PanelLetterFormat;
-  panelLetterFontSize: number;
-  panelLetterFontFamily?: 'serif' | 'sans';
-  legendPosition?: 'none' | 'top' | 'bottom' | 'right';
-  panels: CompositePanelSlot[];
-  createdAt: string;
-  updatedAt: string;
 }
 
 // ----------------------------------------------------------------------------

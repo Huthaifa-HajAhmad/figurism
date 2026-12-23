@@ -1,7 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import type { PiiType } from '@/lib/pii/types';
 import { useDataStore } from '@/stores/data-store';
+
+const ACTION_LABELS: Record<PiiType, string> = {
+  NAME: 'Replace with SUBJECT_001, SUBJECT_002, …',
+  DATE_OF_BIRTH: 'Replace with the age in years',
+  DATE: 'Keep only the year',
+  MEDICAL_RECORD_NUMBER: 'Replace with MRN_001, MRN_002, …',
+  EMAIL: 'Empty the column',
+  PHONE: 'Empty the column',
+  ADDRESS: 'Empty the column',
+  SSN: 'Empty the column',
+  NATIONAL_ID: 'Empty the column',
+  FREE_TEXT: 'Empty the column (names inside text cannot be found reliably)',
+};
 
 interface PiiReviewDialogProps {
   isOpen: boolean;
@@ -10,11 +24,12 @@ interface PiiReviewDialogProps {
 
 export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
   const { piiScanResult, applyPiiStripping, setPiiScanResult } = useDataStore();
+  const [keptColumns, setKeptColumns] = useState<number[]>([]);
 
   if (!isOpen || !piiScanResult) return null;
 
   const handleConfirm = () => {
-    applyPiiStripping();
+    applyPiiStripping(piiScanResult.matches.filter((match) => !keptColumns.includes(match.columnIndex)));
     onClose();
   };
 
@@ -23,13 +38,16 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
     onClose();
   };
 
+  const toggleColumn = (index: number) =>
+    setKeptColumns((kept) => (kept.includes(index) ? kept.filter((i) => i !== index) : [...kept, index]));
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div role="dialog" aria-modal="true" aria-labelledby="pii-review-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-6 border-b">
-          <h2 className="text-xl font-bold text-gray-900">Review PII Findings</h2>
+          <h2 id="pii-review-title" className="text-xl font-bold text-gray-900">Review Personal Data</h2>
           <p className="text-sm text-gray-500 mt-1">
-            We detected potential Personally Identifiable Information in your dataset. It is highly recommended to strip or anonymize this data before proceeding.
+            These columns may identify a person. Clear the check mark of a column that is not personal data to keep it unchanged.
           </p>
         </div>
         
@@ -37,19 +55,30 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b text-sm text-gray-500">
+                <th className="py-2 w-16">Strip</th>
                 <th className="py-2">Column</th>
                 <th className="py-2">Detected Type</th>
-                <th className="py-2">Strategy</th>
+                <th className="py-2">What happens</th>
               </tr>
             </thead>
             <tbody>
-              {piiScanResult.matches.map((col, idx) => (
-                <tr key={idx} className="border-b last:border-0 text-sm">
+              {piiScanResult.matches.map((col) => (
+                <tr key={col.columnIndex} className="border-b last:border-0 text-sm">
+                  <td className="py-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Strip ${col.columnName}`}
+                      checked={!keptColumns.includes(col.columnIndex)}
+                      onChange={() => toggleColumn(col.columnIndex)}
+                    />
+                  </td>
                   <td className="py-3 font-medium text-gray-900">{col.columnName}</td>
                   <td className="py-3">
-                    <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded">{col.piiType}</span>
+                    <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded">{col.piiType.replace(/_/g, ' ')}</span>
                   </td>
-                  <td className="py-3 text-gray-600 capitalize">{col.recommendation.replace(/_/g, ' ')}</td>
+                  <td className="py-3 text-gray-600">
+                    {keptColumns.includes(col.columnIndex) ? 'Stays unchanged' : ACTION_LABELS[col.piiType]}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -67,7 +96,7 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
             onClick={handleConfirm}
             className="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700"
           >
-            Confirm & Strip PII
+            Strip Selected Columns
           </button>
         </div>
       </div>

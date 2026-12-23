@@ -1,106 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { figureInputSchema, toFigureColumns, toSavedFigure } from '@/lib/figures/api-schema';
 
 export async function GET() {
+  const userId = (await auth())?.user?.id;
+  if (!userId || !process.env.DATABASE_URL) {
+    return NextResponse.json({ figures: [] });
+  }
+
   try {
-    const session = await auth();
-    const userId = session?.user?.id;
-
-    if (!userId || !process.env.DATABASE_URL) {
-      return NextResponse.json({ figures: [] });
-    }
-
     const figures = await prisma.figure.findMany({
       where: { userId },
       orderBy: { updatedAt: 'desc' },
     });
-
-    const mapped = figures.map((f) => ({
-      id: f.id,
-      title: f.title,
-      templateId: f.templateId,
-      journalPreset: ((f.editorState as Record<string, unknown>)?.journalPreset as string) || 'ajhg',
-      createdAt: f.createdAt.toISOString(),
-      updatedAt: f.updatedAt.toISOString(),
-      dataSnapshot: f.dataSnapshot,
-      editorState: f.editorState,
-    }));
-
-    return NextResponse.json({ figures: mapped });
+    return NextResponse.json({ figures: figures.map(toSavedFigure) });
   } catch (err) {
     console.error('Error fetching figures:', err);
-    return NextResponse.json({ figures: [] });
+    return NextResponse.json({ error: 'Could not load figures' }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
+  const parsed = figureInputSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'The request does not contain a valid figure' }, { status: 400 });
+  }
+  const input = parsed.data;
+  const id = input.id ?? `fig_${crypto.randomUUID()}`;
+
+  const userId = (await auth())?.user?.id;
+  if (!userId || !process.env.DATABASE_URL) {
+    // Guests keep their figures in the browser. "persisted: false" says the server stored nothing.
+    const now = new Date().toISOString();
+    return NextResponse.json({
+      figure: { ...input, id, createdAt: now, updatedAt: now },
+      persisted: false,
+      message: 'Saved in guest mode',
+    });
+  }
+
   try {
-    const body = await req.json();
-    const { id, title, templateId, journalPreset, dataSnapshot, editorState } = body;
-
-    const session = await auth();
-    const userId = session?.user?.id;
-
-    if (!userId || !process.env.DATABASE_URL) {
-      // Return accepted with local flag
-      return NextResponse.json({ 
-        figure: {
-          id: id || ('fig_' + Math.random().toString(36).substring(2, 9)),
-          title: title || 'Untitled Figure',
-          templateId: templateId || 'bar-chart',
-          journalPreset: journalPreset || 'ajhg',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          dataSnapshot: dataSnapshot || { headers: [], rows: [] },
-          editorState: editorState || {},
-        },
-        persisted: false,
-        message: 'Saved in guest mode',
-      });
+    const existing = await prisma.figure.findUnique({ where: { id }, select: { userId: true } });
+    if (existing && existing.userId !== userId) {
+      return NextResponse.json({ error: 'Figure not found' }, { status: 404 });
     }
 
-    const editorStatePayload = {
-      ...editorState,
-      journalPreset,
-    };
-
+    const columns = toFigureColumns(input);
     const figure = await prisma.figure.upsert({
-      where: { id: id || 'new-dummy-id' },
-      update: {
-        title: title || 'Untitled Figure',
-        templateId: templateId || 'bar-chart',
-        dataSnapshot: dataSnapshot || {},
-        editorState: editorStatePayload,
-      },
-      create: {
-        id: id && !id.startsWith('fig_') ? id : undefined,
-        title: title || 'Untitled Figure',
-        templateId: templateId || 'bar-chart',
-        dataSnapshot: dataSnapshot || {},
-        editorState: editorStatePayload,
-        userId,
-      },
+      where: { id },
+      update: columns,
+      create: { ...columns, id, userId },
     });
-
-    return NextResponse.json({
-      figure: {
-        id: figure.id,
-        title: figure.title,
-        templateId: figure.templateId,
-        journalPreset: ((figure.editorState as Record<string, unknown>)?.journalPreset as string) || 'ajhg',
-        createdAt: figure.createdAt.toISOString(),
-        updatedAt: figure.updatedAt.toISOString(),
-        dataSnapshot: figure.dataSnapshot,
-        editorState: figure.editorState,
-      },
-      persisted: true,
-    });
+    return NextResponse.json({ figure: toSavedFigure(figure), persisted: true });
   } catch (err) {
     console.error('Error saving figure:', err);
-    return NextResponse.json(
-      { error: 'Failed to save figure to database' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to save figure to database' }, { status: 500 });
   }
 }

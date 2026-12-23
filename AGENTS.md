@@ -1,0 +1,28 @@
+# Working on Figurism
+
+Read `README.md` for the setup and the folder overview, and `PRD.md` for the product rules.
+
+## Commands
+
+- `pnpm check`: lint, types, tests and build of the web app. Run it before you call a change finished.
+- `pnpm --filter @figurism/web test <path>`: one part of the web tests.
+- `pnpm test:api`: tests of the Python service. They need the packages in `apps/api/requirements.txt`, `pytest` and `httpx`.
+
+## Rules that protect the science
+
+- Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
+- An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
+- Statistics belong in `lib/charts/statistics.ts`, with a test against known values. Renderers only draw.
+- Research data stays in the browser. Free text and personal data are left out by default (`lib/pii`).
+
+## How charts work
+
+- `templates/**/*.json` names the roles ("slots") of a chart and the column names that suggest them.
+- `lib/templates/column-matching.ts` connects columns to slots. The result reaches a renderer as `config.mappings`.
+- A renderer is a `draw` function that `useChart` calls. Margins, axes, titles and legends come from `chart-frame.ts`.
+  `RadarChart`, `CompositionBreakdown` and the family tree do not use these helpers yet.
+- Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
+- The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
+
+To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, write the renderer, add it to
+`ChartRenderer.tsx`, and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.

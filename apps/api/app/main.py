@@ -2,8 +2,9 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .routers import analysis, export
+
 from .config import settings
+from .routers import analysis, export
 
 app = FastAPI(
     title="Figurism API",

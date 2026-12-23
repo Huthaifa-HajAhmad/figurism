@@ -1,202 +1,63 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
-import { SvgCanvas } from "../SvgCanvas";
-import { ChartProps } from "./BarChart";
+import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
+import {
+  CHART_COLORS, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, legendWidth,
+} from "../chart-frame";
+import { SvgCanvas } from "../SvgCanvas";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const columns = Object.keys(data[0]);
+  const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
+  const yKey = pickColumn(data, config?.mappings?.y, [columns[1]]);
+  const groupKey = pickColumn(data, config?.mappings?.color, []);
+  if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for the x and y axis.");
 
-export function ScatterPlot({ data, config, styles, annotations, journalPreset, width, height }: ChartProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  // The original row stays in the point, so that a pinned label can find it by any column.
+  const points = data.flatMap((row) => {
+    const x = readNumber(row[xKey]);
+    const y = readNumber(row[yKey]);
+    return x === null || y === null ? [] : [{ ...row, [xKey]: x, [yKey]: y }];
+  });
+  if (points.length === 0) return drawMessage(svg, size, "Choose two columns with numbers.");
 
-  useEffect(() => {
-    if (!svgRef.current || !data || data.length === 0) return;
+  const groupOf = (row: any) => (groupKey && readLabel(row[groupKey])) || "";
+  const groups = [...new Set(points.map(groupOf))];
+  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const color = d3.scaleOrdinal<string, string>(groups, colors);
+  const legend = groups.filter((label) => label).map((label) => ({ label, color: color(label) }));
 
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      600,
-      400
-    );
+  const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(groups) : 0 });
+  const { g, innerWidth, innerHeight } = frame;
+  const x = d3.scaleLinear().domain(d3.extent(points, (p) => p[xKey]) as [number, number]).nice().range([0, innerWidth]);
+  const y = d3.scaleLinear().domain(d3.extent(points, (p) => p[yKey]) as [number, number]).nice().range([innerHeight, 0]);
 
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
+  drawGrid(frame, y, styles, config);
+  drawXAxis(frame, d3.axisBottom(x), xKey, styles);
+  drawYAxis(frame, d3.axisLeft(y), yKey, styles);
+  g.selectAll("circle")
+    .data(points)
+    .join("circle")
+    .attr("cx", (point) => x(point[xKey]))
+    .attr("cy", (point) => y(point[yKey]))
+    .attr("r", styles?.pointRadius ?? 4)
+    .attr("fill", (point) => color(groupOf(point)))
+    .attr("opacity", styles?.pointOpacity ?? 0.8);
 
-    const xTickRot = styles?.xTickRotation || 0;
-    const margin = { 
-      top: styles?.marginTop || 45, 
-      right: styles?.marginRight || 30, 
-      bottom: styles?.marginBottom || (xTickRot !== 0 ? 70 : 50), 
-      left: styles?.marginLeft || 65 
-    };
-    const innerWidth = resolvedW - margin.left - margin.right;
-    const innerHeight = resolvedH - margin.top - margin.bottom;
+  drawUserLimits(frame, styles, { x, y });
+  drawLegend(frame, legend, styles);
+  renderAnnotations(g, annotations, {
+    xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey, yKey, labelKey: pickColumn(points, config?.mappings?.label, ["label"]),
+  });
+  drawTitles(svg, frame, size.width, styles, config);
+};
 
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
-
-    const xKey = config?.mappings?.x || Object.keys(data[0])[0];
-    const yKey = config?.mappings?.y || Object.keys(data[0])[1];
-
-    const xScale = d3
-      .scaleLinear()
-      .domain(d3.extent(data, (d) => Number(d[xKey])) as [number, number])
-      .nice()
-      .range([0, innerWidth]);
-
-    const yScale = d3
-      .scaleLinear()
-      .domain(d3.extent(data, (d) => Number(d[yKey])) as [number, number])
-      .nice()
-      .range([innerHeight, 0]);
-
-    // Gridlines
-    if (styles?.showGrid !== false && config?.showGrid !== false) {
-      g.append("g")
-        .attr("class", "grid")
-        .call(d3.axisLeft(yScale).tickSize(-innerWidth).tickFormat(() => ""))
-        .selectAll("line")
-        .attr("stroke", styles?.gridColor || "#e5e7eb")
-        .attr("stroke-dasharray", styles?.gridStyle === 'solid' ? "none" : "3,3");
-        
-      g.append("g")
-        .attr("class", "grid")
-        .attr("transform", `translate(0,${innerHeight})`)
-        .call(d3.axisBottom(xScale).tickSize(-innerHeight).tickFormat(() => ""))
-        .selectAll("line")
-        .attr("stroke", styles?.gridColor || "#e5e7eb")
-        .attr("stroke-dasharray", styles?.gridStyle === 'solid' ? "none" : "3,3");
-    }
-
-    // Threshold / Reference Lines
-    if (styles?.showThresholds) {
-      if (styles?.thresholdY !== undefined) {
-        const ty = yScale(styles.thresholdY);
-        g.append("line")
-          .attr("x1", 0).attr("x2", innerWidth)
-          .attr("y1", ty).attr("y2", ty)
-          .attr("stroke", styles?.thresholdColor || "#EF4444")
-          .attr("stroke-dasharray", "4,4");
-      }
-      if (styles?.thresholdX !== undefined) {
-        const tx = xScale(styles.thresholdX);
-        g.append("line")
-          .attr("x1", tx).attr("x2", tx)
-          .attr("y1", 0).attr("y2", innerHeight)
-          .attr("stroke", styles?.thresholdColor || "#EF4444")
-          .attr("stroke-dasharray", "4,4");
-      }
-    }
-
-    // X Axis
-    const xAxisG = g.append("g")
-      .attr("transform", `translate(0,${innerHeight})`)
-      .call(d3.axisBottom(xScale));
-
-    const xLabels = xAxisG.selectAll("text")
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-      .attr("font-size", styles?.xTickFontSize || styles?.fontSize || 11)
-      .attr("fill", styles?.xTickColor || "#4B5563");
-
-    if (xTickRot !== 0) {
-      xLabels
-        .attr("transform", `rotate(${xTickRot})`)
-        .attr("text-anchor", xTickRot < 0 ? "end" : "start")
-        .attr("dx", xTickRot < 0 ? "-.8em" : ".8em")
-        .attr("dy", ".15em");
-    }
-
-    // X Axis Title
-    const xTitleText = styles?.xAxisTitle || config?.xAxisTitle || xKey;
-    g.append("text")
-      .attr("x", innerWidth / 2)
-      .attr("y", innerHeight + (xTickRot !== 0 ? 55 : 38))
-      .attr("text-anchor", "middle")
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-      .attr("font-size", styles?.xAxisFontSize || 12)
-      .attr("font-weight", "600")
-      .attr("fill", styles?.xAxisColor || "#374151")
-      .text(xTitleText);
-
-    // Y Axis
-    const yAxisG = g.append("g")
-      .call(d3.axisLeft(yScale));
-
-    yAxisG.selectAll("text")
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-      .attr("font-size", styles?.yTickFontSize || styles?.fontSize || 11)
-      .attr("fill", styles?.yTickColor || "#4B5563");
-
-    // Y Axis Title
-    const yTitleText = styles?.yAxisTitle || config?.yAxisTitle || yKey;
-    g.append("text")
-      .attr("transform", "rotate(-90)")
-      .attr("x", -innerHeight / 2)
-      .attr("y", -margin.left + 18)
-      .attr("text-anchor", "middle")
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-      .attr("font-size", styles?.yAxisFontSize || 12)
-      .attr("font-weight", "600")
-      .attr("fill", styles?.yAxisColor || "#374151")
-      .text(yTitleText);
-
-    const primaryColor = styles?.colors?.[0] || "#0D7377";
-    const ptRadius = styles?.pointRadius !== undefined ? styles.pointRadius : 4;
-    const ptOpacity = styles?.pointOpacity !== undefined ? styles.pointOpacity : 0.8;
-
-    g.selectAll("circle")
-      .data(data)
-      .join("circle")
-      .attr("cx", (d) => xScale(Number(d[xKey])))
-      .attr("cy", (d) => yScale(Number(d[yKey])))
-      .attr("r", ptRadius)
-      .attr("fill", primaryColor)
-      .attr("opacity", ptOpacity)
-      .attr("stroke", primaryColor);
-
-    // Scientific Annotations (Callouts, Regions, Text)
-    renderAnnotations(g, annotations || styles?.annotations, {
-      xScale,
-      yScale,
-      innerWidth,
-      innerHeight,
-      data,
-      xKey,
-      yKey,
-    });
-
-    // Scientific Panel Letter (e.g. "(A)")
-    if (styles?.panelLetter) {
-      svg
-        .append("text")
-        .attr("x", 16)
-        .attr("y", 26)
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", 18)
-        .attr("font-weight", "bold")
-        .attr("fill", "#111827")
-        .text(styles.panelLetter);
-    }
-
-    // Title
-    const titleText = config?.title || styles?.title;
-    if (titleText) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", margin.top / 2 + 5)
-        .attr("text-anchor", "middle")
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", styles?.titleFontSize || ((styles?.fontSize || 12) + 4))
-        .attr("fill", styles?.titleColor || "#111827")
-        .text(titleText);
-    }
-  }, [data, config, styles, width, height, annotations, journalPreset]);
-
-  return <SvgCanvas ref={svgRef} width={width} height={height} journalPreset={journalPreset} />;
+export function ScatterPlot(props: ChartProps) {
+  const svgRef = useChart(props, draw);
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
 }
-

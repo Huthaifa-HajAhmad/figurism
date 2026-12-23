@@ -1,0 +1,64 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { useDataStore } from '../data-store';
+import { parseText } from '@/lib/parser/csv-parser';
+import { getSampleDatasetContent, sampleDatasets } from '@/lib/sample-data/samples';
+
+const csv = `patient_name,dob,email,score
+Jane Doe,1980-01-01,jane@hospital.org,1
+John Roe,1990-01-01,john@hospital.org,2`;
+
+const load = (text: string) => useDataStore.getState().loadData(parseText(text));
+const everythingStored = () => JSON.stringify(useDataStore.getState());
+
+beforeEach(() => {
+  useDataStore.getState().resetData();
+  // The browser asks the web server for sample files. In the tests they are read from the folder.
+  vi.stubGlobal('fetch', async (url: string) =>
+    new Response(readFileSync(path.resolve(__dirname, '../../public', `.${url}`), 'utf8'))
+  );
+});
+
+it('leaves no personal value anywhere in the store after stripping', () => {
+  load(csv);
+  expect(everythingStored()).toContain('Jane Doe');
+
+  useDataStore.getState().applyPiiStripping();
+
+  for (const secret of ['Jane Doe', 'jane@hospital.org', '1980-01-01']) {
+    expect(everythingStored()).not.toContain(secret);
+  }
+});
+
+it('describes the stripped data, so column names in the preview and the chart agree', () => {
+  load(csv);
+  useDataStore.getState().applyPiiStripping();
+  const { headers, columns } = useDataStore.getState().parsedData!;
+  expect(columns.map((column) => column.name)).toEqual(headers);
+  expect(columns[1]).toMatchObject({ name: 'dob_AGE', inferredType: 'numerical' });
+});
+
+it('strips only the columns the user left selected, and then does not claim that all data is clean', () => {
+  load(csv);
+  const { piiScanResult, applyPiiStripping } = useDataStore.getState();
+  applyPiiStripping(piiScanResult!.matches.filter((match) => match.columnName === 'email'));
+
+  const { parsedData, isPiiStripped } = useDataStore.getState();
+  expect(parsedData!.rows[0]).toEqual(['Jane Doe', '1980-01-01', '', 1]);
+  expect(isPiiStripped).toBe(false);
+});
+
+it('keeps a column type the user chose for a column without personal data', () => {
+  load(csv);
+  useDataStore.getState().updateColumnType(3, 'categorical');
+  useDataStore.getState().applyPiiStripping();
+  expect(useDataStore.getState().parsedData!.columns[3].inferredType).toBe('categorical');
+});
+
+it.each(sampleDatasets.map((sample) => [sample.id, sample] as const))(
+  'sample "%s" has the number of rows it promises',
+  async (id, sample) => {
+    expect(parseText(await getSampleDatasetContent(id)).rowCount).toBe(sample.rowCount);
+  }
+);

@@ -113,19 +113,28 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
       ];
 
     case 'kaplan-meier':
+      // One row for each patient. event: 1 = died, 0 = censored (left the study alive).
       return [
-        { time: 0, survival: 1.0, group: 'Wildtype' },
-        { time: 6, survival: 0.92, group: 'Wildtype' },
-        { time: 12, survival: 0.85, group: 'Wildtype' },
-        { time: 24, survival: 0.76, group: 'Wildtype' },
-        { time: 36, survival: 0.68, group: 'Wildtype' },
-        { time: 48, survival: 0.62, group: 'Wildtype' },
-        { time: 0, survival: 1.0, group: 'Mutant' },
-        { time: 6, survival: 0.78, group: 'Mutant' },
-        { time: 12, survival: 0.58, group: 'Mutant' },
-        { time: 24, survival: 0.38, group: 'Mutant' },
-        { time: 36, survival: 0.24, group: 'Mutant' },
-        { time: 48, survival: 0.15, group: 'Mutant' },
+        { time: 9, event: 0, group: 'Wildtype' },
+        { time: 14, event: 1, group: 'Wildtype' },
+        { time: 20, event: 0, group: 'Wildtype' },
+        { time: 27, event: 1, group: 'Wildtype' },
+        { time: 33, event: 0, group: 'Wildtype' },
+        { time: 38, event: 1, group: 'Wildtype' },
+        { time: 42, event: 0, group: 'Wildtype' },
+        { time: 48, event: 0, group: 'Wildtype' },
+        { time: 48, event: 0, group: 'Wildtype' },
+        { time: 48, event: 0, group: 'Wildtype' },
+        { time: 4, event: 1, group: 'Mutant' },
+        { time: 7, event: 1, group: 'Mutant' },
+        { time: 10, event: 1, group: 'Mutant' },
+        { time: 13, event: 0, group: 'Mutant' },
+        { time: 17, event: 1, group: 'Mutant' },
+        { time: 22, event: 1, group: 'Mutant' },
+        { time: 29, event: 1, group: 'Mutant' },
+        { time: 35, event: 0, group: 'Mutant' },
+        { time: 41, event: 1, group: 'Mutant' },
+        { time: 48, event: 0, group: 'Mutant' },
       ];
 
     case 'box-plot':
@@ -151,12 +160,18 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
 
     case 'roc-curve':
       return [
-        { fpr: 0.0, tpr: 0.0, model: 'Multi-Gene Model (AUC 0.92)' },
-        { fpr: 0.05, tpr: 0.55, model: 'Multi-Gene Model (AUC 0.92)' },
-        { fpr: 0.12, tpr: 0.82, model: 'Multi-Gene Model (AUC 0.92)' },
-        { fpr: 0.25, tpr: 0.91, model: 'Multi-Gene Model (AUC 0.92)' },
-        { fpr: 0.50, tpr: 0.96, model: 'Multi-Gene Model (AUC 0.92)' },
-        { fpr: 1.0, tpr: 1.0, model: 'Multi-Gene Model (AUC 0.92)' },
+        { fpr: 0.0, tpr: 0.0, model: 'Multi-gene model' },
+        { fpr: 0.05, tpr: 0.55, model: 'Multi-gene model' },
+        { fpr: 0.12, tpr: 0.82, model: 'Multi-gene model' },
+        { fpr: 0.25, tpr: 0.91, model: 'Multi-gene model' },
+        { fpr: 0.50, tpr: 0.96, model: 'Multi-gene model' },
+        { fpr: 1.0, tpr: 1.0, model: 'Multi-gene model' },
+        { fpr: 0.0, tpr: 0.0, model: 'Single-gene model' },
+        { fpr: 0.1, tpr: 0.32, model: 'Single-gene model' },
+        { fpr: 0.25, tpr: 0.55, model: 'Single-gene model' },
+        { fpr: 0.50, tpr: 0.78, model: 'Single-gene model' },
+        { fpr: 0.75, tpr: 0.92, model: 'Single-gene model' },
+        { fpr: 1.0, tpr: 1.0, model: 'Single-gene model' },
       ];
 
     case 'heatmap':

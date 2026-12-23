@@ -1,0 +1,213 @@
+import * as d3 from "d3";
+import type { EditorStyles } from "@/lib/figures/types";
+
+/**
+ * The parts that charts share around the data: margins, axes, titles, limits and messages.
+ * They read the editor's style settings, so a setting works the same way in every chart that uses them.
+ */
+
+type Group = d3.Selection<SVGGElement, unknown, null, undefined>;
+type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
+
+const BODY_FONT = "DM Sans, sans-serif";
+const TITLE_FONT = "DM Serif Display, serif";
+
+export const CHART_COLORS = ["#0D7377", "#E07A5F", "#3D405B", "#F4A261", "#2A9D8F", "#8B5CF6"];
+
+export interface Frame {
+  g: Group;
+  innerWidth: number;
+  innerHeight: number;
+  margin: { top: number; right: number; bottom: number; left: number };
+}
+
+/** A rough width of text in pixels. The browser can only measure text that is already on screen. */
+export function textWidth(texts: string[], fontSize = 11): number {
+  return (d3.max(texts, (text) => text.length) ?? 0) * fontSize * 0.6;
+}
+
+/** Tilts category names that are too long to stand next to each other. */
+export function categoryRotation(names: string[], chartWidth: number): number {
+  return textWidth(names) > (chartWidth * 0.75) / names.length ? -35 : 0;
+}
+
+/** The space below the plot for the axis labels and the axis title. */
+export function xAxisHeight(names: string[], rotation: number): number {
+  return Math.sin((Math.abs(rotation) * Math.PI) / 180) * textWidth(names) + 40;
+}
+
+/** Creates the plotting area. "needed" is the space that labels need, even if the user set a smaller margin. */
+export function createFrame(
+  svg: Svg,
+  size: { width: number; height: number },
+  styles: EditorStyles | undefined,
+  needed: { right?: number; left?: number; bottom?: number } = {}
+): Frame {
+  const margin = {
+    top: styles?.marginTop ?? 45,
+    right: Math.max(styles?.marginRight ?? 30, needed.right ?? 0),
+    bottom: Math.max(styles?.marginBottom ?? 55, needed.bottom ?? 0),
+    left: Math.max(styles?.marginLeft ?? 65, needed.left ?? 0),
+  };
+  // Long labels in a small thumbnail must not use up the whole chart.
+  const innerWidth = Math.max(size.width * 0.3, size.width - margin.left - margin.right);
+  margin.left = Math.min(margin.left, size.width - innerWidth);
+  return {
+    g: svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`),
+    innerWidth,
+    innerHeight: Math.max(20, size.height - margin.top - margin.bottom),
+    margin,
+  };
+}
+
+export function drawGrid({ g, innerWidth }: Frame, yScale: d3.AxisScale<d3.NumberValue>, styles?: EditorStyles, config?: { showGrid?: boolean }) {
+  if (styles?.showGrid === false || config?.showGrid === false) return;
+  const grid = g.append("g").attr("class", "grid").call(d3.axisLeft(yScale).tickSize(-innerWidth).tickFormat(() => ""));
+  // D3 also draws a frame line (".domain") for every axis. The grid only needs the lines at the ticks.
+  grid.select(".domain").remove();
+  grid
+    .selectAll("line")
+    .attr("stroke", styles?.gridColor || "#E5E7EB")
+    .attr("stroke-dasharray", styles?.gridStyle === "solid" ? "none" : "3,3");
+}
+
+export function drawXAxis(frame: Frame, axis: d3.Axis<any>, title: string, styles?: EditorStyles, defaultRotation = 0) {
+  const { g, innerWidth, innerHeight, margin } = frame;
+  const rotation = styles?.xTickRotation || defaultRotation;
+  const labels = g
+    .append("g")
+    .attr("class", "x-axis")
+    .attr("transform", `translate(0,${innerHeight})`)
+    .call(axis)
+    .selectAll("text")
+    .attr("font-family", styles?.fontFamily || BODY_FONT)
+    .attr("font-size", styles?.xTickFontSize || 11)
+    .attr("fill", styles?.xTickColor || "#4B5563");
+
+  if (rotation !== 0) {
+    labels
+      .attr("transform", `rotate(${rotation})`)
+      .attr("text-anchor", rotation < 0 ? "end" : "start")
+      .attr("dx", rotation < 0 ? "-.8em" : ".8em")
+      .attr("dy", ".15em");
+  }
+
+  g.append("text")
+    .attr("x", innerWidth / 2)
+    .attr("y", innerHeight + Math.max(32, margin.bottom - 14))
+    .attr("text-anchor", "middle")
+    .attr("font-family", styles?.fontFamily || BODY_FONT)
+    .attr("font-size", styles?.xAxisFontSize || 12)
+    .attr("font-weight", "600")
+    .attr("fill", styles?.xAxisColor || "#374151")
+    .text(styles?.xAxisTitle || title);
+}
+
+export function drawYAxis(frame: Frame, axis: d3.Axis<any>, title: string, styles?: EditorStyles) {
+  const { g, innerHeight, margin } = frame;
+  g.append("g")
+    .attr("class", "y-axis")
+    .call(axis)
+    .selectAll("text")
+    .attr("font-family", styles?.fontFamily || BODY_FONT)
+    .attr("font-size", styles?.yTickFontSize || 11)
+    .attr("fill", styles?.yTickColor || "#4B5563");
+
+  g.append("text")
+    .attr("transform", "rotate(-90)")
+    .attr("x", -innerHeight / 2)
+    .attr("y", -margin.left + 16)
+    .attr("text-anchor", "middle")
+    .attr("font-family", styles?.fontFamily || BODY_FONT)
+    .attr("font-size", styles?.yAxisFontSize || 12)
+    .attr("font-weight", "600")
+    .attr("fill", styles?.yAxisColor || "#374151")
+    .text(styles?.yAxisTitle || title);
+}
+
+/** Draws the figure title and the panel letter, for example "(A)". */
+export function drawTitles(svg: Svg, frame: Frame, width: number, styles?: EditorStyles, config?: { title?: string }) {
+  if (styles?.panelLetter) {
+    svg
+      .append("text")
+      .attr("x", 16)
+      .attr("y", 26)
+      .attr("font-family", TITLE_FONT)
+      .attr("font-size", 18)
+      .attr("font-weight", "bold")
+      .attr("fill", "#111827")
+      .text(styles.panelLetter);
+  }
+
+  const title = config?.title || styles?.title;
+  if (!title) return;
+  svg
+    .append("text")
+    .attr("x", width / 2)
+    .attr("y", frame.margin.top / 2 + 5)
+    .attr("text-anchor", "middle")
+    .attr("font-family", TITLE_FONT)
+    .attr("font-size", styles?.titleFontSize || 16)
+    .attr("fill", styles?.titleColor || "#111827")
+    .text(title);
+}
+
+/** Draws the limits that the user switched on in the editor. */
+export function drawUserLimits(
+  { g, innerWidth, innerHeight }: Frame,
+  styles: EditorStyles | undefined,
+  scales: { x?: (value: number) => number; y: (value: number) => number }
+) {
+  if (!styles?.showThresholds) return;
+  const color = styles.thresholdColor || "#EF4444";
+  if (styles.thresholdY !== undefined) {
+    const y = scales.y(styles.thresholdY);
+    drawLimit(g, [0, y], [innerWidth, y], color);
+  }
+  if (scales.x && styles.thresholdX !== undefined) {
+    const x = scales.x(styles.thresholdX);
+    drawLimit(g, [x, 0], [x, innerHeight], color);
+  }
+}
+
+/** Draws a dashed line for a limit, such as p = 0.05. */
+export function drawLimit(g: Group, from: [number, number], to: [number, number], color: string) {
+  g.append("line")
+    .attr("class", "threshold")
+    .attr("x1", from[0]).attr("y1", from[1])
+    .attr("x2", to[0]).attr("y2", to[1])
+    .attr("stroke", color)
+    .attr("stroke-dasharray", "4,4");
+}
+
+/** Lists the groups with their colours, to the right of the plot. */
+export function drawLegend({ g, innerWidth }: Frame, items: { label: string; color: string }[], styles?: EditorStyles) {
+  items.forEach(({ label, color }, index) => {
+    const item = g.append("g").attr("class", "legend-item").attr("transform", `translate(${innerWidth + 12},${index * 18 + 8})`);
+    item.append("line").attr("x2", 14).attr("stroke", color).attr("stroke-width", 3);
+    item
+      .append("text")
+      .attr("x", 19)
+      .attr("y", 4)
+      .attr("font-family", styles?.fontFamily || BODY_FONT)
+      .attr("font-size", 11)
+      .attr("fill", "#374151")
+      .text(label);
+  });
+}
+
+/** The space that drawLegend needs on the right side. */
+export const legendWidth = (labels: string[]) => 36 + textWidth(labels);
+
+/** Replaces the chart with an explanation. An empty or wrong chart would leave the user guessing. */
+export function drawMessage(svg: Svg, size: { width: number; height: number }, message: string) {
+  svg
+    .append("text")
+    .attr("x", size.width / 2)
+    .attr("y", size.height / 2)
+    .attr("text-anchor", "middle")
+    .attr("font-family", BODY_FONT)
+    .attr("font-size", 12)
+    .attr("fill", "#6B7280")
+    .text(message);
+}

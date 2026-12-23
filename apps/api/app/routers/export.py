@@ -1,11 +1,11 @@
 """Export router."""
 
-import io
-from fastapi import APIRouter, Response
-from fastapi.responses import StreamingResponse
 from typing import Literal
-from pydantic import BaseModel, Field
+
 import matplotlib.pyplot as plt
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, Field
+
 from ..services.export_service import ExportService
 
 router = APIRouter()
@@ -19,12 +19,11 @@ def export_png(request: ExportPngRequest):
     """Accepts SVG string and DPI, returns PNG image."""
     try:
         png_data = ExportService.svg_to_png(request.svg_data, request.dpi)
-        return Response(
-            content=png_data, 
-            media_type="image/png"
-        )
-    except Exception as e:
-        return Response(content=f"Error processing SVG: {str(e)}", status_code=500)
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except (SyntaxError, ValueError) as error:  # Broken XML raises a SyntaxError in Python.
+        raise HTTPException(status_code=400, detail="The SVG could not be read.") from error
+    return Response(content=png_data, media_type="image/png")
 
 
 class RenderFigureRequest(BaseModel):
@@ -87,8 +86,7 @@ def render_figure(request: RenderFigureRequest):
                     y_series=request.data.get("y_series", []),
                     labels=request.data.get("labels", []),
                     ylabel=str(request.data.get("ylabel", "Value")),
-                    xlabel=str(request.data.get("xlabel", "")) if request.data.get("xlabel") else None,
-                    show_shadow=bool(request.data.get("show_shadow", True))
+                    xlabel=str(request.data.get("xlabel", "")) if request.data.get("xlabel") else None
                 )
             elif request.chart_type == "heatmap":
                 FigureEngineService.make_heatmap(
@@ -115,11 +113,8 @@ def render_figure(request: RenderFigureRequest):
                 close=False
             )
             return Response(content=image_bytes, media_type=media_type)
-    except Exception as e:
-        return Response(
-            content=f"Error generating publication figure: {str(e)}",
-            status_code=500
-        )
+    except (TypeError, ValueError) as error:
+        raise HTTPException(status_code=400, detail=f"The figure data is not valid: {error}") from error
     finally:
         if fig is not None:
             plt.close(fig)
@@ -145,8 +140,5 @@ def generate_script(request: GenerateScriptRequest):
             "filename": f"render_{request.chart_type}.py",
             "chart_type": request.chart_type
         }
-    except Exception as e:
-        return Response(
-            content=f"Error generating figure script: {str(e)}",
-            status_code=500
-        )
+    except (TypeError, ValueError) as error:
+        raise HTTPException(status_code=400, detail=f"The figure data is not valid: {error}") from error

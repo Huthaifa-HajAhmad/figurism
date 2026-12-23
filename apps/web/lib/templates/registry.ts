@@ -1,3 +1,4 @@
+import { isTypeCompatible, matchByName, suggestMappings } from './column-matching';
 import { TemplateConfig, TemplateSchema } from './schema';
 import barChart from '../../../../templates/universal/bar-chart.json';
 import scatterPlot from '../../../../templates/universal/scatter-plot.json';
@@ -26,19 +27,13 @@ export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchem
 export type { ColumnProfile } from '../parser/types';
 import type { ColumnProfile } from '../parser/types';
 
-const TYPE_MAP: Record<string, string[]> = {
-  numerical: ['numerical', 'number', 'integer', 'float'],
-  categorical: ['categorical', 'string', 'text'],
-  text: ['text', 'string'],
-  date: ['date', 'time', 'datetime'],
-  boolean: ['boolean', 'bool'],
-  genomic_id: ['genomic_id', 'gene', 'string', 'text'],
-};
+const POINTS_PER_MATCHED_NAME = 5;
 
-function isTypeCompatible(inferredType: string, acceptedTypes: string[]): boolean {
-  if (acceptedTypes.includes(inferredType)) return true;
-  const mapped = TYPE_MAP[inferredType] || [];
-  return acceptedTypes.some((t) => mapped.includes(t));
+export interface CompatibleTemplate {
+  template: TemplateConfig;
+  score: number;
+  reason: string;
+  mappings: Record<string, string>;
 }
 
 export class TemplateRegistry {
@@ -64,47 +59,25 @@ export class TemplateRegistry {
     );
   }
 
-  static getCompatible(columns: ColumnProfile[]): { template: TemplateConfig; score: number; reason: string }[] {
-    const results = templates.map((template) => {
-      let score = 0;
-      let reason = 'Compatible based on available data types.';
-
-      // Check min columns
-      if (columns.length < template.dataRequirements.minColumns) {
-        return { template, score: 0, reason: 'Not enough columns.' };
-      }
-
-      // Check required slots
-      const hasReq = template.dataRequirements.requiredSlots.every((slot) => {
-        return columns.some((c) => isTypeCompatible(c.inferredType, slot.acceptedTypes));
-      });
-
-      if (!hasReq) {
-        return { template, score: 0, reason: 'Missing required data types.' };
-      }
-      
-      score += 10;
-      
-      if (template.detectionRules?.columnNameHints) {
-        let hintMatches = 0;
-        for (const [slot, hints] of Object.entries(template.detectionRules.columnNameHints)) {
-           for (const hint of hints) {
-             if (columns.some(c => c.name.toLowerCase().includes(hint.toLowerCase()))) {
-               hintMatches++;
-             }
-           }
-        }
-        if (hintMatches > 0) {
-            score += (hintMatches * 5) * (template.detectionRules.confidenceBoost || 1);
-            reason = 'Strong match based on column names and types.';
-        }
-      }
-
-      return { template, score, reason };
-    });
-
-    return results
-      .filter((r) => r.score > 0)
+  /** Ranks the templates that can draw the given columns, best fit first. */
+  static getCompatible(columns: ColumnProfile[]): CompatibleTemplate[] {
+    return templates
+      .filter(({ dataRequirements: { minColumns, requiredSlots } }) =>
+        columns.length >= minColumns &&
+        requiredSlots.every((slot) => columns.some((c) => isTypeCompatible(c.inferredType, slot.acceptedTypes)))
+      )
+      .map((template) => {
+        const matches = Object.keys(matchByName(template, columns)).length;
+        const boost = template.detectionRules?.confidenceBoost ?? 1;
+        return {
+          template,
+          score: 10 + matches * POINTS_PER_MATCHED_NAME * boost,
+          reason: matches > 0
+            ? 'Your column names and types fit this figure.'
+            : 'Your column types fit this figure.',
+          mappings: suggestMappings(template, columns),
+        };
+      })
       .sort((a, b) => b.score - a.score);
   }
 }

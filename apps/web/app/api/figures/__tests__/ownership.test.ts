@@ -1,0 +1,127 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const { figure, auth } = vi.hoisted(() => ({
+  auth: vi.fn(),
+  figure: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    upsert: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/auth', () => ({ auth }));
+vi.mock('@/lib/prisma', () => ({ default: { figure } }));
+
+import { GET as listFigures, POST } from '../route';
+import { DELETE, GET, PUT } from '../[id]/route';
+
+const aliceFigure = {
+  id: 'fig_alice',
+  title: 'Alice figure',
+  templateId: 'bar-chart',
+  dataSnapshot: { headers: ['a'], rows: [[1]] },
+  editorState: { journalPreset: 'gim' },
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-02'),
+  userId: 'alice',
+};
+
+const context = { params: Promise.resolve({ id: aliceFigure.id }) };
+
+function request(method: string, body?: unknown) {
+  return new NextRequest('http://localhost/api/figures/fig_alice', {
+    method,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function signInAs(id: string | null) {
+  auth.mockResolvedValue(id ? { user: { id } } : null);
+}
+
+/** A tiny stand-in for the database: it holds one figure, which belongs to Alice. */
+function matches(where: { id?: string; userId?: string }) {
+  const idMatches = where.id === undefined || where.id === aliceFigure.id;
+  const ownerMatches = where.userId === undefined || where.userId === aliceFigure.userId;
+  return idMatches && ownerMatches;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('DATABASE_URL', 'postgresql://test');
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  figure.findUnique.mockImplementation(async ({ where }) => (matches(where) ? aliceFigure : null));
+  figure.findFirst.mockImplementation(async ({ where }) => (matches(where) ? aliceFigure : null));
+  figure.deleteMany.mockImplementation(async ({ where }) => ({ count: matches(where) ? 1 : 0 }));
+  figure.update.mockResolvedValue(aliceFigure);
+  figure.upsert.mockResolvedValue(aliceFigure);
+  figure.create.mockResolvedValue(aliceFigure);
+});
+
+describe('a figure can only be reached by its owner', () => {
+  it('lets the owner read it', async () => {
+    signInAs('alice');
+    const res = await GET(request('GET'), context);
+    expect(res.status).toBe(200);
+    expect((await res.json()).figure).toMatchObject({ id: 'fig_alice', journalPreset: 'gim' });
+  });
+
+  it.each([
+    ['a guest', null, 401],
+    ['another user', 'mallory', 404],
+  ])('refuses to show it to %s', async (_who, user, status) => {
+    signInAs(user);
+    expect((await GET(request('GET'), context)).status).toBe(status);
+  });
+
+  it.each([
+    ['a guest', null, 401],
+    ['another user', 'mallory', 404],
+  ])('refuses to delete it for %s', async (_who, user, status) => {
+    signInAs(user);
+    const res = await DELETE(request('DELETE'), context);
+    expect(res.status).toBe(status);
+    expect(figure.delete).not.toHaveBeenCalled();
+  });
+
+  it('refuses to change it for another user, by PUT or by POST with the same id', async () => {
+    signInAs('mallory');
+    const put = await PUT(request('PUT', { title: 'stolen' }), context);
+    const post = await POST(request('POST', { id: 'fig_alice', title: 'stolen', templateId: 'bar-chart' }));
+    expect([put.status, post.status]).toEqual([404, 404]);
+    expect(figure.update).not.toHaveBeenCalled();
+    expect(figure.upsert).not.toHaveBeenCalled();
+  });
+
+  it('lets the owner delete it', async () => {
+    signInAs('alice');
+    expect((await DELETE(request('DELETE'), context)).status).toBe(200);
+  });
+});
+
+describe('saving', () => {
+  it('keeps the id the browser chose, so the local and server copies stay the same figure', async () => {
+    signInAs('alice');
+    figure.findUnique.mockResolvedValue(null);
+    await POST(request('POST', { id: 'fig_new', title: 'New', templateId: 'bar-chart' }));
+    expect(figure.upsert.mock.calls[0][0].create).toMatchObject({ id: 'fig_new', userId: 'alice' });
+  });
+
+  it('answers 400 for a body that is not a figure', async () => {
+    signInAs('alice');
+    expect((await POST(request('POST', { title: 42 }))).status).toBe(400);
+  });
+});
+
+it('reports a database failure instead of pretending the user has no figures', async () => {
+  signInAs('alice');
+  figure.findMany.mockRejectedValue(new Error('database is down'));
+  expect((await listFigures()).status).toBe(500);
+});

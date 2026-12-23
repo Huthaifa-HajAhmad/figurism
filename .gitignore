@@ -43,3 +43,8 @@ env/
 
 # System
 Thumbs.db
+
+# TypeScript and tools
+*.tsbuildinfo
+next-env.d.ts
+.ruff_cache/

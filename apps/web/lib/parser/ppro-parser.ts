@@ -1,7 +1,9 @@
+import { computeAutoLayout } from '@/components/charts/pedigree/auto-layout';
+import { readSex } from '@/components/charts/pedigree/clinical-values';
 import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation } from '@/components/charts/pedigree/types';
 
-export interface PproNode extends PedigreeNode {}
-export interface PproEdge extends PedigreeEdge {}
+export type PproNode = PedigreeNode;
+export type PproEdge = PedigreeEdge;
 
 export interface PproCanvasData {
   nodes: PproNode[];
@@ -38,7 +40,7 @@ export function isPproObject(obj: unknown): boolean {
   if (!obj || typeof obj !== 'object') return false;
   const p = obj as PproExportData;
 
-  if (p.export_type === 'pedigree' || p.format_version === '1.0') {
+  if (p.export_type === 'pedigree') {
     return true;
   }
 
@@ -213,13 +215,6 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
 
   // Convert nodes to tabular rows
   const rows: unknown[][] = nodes.map((node) => {
-    const rawSex = String(node.sex || node.type || 'unknown').toLowerCase();
-    const normalizedSex = rawSex.includes('female') || rawSex === 'f' || rawSex === '2' 
-      ? 'female' 
-      : rawSex.includes('male') || rawSex === 'm' || rawSex === '1' 
-      ? 'male' 
-      : 'unknown';
-
     const genotype = [node.genotype, node.genotype2, ...(node.additionalGenotypes || [])]
       .filter(Boolean)
       .join(' / ');
@@ -229,7 +224,7 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
       node.label || node.id,
       node.paternalId || '',
       node.maternalId || '',
-      normalizedSex,
+      readSex(node.sex || node.type),
       Boolean(node.affected),
       Boolean(node.carrier),
       Boolean(node.deceased),
@@ -243,18 +238,24 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
     ];
   });
 
-  // Full fidelity CanvasData object for direct passthrough rendering
+  const drawableNodes: PedigreeNode[] = nodes.map((n) => ({
+    ...n,
+    type: n.type || readSex(n.sex),
+    age: String(n.age ?? ''),
+    x: n.x ?? 0,
+    y: n.y ?? 0,
+  }));
+  const drawableEdges: PedigreeEdge[] = edges.map((e) => ({ ...e, type: e.type || 'couple' }));
+
+  // A file made by hand or by another tool may have no positions. Those people would all be
+  // drawn on top of each other, so the layout is calculated from the family relations.
+  const hasPositions = nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y));
+  const layout = hasPositions
+    ? { nodes: drawableNodes, edges: drawableEdges }
+    : computeAutoLayout(drawableNodes, drawableEdges);
+
   const fullCanvasData: CanvasData = {
-    nodes: nodes.map((n) => ({
-      ...n,
-      type: (n.type as any) || (String(n.sex || '').toLowerCase().includes('female') ? 'female' : 'male'),
-      x: typeof n.x === 'number' && !isNaN(n.x) ? n.x : 100,
-      y: typeof n.y === 'number' && !isNaN(n.y) ? n.y : 100,
-    })),
-    edges: edges.map((e) => ({
-      ...e,
-      type: e.type || 'couple',
-    })),
+    ...layout,
     annotations: canvasData.annotations || [],
     settings: canvasData.settings || {},
   };

@@ -1,0 +1,61 @@
+patient_id,age,sex,ethnicity,phenotype,variant_class,inheritance_mode
+ID_001,12,Female,Hispanic,Affected,VUS,X-linked
+ID_002,25,Female,Mixed,Unaffected,Benign,Autosomal Dominant
+ID_003,8,Female,European,Unaffected,Benign,Autosomal Dominant
+ID_004,65,Male,European,Affected,Benign,Autosomal Recessive
+ID_005,57,Male,Asian,Unaffected,VUS,Autosomal Recessive
+ID_006,53,Female,Mixed,Affected,Benign,X-linked
+ID_007,43,Male,Asian,Affected,Benign,X-linked
+ID_008,50,Female,Asian,Affected,VUS,Autosomal Dominant
+ID_009,75,Male,Asian,Unaffected,Benign,X-linked
+ID_010,51,Male,Mixed,Affected,VUS,X-linked
+ID_011,49,Female,African,Affected,Benign,X-linked
+ID_012,55,Female,European,Unaffected,VUS,Autosomal Dominant
+ID_013,28,Female,Hispanic,Affected,Pathogenic,Autosomal Dominant
+ID_014,20,Male,Asian,Affected,Benign,X-linked
+ID_015,68,Male,Asian,Affected,Benign,Autosomal Recessive
+ID_016,20,Male,African,Affected,Benign,Autosomal Recessive
+ID_017,6,Female,Asian,Affected,VUS,X-linked
+ID_018,37,Female,African,Affected,VUS,Autosomal Recessive
+ID_019,25,Female,Mixed,Unaffected,VUS,Autosomal Recessive
+ID_020,49,Female,African,Affected,Benign,Autosomal Dominant
+ID_021,33,Male,Hispanic,Unaffected,Benign,Autosomal Dominant
+ID_022,67,Male,Asian,Affected,Pathogenic,Autosomal Recessive
+ID_023,58,Male,Hispanic,Affected,Pathogenic,Autosomal Recessive
+ID_024,45,Male,Hispanic,Affected,VUS,X-linked
+ID_025,48,Male,Hispanic,Affected,VUS,Autosomal Dominant
+ID_026,4,Female,European,Unaffected,Pathogenic,Autosomal Dominant
+ID_027,5,Female,Hispanic,Affected,Benign,Autosomal Recessive
+ID_028,58,Male,European,Affected,VUS,Autosomal Dominant
+ID_029,20,Female,European,Unaffected,Pathogenic,Autosomal Recessive
+ID_030,16,Male,African,Unaffected,Benign,X-linked
+ID_031,59,Male,European,Unaffected,Benign,X-linked
+ID_032,3,Male,African,Unaffected,VUS,Autosomal Dominant
+ID_033,79,Female,African,Unaffected,Pathogenic,X-linked
+ID_034,11,Female,European,Affected,VUS,Autosomal Recessive
+ID_035,6,Female,Asian,Unaffected,Benign,Autosomal Dominant
+ID_036,46,Male,Asian,Affected,Benign,X-linked
+ID_037,14,Female,African,Affected,VUS,X-linked
+ID_038,44,Male,Hispanic,Unaffected,Benign,Autosomal Dominant
+ID_039,18,Male,Hispanic,Affected,VUS,Autosomal Dominant
+ID_040,6,Male,European,Unaffected,VUS,X-linked
+ID_041,51,Female,Asian,Affected,Benign,Autosomal Dominant
+ID_042,37,Female,European,Unaffected,VUS,Autosomal Dominant
+ID_043,48,Female,Hispanic,Unaffected,VUS,Autosomal Recessive
+ID_044,24,Female,Hispanic,Unaffected,Benign,Autosomal Recessive
+ID_045,11,Female,European,Unaffected,Benign,Autosomal Dominant
+ID_046,70,Female,Asian,Affected,Pathogenic,Autosomal Recessive
+ID_047,38,Female,Hispanic,Unaffected,Pathogenic,X-linked
+ID_048,57,Female,Hispanic,Affected,Benign,Autosomal Recessive
+ID_049,79,Female,Asian,Affected,Pathogenic,X-linked
+ID_050,52,Female,Mixed,Affected,Pathogenic,Autosomal Dominant
+ID_051,78,Female,European,Affected,Pathogenic,Autosomal Dominant
+ID_052,47,Female,Hispanic,Affected,Benign,Autosomal Dominant
+ID_053,58,Female,Asian,Unaffected,Pathogenic,X-linked
+ID_054,18,Female,Hispanic,Unaffected,Benign,Autosomal Recessive
+ID_055,32,Male,European,Affected,VUS,X-linked
+ID_056,50,Male,Asian,Unaffected,Benign,Autosomal Recessive
+ID_057,28,Female,Hispanic,Affected,Pathogenic,Autosomal Dominant
+ID_058,10,Female,African,Unaffected,Pathogenic,X-linked
+ID_059,41,Female,European,Unaffected,VUS,Autosomal Dominant
+ID_060,23,Female,Mixed,Affected,Pathogenic,Autosomal Dominant

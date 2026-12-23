@@ -1,132 +1,81 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
+import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
+import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import { renderAnnotations } from "../annotations/AnnotationRenderer";
+import { CHART_COLORS, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-export interface RocCurveProps {
-  data: any[];
-  config?: any;
-  styles?: any;
-  annotations?: any[];
-  journalPreset?: string;
-  width?: number;
-  height?: number;
-}
+const isRate = (value: number | null): value is number => value !== null && value >= 0 && value <= 1;
 
-export const RocCurve: React.FC<RocCurveProps> = ({
-  data,
-  config,
-  styles,
-  annotations,
-  journalPreset,
-  width,
-  height,
-}) => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const mappings = config?.mappings;
+  const fprKey = pickColumn(data, mappings?.fpr, ["fpr"]);
+  const tprKey = pickColumn(data, mappings?.tpr, ["tpr"]);
+  const groupKey = pickColumn(data, mappings?.group, ["model"]);
+  if (!fprKey || !tprKey) {
+    drawMessage(svg, size, "Choose the columns for the false and the true positive rate.");
+    return;
+  }
 
-  useEffect(() => {
-    if (!svgRef.current || !data || data.length === 0) return;
+  const points = data.flatMap((row) => {
+    const fpr = readNumber(row[fprKey]);
+    const tpr = readNumber(row[tprKey]);
+    return isRate(fpr) && isRate(tpr) ? [{ fpr, tpr, model: (groupKey && readLabel(row[groupKey])) || "" }] : [];
+  });
+  if (points.length === 0) {
+    drawMessage(svg, size, "Choose columns with rates between 0 and 1.");
+    return;
+  }
 
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      600,
-      400
-    );
+  const frame = createFrame(svg, size, styles);
+  const { g, innerWidth, innerHeight } = frame;
+  const x = d3.scaleLinear().domain([0, 1]).range([0, innerWidth]);
+  const y = d3.scaleLinear().domain([0, 1]).range([innerHeight, 0]);
 
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
+  drawGrid(frame, y, styles, config);
+  drawXAxis(frame, d3.axisBottom(x), "False positive rate (1 - specificity)", styles);
+  drawYAxis(frame, d3.axisLeft(y), "True positive rate (sensitivity)", styles);
 
-    const margin = { 
-      top: styles?.marginTop || 35, 
-      right: styles?.marginRight || 30, 
-      bottom: styles?.marginBottom || 50, 
-      left: styles?.marginLeft || 55 
-    };
-    const w = resolvedW - margin.left - margin.right;
-    const h = resolvedH - margin.top - margin.bottom;
+  // The diagonal shows a test that is no better than a coin toss.
+  g.append("line")
+    .attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(1)).attr("y2", y(1))
+    .attr("stroke", "#9CA3AF")
+    .attr("stroke-dasharray", "4,4");
 
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
-
-    const fprKey = config?.mappings?.fpr || config?.mappings?.x || "fpr";
-    const tprKey = config?.mappings?.tpr || config?.mappings?.y || "tpr";
-
-    const x = d3.scaleLinear().domain([0, 1]).range([0, w]);
-    const y = d3.scaleLinear().domain([0, 1]).range([h, 0]);
-
-    g.append("g")
-      .attr("transform", `translate(0,${h})`)
-      .call(d3.axisBottom(x));
-
-    g.append("g")
-      .call(d3.axisLeft(y));
-      
-    // Diagonal reference line
-    g.append("line")
-      .attr("x1", x(0)).attr("x2", x(1))
-      .attr("y1", y(0)).attr("y2", y(1))
-      .attr("stroke", "#9CA3AF").attr("stroke-dasharray", "4,4");
-
-    const sortedData = data.map(d => ({
-      fpr: Number(d[fprKey] !== undefined ? d[fprKey] : 0),
-      tpr: Number(d[tprKey] !== undefined ? d[tprKey] : 0)
-    })).sort((a,b) => a.fpr - b.fpr);
-
-    if (sortedData.length === 0 || sortedData[0].fpr !== 0 || sortedData[0].tpr !== 0) {
-      sortedData.unshift({ fpr: 0, tpr: 0 });
-    }
-    if (sortedData[sortedData.length - 1].fpr !== 1 || sortedData[sortedData.length - 1].tpr !== 1) {
-      sortedData.push({ fpr: 1, tpr: 1 });
-    }
-    
-    let auc = 0;
-    for(let i = 1; i < sortedData.length; i++) {
-      const dx = sortedData[i].fpr - sortedData[i-1].fpr;
-      const avgY = (sortedData[i].tpr + sortedData[i-1].tpr) / 2;
-      auc += dx * avgY;
-    }
-
-    const primaryColor = (styles?.colors && styles.colors[0]) || "#0D7377";
-    
-    const line = d3.line<any>()
-      .x(d => x(d.fpr))
-      .y(d => y(d.tpr));
-        
+  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const models = [...d3.group(points, (point) => point.model)];
+  models.forEach(([model, list], i) => {
+    const color = colors[i % colors.length];
+    const curve = rocCurve(list.map(({ fpr, tpr }) => ({ fpr, tpr })));
     g.append("path")
-      .datum(sortedData)
+      .attr("class", "roc-curve")
       .attr("fill", "none")
-      .attr("stroke", primaryColor)
+      .attr("stroke", color)
       .attr("stroke-width", styles?.lineWidth || 2.5)
-      .attr("d", line);
-        
+      .attr("d", d3.line<RocPoint>().x((p) => x(p.fpr)).y((p) => y(p.tpr))(curve.points));
+
+    const area = `AUC = ${curve.auc.toFixed(2)}`;
     g.append("text")
-      .attr("x", w - 80)
-      .attr("y", h - 20)
-      .text(`AUC = ${Math.min(1.0, Math.max(0, auc)).toFixed(2)}`)
-      .attr("font-size", "13px")
-      .attr("fill", primaryColor)
-      .attr("font-weight", "bold");
+      .attr("x", innerWidth - 8)
+      .attr("y", innerHeight - 12 - (models.length - 1 - i) * 16)
+      .attr("text-anchor", "end")
+      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-size", 12)
+      .attr("font-weight", "600")
+      .attr("fill", color)
+      .text(model ? `${model} (${area})` : area);
+  });
 
-    // Title
-    const titleText = config?.title || styles?.title;
-    if (titleText) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", margin.top / 2 + 5)
-        .attr("text-anchor", "middle")
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", styles?.titleFontSize || 16)
-        .attr("fill", styles?.titleColor || "#111827")
-        .text(titleText);
-    }
-      
-  }, [data, config, styles, annotations, journalPreset, width, height]);
-
-  return <SvgCanvas ref={svgRef} width={width} height={height} journalPreset={journalPreset} />;
+  renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
+  drawTitles(svg, frame, size.width, styles, config);
 };
+
+export function RocCurve(props: ChartProps) {
+  const svgRef = useChart(props, draw);
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
+}

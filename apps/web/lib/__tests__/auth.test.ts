@@ -1,0 +1,46 @@
+// @vitest-environment node
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const nextAuth = vi.hoisted(() => vi.fn(() => ({ handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() })));
+vi.mock('next-auth', () => ({ default: nextAuth }));
+vi.mock('next-auth/providers/google', () => ({ default: (options: unknown) => ({ id: 'google', options }) }));
+vi.mock('@auth/prisma-adapter', () => ({ PrismaAdapter: vi.fn() }));
+vi.mock('../prisma', () => ({ default: {} }));
+
+async function loadAuthConfig() {
+  vi.resetModules();
+  nextAuth.mockClear();
+  const authModule = await import('../auth');
+  const config = (nextAuth.mock.calls as unknown[][])[0][0] as { secret?: string; providers: unknown[] };
+  return { config, isSignInAvailable: authModule.isSignInAvailable };
+}
+
+beforeEach(() => {
+  for (const name of ['AUTH_SECRET', 'NEXTAUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL']) {
+    vi.stubEnv(name, '');
+  }
+});
+afterEach(() => vi.unstubAllEnvs());
+
+it('never falls back to a publicly known secret in production', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  expect((await loadAuthConfig()).config.secret).toBeUndefined();
+});
+
+it('uses the configured secret', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('AUTH_SECRET', 'from-env');
+  expect((await loadAuthConfig()).config.secret).toBe('from-env');
+});
+
+it('offers Google sign-in only when its credentials are configured', async () => {
+  const without = await loadAuthConfig();
+  expect(without.config.providers).toHaveLength(0);
+  expect(without.isSignInAvailable).toBe(false);
+
+  vi.stubEnv('GOOGLE_CLIENT_ID', 'id');
+  vi.stubEnv('GOOGLE_CLIENT_SECRET', 'secret');
+  const withCredentials = await loadAuthConfig();
+  expect(withCredentials.config.providers).toHaveLength(1);
+  expect(withCredentials.isSignInAvailable).toBe(true);
+});

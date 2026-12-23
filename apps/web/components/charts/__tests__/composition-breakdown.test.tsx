@@ -87,4 +87,20 @@ describe('CompositionBreakdown Component', () => {
     expect(texts.some((t) => t === '10')).toBe(true);
     expect(texts.some((t) => t === '50')).toBe(true);
   });
+
+  it('keeps the legend below the title when the user sets a small top margin', () => {
+    const { container } = render(
+      <CompositionBreakdown
+        data={sampleCohortData}
+        config={{ title: 'Title', mappings: { category: 'cohort', segment: 'consequence', value: 'count' } }}
+        styles={{ marginTop: 45 }}
+        width={600}
+        height={450}
+      />
+    );
+    const title = [...container.querySelectorAll('text')].find((node) => node.textContent === 'Title')!;
+    const legendY = Number(container.querySelector('.composition-legend')!.getAttribute('transform')!.match(/, ([\d.]+)/)![1]);
+    const legendTop = legendY - 8;
+    expect(legendTop).toBeGreaterThan(Number(title.getAttribute('y')) + 8);
+  });
 });

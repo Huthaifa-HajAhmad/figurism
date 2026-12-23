@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { ChartProps } from "./BarChart";
 import { PedigreeCanvas } from "../pedigree/PedigreeCanvas";
 import { computeAutoLayout } from "../pedigree/auto-layout";
+import { readAffectedColumn, readSex, readYesNo } from "../pedigree/clinical-values";
 import type { CanvasData, PedigreeNode, PedigreeEdge } from "../pedigree/types";
 import { useDataStore } from "@/stores/data-store";
 
@@ -52,25 +53,9 @@ export function PedigreeTree({
     const ageKey = config?.mappings?.age || "age";
     const condKey = config?.mappings?.condition || "condition";
 
+    const affected = readAffectedColumn(data.map((d) => d[affKey] ?? d.phenotype));
+
     const nodes: PedigreeNode[] = data.map((d: any, idx: number) => {
-      const rawSex = String(d[sexKey] || d.type || d.gender || (idx % 2 === 0 ? "male" : "female")).toLowerCase();
-      const sexType: "male" | "female" | "unknown" | "pregnancy" | "sab" =
-        rawSex.includes("female") || rawSex === "2" || rawSex === "f"
-          ? "female"
-          : rawSex.includes("male") || rawSex === "1" || rawSex === "m"
-          ? "male"
-          : rawSex.includes("preg")
-          ? "pregnancy"
-          : rawSex.includes("sab") || rawSex.includes("abort")
-          ? "sab"
-          : "unknown";
-
-      const affVal = d[affKey] ?? d.phenotype;
-      const affected = affVal === true || affVal === "true" || affVal === 1 || affVal === "1" || affVal === "affected";
-      const carrier = Boolean(d[carKey] ?? d.carrier ?? false);
-      const deceased = Boolean(d[decKey] ?? d.deceased ?? false);
-      const proband = Boolean(d[probKey] ?? d.proband ?? d.index ?? false);
-
       const rawId = String(d[idKey] || d.id || `Indiv-${idx + 1}`);
       const rawLabel = String(d[labelKey] || d.label || d.name || rawId);
 
@@ -84,14 +69,14 @@ export function PedigreeTree({
       return {
         id: rawId,
         label: cleanLabel,
-        type: sexType,
+        type: readSex(d[sexKey] || d.type || d.gender),
         paternalId: d[patKey] ? String(d[patKey]) : undefined,
         maternalId: d[matKey] ? String(d[matKey]) : undefined,
         spouseId: d.spouseId ? String(d.spouseId) : undefined,
-        affected,
-        carrier,
-        deceased,
-        proband,
+        affected: affected[idx],
+        carrier: readYesNo(d[carKey] ?? d.carrier),
+        deceased: readYesNo(d[decKey] ?? d.deceased),
+        proband: readYesNo(d[probKey] ?? d.proband ?? d.index),
         insideText: d.insideText ? String(d.insideText) : undefined,
         shading: d.shading ? String(d.shading) : undefined,
         color: d.color ? String(d.color) : undefined,
@@ -100,10 +85,10 @@ export function PedigreeTree({
         colorQ2: d.colorQ2 ? String(d.colorQ2) : undefined,
         colorQ3: d.colorQ3 ? String(d.colorQ3) : undefined,
         colorQ4: d.colorQ4 ? String(d.colorQ4) : undefined,
-        stillbirth: Boolean(d.stillbirth),
+        stillbirth: readYesNo(d.stillbirth),
         genotype: d[genoKey] ? String(d[genoKey]) : undefined,
         genotype2: d.genotype2 ? String(d.genotype2) : undefined,
-        age: d[ageKey] !== undefined ? String(d[ageKey]) : "",
+        age: String(d[ageKey] ?? ""),
         dob: d.dob ? String(d.dob) : undefined,
         condition: d[condKey] ? String(d[condKey]) : undefined,
         generation: typeof d.generation === "number" && d.generation > 0 ? d.generation : undefined,

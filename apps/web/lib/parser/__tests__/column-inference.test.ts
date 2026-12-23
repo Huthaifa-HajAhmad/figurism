@@ -72,4 +72,29 @@ describe('Column Inference', () => {
     
     expect(profiles[0].inferredType).toBe('numerical');
   });
+
+  it('describes the whole column, not only its first rows', () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => [i === 900 ? null : i]);
+    expect(inferColumnTypes(['value'], rows)[0]).toMatchObject({ max: 999, totalCount: 1000, nullCount: 1 });
+  });
+
+  it('handles very long columns', () => {
+    const rows = Array.from({ length: 200_000 }, (_, i) => [i]);
+    expect(inferColumnTypes(['value'], rows)[0].max).toBe(199_999);
+  });
+
+  it('does not take labels that end in a number for dates', () => {
+    const rows = [['Sample 1'], ['Sample 2'], ['Sample 3']];
+    expect(inferColumnTypes(['label'], rows)[0].inferredType).not.toBe('date');
+  });
+
+  it('recognizes written dates and Date objects', () => {
+    expect(inferColumnTypes(['a'], [['3 March 2024'], ['Apr 5, 2024']])[0].inferredType).toBe('date');
+    expect(inferColumnTypes(['a'], [[new Date()], [new Date()]])[0].inferredType).toBe('date');
+  });
+
+  it('recognizes gene symbols of any usual shape', () => {
+    const rows = [['VEGFA'], ['PIK3CA'], ['CDKN2A'], ['HLA-A'], ['Trp53']];
+    expect(inferColumnTypes(['gene'], rows)[0].inferredType).toBe('genomic_id');
+  });
 });

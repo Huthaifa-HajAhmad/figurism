@@ -19,12 +19,20 @@
         "label": "Value",
         "acceptedTypes": ["number", "float"]
       }
+    ],
+    "optionalSlots": [
+      {
+        "name": "color",
+        "label": "Group (one line each)",
+        "acceptedTypes": ["categorical", "string", "text"]
+      }
     ]
   },
   "detectionRules": {
     "columnNameHints": {
       "x": ["date", "time", "year", "month", "day", "index"],
-      "y": ["value", "amount", "total", "rate"]
+      "y": ["value", "amount", "total", "rate"],
+      "color": ["group", "series", "condition", "cohort", "treatment", "arm"]
     }
   },
   "defaultStyles": {

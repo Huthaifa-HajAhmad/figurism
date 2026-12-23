@@ -13,28 +13,35 @@ function getLocalFigures(): SavedFigure[] {
   }
 }
 
-function setLocalFigures(figures: SavedFigure[]): void {
-  if (typeof window === 'undefined') return;
+/** Returns false when the browser refuses to store the figures, for example because its space is full. */
+function setLocalFigures(figures: SavedFigure[]): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(figures));
+    return true;
   } catch (err) {
     console.error('Failed to save to localStorage:', err);
+    return false;
   }
 }
 
-export async function getSavedFigures(): Promise<SavedFigure[]> {
+async function getServerFigures(): Promise<SavedFigure[]> {
   try {
     const res = await fetch('/api/figures', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.figures) && data.figures.length > 0) {
-        return data.figures;
-      }
-    }
+    return res.ok ? (await res.json()).figures : [];
   } catch {
-    // Fall back to localStorage
+    return []; // Offline: the figures in this browser are still available.
   }
-  return getLocalFigures();
+}
+
+/** Lists figures from the server and this browser. When both have a figure, the newer copy wins. */
+export async function getSavedFigures(): Promise<SavedFigure[]> {
+  const newestById = new Map<string, SavedFigure>();
+  for (const figure of [...(await getServerFigures()), ...getLocalFigures()]) {
+    const known = newestById.get(figure.id);
+    if (!known || figure.updatedAt > known.updatedAt) newestById.set(figure.id, figure);
+  }
+  return [...newestById.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function getFigureById(id: string): Promise<SavedFigure | null> {
@@ -51,23 +58,17 @@ export async function getFigureById(id: string): Promise<SavedFigure | null> {
   return local.find((f) => f.id === id) || null;
 }
 
+/** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
 export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
+  const local = getLocalFigures();
+  const existing = local.find((f) => f.id === figure.id);
   const updated: SavedFigure = {
     ...figure,
+    createdAt: existing?.createdAt ?? figure.createdAt,
     updatedAt: new Date().toISOString(),
   };
+  const savedLocally = setLocalFigures([updated, ...local.filter((f) => f.id !== updated.id)]);
 
-  // 1. Always update localStorage for instant availability
-  const local = getLocalFigures();
-  const existingIndex = local.findIndex((f) => f.id === updated.id);
-  if (existingIndex >= 0) {
-    local[existingIndex] = updated;
-  } else {
-    local.unshift(updated);
-  }
-  setLocalFigures(local);
-
-  // 2. Try to sync to backend API
   try {
     const res = await fetch('/api/figures', {
       method: 'POST',
@@ -76,27 +77,25 @@ export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (data.figure) return data.figure;
+      if (data.persisted) return data.figure;
     }
   } catch (err) {
-    console.warn('Backend sync failed, saved locally:', err);
+    console.warn('Backend sync failed:', err);
   }
 
+  if (!savedLocally) {
+    throw new Error('The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.');
+  }
   return updated;
 }
 
 export async function deleteFigure(id: string): Promise<void> {
-  // 1. Delete from local storage
-  const local = getLocalFigures();
-  const filtered = local.filter((f) => f.id !== id);
-  setLocalFigures(filtered);
-
-  // 2. Try to delete from API
-  try {
-    await fetch(`/api/figures/${id}`, { method: 'DELETE' });
-  } catch (err) {
-    console.warn('Backend delete failed:', err);
+  const res = await fetch(`/api/figures/${id}`, { method: 'DELETE' });
+  // 401 (guest) and 404 (never synced) mean the figure exists only in this browser.
+  if (!res.ok && res.status !== 401 && res.status !== 404) {
+    throw new Error('The figure could not be deleted from the server. Please try again.');
   }
+  setLocalFigures(getLocalFigures().filter((f) => f.id !== id));
 }
 
 export async function duplicateFigure(id: string): Promise<SavedFigure | null> {

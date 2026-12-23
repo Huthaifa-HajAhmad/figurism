@@ -3,12 +3,11 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useDataStore } from '@/stores/data-store';
 import { parseFile } from '@/lib/parser/csv-parser';
-import { detectPii } from '@/lib/pii/detector';
 
 export function FileDropzone() {
   const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { setFileName, setParsedData, setPiiScanResult, setLoading, setError, resetData } = useDataStore();
+  const { loadData, setLoading, setError, resetData } = useDataStore();
 
   const processFile = useCallback(async (file: File) => {
     resetData();
@@ -29,22 +28,14 @@ export function FileDropzone() {
       return;
     }
 
-    setFileName(file.name);
-
     try {
-      const parsedData = await parseFile(file);
-      setParsedData(parsedData);
-
-      const piiScanResult = detectPii(parsedData.headers, parsedData.rows);
-      if (piiScanResult.hasPii) {
-        setPiiScanResult(piiScanResult);
-      }
+      loadData(await parseFile(file));
     } catch (err: any) {
       setError(err.message || 'Failed to parse file.');
     } finally {
       setLoading(false);
     }
-  }, [setFileName, setParsedData, setPiiScanResult, setLoading, setError, resetData]);
+  }, [loadData, setLoading, setError, resetData]);
 
   const handleDrop = useCallback(async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();

@@ -19,12 +19,20 @@
         "label": "True Positive Rate (Sensitivity)",
         "acceptedTypes": ["numerical", "number", "float"]
       }
+    ],
+    "optionalSlots": [
+      {
+        "name": "group",
+        "label": "Model (one curve each)",
+        "acceptedTypes": ["categorical", "string", "text"]
+      }
     ]
   },
   "detectionRules": {
     "columnNameHints": {
       "fpr": ["fpr", "1_specificity", "false_positive_rate", "false_positives"],
-      "tpr": ["tpr", "sensitivity", "true_positive_rate", "true_positives", "recall"]
+      "tpr": ["tpr", "sensitivity", "true_positive_rate", "true_positives", "recall"],
+      "group": ["model", "classifier", "method", "group"]
     },
     "dataShapeHints": {
       "minRows": 5

@@ -1,99 +1,116 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
+import { compareChromosomes, negativeLog10, pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import { renderAnnotations } from "../annotations/AnnotationRenderer";
+import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-export interface ManhattanPlotProps {
-  data: any[];
-  config?: any;
-  styles?: any;
-  annotations?: any[];
-  journalPreset?: string;
-  width?: number;
-  height?: number;
+interface Variant {
+  chromosome: string;
+  position: number;
+  /** -log10 of the p-value. */
+  y: number;
+  label: string;
 }
 
-export const ManhattanPlot: React.FC<ManhattanPlotProps> = ({
-  data,
-  config,
-  styles,
-  annotations,
-  journalPreset,
-  width,
-  height,
-}) => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
+/** The usual limits in genome-wide studies: "suggestive" and "genome-wide significant". */
+const SUGGESTIVE = negativeLog10(1e-5);
+const SIGNIFICANT = negativeLog10(5e-8);
 
-  useEffect(() => {
-    if (!svgRef.current || !data || data.length === 0) return;
+/** Lays the chromosomes next to each other and returns where each one starts and has its middle. */
+function layOutGenome(variants: Variant[]) {
+  const lengths = d3.rollup(variants, (list) => d3.max(list, (v) => v.position) ?? 0, (v) => v.chromosome);
+  const names = [...lengths.keys()].sort(compareChromosomes);
+  const gap = d3.sum(lengths.values()) * 0.01;
 
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      720,
-      420
-    );
+  let start = 0;
+  const chromosomes = names.map((name) => {
+    const length = Math.max(lengths.get(name) ?? 0, 1);
+    const chromosome = { name, start, middle: start + length / 2 };
+    start += length + gap;
+    return chromosome;
+  });
+  return { chromosomes, total: start };
+}
 
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const mappings = config?.mappings;
+  const chromosomeKey = pickColumn(data, mappings?.chromosome, ["chromosome", "chr", "CHR"]);
+  const positionKey = pickColumn(data, mappings?.position, ["position", "pos", "bp", "BP"]);
+  const pKey = pickColumn(data, mappings?.pvalue, ["pvalue", "p_value", "P"]);
+  const labelKey = pickColumn(data, mappings?.rsid, ["rsid"]);
+  if (!chromosomeKey || !positionKey || !pKey) {
+    drawMessage(svg, size, "Choose the columns for chromosome, position and p-value.");
+    return;
+  }
 
-    const margin = { 
-      top: styles?.marginTop || 30, 
-      right: styles?.marginRight || 25, 
-      bottom: styles?.marginBottom || 50, 
-      left: styles?.marginLeft || 55 
-    };
-    const w = resolvedW - margin.left - margin.right;
-    const h = resolvedH - margin.top - margin.bottom;
+  const variants = data.flatMap((row): Variant[] => {
+    const chromosome = readLabel(row[chromosomeKey])?.replace(/^chr/i, "");
+    const position = readNumber(row[positionKey]);
+    const p = readNumber(row[pKey]);
+    if (!chromosome || position === null || p === null || p < 0 || p > 1) return [];
+    return [{ chromosome, position, y: negativeLog10(p), label: labelKey ? String(row[labelKey]) : "" }];
+  });
+  if (variants.length === 0) {
+    drawMessage(svg, size, `Choose another p-value column: "${pKey}" has no values between 0 and 1.`);
+    return;
+  }
 
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
+  const { chromosomes, total } = layOutGenome(variants);
+  const startOf = new Map(chromosomes.map(({ name, start }) => [name, start]));
+  const indexOf = new Map(chromosomes.map(({ name }, index) => [name, index]));
+  const points = variants.map((variant) => ({ ...variant, x: startOf.get(variant.chromosome)! + variant.position }));
 
-    const chrs = Array.from(new Set(data.map(d => String(d.chromosome))));
-    const sorted = [...data].sort((a,b) => String(a.chromosome).localeCompare(String(b.chromosome)) || a.position - b.position);
+  const frame = createFrame(svg, size, styles);
+  const { g, innerWidth, innerHeight } = frame;
+  const x = d3.scaleLinear().domain([0, total]).range([0, innerWidth]);
+  const usedLimits: number[] = styles?.thresholdY ? [styles.thresholdY] : [SUGGESTIVE, SIGNIFICANT];
+  const limits = styles?.showThresholds === false ? [] : usedLimits;
+  const highest = Math.max(d3.max(points, (point) => point.y) ?? 0, ...limits);
+  const y = d3.scaleLinear().domain([0, highest * 1.05]).range([innerHeight, 0]);
 
-    const x = d3.scaleLinear()
-      .domain([0, sorted.length])
-      .range([0, w]);
+  // Labels that would overlap are left out: small chromosomes are narrower than their number.
+  let lastLabelEnd = -Infinity;
+  const labelled = chromosomes.filter(({ name, middle }) => {
+    const halfWidth = name.length * 4 + 1;
+    if (x(middle) - halfWidth < lastLabelEnd) return false;
+    lastLabelEnd = x(middle) + halfWidth;
+    return true;
+  });
 
-    const y = d3.scaleLinear()
-      .domain([0, d3.max(sorted, d => -Math.log10(d.pvalue)) as number])
-      .range([h, 0]);
+  drawGrid(frame, y, styles, config);
+  drawXAxis(
+    frame,
+    d3.axisBottom(x).tickValues(labelled.map(({ middle }) => middle)).tickFormat((_, i) => labelled[i].name),
+    "Chromosome",
+    styles
+  );
+  drawYAxis(frame, d3.axisLeft(y), `-log10(${pKey})`, styles);
 
-    g.append("g")
-      .attr("transform", `translate(0,${h})`)
-      .call(d3.axisBottom(x).tickFormat(() => ""));
+  const colors = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#3D405B"];
+  g.selectAll("circle")
+    .data(points)
+    .join("circle")
+    .attr("cx", (point) => x(point.x))
+    .attr("cy", (point) => y(point.y))
+    .attr("r", styles?.pointRadius || 3)
+    .attr("opacity", styles?.pointOpacity ?? 0.85)
+    .attr("fill", (point) => colors[indexOf.get(point.chromosome)! % 2]);
 
-    g.append("g")
-      .call(d3.axisLeft(y));
-      
-    const pSuggestive = -Math.log10(1e-5);
-    const pSignif = -Math.log10(5e-8);
-    
-    g.append("line")
-      .attr("x1", 0).attr("x2", w)
-      .attr("y1", y(pSuggestive)).attr("y2", y(pSuggestive))
-      .attr("stroke", "#3D405B").attr("stroke-dasharray", "4,4");
-      
-    g.append("line")
-      .attr("x1", 0).attr("x2", w)
-      .attr("y1", y(pSignif)).attr("y2", y(pSignif))
-      .attr("stroke", "#E07A5F").attr("stroke-dasharray", "4,4");
-    
-    g.selectAll("circle")
-      .data(sorted)
-      .enter()
-      .append("circle")
-      .attr("cx", (d, i) => x(i))
-      .attr("cy", d => y(-Math.log10(d.pvalue)))
-      .attr("r", styles?.pointRadius || 3)
-      .attr("fill", d => chrs.indexOf(String(d.chromosome)) % 2 === 0 ? ((styles?.colors && styles.colors[0]) || "#0D7377") : "#3D405B");
-      
-  }, [data, config, styles, annotations, journalPreset, width, height]);
-
-  return <SvgCanvas ref={svgRef} width={width} height={height} journalPreset={journalPreset} />;
+  limits.forEach((limit) =>
+    drawLimit(g, [0, y(limit)], [innerWidth, y(limit)], styles?.thresholdColor || (limit === SUGGESTIVE ? "#9CA3AF" : "#E07A5F"))
+  );
+  renderAnnotations(g, annotations, {
+    xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y", labelKey: "label",
+  });
+  drawTitles(svg, frame, size.width, styles, config);
 };
+
+export function ManhattanPlot(props: ChartProps) {
+  const svgRef = useChart(props, draw, { width: 720, height: 420 });
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
+}

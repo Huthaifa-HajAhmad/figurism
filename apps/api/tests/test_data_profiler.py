@@ -1,7 +1,9 @@
 """Tests for the data profiler service."""
 
 import pandas as pd
+
 from app.services.data_profiler import DataProfiler
+
 
 def test_profile_simple_dataframe():
     """Test profiling a simple DataFrame with numerical and categorical columns."""

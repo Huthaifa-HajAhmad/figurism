@@ -1,8 +1,10 @@
 """Tests for hierarchical clustering service using unittest and pytest."""
 
 import unittest
+
 from app.models.clustering import ClusteringRequest
 from app.services.clustering_service import ClusteringService
+
 
 class TestClusteringService(unittest.TestCase):
     def test_hierarchical_clustering_basic(self):

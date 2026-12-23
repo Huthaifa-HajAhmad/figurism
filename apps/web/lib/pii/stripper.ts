@@ -1,15 +1,17 @@
+import { cellToText } from './detector';
 import type { PiiMatch, StrippedData, ReplacementLog, ReplacementStrategy, PiiType } from './types';
 
 const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
   NAME: { piiType: 'NAME', method: 'sequential_id', prefix: 'SUBJECT_' },
   DATE_OF_BIRTH: { piiType: 'DATE_OF_BIRTH', method: 'age_from_dob' },
+  DATE: { piiType: 'DATE', method: 'year_only' },
   MEDICAL_RECORD_NUMBER: { piiType: 'MEDICAL_RECORD_NUMBER', method: 'sequential_id', prefix: 'MRN_' },
   EMAIL: { piiType: 'EMAIL', method: 'remove' },
   PHONE: { piiType: 'PHONE', method: 'remove' },
   ADDRESS: { piiType: 'ADDRESS', method: 'remove' },
   SSN: { piiType: 'SSN', method: 'remove' },
   NATIONAL_ID: { piiType: 'NATIONAL_ID', method: 'remove' },
-  FREE_TEXT: { piiType: 'FREE_TEXT', method: 'flag' },
+  FREE_TEXT: { piiType: 'FREE_TEXT', method: 'remove' },
 };
 
 /**
@@ -22,6 +24,12 @@ function calculateAge(dobStr: string): number | 'REDACTED' {
   const diffMs = Date.now() - dob.getTime();
   const ageDate = new Date(diffMs);
   return Math.abs(ageDate.getUTCFullYear() - 1970);
+}
+
+/** Keeps the four-digit year of a date in any order, such as 2024-02-28 or 28/02/2024. */
+function keepYear(dateStr: string): number | 'REDACTED' {
+  const year = dateStr.match(/(?:19|20)\d\d/)?.[0];
+  return year ? Number(year) : 'REDACTED';
 }
 
 /**
@@ -46,19 +54,10 @@ export function stripPii(
   const columnsRemoved: string[] = [];
   const columnsReplaced: string[] = [];
 
-  // Sort matches by index descending so we can safely remove columns if needed
-  // (though in this implementation we just replace with empty string as per requirements)
-  const matchesToProcess = [...matches];
-
-  for (const match of matchesToProcess) {
+  for (const match of matches) {
     const colIdx = match.columnIndex;
     const strategy = DEFAULT_STRATEGIES[match.piiType];
     let affectedRows = 0;
-
-    if (strategy.method === 'flag') {
-      // Do nothing, leave it alone for manual review
-      continue;
-    }
 
     const valueMap = new Map<string, string>();
     let seqCounter = 1;
@@ -69,7 +68,7 @@ export function stripPii(
         continue;
       }
       
-      const strValue = String(originalValue);
+      const strValue = cellToText(originalValue);
       affectedRows++;
 
       if (strategy.method === 'remove') {
@@ -83,6 +82,8 @@ export function stripPii(
         newRows[rowIdx][colIdx] = valueMap.get(strValue);
       } else if (strategy.method === 'age_from_dob') {
         newRows[rowIdx][colIdx] = calculateAge(strValue);
+      } else if (strategy.method === 'year_only') {
+        newRows[rowIdx][colIdx] = keepYear(strValue);
       }
     }
 

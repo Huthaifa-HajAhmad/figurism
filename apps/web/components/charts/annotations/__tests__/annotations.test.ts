@@ -117,3 +117,29 @@ describe("AnnotationRenderer", () => {
     expect(textGroup.select("text").text()).toBe("Overexpressed Region");
   });
 });
+
+describe("annotations that do not match the chart", () => {
+  const draw = (annotation: FigureAnnotation) => {
+    const g = d3.select(document.createElementNS("http://www.w3.org/2000/svg", "svg")).append("g");
+    renderAnnotations(g, [annotation], {
+      xScale: d3.scaleBand().domain(["Control", "Treated"]).range([0, 300]),
+      yScale: d3.scaleLinear().domain([0, 100]).range([200, 0]),
+      innerWidth: 300,
+      innerHeight: 200,
+      data: [{ group: "Control", value: 50 }],
+      xKey: "group",
+      yKey: "value",
+    });
+    return g;
+  };
+
+  it("does not draw a significance bracket between groups that the chart does not have", () => {
+    const g = draw({ id: "b", type: "bracket", group1: "Control", group2: "Deleted", yElevation: 20, label: "***" });
+    expect(g.selectAll(".annotation-bracket").size()).toBe(0);
+  });
+
+  it("keeps an offset of 0", () => {
+    const g = draw({ id: "c", type: "callout", featureId: "Control", dx: 0, dy: 0 });
+    expect(g.select(".annotation-callout path").attr("d")).toBe("M 75 100 L 75 100 L 75 100");
+  });
+});

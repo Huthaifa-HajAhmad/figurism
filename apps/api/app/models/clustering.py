@@ -1,7 +1,9 @@
 """Pydantic models for hierarchical clustering."""
 
 from typing import Literal
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, Field, model_validator
+
 
 class ClusteringRequest(BaseModel):
     matrix: list[list[float]] = Field(..., description="2D matrix of shape (n_rows, n_cols)")
@@ -11,6 +13,16 @@ class ClusteringRequest(BaseModel):
     method: Literal["ward", "average", "complete", "single"] = "ward"
     cluster_rows: bool = True
     cluster_cols: bool = True
+
+    @model_validator(mode="after")
+    def check_input(self) -> "ClusteringRequest":
+        if len(self.matrix) != len(self.row_names):
+            raise ValueError("The matrix needs one row for each row name.")
+        if any(len(row) != len(self.col_names) for row in self.matrix):
+            raise ValueError("Each row of the matrix needs one value for each column name.")
+        if self.method == "ward" and self.metric != "euclidean":
+            raise ValueError('The method "ward" works only with the metric "euclidean".')
+        return self
 
 class DendrogramSegment(BaseModel):
     x1: float

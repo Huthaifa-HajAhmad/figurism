@@ -1,7 +1,9 @@
 """Data profile models."""
 
+from typing import Any
+
 from pydantic import BaseModel
-from typing import List, Any, Optional
+
 
 class ColumnProfile(BaseModel):
     """Profile of a single column in a dataset."""
@@ -9,13 +11,13 @@ class ColumnProfile(BaseModel):
     inferred_type: str
     unique_count: int
     null_count: int
-    min: Optional[float] = None
-    max: Optional[float] = None
-    mean: Optional[float] = None
-    sample_values: List[Any]
+    min: float | None = None
+    max: float | None = None
+    mean: float | None = None
+    sample_values: list[Any]
 
 class DataProfile(BaseModel):
     """Profile of a complete dataset."""
-    columns: List[ColumnProfile]
+    columns: list[ColumnProfile]
     row_count: int
     file_name: str

@@ -52,7 +52,7 @@ describe('RadarChart Component', () => {
     expect(circles.length).toBe(8); // 4 metrics * 2 methods
   });
 
-  it('safely handles non-numeric and NaN values without generating NaN in SVG coordinates', () => {
+  it('leaves out missing values instead of drawing them as a measured 0', () => {
     const malformedData = [
       { metric: 'Accuracy', method: 'ModelA', score: 'N/A' },
       { metric: 'Sensitivity', method: 'ModelA', score: null },
@@ -72,7 +72,7 @@ describe('RadarChart Component', () => {
     );
 
     const circles = container.querySelectorAll('.radar-series circle');
-    expect(circles.length).toBe(4);
+    expect(circles.length).toBe(1);
 
     circles.forEach((circle) => {
       const cx = circle.getAttribute('cx');

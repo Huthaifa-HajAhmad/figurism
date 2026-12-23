@@ -3,27 +3,19 @@
 import React, { useState } from 'react';
 import { useDataStore } from '@/stores/data-store';
 import { parseText } from '@/lib/parser/csv-parser';
-import { detectPii } from '@/lib/pii/detector';
 
 export function PasteInput() {
   const [text, setText] = useState('');
-  const { setRawText, setParsedData, setPiiScanResult, setLoading, setError, resetData } = useDataStore();
+  const { loadData, setLoading, setError, resetData } = useDataStore();
 
   const handleParse = async () => {
     if (!text.trim()) return;
     
     resetData();
     setLoading(true);
-    setRawText(text);
 
     try {
-      const parsedData = await parseText(text);
-      setParsedData(parsedData);
-      
-      const piiScanResult = detectPii(parsedData.headers, parsedData.rows);
-      if (piiScanResult.hasPii) {
-        setPiiScanResult(piiScanResult);
-      }
+      loadData(parseText(text));
     } catch (err: any) {
       setError(err.message || 'Failed to parse data.');
     } finally {

@@ -1,12 +1,10 @@
 """Unit tests for FigureEngineService and export endpoints."""
 
-import io
 import matplotlib.pyplot as plt
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.figure_engine import FigureEngineService, FigureStyle, PALETTE
-
+from app.services.figure_engine import FigureEngineService, FigureStyle
 
 client = TestClient(app)
 
@@ -59,7 +57,7 @@ def test_make_grouped_bar_and_finalize_png_pdf():
 
 
 def test_make_trend_and_heatmap():
-    """Test trend plotting with shadow bands and heatmap matrix rendering."""
+    """Test trend plotting and heatmap matrix rendering."""
     FigureEngineService.apply_publication_style()
     fig, axes = FigureEngineService.create_subplots(1, 2, figsize=(12, 5))
 
@@ -69,8 +67,7 @@ def test_make_trend_and_heatmap():
         x=["T1", "T2", "T3", "T4"],
         y_series=[[1.2, 2.5, 3.1, 4.0]],
         labels=["Response Curve"],
-        ylabel="Score",
-        show_shadow=True
+        ylabel="Score"
     )
 
     # Heatmap

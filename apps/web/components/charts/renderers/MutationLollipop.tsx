@@ -1,304 +1,148 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
-import { SvgCanvas } from "../SvgCanvas";
-import { ChartProps } from "./BarChart";
+import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
+import {
+  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, legendWidth, type Frame,
+} from "../chart-frame";
+import { SvgCanvas } from "../SvgCanvas";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
-
-interface MutationVariant {
+interface Variant {
   pos: number;
   count: number;
-  hgvsp?: string;
-  mutationType: string;
-  domain?: string;
-}
-
-interface ProteinDomain {
   name: string;
-  start: number;
-  end: number;
-  color: string;
+  type: string;
+  domain: string;
 }
-
-const DEFAULT_DOMAINS: ProteinDomain[] = [
-  { name: "TAD", start: 1, end: 40, color: "#BFDBFE" },
-  { name: "PRD", start: 60, end: 94, color: "#DDD6FE" },
-  { name: "DNA-Binding (DBD)", start: 102, end: 292, color: "#FED7AA" },
-  { name: "Tetramer (OD)", start: 325, end: 356, color: "#BBF7D0" },
-];
 
 const TYPE_COLORS: Record<string, string> = {
   missense: "#0D7377",
   nonsense: "#EF4444",
   "stop-gain": "#EF4444",
+  "stop-gained": "#EF4444",
   frameshift: "#8B5CF6",
   "in-frame": "#F59E0B",
   indel: "#F59E0B",
   splice: "#EC4899",
   synonymous: "#9CA3AF",
 };
+const OTHER_TYPE_COLOR = "#4B5563";
+const DOMAIN_COLORS = ["#FED7AA", "#BFDBFE", "#BBF7D0", "#DDD6FE", "#FBCFE8", "#FDE68A"];
+const PROTEIN_HEIGHT = 16;
 
-export function MutationLollipop({
-  data,
-  config,
-  styles,
-  annotations,
-  journalPreset,
-  width,
-  height,
-}: ChartProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+/** "Missense" and "missense_variant" (the name that the tool Ensembl VEP uses) mean the same. */
+const normalizeType = (type: string) => type.toLowerCase().replace(/_variant$/, "").replace(/[_ ]/g, "-");
 
-  useEffect(() => {
-    if (!svgRef.current || !data || data.length === 0) return;
+/** Draws the protein as a bar. Each domain covers the positions that the data gives for it. */
+function drawProtein({ g, innerWidth }: Frame, variants: Variant[], x: d3.ScaleLinear<number, number>, middle: number) {
+  g.append("rect")
+    .attr("y", middle - PROTEIN_HEIGHT / 2)
+    .attr("width", innerWidth)
+    .attr("height", PROTEIN_HEIGHT)
+    .attr("rx", 4)
+    .attr("fill", "#E5E7EB")
+    .attr("stroke", "#9CA3AF");
 
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      720,
-      420
-    );
-
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
-
-    const margin = {
-      top: styles?.marginTop || 45,
-      right: styles?.marginRight || 40,
-      bottom: styles?.marginBottom || 60,
-      left: styles?.marginLeft || 60,
-    };
-
-    const innerWidth = resolvedW - margin.left - margin.right;
-    const innerHeight = resolvedH - margin.top - margin.bottom;
-
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
-
-    const posKey = config?.mappings?.pos || "pos";
-    const countKey = config?.mappings?.count || "count";
-    const hgvspKey = config?.mappings?.hgvsp || "hgvsp";
-    const typeKey = config?.mappings?.mutation_type || "mutation_type";
-    const domainKey = config?.mappings?.domain || "domain";
-
-    // 1. Normalize variants
-    const variants: MutationVariant[] = data.map((d: any, idx: number) => {
-      const pos = Number(d[posKey] ?? d.position ?? d.aa_pos ?? idx * 25 + 1);
-      const count = Number(d[countKey] ?? d.recurrence ?? d.freq ?? 1);
-      const hgvsp = d[hgvspKey] || d.protein_change || d.variant || `p.Pos${pos}`;
-      const mutationType = String(d[typeKey] || d.type || "missense").toLowerCase();
-      const domain = d[domainKey];
-
-      return { pos, count, hgvsp, mutationType, domain };
-    });
-
-    const maxPos = Math.max(d3.max(variants, (d) => d.pos) || 393, 393);
-    const maxCount = Math.max(d3.max(variants, (d) => d.count) || 10, 5);
-
-    const backboneY = innerHeight - 25;
-    const backboneHeight = 16;
-
-    // Scales
-    const xScale = d3.scaleLinear().domain([1, maxPos]).range([0, innerWidth]);
-    const yScale = d3
-      .scaleLinear()
-      .domain([0, maxCount * 1.2])
-      .range([backboneY - 10, 20]);
-
-    // Draw Background Gridlines
-    if (styles?.showGrid !== false) {
-      g.append("g")
-        .attr("class", "grid")
-        .call(
-          d3
-            .axisLeft(yScale)
-            .ticks(5)
-            .tickSize(-innerWidth)
-            .tickFormat(() => "")
-        )
-        .selectAll("line")
-        .attr("stroke", styles?.gridColor || "#E5E7EB")
-        .attr("stroke-dasharray", styles?.gridStyle === "solid" ? "none" : "3,3");
-    }
-
-    // 2. Draw Protein Backbone Track
+  const domains = d3.groups(variants.filter((v) => v.domain), (v) => v.domain);
+  domains.forEach(([name, members], i) => {
+    const [start, end] = d3.extent(members, (v) => v.pos) as [number, number];
+    const width = Math.max(x(end) - x(start), 10);
+    const color = DOMAIN_COLORS[i % DOMAIN_COLORS.length];
     g.append("rect")
-      .attr("x", 0)
-      .attr("y", backboneY - backboneHeight / 2)
-      .attr("width", innerWidth)
-      .attr("height", backboneHeight)
-      .attr("rx", 4)
-      .attr("fill", "#E5E7EB")
-      .attr("stroke", "#9CA3AF")
-      .attr("stroke-width", 1.2);
+      .attr("x", x(start))
+      .attr("y", middle - PROTEIN_HEIGHT / 2 - 2)
+      .attr("width", width)
+      .attr("height", PROTEIN_HEIGHT + 4)
+      .attr("rx", 5)
+      .attr("fill", color)
+      .attr("stroke", d3.color(color)!.darker(0.8).toString());
+    g.append("text")
+      .attr("x", x(start) + width / 2)
+      .attr("y", middle + 3.5)
+      .attr("text-anchor", "middle")
+      .attr("font-family", "DM Sans, sans-serif")
+      .attr("font-size", 9.5)
+      .attr("font-weight", "600")
+      .attr("fill", "#1F2937")
+      .text(name);
+  });
+}
 
-    // 3. Draw Functional Domain Capsules
-    const domains = DEFAULT_DOMAINS.filter((d) => d.end <= maxPos + 20);
-    domains.forEach((dom) => {
-      const dX = xScale(dom.start);
-      const dW = Math.max(xScale(dom.end) - dX, 10);
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const mappings = config?.mappings;
+  const posKey = pickColumn(data, mappings?.pos, ["pos", "position", "aa_pos"]);
+  const countKey = pickColumn(data, mappings?.count, ["count", "recurrence", "freq"]);
+  const nameKey = pickColumn(data, mappings?.hgvsp, ["hgvsp", "protein_change", "variant"]);
+  const typeKey = pickColumn(data, mappings?.mutation_type, ["mutation_type", "type"]);
+  const domainKey = pickColumn(data, mappings?.domain, ["domain"]);
+  if (!posKey || !countKey) return drawMessage(svg, size, "Choose the columns for position and count.");
 
-      const domG = g.append("g");
+  const variants = data.flatMap((row): Variant[] => {
+    const pos = readNumber(row[posKey]);
+    const count = readNumber(row[countKey]);
+    if (pos === null || count === null) return [];
+    const text = (key?: string) => (key && readLabel(row[key])) || "";
+    return [{ pos, count, name: text(nameKey), type: text(typeKey), domain: text(domainKey) }];
+  });
+  if (variants.length === 0) return drawMessage(svg, size, "Choose columns with numbers for position and count.");
 
-      domG
-        .append("rect")
-        .attr("x", dX)
-        .attr("y", backboneY - (backboneHeight + 4) / 2)
-        .attr("width", dW)
-        .attr("height", backboneHeight + 4)
-        .attr("rx", 5)
-        .attr("fill", dom.color)
-        .attr("stroke", d3.color(dom.color)?.darker(0.8)?.toString() || "#6B7280")
-        .attr("stroke-width", 1.2);
+  const colorOf = (type: string) => TYPE_COLORS[normalizeType(type)] ?? OTHER_TYPE_COLOR;
+  const types = [...new Set(variants.map((v) => v.type))].filter((type) => type);
+  const frame = createFrame(svg, size, styles, { right: types.length ? legendWidth(types) : 0 });
+  const { g, innerWidth, innerHeight } = frame;
 
-      domG
-        .append("text")
-        .attr("x", dX + dW / 2)
-        .attr("y", backboneY + 3.5)
+  const maxCount = d3.max(variants, (v) => v.count)!;
+  const proteinMiddle = innerHeight - PROTEIN_HEIGHT;
+  const x = d3.scaleLinear().domain([1, d3.max(variants, (v) => v.pos)! * 1.05]).range([0, innerWidth]);
+  const y = d3.scaleLinear().domain([0, maxCount * 1.2]).range([proteinMiddle - PROTEIN_HEIGHT / 2, 0]);
+  const radius = d3.scaleSqrt().domain([0, maxCount]).range([3, 9.5]);
+
+  drawGrid(frame, y, styles, config);
+  drawXAxis(frame, d3.axisBottom(x).ticks(8), "Amino acid position", styles);
+  drawYAxis(frame, d3.axisLeft(y).ticks(5), countKey, styles);
+  drawProtein(frame, variants, x, proteinMiddle);
+
+  for (const variant of variants) {
+    const [cx, cy, r] = [x(variant.pos), y(variant.count), radius(variant.count)];
+    g.append("line")
+      .attr("x1", cx).attr("x2", cx)
+      .attr("y1", y(0)).attr("y2", cy)
+      .attr("stroke", "#6B7280")
+      .attr("stroke-width", 1.5);
+    g.append("circle")
+      .attr("class", "lollipop-head")
+      .attr("cx", cx)
+      .attr("cy", cy)
+      .attr("r", r)
+      .attr("fill", colorOf(variant.type))
+      .attr("stroke", "#FFFFFF")
+      .attr("stroke-width", 1.5);
+    // Only the frequent mutations get a name. All names together would overlap.
+    if (variant.count >= maxCount * 0.45) {
+      g.append("text")
+        .attr("x", cx)
+        .attr("y", cy - r - 4)
         .attr("text-anchor", "middle")
-        .attr("font-family", "Inter, sans-serif")
+        .attr("font-family", "ui-monospace, monospace")
         .attr("font-size", 9.5)
-        .attr("font-weight", "600")
-        .attr("fill", "#1F2937")
-        .text(dom.name);
-    });
-
-    // 4. Draw Lollipop Pins & Heads
-    const radiusScale = d3.scaleSqrt().domain([1, maxCount]).range([4.5, 9.5]);
-
-    variants.forEach((v) => {
-      const cx = xScale(v.pos);
-      const cy = yScale(v.count);
-      const r = radiusScale(v.count);
-      const color = TYPE_COLORS[v.mutationType] || "#0D7377";
-
-      // Vertical Pin Stick
-      g.append("line")
-        .attr("x1", cx)
-        .attr("y1", backboneY - backboneHeight / 2)
-        .attr("x2", cx)
-        .attr("y2", cy)
-        .attr("stroke", "#6B7280")
-        .attr("stroke-width", 1.5);
-
-      // Lollipop Head
-      g.append("circle")
-        .attr("cx", cx)
-        .attr("cy", cy)
-        .attr("r", r)
-        .attr("fill", color)
-        .attr("stroke", "#FFFFFF")
-        .attr("stroke-width", 1.5)
-        .attr("class", "cursor-pointer");
-
-      // Hotspot Label for high recurrence (top hits)
-      if (v.count >= maxCount * 0.45 && v.hgvsp) {
-        g.append("text")
-          .attr("x", cx)
-          .attr("y", cy - r - 4)
-          .attr("text-anchor", "middle")
-          .attr("font-family", "ui-monospace, monospace")
-          .attr("font-size", 9.5)
-          .attr("font-weight", "bold")
-          .attr("fill", "#111827")
-          .text(v.hgvsp);
-      }
-    });
-
-    // 5. Axes
-    // X Axis
-    const xAxis = d3.axisBottom(xScale).ticks(8).tickFormat((d) => `${d} aa`);
-    const xAxisG = g
-      .append("g")
-      .attr("transform", `translate(0, ${backboneY + backboneHeight + 6})`)
-      .call(xAxis);
-
-    xAxisG.selectAll("text").attr("font-size", styles?.xTickFontSize || 10.5).attr("fill", styles?.xTickColor || "#4B5563");
-    xAxisG.selectAll("line").attr("stroke", "#9CA3AF");
-
-    g.append("text")
-      .attr("x", innerWidth / 2)
-      .attr("y", innerHeight + 25)
-      .attr("text-anchor", "middle")
-      .attr("font-family", "Inter, sans-serif")
-      .attr("font-size", styles?.xAxisFontSize || 11.5)
-      .attr("font-weight", "600")
-      .attr("fill", styles?.xAxisColor || "#374151")
-      .text(styles?.xAxisTitle || "Amino Acid Position (aa)");
-
-    // Y Axis
-    const yAxis = d3.axisLeft(yScale).ticks(5);
-    const yAxisG = g.append("g").call(yAxis);
-    yAxisG.selectAll("text").attr("font-size", styles?.yTickFontSize || 10.5).attr("fill", styles?.yTickColor || "#4B5563");
-
-    g.append("text")
-      .attr("transform", "rotate(-90)")
-      .attr("x", -innerHeight / 2)
-      .attr("y", -42)
-      .attr("text-anchor", "middle")
-      .attr("font-family", "Inter, sans-serif")
-      .attr("font-size", styles?.yAxisFontSize || 11.5)
-      .attr("font-weight", "600")
-      .attr("fill", styles?.yAxisColor || "#374151")
-      .text(styles?.yAxisTitle || "Mutation Recurrence Count");
-
-    // 6. Mutation Type Legend
-    const legendTypes = Array.from(new Set(variants.map((v) => v.mutationType)));
-    if (legendTypes.length > 0) {
-      const legendG = g.append("g").attr("transform", `translate(${innerWidth - legendTypes.length * 90}, -10)`);
-
-      legendTypes.forEach((t, i) => {
-        const itemG = legendG.append("g").attr("transform", `translate(${i * 90}, 0)`);
-        itemG
-          .append("circle")
-          .attr("cx", 0)
-          .attr("cy", 0)
-          .attr("r", 4.5)
-          .attr("fill", TYPE_COLORS[t] || "#0D7377");
-
-        itemG
-          .append("text")
-          .attr("x", 8)
-          .attr("y", 3.5)
-          .attr("font-family", "Inter, sans-serif")
-          .attr("font-size", 9.5)
-          .attr("fill", "#4B5563")
-          .text(t.charAt(0).toUpperCase() + t.slice(1));
-      });
-    }
-
-    // 7. Scientific Annotations
-    renderAnnotations(g, annotations || styles?.annotations, {
-      xScale,
-      yScale,
-      innerWidth,
-      innerHeight,
-      data: variants,
-      xKey: "pos",
-      yKey: "count",
-      labelKey: "hgvsp",
-    });
-
-    // 8. Title
-    const titleText = config?.title || styles?.title;
-    if (titleText) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", margin.top / 2 + 5)
-        .attr("text-anchor", "middle")
-        .attr("font-family", "DM Serif Display, Georgia, serif")
-        .attr("font-size", styles?.titleFontSize || 16)
         .attr("font-weight", "bold")
-        .attr("fill", styles?.titleColor || "#111827")
-        .text(titleText);
+        .attr("fill", "#111827")
+        .text(variant.name);
     }
-  }, [data, config, styles, annotations, journalPreset, width, height]);
+  }
 
-  return <SvgCanvas ref={svgRef} width={width} height={height} journalPreset={journalPreset} />;
+  drawLegend(frame, types.map((type) => ({ label: type, color: colorOf(type) })), styles);
+  renderAnnotations(g, annotations, {
+    xScale: x, yScale: y, innerWidth, innerHeight, data: variants, xKey: "pos", yKey: "count", labelKey: "name",
+  });
+  drawTitles(svg, frame, size.width, styles, config);
+};
+
+export function MutationLollipop(props: ChartProps) {
+  const svgRef = useChart(props, draw, { width: 720, height: 420 });
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
 }

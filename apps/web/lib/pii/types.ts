@@ -5,6 +5,7 @@
 export type PiiType =
   | 'NAME'
   | 'DATE_OF_BIRTH'
+  | 'DATE'
   | 'MEDICAL_RECORD_NUMBER'
   | 'EMAIL'
   | 'PHONE'
@@ -33,7 +34,7 @@ export interface PiiScanResult {
 
 export interface ReplacementStrategy {
   piiType: PiiType;
-  method: 'sequential_id' | 'age_from_dob' | 'remove' | 'flag';
+  method: 'sequential_id' | 'age_from_dob' | 'year_only' | 'remove';
   prefix?: string; // e.g., 'PATIENT_' for sequential_id
 }
 

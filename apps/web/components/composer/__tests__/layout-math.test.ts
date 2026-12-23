@@ -11,8 +11,6 @@ describe('formatPanelLetter', () => {
     expect(formatPanelLetter('F', 'Panel A')).toBe('Panel F');
     expect(formatPanelLetter('G', '[A]')).toBe('[G]');
     expect(formatPanelLetter('D', 'Fig. 1A')).toBe('Fig. 1D');
-    expect(formatPanelLetter('Legend', 'Panel A')).toBe('Legend');
-    expect(formatPanelLetter('legend', '(A)')).toBe('Legend');
   });
 });
 
@@ -100,18 +98,6 @@ describe('computeCompositeLayout', () => {
     expect(layout3x2[0].width).toBe(300);
     // (320 - 20) / 3 = 100
     expect(layout3x2[0].height).toBe(100);
-  });
-
-  it('computes genomics_trio_legend layout with dedicated 4th legend slot', () => {
-    const layout = computeCompositeLayout('genomics_trio_legend', 600, 400, 20);
-    expect(layout).toHaveLength(4);
-    expect(layout[0].defaultLetter).toBe('A');
-    expect(layout[1].defaultLetter).toBe('B');
-    expect(layout[2].defaultLetter).toBe('C');
-    expect(layout[3].defaultLetter).toBe('Legend');
-    expect(layout[3].isLegendSlot).toBe(true);
-    expect(layout[3].x).toBe(310);
-    expect(layout[3].y).toBe(210);
   });
 
   it('computes 1_track_2_bottom layout for wide genomic track plus 2 subpanels', () => {

@@ -61,7 +61,7 @@ export function TemplateCard({ template, compatibility }: TemplateCardProps) {
            <span className={`text-xs px-2 py-1 rounded font-medium ${
              compatibility.score > 20 ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
            }`}>
-             Match Score: {Math.round(compatibility.score)}
+             {compatibility.score > 20 ? 'Good fit for your data' : 'Possible with your data'}
            </span>
         </div>
       )}

@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import { SvgCanvas } from "../SvgCanvas";
 import { ChartProps } from "./BarChart";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { readNumber } from "@/lib/charts/values";
 
 export function RadarChart({
   data,
@@ -208,9 +209,9 @@ export function RadarChart({
 
     // 3. Series Polygons with Defensive NaN Sanitization
     const radarLine = d3
-      .lineRadial<number>()
-      .radius((d) => d)
-      .angle((_, i) => i * angleSlice)
+      .lineRadial<{ radius: number; axis: number }>()
+      .radius((d) => d.radius)
+      .angle((d) => d.axis * angleSlice)
       .curve(d3.curveLinearClosed);
 
     const seriesG = g.append("g").attr("class", "radar-series");
@@ -219,18 +220,18 @@ export function RadarChart({
       const seriesColor = colorScale(seriesName);
       const seriesRows = data.filter((d) => String(d[seriesKey]) === seriesName);
 
-      // Build value lookup map for this series to sanitize NaN and missing entries
+      // A missing value is left out: a point in the centre would look like a measured 0
       const valueMap = new Map<string, number>();
       for (const row of seriesRows) {
-        const ax = String(row[axisKey]);
-        const raw = Number(row[valueKey]);
-        const clean = Number.isFinite(raw) ? raw : 0;
-        valueMap.set(ax, clean);
+        const value = readNumber(row[valueKey]);
+        if (value !== null) valueMap.set(String(row[axisKey]), value);
       }
+      if (valueMap.size === 0) return;
 
       // Map values for each axis in order
       const radii = axes.map((axisName) => {
-        const val = valueMap.get(axisName) ?? 0;
+        const val = valueMap.get(axisName);
+        if (val === undefined) return null;
         const normalized = Math.max(0, Math.min(1.0, val / maxValue));
         return normalized * radius;
       });
@@ -238,7 +239,7 @@ export function RadarChart({
       // Polygon path
       seriesG
         .append("path")
-        .datum(radii)
+        .datum(radii.flatMap((radius, axis) => (radius === null ? [] : [{ radius, axis }])))
         .attr("d", radarLine)
         .attr("fill", seriesColor)
         .attr("fill-opacity", 0.22)
@@ -246,9 +247,9 @@ export function RadarChart({
         .attr("stroke-width", 2.2);
 
       // Vertex dots
-      axes.forEach((_, i) => {
+      radii.forEach((dotRadius, i) => {
+        if (dotRadius === null) return;
         const angle = angleSlice * i - Math.PI / 2;
-        const dotRadius = radii[i];
         const x = dotRadius * Math.cos(angle);
         const y = dotRadius * Math.sin(angle);
 

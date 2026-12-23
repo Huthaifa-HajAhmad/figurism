@@ -124,8 +124,9 @@ export function CompositionBreakdown({
     const xRot = styles?.xTickRotation !== undefined ? styles.xTickRotation : (shouldRotate ? -30 : 0);
 
     const titleText = config?.title || styles?.title;
-    // Provide additional top margin when title is present to prevent legend collision
-    const topMargin = styles?.marginTop || (titleText ? 72 : 52);
+    // Up to four segments, the legend stands between the title and the plot and always needs this room.
+    const legendRoom = segments.length > 1 && segments.length <= 4 ? (titleText ? 72 : 52) : 0;
+    const topMargin = Math.max(styles?.marginTop ?? 52, legendRoom);
 
     const margin = {
       top: topMargin,
@@ -171,6 +172,7 @@ export function CompositionBreakdown({
             .tickSize(-innerWidth)
             .tickFormat(() => "")
         )
+        .call((grid) => grid.select(".domain").remove())
         .selectAll("line")
         .attr("stroke", styles?.gridColor || "#f3f4f6")
         .attr("stroke-dasharray", "3,3");

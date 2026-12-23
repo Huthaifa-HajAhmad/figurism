@@ -2,12 +2,13 @@
 
 import React, { useMemo } from "react";
 import type { CanvasData, PedigreeNode, CanvasConfig } from "./types";
-import { DEFAULT_CANVAS_CONFIG, NODE_SIZE } from "./types";
+import { DEFAULT_CANVAS_CONFIG } from "./types";
 import { NodeShape } from "./NodeShape";
 import { EdgeLine } from "./EdgeLine";
-import { SibshipGroup, computeFamilyChildYOffset } from "./SibshipGroup";
+import { SibshipGroup } from "./SibshipGroup";
 import { AnnotationLayer } from "./AnnotationShape";
-import { groupFamiliesByParents } from "./layout-shared";
+import { findFamilies, groupIntoRows, makeRoomForLabels } from "./label-room";
+import { getActiveLegendItems, legendSize, PedigreeLegend } from "./PedigreeLegend";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
 
 interface PedigreeCanvasProps {
@@ -27,7 +28,8 @@ interface PedigreeCanvasProps {
 
 export function computeViewBox(
   nodes: PedigreeNode[],
-  title?: string
+  title?: string,
+  legendItemCount = 0
 ): { x: number; y: number; w: number; h: number; scaleFactor: number } {
   if (nodes.length === 0) return { x: 0, y: 0, w: 720, h: 480, scaleFactor: 1 };
   const xs = nodes.map((n) => n.x);
@@ -46,7 +48,9 @@ export function computeViewBox(
   const labelMaxW = Math.max(...nodes.map((n) => (n.label?.length ?? 0) * 7));
   const padX = Math.max(85 * scaleFactor, (labelMaxW + 40) * scaleFactor);
   const padTop = (title ? 95 : 65) * scaleFactor;
-  const padBottom = 80 * scaleFactor;
+  // 80 is the room for the labels of the last generation. The legend comes below them.
+  const legendRoom = legendItemCount > 0 ? legendSize(legendItemCount, scaleFactor).height + 18 * scaleFactor : 0;
+  const padBottom = 80 * scaleFactor + legendRoom;
 
   const boxMinX = minX - padX;
   const boxMinY = minY - padTop;
@@ -54,128 +58,6 @@ export function computeViewBox(
   const boxH = Math.max(rawH + padTop + padBottom, 320 * scaleFactor);
 
   return { x: boxMinX, y: boxMinY, w: boxW, h: boxH, scaleFactor };
-}
-
-interface LegendItem {
-  key: string;
-  label: string;
-  renderIcon: (s: number, stroke: string) => React.ReactNode;
-}
-
-function getActiveLegendItems(canvasData: CanvasData, stroke: string): LegendItem[] {
-  const items: LegendItem[] = [];
-
-  // 1. Male & Female
-  items.push({
-    key: "male",
-    label: "Male",
-    renderIcon: (s, strk) => (
-      <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} rx={0.5} />
-    ),
-  });
-
-  items.push({
-    key: "female",
-    label: "Female",
-    renderIcon: (s, strk) => (
-      <circle cx={0} cy={0} r={s / 2} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} />
-    ),
-  });
-
-  // 2. Affected
-  const hasAffected = canvasData.nodes.some((n) => n.affected);
-  if (hasAffected) {
-    items.push({
-      key: "affected",
-      label: "Affected",
-      renderIcon: (s, strk) => (
-        <rect x={-s / 2} y={-s / 2} width={s} height={s} fill={strk} stroke={strk} strokeWidth={1.5} rx={0.5} />
-      ),
-    });
-  }
-
-  // 3. Carrier
-  const hasCarrier = canvasData.nodes.some((n) => n.carrier);
-  if (hasCarrier) {
-    items.push({
-      key: "carrier",
-      label: "Carrier",
-      renderIcon: (s, strk) => (
-        <>
-          <circle cx={0} cy={0} r={s / 2} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} />
-          <circle cx={0} cy={0} r={s * 0.28} fill={strk} />
-        </>
-      ),
-    });
-  }
-
-  // 4. Deceased
-  const hasDeceased = canvasData.nodes.some((n) => n.deceased && !n.stillbirth);
-  if (hasDeceased) {
-    items.push({
-      key: "deceased",
-      label: "Deceased",
-      renderIcon: (s, strk) => (
-        <>
-          <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} rx={0.5} />
-          <line x1={-s / 2 - 2} y1={s / 2 + 2} x2={s / 2 + 2} y2={-s / 2 - 2} stroke={strk} strokeWidth={1.5} />
-        </>
-      ),
-    });
-  }
-
-  // 5. Proband
-  const hasProband = canvasData.nodes.some((n) => n.proband);
-  if (hasProband) {
-    items.push({
-      key: "proband",
-      label: "Proband",
-      renderIcon: (s, strk) => (
-        <g>
-          <line x1={-s * 0.7} y1={s * 0.7} x2={0} y2={0} stroke={strk} strokeWidth={1.8} strokeLinecap="round" />
-          <polygon points={`0,0 ${-2},${5} ${-5},${2}`} fill={strk} />
-          <text x={-s * 0.9} y={s * 0.9} textAnchor="middle" fontSize={s * 0.75} fontWeight="bold" fill={strk} fontFamily="Inter, sans-serif">
-            P
-          </text>
-        </g>
-      ),
-    });
-  }
-
-  // 6. Consanguinity
-  const hasConsang = canvasData.edges.some((e) => e.type === "consanguinity");
-  if (hasConsang) {
-    items.push({
-      key: "consanguinity",
-      label: "Consanguineous",
-      renderIcon: (s, strk) => (
-        <g>
-          <line x1={-s * 0.75} y1={-2.2} x2={s * 0.75} y2={-2.2} stroke={strk} strokeWidth={1.4} />
-          <line x1={-s * 0.75} y1={2.2} x2={s * 0.75} y2={2.2} stroke={strk} strokeWidth={1.4} />
-        </g>
-      ),
-    });
-  }
-
-  // 7. Stillbirth
-  const hasStillbirth = canvasData.nodes.some((n) => n.stillbirth || n.type === "sab");
-  if (hasStillbirth) {
-    items.push({
-      key: "stillbirth",
-      label: "Stillbirth",
-      renderIcon: (s, strk) => (
-        <>
-          <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.2} />
-          <line x1={-s / 2 - 1} y1={s / 2 + 1} x2={s / 2 + 1} y2={-s / 2 - 1} stroke={strk} strokeWidth={1} />
-          <text x={s / 2 + 2} y={s / 2} fontSize={s * 0.65} fontWeight="bold" fill={strk} fontFamily="Inter, sans-serif">
-            SB
-          </text>
-        </>
-      ),
-    });
-  }
-
-  return items;
 }
 
 export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProps>(function PedigreeCanvas(
@@ -201,7 +83,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
     720,
     480
   );
-  const mergedConfig: CanvasConfig = {
+  const mergedConfig = useMemo<CanvasConfig>(() => ({
     ...DEFAULT_CANVAS_CONFIG,
     ...canvasData.settings?.config,
     ...config,
@@ -209,75 +91,24 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
     edgeWidthNormal: styles?.lineWidth || config?.edgeWidthNormal || DEFAULT_CANVAS_CONFIG.edgeWidthNormal,
     nodeStrokeColor: styles?.colors?.[0] || config?.nodeStrokeColor || DEFAULT_CANVAS_CONFIG.nodeStrokeColor,
     edgeColor: styles?.colors?.[0] || config?.edgeColor || DEFAULT_CANVAS_CONFIG.edgeColor,
-  };
+  }), [canvasData.settings?.config, config, styles]);
 
   const effectiveTitle = title || styles?.title;
 
-  const { x, y, w, h, scaleFactor } = useMemo(
-    () => computeViewBox(canvasData.nodes, effectiveTitle),
-    [canvasData.nodes, effectiveTitle]
+  const nodes = useMemo(
+    () => makeRoomForLabels(canvasData, mergedConfig, showAutoLabels, autoLabels),
+    [canvasData, mergedConfig, showAutoLabels, autoLabels]
   );
-
-  // Group nodes by Y to compute Generation Roman numerals (I, II, III, ...)
-  const generationRows = useMemo(() => {
-    const rowMap = new Map<number, PedigreeNode[]>();
-    canvasData.nodes.forEach((node) => {
-      const rowY = Math.round(node.y / 40) * 40;
-      if (!rowMap.has(rowY)) rowMap.set(rowY, []);
-      rowMap.get(rowY)!.push(node);
-    });
-    return Array.from(rowMap.entries()).sort((a, b) => a[0] - b[0]);
-  }, [canvasData.nodes]);
+  const legendItems = showLegend && styles?.showLegend !== false ? getActiveLegendItems(canvasData) : [];
+  const { x, y, w, h, scaleFactor } = computeViewBox(nodes, effectiveTitle, legendItems.length);
+  const legend = legendItems.length > 0 ? legendSize(legendItems.length, scaleFactor) : null;
+  const generationRows = groupIntoRows(nodes);
 
   const romanNumerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
-  // Compute family child Y offsets to prevent overlap with labels/annotations
-  const familyOffsets = useMemo(() => {
-    const offsets = new Map<string, number>();
-    const pcEdges = canvasData.edges.filter((e) => e.type === "parent-child");
-    const childParents = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
-      childParents.get(e.targetId)!.push(e.sourceId);
-    }
-    const familyList = groupFamiliesByParents(childParents);
-    const nodeMap = new Map(canvasData.nodes.map((n) => [n.id, n]));
-
-    const sortedFamilies = familyList.sort((a, b) => {
-      const aParent = a.parentIds[0] ? nodeMap.get(a.parentIds[0]) : null;
-      const bParent = b.parentIds[0] ? nodeMap.get(b.parentIds[0]) : null;
-      return (aParent?.y ?? 0) - (bParent?.y ?? 0);
-    });
-
-    for (const fam of sortedFamilies) {
-      const familyMap = computeFamilyChildYOffset(
-        fam.parentIds,
-        fam.childIds,
-        canvasData.nodes,
-        canvasData.annotations || [],
-        mergedConfig.nodeSize,
-        showAutoLabels,
-        autoLabels,
-        offsets,
-        canvasData.edges,
-        mergedConfig
-      );
-      for (const [nid, delta] of familyMap) offsets.set(nid, delta);
-    }
-
-    return offsets;
-  }, [canvasData.nodes, canvasData.edges, canvasData.annotations, showAutoLabels, autoLabels, mergedConfig]);
-
   // Sibling families for SibshipLayer
   const sibshipFamilies = useMemo(() => {
-    const pcEdges = canvasData.edges.filter((e) => e.type === "parent-child");
-    const childParents = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
-      childParents.get(e.targetId)!.push(e.sourceId);
-    }
-    const familyList = groupFamiliesByParents(childParents);
-    return familyList.map(({ parentIds, childIds }) => {
+    return findFamilies(canvasData.edges).map(({ parentIds, childIds }) => {
       const key = [...parentIds].sort().join("|");
       const coupleEdge = canvasData.edges.find(
         (e) =>
@@ -294,14 +125,12 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
     });
   }, [canvasData.edges]);
 
-  const minNodeX = useMemo(() => {
-    if (canvasData.nodes.length === 0) return 0;
-    return Math.min(...canvasData.nodes.map((n) => n.x));
-  }, [canvasData.nodes]);
+  const minNodeX = Math.min(...nodes.map((n) => n.x));
 
   return (
     <svg
       ref={ref}
+      data-figure="true"
       width={resolvedW}
       height={resolvedH}
       viewBox={`${x} ${y} ${w} ${h}`}
@@ -331,7 +160,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
 
       {/* Generation Roman Numerals on Left Margin */}
       <g className="generation-labels">
-        {generationRows.map(([rowY, rowNodes], idx) => {
+        {generationRows.map((rowNodes, idx) => {
           const genLabel = romanNumerals[idx] || `G${idx + 1}`;
           const labelX = Math.min(minNodeX - 52 * scaleFactor, x + 28 * scaleFactor);
           const avgY = rowNodes.reduce((sum, n) => sum + n.y, 0) / rowNodes.length;
@@ -362,9 +191,8 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
             <EdgeLine
               key={edge.id}
               edge={edge}
-              nodes={canvasData.nodes}
+              nodes={nodes}
               config={mergedConfig}
-              renderOffsets={familyOffsets}
               annotations={canvasData.annotations}
               edges={canvasData.edges}
               showAutoLabels={showAutoLabels}
@@ -380,14 +208,12 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
             key={fam.key}
             parentIds={fam.parentIds}
             childIds={fam.childIds}
-            nodes={canvasData.nodes}
+            nodes={nodes}
             edges={canvasData.edges}
             edgeType={fam.edgeType}
             annotations={canvasData.annotations}
             showAutoLabels={showAutoLabels}
             autoLabels={autoLabels}
-            parentOffsets={familyOffsets}
-            childOffsets={familyOffsets}
             config={mergedConfig}
           />
         ))}
@@ -395,14 +221,14 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
 
       {/* Individual Nodes */}
       <g className="pedigree-nodes">
-        {canvasData.nodes.map((node) => (
+        {nodes.map((node) => (
           <NodeShape
             key={node.id}
             node={node}
             config={mergedConfig}
             autoLabel={showAutoLabels ? autoLabels?.get(node.id) : undefined}
-            renderOffsetY={0}
             scaleFactor={scaleFactor}
+            isSingleParent={sibshipFamilies.some((fam) => fam.parentIds.length === 1 && fam.parentIds[0] === node.id)}
           />
         ))}
       </g>
@@ -411,81 +237,20 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
       {canvasData.annotations && canvasData.annotations.length > 0 && (
         <AnnotationLayer
           annotations={canvasData.annotations}
-          nodes={canvasData.nodes}
+          nodes={nodes}
           config={mergedConfig}
         />
       )}
 
-      {/* Dynamic NSGC Publication Legend Card (Bottom Right) */}
-      {showLegend && styles?.showLegend !== false && (
-        (() => {
-          const legendItems = getActiveLegendItems(canvasData, mergedConfig.nodeStrokeColor || "#111827");
-          if (legendItems.length === 0) return null;
-
-          const cols = legendItems.length <= 4 ? legendItems.length : Math.ceil(legendItems.length / 2);
-          const rows = legendItems.length <= 4 ? 1 : 2;
-
-          const colW = 92 * scaleFactor;
-          const rowH = 24 * scaleFactor;
-          const padL = 12 * scaleFactor;
-          const padT = 10 * scaleFactor;
-
-          const cardW = cols * colW + padL * 2;
-          const cardH = rows * rowH + padT * 2;
-
-          const legendX = x + w - cardW - 24 * scaleFactor;
-          const legendY = y + h - cardH - 18 * scaleFactor;
-
-          const iconSize = 12 * scaleFactor;
-          const fontSize = 10.5 * scaleFactor;
-
-          return (
-            <g transform={`translate(${legendX}, ${legendY})`} className="pedigree-publication-legend">
-              {/* Card Container */}
-              <rect
-                x={0}
-                y={0}
-                width={cardW}
-                height={cardH}
-                rx={6 * scaleFactor}
-                fill="#FFFFFF"
-                stroke="#E5E7EB"
-                strokeWidth={1.2 * scaleFactor}
-                style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.05))" }}
-              />
-
-              {/* Legend Items Grid */}
-              {legendItems.map((item, idx) => {
-                const c = idx % cols;
-                const r = Math.floor(idx / cols);
-                const itemX = padL + c * colW;
-                const itemY = padT + r * rowH + rowH / 2;
-
-                return (
-                  <g key={item.key} transform={`translate(${itemX}, ${itemY})`}>
-                    {/* Icon centered at (iconSize/2, 0) */}
-                    <g transform={`translate(${iconSize / 2}, 0)`}>
-                      {item.renderIcon(iconSize, mergedConfig.nodeStrokeColor || "#111827")}
-                    </g>
-                    {/* Label */}
-                    <text
-                      x={iconSize + 8 * scaleFactor}
-                      y={0}
-                      dominantBaseline="central"
-                      fontSize={fontSize}
-                      fill="#374151"
-                      fontFamily="Inter, sans-serif"
-                      fontWeight="500"
-                      style={{ userSelect: "none" }}
-                    >
-                      {item.label}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
-          );
-        })()
+      {legend && (
+        <PedigreeLegend
+          items={legendItems}
+          size={legend}
+          x={x + w - legend.width - 24 * scaleFactor}
+          y={y + h - legend.height - 18 * scaleFactor}
+          scaleFactor={scaleFactor}
+          stroke={mergedConfig.nodeStrokeColor || "#111827"}
+        />
       )}
 
       {/* Manuscript Panel Letter (Top Left) */}

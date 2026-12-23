@@ -1,13 +1,15 @@
 """Data profiler service."""
 
+from typing import Any
+
 import pandas as pd
-from typing import Dict, Any
+
 
 class DataProfiler:
     """Service to profile pandas DataFrames."""
 
     @staticmethod
-    def profile(df: pd.DataFrame) -> Dict[str, Any]:
+    def profile(df: pd.DataFrame) -> dict[str, Any]:
         """Profiles the given DataFrame.
         
         Args:

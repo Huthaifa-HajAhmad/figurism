@@ -1,5 +1,5 @@
 import type { PedigreeNode, PedigreeEdge, CanvasData } from "./types";
-import { NODE_GAP, GEN_GRID, NODE_SIZE } from "./types";
+import { NODE_GAP, GEN_GRID } from "./types";
 import { buildAdjacency, buildGenerations } from "./layout-shared";
 
 export function computeAutoLayout(

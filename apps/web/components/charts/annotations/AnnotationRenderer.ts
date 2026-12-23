@@ -56,7 +56,7 @@ function renderBracket(
   ann: SignificanceBracketAnnotation,
   context: AnnotationRenderContext
 ) {
-  const { xScale, innerWidth, innerHeight } = context;
+  const { xScale, innerHeight } = context;
 
   // Resolve X positions
   let x1: number | undefined;
@@ -71,9 +71,8 @@ function renderBracket(
     x2 = xScale(ann.group2);
   }
 
-  // Fallbacks if not matching exact keys
-  if (x1 === undefined || isNaN(x1)) x1 = innerWidth * 0.25;
-  if (x2 === undefined || isNaN(x2)) x2 = innerWidth * 0.75;
+  // A bracket makes a statistical claim about two groups. Without both groups there is nothing to claim.
+  if (x1 === undefined || x2 === undefined || isNaN(x1) || isNaN(x2)) return;
 
   // Ensure x1 < x2 for proper bracket orientation
   const leftX = Math.min(x1, x2);
@@ -162,8 +161,8 @@ function renderCallout(
     return;
   }
 
-  const dx = ann.dx || 35;
-  const dy = ann.dy || -35;
+  const dx = ann.dx ?? 35;
+  const dy = ann.dy ?? -35;
   const lx = cx + dx;
   const ly = cy + dy;
   const color = ann.color || "#0D7377";

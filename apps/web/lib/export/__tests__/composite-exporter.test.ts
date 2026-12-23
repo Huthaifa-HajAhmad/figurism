@@ -10,7 +10,9 @@ describe('assembleCompositeSvg', () => {
     
     // Slot 0
     const slot0 = document.createElement('div');
+    slot0.setAttribute('data-slot-index', '0');
     const svg0 = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg0.setAttribute('data-figure', 'true');
     const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     circle.setAttribute('cx', '50');
     circle.setAttribute('cy', '50');
@@ -20,7 +22,9 @@ describe('assembleCompositeSvg', () => {
 
     // Slot 1
     const slot1 = document.createElement('div');
+    slot1.setAttribute('data-slot-index', '1');
     const svg1 = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg1.setAttribute('data-figure', 'true');
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     rect.setAttribute('width', '40');
     svg1.appendChild(rect);
@@ -76,7 +80,9 @@ describe('assembleCompositeSvg', () => {
   it('supports sans-serif font family and alternative letter formats', () => {
     const container = document.createElement('div');
     const slot0 = document.createElement('div');
+    slot0.setAttribute('data-slot-index', '0');
     const svg0 = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg0.setAttribute('data-figure', 'true');
     slot0.appendChild(svg0);
     container.appendChild(slot0);
 

@@ -1,6 +1,7 @@
 import React, { memo } from "react";
 import type { PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG } from "./types";
+import { computeLabelBelowHeight } from "./canvasUtils";
 
 export function getQuadrantsForStyle(style?: string): [boolean, boolean, boolean, boolean] {
   if (!style) return [false, false, false, false];
@@ -29,6 +30,8 @@ interface NodeShapeProps {
   autoLabel?: string;
   renderOffsetY?: number;
   scaleFactor?: number;
+  /** True when the line to the children starts below this symbol and runs behind the labels. */
+  isSingleParent?: boolean;
 }
 
 export const NodeShape = memo(function NodeShape({
@@ -37,6 +40,7 @@ export const NodeShape = memo(function NodeShape({
   autoLabel,
   renderOffsetY = 0,
   scaleFactor = 1,
+  isSingleParent = false,
 }: NodeShapeProps) {
   const cfg = { ...DEFAULT_CANVAS_CONFIG, ...config };
 
@@ -63,6 +67,10 @@ export const NodeShape = memo(function NodeShape({
   const S = cfg.nodeSize * scale;
   const strokeWidth = cfg.edgeWidthNormal;
   const carrierR = cfg.carrierDotRadius;
+
+  const labels = [autoLabel || node.label, node.age, node.condition?.slice(0, 20), node.genotype, node.genotype2, ...(node.additionalGenotypes || [])];
+  const labelWidth = Math.max(...labels.map((text) => text?.length ?? 0)) * 6.3 * scaleFactor;
+  const labelHeight = computeLabelBelowHeight(node, autoLabel, cfg) * scaleFactor;
 
   const renderShadingOverlay = () => {
     if (sStyle === "none" || sStyle === "solid" || sStyle === "striped" || sStyle === "cross-hatched" || sStyle === "dots") {
@@ -100,6 +108,11 @@ export const NodeShape = memo(function NodeShape({
       aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}
     >
+      {/* White behind the labels keeps them readable on top of the line */}
+      {isSingleParent && labelHeight > 0 && (
+        <rect className="label-background" x={-labelWidth / 2} y={S / 2 + 3} width={labelWidth} height={labelHeight + 2} fill="#FFFFFF" />
+      )}
+
       {/* Node Shape by Type */}
       {node.type === "male" && (
         <>

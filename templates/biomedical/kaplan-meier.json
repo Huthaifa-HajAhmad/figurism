@@ -16,7 +16,7 @@
       },
       {
         "name": "event",
-        "label": "Event Status (0=censored, 1=event)",
+        "label": "Event (1 = it happened, 0 = censored)",
         "acceptedTypes": ["numerical", "number", "integer", "boolean"]
       }
     ],
@@ -31,7 +31,7 @@
   "detectionRules": {
     "columnNameHints": {
       "time": ["time", "months", "days", "survival_time", "os_months", "pfs_time"],
-      "event": ["status", "event", "censored", "os_status", "death", "outcome"],
+      "event": ["status", "event", "os_status", "death", "outcome"],
       "group": ["group", "cohort", "genotype", "arm", "treatment", "strata"]
     },
     "dataShapeHints": {

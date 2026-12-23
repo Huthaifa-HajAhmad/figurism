@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { TemplateRegistry, ColumnProfile } from '../../lib/templates/registry';
+import { TemplateRegistry } from '../../lib/templates/registry';
 import { TemplateCard } from './TemplateCard';
 import { Search } from 'lucide-react';
 

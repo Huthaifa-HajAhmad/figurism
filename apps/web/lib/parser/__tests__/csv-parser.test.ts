@@ -69,3 +69,28 @@ Bob\t25\tLos Angeles`;
     expect(result.rows).toHaveLength(2);
   });
 });
+
+describe('PLINK pedigree files (.ped, .fam)', () => {
+  it('reads the six standard columns, which have no header row', async () => {
+    const { parseFile } = await import('../csv-parser');
+    const text = 'FAM1 dad 0 0 1 1\nFAM1 kid dad 0 2 2 A G\nFAM1 baby dad 0 0 -9\n';
+    // The test browser (jsdom) has no File.text(), but real browsers do.
+    const file = Object.assign(new File([text], 'family.fam'), { text: async () => text });
+    const parsed = await parseFile(file);
+    expect(parsed.headers).toEqual(['familyId', 'individualId', 'paternalId', 'maternalId', 'sex', 'affected']);
+    expect(parsed.rows).toEqual([
+      ['FAM1', 'dad', '', '', 'male', false],
+      ['FAM1', 'kid', 'dad', '', 'female', true],
+      ['FAM1', 'baby', 'dad', '', 'unknown', null],
+    ]);
+  });
+});
+
+it('tells the user when a very large file is read only partly', async () => {
+  const { parseFile } = await import('../csv-parser');
+  const file = new File(['a,b\n', '1,2\n'.repeat(10_050)], 'big.csv');
+  Object.defineProperty(file, 'size', { value: 11 * 1024 * 1024 });
+  const parsed = await parseFile(file);
+  expect(parsed.rowCount).toBe(10_000);
+  expect(parsed.parseErrors.map((error) => error.message).join()).toMatch(/first 10,000 rows/);
+});

@@ -1,3 +1,6 @@
+import { setPngDpi } from './png-dpi';
+import { readSize } from './svg-file';
+
 export function exportSvgToString(svgElement: SVGSVGElement): string {
   const serializer = new XMLSerializer();
   return serializer.serializeToString(svgElement);
@@ -17,7 +20,6 @@ export function downloadBlob(blob: Blob, fileName: string): void {
 export interface ExportOptions {
   fileName?: string;
   dpi?: number;
-  scale?: number;
 }
 
 export async function rasterizeSvgClientSide(
@@ -62,45 +64,11 @@ export async function rasterizeSvgClientSide(
   });
 }
 
-export async function exportSvgToPng(
-  svgElement: SVGSVGElement,
-  options: ExportOptions = {}
-): Promise<void> {
-  const { fileName = 'export.png', dpi = 300, scale = 1 } = options;
-  const svgString = exportSvgToString(svgElement);
-  const width = parseFloat(svgElement.getAttribute('width') || '800') || 800;
-  const height = parseFloat(svgElement.getAttribute('height') || '600') || 600;
-
-  try {
-    const response = await fetch('/api/export', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        svg: svgString,
-        format: 'png',
-        dpi: Math.round(dpi * scale),
-        fileName,
-      }),
-    });
-
-    if (response.ok) {
-      const blob = await response.blob();
-      downloadBlob(blob, fileName);
-      return;
-    }
-  } catch {
-    // Backend API unavailable, proceed to client-side fallback
-  }
-
-  // Fallback to client-side high-DPI rasterization
-  try {
-    const blob = await rasterizeSvgClientSide(svgString, width, height, Math.round(dpi * scale));
-    downloadBlob(blob, fileName);
-  } catch (err) {
-    console.error('Error during client-side PNG export fallback:', err);
-    throw err;
-  }
+/** Draws the chart as pixels in the browser, so the file looks like the screen and no data is sent anywhere. */
+export async function exportSvgToPng(svgElement: SVGSVGElement, options: ExportOptions = {}): Promise<void> {
+  const { fileName = 'export.png', dpi = 300 } = options;
+  const { width, height } = readSize(svgElement);
+  const blob = await rasterizeSvgClientSide(exportSvgToString(svgElement), width, height, dpi);
+  const png = setPngDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+  downloadBlob(new Blob([png], { type: 'image/png' }), fileName);
 }
-

@@ -1,37 +1,43 @@
 import { create } from 'zustand';
 import { ParsedData, ColumnType } from '@/lib/parser/types';
-import { PiiScanResult } from '@/lib/pii/types';
+import { inferColumnTypes } from '@/lib/parser/column-inference';
+import { detectPii } from '@/lib/pii/detector';
+import { PiiMatch, PiiScanResult } from '@/lib/pii/types';
 import { stripPii } from '@/lib/pii/stripper';
 
 interface DataState {
-  rawText: string | null;
-  fileName: string | null;
   parsedData: ParsedData | null;
   piiScanResult: PiiScanResult | null;
   isPiiStripped: boolean;
   isLoading: boolean;
   error: string | null;
-  setRawText: (text: string | null) => void;
-  setFileName: (name: string | null) => void;
+  /** Replaces the current dataset and looks for personal data in the new one. */
+  loadData: (data: ParsedData) => void;
   setParsedData: (data: ParsedData) => void;
   updateColumnType: (columnIndex: number, newType: ColumnType) => void;
   setPiiScanResult: (result: PiiScanResult) => void;
-  applyPiiStripping: () => void;
+  /** Strips the given findings. Without an argument it strips everything that was found. */
+  applyPiiStripping: (matches?: PiiMatch[]) => void;
   resetData: () => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
 
 export const useDataStore = create<DataState>((set, get) => ({
-  rawText: null,
-  fileName: null,
   parsedData: null,
   piiScanResult: null,
   isPiiStripped: false,
   isLoading: false,
   error: null,
-  setRawText: (text) => set({ rawText: text }),
-  setFileName: (name) => set({ fileName: name }),
+  loadData: (data) => {
+    const scan = detectPii(data.headers, data.rows);
+    set({
+      parsedData: data,
+      piiScanResult: scan.hasPii ? scan : null,
+      isPiiStripped: false,
+      error: null,
+    });
+  },
   setParsedData: (data) => set({ parsedData: data }),
   updateColumnType: (columnIndex, newType) => {
     const { parsedData } = get();
@@ -42,24 +48,31 @@ export const useDataStore = create<DataState>((set, get) => ({
     }
   },
   setPiiScanResult: (result) => set({ piiScanResult: result }),
-  applyPiiStripping: () => {
+  applyPiiStripping: (selected) => {
     const { parsedData, piiScanResult } = get();
-    if (parsedData && piiScanResult) {
-      const stripped = stripPii(parsedData.headers, parsedData.rows, piiScanResult.matches);
-      set({
-        parsedData: {
-          ...parsedData,
-          headers: stripped.headers,
-          rows: stripped.rows,
-        },
-        isPiiStripped: true,
-        piiScanResult: null,
-      });
-    }
+    if (!parsedData || !piiScanResult) return;
+
+    const matches = selected ?? piiScanResult.matches;
+    const { headers, rows } = stripPii(parsedData.headers, parsedData.rows, matches);
+    const strippedColumns = new Set(matches.map((match) => match.columnIndex));
+    // A column profile holds example values, so profiles of stripped columns are made again.
+    const newProfiles = inferColumnTypes(headers, rows);
+
+    set({
+      parsedData: {
+        ...parsedData,
+        headers,
+        rows,
+        columns: parsedData.columns.map((column, i) => (strippedColumns.has(i) ? newProfiles[i] : column)),
+        // The original drawing of a pedigree file repeats names and birth dates.
+        // Without it, the pedigree is drawn again from the stripped table.
+        canvasData: matches.length > 0 ? undefined : parsedData.canvasData,
+      },
+      isPiiStripped: matches.length === piiScanResult.matches.length,
+      piiScanResult: null,
+    });
   },
   resetData: () => set({
-    rawText: null,
-    fileName: null,
     parsedData: null,
     piiScanResult: null,
     isPiiStripped: false,

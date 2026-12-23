@@ -1,8 +1,7 @@
 import React from 'react';
 import { TemplateGallery } from '../../../components/templates/TemplateGallery';
-import { Sparkles } from 'lucide-react';
 import { AiRecommendations } from '@/components/recommendations/AiRecommendations';
-import { FullAiAnalysisPanel } from '@/components/recommendations/FullAiAnalysisPanel';
+import { DatasetSummaryPanel } from '@/components/recommendations/DatasetSummaryPanel';
 
 export default function TemplatesPage() {
   return (
@@ -14,21 +13,9 @@ export default function TemplatesPage() {
         </p>
       </div>
 
-      <div className="max-w-6xl mx-auto mb-8 bg-[#0D7377]/10 border border-[#0D7377]/20 rounded-xl p-4 flex items-start gap-4">
-        <div className="p-2 bg-[#0D7377] rounded-lg text-white">
-          <Sparkles className="w-5 h-5" />
-        </div>
-        <div>
-          <h4 className="font-semibold text-neutral-900 mb-1">AI Recommendations Active</h4>
-          <p className="text-sm text-neutral-600">
-            Based on your active dataset, we have ranked templates that are most compatible with your data shape and column names.
-          </p>
-        </div>
-      </div>
-      
       <div className="max-w-6xl mx-auto">
         <AiRecommendations />
-        <FullAiAnalysisPanel />
+        <DatasetSummaryPanel />
       </div>
 
       <TemplateGallery />

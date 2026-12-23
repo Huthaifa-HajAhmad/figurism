@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { boxSummary, densityCurve, kaplanMeier, parseEvents, rocCurve } from '../statistics';
+
+describe('kaplanMeier', () => {
+  it('matches the published 6-MP leukaemia example (Freireich 1963), which has many censored patients', () => {
+    const died = [6, 6, 6, 7, 10, 13, 16, 22, 23].map((time) => ({ time, event: true }));
+    const censored = [6, 9, 10, 11, 17, 19, 20, 25, 32, 32, 34, 35].map((time) => ({ time, event: false }));
+    const { steps } = kaplanMeier([...died, ...censored]);
+    const survival = steps.slice(1).map(({ time, survival }) => [time, Number(survival.toFixed(3))]);
+    expect(survival).toEqual([
+      [6, 0.857], [7, 0.807], [10, 0.753], [13, 0.69], [16, 0.627], [22, 0.538], [23, 0.448], [35, 0.448],
+    ]);
+  });
+
+  it('marks censored patients at the height of the curve', () => {
+    const { censored } = kaplanMeier([{ time: 1, event: true }, { time: 2, event: false }]);
+    expect(censored).toEqual([{ time: 2, survival: 0.5 }]);
+  });
+});
+
+describe('parseEvents', () => {
+  it.each([
+    [[1, 0, '1', '0'], [true, false, true, false]],
+    [[true, false], [true, false]],
+    [['Died', 'alive', 'censored', 'Dead'], [true, false, false, true]],
+    [['1:DECEASED', '0:LIVING'], [true, false]],
+    [['yes', 'no', '', null, 'unclear'], [true, false, null, null, null]],
+  ])('reads %j', (values, expected) => {
+    expect(parseEvents(values)).toEqual(expected);
+  });
+
+  it('understands the coding 1 = censored, 2 = died of the R package "survival"', () => {
+    expect(parseEvents([1, 2, 2, 1])).toEqual([false, true, true, false]);
+  });
+});
+
+describe('boxSummary', () => {
+  it('ends the whiskers at real data points and reports what lies beyond', () => {
+    // Quartiles (R type 7): 3.25 and 7.75, so the upper limit is 14.5. The largest value below it is 9.
+    expect(boxSummary([1, 2, 3, 4, 5, 6, 7, 8, 9, 100])).toEqual({
+      q1: 3.25, median: 5.5, q3: 7.75, low: 1, high: 9, outliers: [100],
+    });
+  });
+});
+
+describe('densityCurve', () => {
+  it.each([[[0.1, 0.12, 0.13, 0.5, 0.52, 0.9]], [[1000, 1100, 1500, 2000]]])('has an area of about 1 for %j', (values) => {
+    const curve = densityCurve(values, 5);
+    const area = curve.slice(1).reduce(
+      (sum, point, i) => sum + ((point.density + curve[i].density) / 2) * (point.value - curve[i].value), 0
+    );
+    expect(area).toBeCloseTo(1, 2);
+  });
+
+  it('shows two peaks for two clearly separate groups between 0 and 1', () => {
+    const values = [0.1, 0.11, 0.12, 0.1, 0.13, 0.9, 0.91, 0.92, 0.9, 0.89];
+    const at = (value: number) =>
+      densityCurve(values).reduce((a, b) => (Math.abs(b.value - value) < Math.abs(a.value - value) ? b : a)).density;
+    expect(at(0.5)).toBeLessThan(at(0.11) / 2);
+  });
+
+  it('returns nothing when there is no spread', () => {
+    expect(densityCurve([3, 3, 3])).toEqual([]);
+  });
+});
+
+describe('rocCurve', () => {
+  it('sorts steps with the same false positive rate and adds the end points', () => {
+    const { points, auc } = rocCurve([{ fpr: 0.5, tpr: 1 }, { fpr: 0, tpr: 0.8 }, { fpr: 0, tpr: 0.4 }]);
+    expect(points).toEqual([
+      { fpr: 0, tpr: 0 }, { fpr: 0, tpr: 0.4 }, { fpr: 0, tpr: 0.8 }, { fpr: 0.5, tpr: 1 }, { fpr: 1, tpr: 1 },
+    ]);
+    expect(auc).toBeCloseTo(0.95);
+  });
+});

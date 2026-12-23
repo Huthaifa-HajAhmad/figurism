@@ -1,9 +1,16 @@
 import type { PiiMatch, PiiScanResult, PiiType } from './types';
-import { COLUMN_NAME_PATTERNS, VALUE_PATTERNS } from './patterns';
+import {
+  COLUMN_NAME_PATTERNS,
+  MAY_HOLD_PERSON_NAMES,
+  NAMES_SOMETHING_ELSE,
+  PERSON_NAME,
+  VALUE_PATTERNS,
+} from './patterns';
 
 const RECOMMENDATION_MAP: Record<PiiType, PiiMatch['recommendation']> = {
   NAME: 'replace',
   DATE_OF_BIRTH: 'replace',
+  DATE: 'replace',
   MEDICAL_RECORD_NUMBER: 'replace',
   EMAIL: 'strip',
   PHONE: 'strip',
@@ -13,99 +20,75 @@ const RECOMMENDATION_MAP: Record<PiiType, PiiMatch['recommendation']> = {
   FREE_TEXT: 'flag_for_review',
 };
 
-/**
- * Scans tabular data for Personally Identifiable Information (PII).
- * Uses a two-pass strategy: column name heuristics followed by value pattern scanning.
- * 
- * @param headers - Array of column header strings
- * @param rows - 2D array of data rows
- * @param sampleSize - Number of rows to sample for value scanning (default: 100)
- * @returns PiiScanResult detailing the findings
- */
-export function detectPii(
-  headers: string[],
-  rows: unknown[][],
-  sampleSize: number = 100
-): PiiScanResult {
-  const startTime = performance.now();
-  const matches: PiiMatch[] = [];
-  const rowsToSample = Math.min(sampleSize, rows.length);
-  const piiTypes = Object.keys(COLUMN_NAME_PATTERNS) as PiiType[];
+const MAX_SAMPLES = 3;
 
-  for (let colIndex = 0; colIndex < headers.length; colIndex++) {
-    const columnName = headers[colIndex] || '';
-    let foundPiiType: PiiType | null = null;
-    let detectionMethod: PiiMatch['detectionMethod'] | null = null;
-    let confidence = 0;
-    const sampleMatches: string[] = [];
+/** "patientDob" and "patient_dob" both become "patient dob". */
+function splitColumnName(name: string): string {
+  return name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.\-\s]+/g, ' ').trim();
+}
 
-    // Pass 1: Column name heuristics
-    for (const type of piiTypes) {
-      const patterns = COLUMN_NAME_PATTERNS[type];
-      if (patterns.some((pattern) => pattern.test(columnName))) {
-        foundPiiType = type;
-        detectionMethod = 'column_name';
-        confidence = 0.8;
-        break;
-      }
-    }
+/** The CSV reader turns some dates into Date objects, so they are written back as text here. */
+export function cellToText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return value instanceof Date ? value.toISOString() : String(value).trim();
+}
 
-    // Pass 2: Value pattern scanning (if applicable)
-    // We scan values if we didn't find a column match, OR to increase confidence
-    for (let rowIndex = 0; rowIndex < rowsToSample; rowIndex++) {
-      const cellValue = rows[rowIndex]?.[colIndex];
-      if (cellValue === null || cellValue === undefined || cellValue === '') continue;
-      
-      const strValue = String(cellValue);
+/** The value patterns to try in one column. Person names count only where people are likely. */
+function patternsFor(columnName: string): [PiiType, RegExp][] {
+  const mayHoldNames = MAY_HOLD_PERSON_NAMES.test(columnName) && !NAMES_SOMETHING_ELSE.test(columnName);
+  return mayHoldNames ? [...VALUE_PATTERNS, ['NAME', PERSON_NAME]] : VALUE_PATTERNS;
+}
 
-      if (detectionMethod === 'column_name' && foundPiiType) {
-        // If we already have a column match, let's see if values match the same type to boost confidence
-        if (VALUE_PATTERNS[foundPiiType].test(strValue)) {
-          confidence = 0.95;
-          detectionMethod = 'both';
-          if (sampleMatches.length < 3) sampleMatches.push(strValue);
-        }
-      } else if (foundPiiType) {
-        // Already found by value_pattern in a previous row
-        if (VALUE_PATTERNS[foundPiiType].test(strValue)) {
-          if (sampleMatches.length < 3 && !sampleMatches.includes(strValue)) {
-            sampleMatches.push(strValue);
-          }
-        }
-      } else {
-        // If no match yet, try all value patterns
-        for (const type of piiTypes) {
-          if (VALUE_PATTERNS[type].test(strValue)) {
-            foundPiiType = type;
-            detectionMethod = 'value_pattern';
-            confidence = 0.7;
-            if (sampleMatches.length < 3) sampleMatches.push(strValue);
-            break; // Stop checking types for this cell
-          }
-        }
-      }
-    }
+function scanColumn(header: string, columnIndex: number, rows: unknown[][]): PiiMatch | null {
+  const name = splitColumnName(header);
+  const typeFromName = COLUMN_NAME_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0];
 
-    if (foundPiiType) {
-      matches.push({
-        columnIndex: colIndex,
-        columnName,
-        piiType: foundPiiType,
-        confidence,
-        detectionMethod: detectionMethod as PiiMatch['detectionMethod'],
-        sampleMatches,
-        recommendation: RECOMMENDATION_MAP[foundPiiType],
-      });
-    }
+  let candidates = patternsFor(name);
+  if (typeFromName) {
+    // The name already decided the type. Values can only confirm it.
+    const valueType = typeFromName === 'DATE_OF_BIRTH' ? 'DATE' : typeFromName;
+    candidates = [...VALUE_PATTERNS, ['NAME', PERSON_NAME] as [PiiType, RegExp]].filter(([type]) => type === valueType);
   }
 
-  const scanDurationMs = performance.now() - startTime;
+  let typeFromValues: PiiType | undefined;
+  const sampleMatches = new Set<string>();
+  for (const row of rows) {
+    if (candidates.length === 0 || sampleMatches.size === MAX_SAMPLES) break;
+    const text = cellToText(row[columnIndex]);
+    const hit = text && candidates.find(([, pattern]) => pattern.test(text));
+    if (!hit) continue;
+    typeFromValues ??= hit[0];
+    candidates = [hit];
+    sampleMatches.add(text);
+  }
+
+  const piiType = typeFromName ?? typeFromValues;
+  if (!piiType) return null;
+  const foundBothWays = typeFromName && typeFromValues;
+  return {
+    columnIndex,
+    columnName: header,
+    piiType,
+    confidence: foundBothWays ? 0.95 : typeFromName ? 0.8 : 0.7,
+    detectionMethod: foundBothWays ? 'both' : typeFromName ? 'column_name' : 'value_pattern',
+    sampleMatches: [...sampleMatches],
+    recommendation: RECOMMENDATION_MAP[piiType],
+  };
+}
+
+/**
+ * Looks for personal data (PII, "personally identifiable information") in a table.
+ * It checks the name of every column and then the values in all rows.
+ */
+export function detectPii(headers: string[], rows: unknown[][]): PiiScanResult {
+  const startTime = performance.now();
+  const matches = headers.flatMap((header, index) => scanColumn(header, index, rows) ?? []);
 
   return {
     hasPii: matches.length > 0,
     matches,
     scannedColumns: headers.length,
-    scannedRows: rowsToSample,
-    scanDurationMs,
+    scannedRows: rows.length,
+    scanDurationMs: performance.now() - startTime,
   };
 }

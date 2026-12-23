@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import { 
   CompositePanelSlot, 
   MultiPanelLayoutGrid, 
@@ -9,8 +9,8 @@ import {
 } from "@/lib/figures/types";
 import { computeCompositeLayout, formatPanelLetter } from "./layout-math";
 import { ChartRenderer } from "../charts/ChartRenderer";
-import { Plus, X, RefreshCw, ArrowLeftRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { COLOR_PALETTES, getPalette } from "@/lib/color/palettes";
+import { Plus, X, RefreshCw, ArrowLeftRight } from "lucide-react";
+import { getPalette } from "@/lib/color/palettes";
 
 export interface CompositeCanvasProps {
   layoutGrid: MultiPanelLayoutGrid;
@@ -28,7 +28,6 @@ export interface CompositeCanvasProps {
   onSwapSlots?: (slotA: number, slotB: number) => void;
   harmonizePalette?: boolean;
   sharedPaletteId?: string;
-  legendPosition?: 'none' | 'top' | 'bottom' | 'right';
   zoom?: number;
 }
 
@@ -50,16 +49,11 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
       onSwapSlots,
       harmonizePalette = false,
       sharedPaletteId = 'okabe_ito',
-      legendPosition = 'none',
       zoom = 100,
     },
     ref
   ) => {
-    const activePalette = getPalette(sharedPaletteId);
-    const legendBarHeight = (legendPosition === 'top' || legendPosition === 'bottom') ? 37 : 0;
-    const availableGridHeight = Math.max(100, height - legendBarHeight);
-
-    const slots = computeCompositeLayout(layoutGrid, width, availableGridHeight, gap, {
+    const slots = computeCompositeLayout(layoutGrid, width, height, gap, {
       splitRatioRow,
       splitRatioCol,
     });
@@ -75,18 +69,6 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
           transform: `scale(${zoom / 100})`,
         }}
       >
-        {/* Optional Top Shared Legend */}
-        {legendPosition === 'top' && (
-          <div className="w-full px-6 py-2 border-b border-gray-100 flex items-center justify-center gap-6 bg-gray-50/50 flex-shrink-0">
-            {activePalette.colors.slice(0, 4).map((c, i) => (
-              <div key={i} className="flex items-center gap-1.5 text-xs font-medium text-gray-700">
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c }} />
-                <span>Group {String.fromCharCode(65 + i)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
         {/* Main Panels Grid Container */}
         <div className="relative flex-1 w-full h-full overflow-hidden">
           {slots.map((slotBox) => {
@@ -98,13 +80,14 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
 
             const effectiveStyles: EditorStyles = {
               ...(panel?.styles || {}),
-              paletteId: (harmonizePalette && sharedPaletteId) ? sharedPaletteId : panel?.styles?.paletteId,
+              ...(harmonizePalette && { paletteId: sharedPaletteId, colors: getPalette(sharedPaletteId).colors }),
               panelLetter: "", // Panel letter rendered explicitly in composite header
             };
 
             return (
               <div
                 key={slotBox.slotIndex}
+                data-slot-index={slotBox.slotIndex}
                 className="absolute group overflow-hidden bg-white/60 border border-gray-100 rounded-lg transition-all"
                 style={{
                   left: `${slotBox.x}px`,
@@ -176,36 +159,6 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                       />
                     </div>
                   </div>
-                ) : slotBox.isLegendSlot ? (
-                  // Dedicated Shared Cohort/Variant Legend Slot
-                  <div className="w-full h-full bg-slate-50/80 border border-slate-200/80 rounded-lg flex flex-col items-center justify-center p-4 gap-3 select-none">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Shared Cohort / Variant Legend
-                    </span>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                      {activePalette.colors.slice(0, 6).map((c, i) => (
-                        <div key={i} className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
-                          <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: c }} />
-                          <span>
-                            {i === 0
-                              ? "Proband / Case"
-                              : i === 1
-                              ? "Control / Benign"
-                              : i === 2
-                              ? "Pathogenic"
-                              : i === 3
-                              ? "VUS"
-                              : i === 4
-                              ? "Wildtype"
-                              : `Cohort ${i + 1}`}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <span className="text-[9px] text-slate-400 italic">
-                      Dedicated axis preserves uncrowded data panels (figures4papers standard)
-                    </span>
-                  </div>
                 ) : (
                   // Empty Slot Dropzone
                   <div 
@@ -233,17 +186,6 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
           })}
         </div>
 
-        {/* Optional Bottom Shared Legend */}
-        {legendPosition === 'bottom' && (
-          <div className="w-full px-6 py-2 border-t border-gray-100 flex items-center justify-center gap-6 bg-gray-50/50 flex-shrink-0">
-            {activePalette.colors.slice(0, 4).map((c, i) => (
-              <div key={i} className="flex items-center gap-1.5 text-xs font-medium text-gray-700">
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c }} />
-                <span>Group {String.fromCharCode(65 + i)}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     );
   }

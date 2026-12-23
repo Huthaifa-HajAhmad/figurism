@@ -8,7 +8,7 @@ export default function AppLayout({
 }) {
   return (
     <div className="min-h-screen flex">
-      {/* Sidebar Navigation Skeleton */}
+      {/* Sidebar Navigation */}
       <aside className="w-[260px] glass-panel border-r border-border h-screen sticky top-0 flex flex-col p-4">
         <div className="mb-8 px-4">
           <Link href="/dashboard" className="font-display text-h2 text-accent">Figurism</Link>
@@ -18,8 +18,8 @@ export default function AppLayout({
           <Link href="/dashboard" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
             <span>📊</span> Dashboard
           </Link>
-          <Link href="/visualizations" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
-            <span>📈</span> Visualizations
+          <Link href="/templates" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
+            <span>📈</span> Templates
           </Link>
           <Link href="/composer" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
             <span>📐</span> Manuscript Composer
@@ -30,9 +30,6 @@ export default function AppLayout({
         </nav>
         
         <div className="mt-auto flex flex-col gap-2">
-          <Link href="/settings" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
-            <span>⚙️</span> Settings
-          </Link>
           <UserMenu />
         </div>
       </aside>

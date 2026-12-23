@@ -7,7 +7,6 @@ export interface SlotLayoutBox {
   y: number;
   width: number;
   height: number;
-  isLegendSlot?: boolean;
 }
 
 export interface CompositeLayoutOptions {
@@ -19,7 +18,6 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
 export function formatPanelLetter(letter: string, format: PanelLetterFormat = '(A)'): string {
   if (!letter) return '(A)';
-  if (letter.toLowerCase() === 'legend') return 'Legend';
   const clean = letter.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'A';
   switch (format) {
     case '(A)':
@@ -162,19 +160,6 @@ export function computeCompositeLayout(
         });
       }
       return slots;
-    }
-
-    case 'genomics_trio_legend': {
-      const leftW = Math.round((totalWidth - safeGap) * splitRatioCol);
-      const rightW = totalWidth - safeGap - leftW;
-      const topH = Math.round((totalHeight - safeGap) * splitRatioRow);
-      const bottomH = totalHeight - safeGap - topH;
-      return [
-        { slotIndex: 0, defaultLetter: 'A', x: 0, y: 0, width: leftW, height: topH },
-        { slotIndex: 1, defaultLetter: 'B', x: leftW + safeGap, y: 0, width: rightW, height: topH },
-        { slotIndex: 2, defaultLetter: 'C', x: 0, y: topH + safeGap, width: leftW, height: bottomH },
-        { slotIndex: 3, defaultLetter: 'Legend', x: leftW + safeGap, y: topH + safeGap, width: rightW, height: bottomH, isLegendSlot: true },
-      ];
     }
 
     case '1_track_2_bottom': {

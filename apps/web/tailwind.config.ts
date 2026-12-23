@@ -49,12 +49,21 @@ const config: Config = {
         'data-sm': ['11px', { lineHeight: '1.4' }],
       },
       borderRadius: {
+        xs: '4px',
         sm: '6px',
         md: '8px',
         lg: '12px',
         xl: '16px',
       },
+      spacing: {
+        84: '21rem',
+      },
+      backdropBlur: {
+        xs: '4px',
+      },
       boxShadow: {
+        '2xs': '0 1px 1px rgba(26, 25, 24, 0.04)',
+        '2xl': '0 25px 50px rgba(26, 25, 24, 0.18)',
         xs: '0 1px 2px rgba(26, 25, 24, 0.04)',
         sm: '0 1px 3px rgba(26, 25, 24, 0.06), 0 1px 2px rgba(26, 25, 24, 0.04)',
         md: '0 4px 6px rgba(26, 25, 24, 0.06), 0 2px 4px rgba(26, 25, 24, 0.04)',

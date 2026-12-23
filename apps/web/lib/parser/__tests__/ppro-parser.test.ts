@@ -136,4 +136,19 @@ describe('ppro-parser', () => {
     expect(parsed.canvasData?.annotations).toHaveLength(1);
     expect(parsed.canvasData?.annotations?.[0].text).toBe('Confirmed Hom');
   });
+
+  it('calculates positions when the file has none, so people do not overlap', () => {
+    const nodes = ['dad', 'mum', 'kid'].map((id) => ({ id, type: id === 'dad' ? 'male' : 'female' }));
+    const edges = [
+      { id: 'e1', type: 'parent-child', sourceId: 'dad', targetId: 'kid' },
+      { id: 'e2', type: 'parent-child', sourceId: 'mum', targetId: 'kid' },
+    ];
+    const { canvasData } = parsePproData({ export_type: 'pedigree', canvas_data: { nodes, edges } });
+    const positions = new Set(canvasData!.nodes.map((node) => `${node.x},${node.y}`));
+    expect(positions.size).toBe(3);
+  });
+
+  it('does not mistake another JSON file for a pedigree', () => {
+    expect(parsePproData({ format_version: '1.0', samples: [] }).isPpro).toBe(false);
+  });
 });

@@ -3,6 +3,44 @@ import type { ParsedData, ParseOptions, ParseError } from './types';
 import { inferColumnTypes } from './column-inference';
 import { parsePproData } from './ppro-parser';
 
+const LARGE_FILE_BYTES = 10 * 1024 * 1024;
+const LARGE_FILE_ROWS = 10_000;
+
+const PED_HEADERS = ['familyId', 'individualId', 'paternalId', 'maternalId', 'sex', 'affected'];
+const PED_SEX: Record<string, string> = { '1': 'male', '2': 'female' };
+const PED_AFFECTED: Record<string, boolean> = { '1': false, '2': true };
+
+/**
+ * Reads a PLINK pedigree file. It has no header row, and its first six columns are always the same:
+ * family, person, father, mother, sex (1 = male, 2 = female) and phenotype (1 = healthy, 2 = affected).
+ * "0" means that a parent is not in the file. Genotype columns after these six are ignored.
+ */
+function parsePedText(text: string, fileName: string): ParsedData {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '' && !line.startsWith('#'));
+  const parseErrors: ParseError[] = [];
+  const rows = lines.map((line, row): unknown[] => {
+    const cells = line.trim().split(/\s+/);
+    if (cells.length < 6) parseErrors.push({ row, message: `Expected 6 columns but found ${cells.length}` });
+    const [family, person, father, mother, sex, phenotype] = cells;
+    return [
+      family,
+      person,
+      father === '0' ? '' : father,
+      mother === '0' ? '' : mother,
+      PED_SEX[sex] ?? 'unknown',
+      PED_AFFECTED[phenotype] ?? null,
+    ];
+  });
+  return {
+    headers: PED_HEADERS,
+    rows,
+    rowCount: rows.length,
+    columns: inferColumnTypes(PED_HEADERS, rows),
+    fileName,
+    parseErrors,
+  };
+}
+
 /**
  * Common configuration for Papa Parse
  */
@@ -94,13 +132,13 @@ export async function parseFile(file: File, options?: ParseOptions): Promise<Par
     }
   }
 
+  if (/\.(ped|fam)$/i.test(file.name)) {
+    return parsePedText(await file.text(), file.name);
+  }
+
   return new Promise((resolve, reject) => {
-    let parseOptions = options;
-    
-    // For large files (>10MB), only preview the first 10000 rows if not explicitly set
-    if (file.size > 10 * 1024 * 1024 && (!options || !options.maxRows)) {
-      parseOptions = { ...options, maxRows: 10000 };
-    }
+    const isShortened = file.size > LARGE_FILE_BYTES && !options?.maxRows;
+    const parseOptions = isShortened ? { ...options, maxRows: LARGE_FILE_ROWS } : options;
 
     const config = getPapaConfig(parseOptions);
 
@@ -108,7 +146,14 @@ export async function parseFile(file: File, options?: ParseOptions): Promise<Par
       ...config,
       encoding: options?.encoding || 'utf-8',
       complete: (results) => {
-        resolve(transformResult(results, parseOptions, file.name));
+        const parsed = transformResult(results, parseOptions, file.name);
+        if (isShortened) {
+          parsed.parseErrors.push({
+            row: -1,
+            message: `The file is larger than 10 MB. Only the first ${LARGE_FILE_ROWS.toLocaleString('en-US')} rows were read.`,
+          });
+        }
+        resolve(parsed);
       },
       error: (error) => {
         reject(error);

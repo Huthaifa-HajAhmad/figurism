@@ -1,149 +1,82 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
+import { kaplanMeier, parseEvents, type SurvivalPoint, type SurvivalRecord } from "@/lib/charts/statistics";
+import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
+import { renderAnnotations } from "../annotations/AnnotationRenderer";
+import {
+  CHART_COLORS, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, legendWidth, type Frame,
+} from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-export interface KaplanMeierProps {
-  data: any[];
-  config?: any;
-  styles?: any;
-  annotations?: any[];
-  journalPreset?: string;
-  width?: number;
-  height?: number;
+function readPatients(data: Row[], timeKey: string, eventKey: string, groupKey?: string) {
+  const events = parseEvents(data.map((row) => row[eventKey]));
+  return data.flatMap((row, index): (SurvivalRecord & { group: string })[] => {
+    const time = readNumber(row[timeKey]);
+    const event = events[index];
+    if (time === null || time < 0 || event === null) return [];
+    return [{ time, event, group: (groupKey && readLabel(row[groupKey])) || "All patients" }];
+  });
 }
 
-export const KaplanMeier: React.FC<KaplanMeierProps> = ({
-  data,
-  config,
-  styles,
-  annotations,
-  journalPreset,
-  width,
-  height,
-}) => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
+function drawCurve({ g }: Frame, records: SurvivalRecord[], x: d3.ScaleLinear<number, number>, y: d3.ScaleLinear<number, number>, color: string, lineWidth: number) {
+  const { steps, censored } = kaplanMeier(records);
+  g.append("path")
+    .attr("class", "survival-curve")
+    .attr("fill", "none")
+    .attr("stroke", color)
+    .attr("stroke-width", lineWidth)
+    .attr("d", d3.line<SurvivalPoint>().curve(d3.curveStepAfter).x((p) => x(p.time)).y((p) => y(p.survival))(steps));
 
-  useEffect(() => {
-    if (!svgRef.current || !data || data.length === 0) return;
+  // Each "+" is a patient who left the study without an event.
+  for (const { time, survival } of censored) {
+    g.append("path")
+      .attr("class", "censored")
+      .attr("stroke", color)
+      .attr("stroke-width", 1.5)
+      .attr("d", `M${x(time) - 3},${y(survival)}h6M${x(time)},${y(survival) - 3}v6`);
+  }
+}
 
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      600,
-      400
-    );
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const timeKey = pickColumn(data, config?.mappings?.time, ["time"]);
+  const eventKey = pickColumn(data, config?.mappings?.event, ["event", "status"]);
+  if (!timeKey || !eventKey) {
+    drawMessage(svg, size, "Choose a time column and an event column (1 = event, 0 = censored).");
+    return;
+  }
 
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
+  const patients = readPatients(data, timeKey, eventKey, pickColumn(data, config?.mappings?.group, ["group"]));
+  if (patients.length === 0) {
+    drawMessage(svg, size, `Choose another event column: "${eventKey}" has no values such as 1/0 or died/alive.`);
+    return;
+  }
 
-    const margin = { 
-      top: styles?.marginTop || 35, 
-      right: styles?.marginRight || 100, 
-      bottom: styles?.marginBottom || 50, 
-      left: styles?.marginLeft || 55 
-    };
-    const w = resolvedW - margin.left - margin.right;
-    const h = resolvedH - margin.top - margin.bottom;
+  const groups = [...d3.group(patients, (patient) => patient.group)];
+  const colors = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const legend = groups.map(([name, records], i) => ({
+    label: `${name} (n = ${records.length})`,
+    color: colors[i % colors.length] as string,
+  }));
 
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
-      
-    const x = d3.scaleLinear()
-      .domain([0, d3.max(data, d => Number(d.time)) || 100])
-      .range([0, w]);
+  const frame = createFrame(svg, size, styles, { right: legendWidth(legend.map((item) => item.label)) });
+  const { innerWidth, innerHeight } = frame;
+  const x = d3.scaleLinear().domain([0, d3.max(patients, (p) => p.time) || 1]).range([0, innerWidth]);
+  const y = d3.scaleLinear().domain([0, 1]).range([innerHeight, 0]);
 
-    const y = d3.scaleLinear()
-      .domain([0, 1])
-      .range([h, 0]);
-
-    g.append("g")
-      .attr("transform", `translate(0,${h})`)
-      .call(d3.axisBottom(x));
-
-    g.append("g")
-      .call(d3.axisLeft(y));
-
-    const colorPalette = (styles?.colors && styles.colors.length > 0) 
-      ? styles.colors 
-      : ["#0D7377", "#E07A5F", "#3D405B", "#8B5CF6"];
-
-    const color = d3.scaleOrdinal().range(colorPalette);
-    const groups = Array.from(new Set(data.map(d => String(d.group || "All"))));
-    
-    groups.forEach((grp, i) => {
-        const groupData = data.filter(d => String(d.group || "All") === grp).sort((a,b) => Number(a.time) - Number(b.time));
-        
-        let surv = 1.0;
-        let atRisk = groupData.length;
-        const pts: any[] = [{ time: 0, surv: 1.0 }];
-        
-        groupData.forEach(d => {
-            if(d.event === 1 || d.event === "1" || d.event === true || d.event === "died") {
-                surv -= (1 / groupData.length);
-                pts.push({ time: Number(d.time), surv: Math.max(0, surv) });
-            }
-            atRisk--;
-            
-            if(d.event === 0 || d.event === "0" || d.event === false || d.event === "censored") {
-                // censor tick '+'
-                g.append("line")
-                    .attr("x1", x(Number(d.time)) - 3)
-                    .attr("x2", x(Number(d.time)) + 3)
-                    .attr("y1", y(surv))
-                    .attr("y2", y(surv))
-                    .attr("stroke", color(grp) as string)
-                    .attr("stroke-width", 1.5);
-                g.append("line")
-                    .attr("x1", x(Number(d.time)))
-                    .attr("x2", x(Number(d.time)))
-                    .attr("y1", y(surv) - 3)
-                    .attr("y2", y(surv) + 3)
-                    .attr("stroke", color(grp) as string)
-                    .attr("stroke-width", 1.5);
-            }
-        });
-        
-        const line = d3.line<any>()
-            .curve(d3.curveStepAfter)
-            .x(d => x(d.time))
-            .y(d => y(d.surv));
-            
-        g.append("path")
-            .datum(pts)
-            .attr("fill", "none")
-            .attr("stroke", color(grp) as string)
-            .attr("stroke-width", styles?.lineWidth || 2)
-            .attr("d", line);
-            
-        g.append("text")
-            .attr("x", w + 10)
-            .attr("y", i * 20 + 10)
-            .text(grp)
-            .attr("fill", color(grp) as string)
-            .attr("font-size", "11px")
-            .attr("font-weight", "500");
-    });
-
-    // Title
-    const titleText = config?.title || styles?.title;
-    if (titleText) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", margin.top / 2 + 5)
-        .attr("text-anchor", "middle")
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", styles?.titleFontSize || 16)
-        .attr("fill", styles?.titleColor || "#111827")
-        .text(titleText);
-    }
-      
-  }, [data, config, styles, annotations, journalPreset, width, height]);
-
-  return <SvgCanvas ref={svgRef} width={width} height={height} journalPreset={journalPreset} />;
+  drawGrid(frame, y, styles, config);
+  drawXAxis(frame, d3.axisBottom(x), timeKey, styles);
+  drawYAxis(frame, d3.axisLeft(y), "Survival probability", styles);
+  groups.forEach(([, records], i) => drawCurve(frame, records, x, y, legend[i].color, styles?.lineWidth || 2));
+  drawLegend(frame, legend, styles);
+  renderAnnotations(frame.g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
+  drawTitles(svg, frame, size.width, styles, config);
 };
+
+export function KaplanMeier(props: ChartProps) {
+  const svgRef = useChart(props, draw);
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
+}

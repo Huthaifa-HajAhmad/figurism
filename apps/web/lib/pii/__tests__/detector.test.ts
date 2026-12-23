@@ -74,4 +74,49 @@ describe('PII Detector', () => {
     const result = detectPii(['col1'], [[null], [undefined], ['']]);
     expect(result.hasPii).toBe(false);
   });
+
+  describe('scientific columns that only look like personal data', () => {
+    it.each([
+      ['phenotype', ['Affected', 'Unaffected', 'Unaffected']],
+      ['ethnicity', ['European', 'African', 'Asian']],
+      ['inheritance_mode', ['Autosomal Dominant', 'Autosomal Recessive']],
+      ['rsid', ['rs34355', 'rs428350', 'rs12345678']],
+      ['position', [91534298, 105716180, 21012529]],
+      ['read_count', [1234567890, 2345678901]],
+      ['disease_state', ['Control', 'Treated']],
+      ['sequence', ['ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT']],
+    ])('does not flag %s', (header, values) => {
+      expect(detectPii([header], values.map((value) => [value])).matches).toEqual([]);
+    });
+  });
+
+  describe('personal data in less obvious places', () => {
+    it('finds a single e-mail address far down in a long table', () => {
+      const rows: unknown[][] = Array.from({ length: 500 }, () => ['ok']);
+      rows[450] = ['jane@hospital.org'];
+      expect(detectPii(['status'], rows).matches[0]?.piiType).toBe('EMAIL');
+    });
+
+    it.each([
+      ['patient_dob', 'DATE_OF_BIRTH', '1980-05-01'],
+      ['contactEmail', 'EMAIL', 'a@b.org'],
+      ['home_address', 'ADDRESS', '1 Main Street'],
+      ['clinicalNotes', 'FREE_TEXT', 'ok'],
+    ])('understands the column name %s', (header, type, value) => {
+      expect(detectPii([header], [[value]]).matches[0]?.piiType).toBe(type);
+    });
+
+    it.each(['name', 'participant', 'label'])('finds person names in a column called %s', (header) => {
+      const rows = [['Jane Doe'], ["Liam O'Brien"], ['José Álvarez']];
+      expect(detectPii([header], rows).matches[0]?.piiType).toBe('NAME');
+    });
+
+    it('treats other dates as dates, not as dates of birth', () => {
+      expect(detectPii(['admitted'], [['2024-02-01'], ['2024-03-05']]).matches[0]?.piiType).toBe('DATE');
+    });
+
+    it('recognizes dates that the CSV reader already turned into Date objects', () => {
+      expect(detectPii(['admitted'], [[new Date('2024-02-01T10:00:00Z')]]).matches[0]?.piiType).toBe('DATE');
+    });
+  });
 });

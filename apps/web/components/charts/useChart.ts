@@ -1,0 +1,25 @@
+import { useEffect, useRef } from "react";
+import * as d3 from "d3";
+import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import type { ChartProps } from "./renderers/BarChart";
+
+export type ChartSvg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
+export type DrawChart = (svg: ChartSvg, props: ChartProps, size: { width: number; height: number }) => void;
+
+/** Draws a chart with D3 and draws it again when the data or a setting changes. */
+export function useChart(props: ChartProps, draw: DrawChart, fallbackSize = { width: 600, height: 400 }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const { data, config, styles, annotations, journalPreset, width, height } = props;
+
+  useEffect(() => {
+    if (!svgRef.current || !data || data.length === 0) return;
+    const svg = d3.select(svgRef.current);
+    svg.selectAll("*").remove();
+    const shownAnnotations = annotations ?? styles?.annotations;
+    draw(svg, { ...props, annotations: shownAnnotations }, resolveChartDimensions(journalPreset, width, height, fallbackSize.width, fallbackSize.height));
+    // "props" is a new object on every render, so its parts are listed instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, config, styles, annotations, journalPreset, width, height, draw]);
+
+  return svgRef;
+}

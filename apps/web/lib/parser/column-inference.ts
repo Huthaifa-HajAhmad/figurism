@@ -1,4 +1,4 @@
-import type { ColumnProfile, ColumnType } from './types';
+import type { ColumnProfile } from './types';
 
 /**
  * Helper to compute median
@@ -17,15 +17,16 @@ const BOOLEAN_VALUES = new Set([
   'true', 'false', 'yes', 'no', '1', '0', 't', 'f', 'y', 'n'
 ]);
 
+const NUMERIC_DATE = /^(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/;
+const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
+
 /**
  * Checks if a value looks like a date.
+ * Date.parse alone is not enough: browsers read "Sample 1" as 1 January 2001.
  */
-function isDateString(val: string): boolean {
-  if (!val || val.length < 6) return false; // Too short to be a meaningful date
-  const isoMatch = /^(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})/;
-  if (isoMatch.test(val)) return true;
-  const parsed = Date.parse(val);
-  return !isNaN(parsed);
+export function isDateValue(value: unknown, text: string): boolean {
+  if (value instanceof Date || NUMERIC_DATE.test(text)) return true;
+  return MONTH_NAME.test(text) && /\d/.test(text) && !isNaN(Date.parse(text));
 }
 
 /**
@@ -36,13 +37,12 @@ function isDateString(val: string): boolean {
  */
 export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnProfile[] {
   return headers.map((header, colIndex) => {
-    const allValues = rows.map(row => row[colIndex]);
-    const sampleValues = allValues.slice(0, 200); // Analyze first min(rows.length, 200)
+    const values = rows.map(row => row[colIndex]);
 
     let nullCount = 0;
     const nonNullValues: unknown[] = [];
     
-    sampleValues.forEach(val => {
+    values.forEach(val => {
       if (val === null || val === undefined || val === '') {
         nullCount++;
       } else {
@@ -50,7 +50,7 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       }
     });
 
-    const totalCount = sampleValues.length;
+    const totalCount = values.length;
     const validCount = nonNullValues.length;
     
     const uniqueValues = new Set(nonNullValues);
@@ -63,7 +63,7 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       uniqueCount,
       nullCount,
       totalCount,
-      sampleValues: sampleValues.slice(0, 10), // keep just a few for actual profile sample
+      sampleValues: values.slice(0, 10),
     };
 
     if (validCount === 0) {
@@ -81,7 +81,7 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
 
     // Column name heuristics for boosting
     const isPvalueHint = /p_value|pvalue|p\.value|padj|fdr/.test(headerLower);
-    const isGeneHint = /gene|symbol|hugo/.test(headerLower);
+    const isGeneHint = /gene|symbol|hugo/.test(headerLower) && !/type|class|count|length/.test(headerLower);
     const isDateHint = /date|time|dob/.test(headerLower);
     const isCategoricalHint = /sex|gender|group|category|type|class/.test(headerLower);
 
@@ -101,12 +101,12 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       }
 
       // Date check
-      if (typeof val === 'string' && isDateString(strVal)) {
+      if (isDateValue(val, strVal)) {
         dateCount++;
       }
 
       // Genomic ID check
-      const isGene = /^[A-Z]{1,2}\d{1,5}[A-Z]?$/.test(strVal) && isGeneHint;
+      const isGene = isGeneHint && /^[A-Z][\w.-]{1,19}$/.test(strVal);
       const isRsId = /^rs\d+$/i.test(strVal);
       const isChrPos = /^chr[0-9XY]+:[0-9]+/i.test(strVal);
       if (isGene || isRsId || isChrPos) {
@@ -129,8 +129,9 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       profile.inferredType = 'numerical';
       profile.confidence = Math.min(numRatio + (isPvalueHint ? 0.2 : 0), 1);
       
-      profile.min = Math.min(...numericValues);
-      profile.max = Math.max(...numericValues);
+      // Math.min(...values) fails on very long columns, because it passes every value as an argument.
+      profile.min = numericValues.reduce((a, b) => Math.min(a, b));
+      profile.max = numericValues.reduce((a, b) => Math.max(a, b));
       profile.mean = numericValues.reduce((a, b) => a + b, 0) / numericValues.length;
       profile.median = getMedian(numericValues);
     } else if (boolRatio > 0.9) {

@@ -1,38 +1,27 @@
 import { describe, it, expect } from 'vitest';
-import { resolveChartDimensions, JOURNAL_DIMENSION_PRESETS } from '../resolve-dimensions';
+import { resolveChartDimensions, sizeLabel } from '../resolve-dimensions';
+
+const toMm = (px: number) => (px * 25.4) / 96;
 
 describe('resolveChartDimensions', () => {
-  it('resolves journal presets accurately', () => {
-    const nat = resolveChartDimensions('nature_genetics_2col');
-    expect(nat.width).toBe(720);
-    expect(nat.height).toBe(480);
-
-    const ajhg1 = resolveChartDimensions('ajhg');
-    expect(ajhg1.width).toBe(330);
-    expect(ajhg1.height).toBe(330);
-
-    const nat15 = resolveChartDimensions('nature_genetics_1_5col');
-    expect(nat15.width).toBe(500);
-    expect(nat15.height).toBe(400);
-
-    const cell15 = resolveChartDimensions('cell_genomics_1_5col');
-    expect(cell15.width).toBe(460);
-    expect(cell15.height).toBe(380);
-
-    const trackWide = resolveChartDimensions('nature_genetics_track_wide');
-    expect(trackWide.width).toBe(720);
-    expect(trackWide.height).toBe(240);
+  it.each([
+    ['nature_genetics_2col', 183], ['nature_genetics', 89], ['nature_genetics_1_5col', 120],
+    ['ajhg_2col', 174], ['ajhg', 85], ['gim_2col', 178], ['gim', 86], ['ajmg', 83],
+  ])('gives %s the column width that the journal asks for: %i mm', (preset, mm) => {
+    expect(Math.abs(toMm(resolveChartDimensions(preset).width) - mm)).toBeLessThan(0.2);
   });
 
   it('prioritizes explicit width and height when supplied', () => {
-    const custom = resolveChartDimensions('nature_genetics_2col', 500, 300);
-    expect(custom.width).toBe(500);
-    expect(custom.height).toBe(300);
+    expect(resolveChartDimensions('nature_genetics_2col', 500, 300)).toEqual({ width: 500, height: 300 });
   });
 
   it('uses fallbacks when preset is unknown or undefined', () => {
-    const fallback = resolveChartDimensions(undefined, undefined, undefined, 650, 420);
-    expect(fallback.width).toBe(650);
-    expect(fallback.height).toBe(420);
+    expect(resolveChartDimensions(undefined, undefined, undefined, 650, 420)).toEqual({ width: 650, height: 420 });
+  });
+});
+
+describe('sizeLabel', () => {
+  it('describes the real size of the figure', () => {
+    expect(sizeLabel('ajhg')).toBe('85 × 85 mm');
   });
 });

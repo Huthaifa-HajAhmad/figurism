@@ -1,5 +1,8 @@
 """Export service."""
 
+# An SVG file counts 96 pixels for each inch.
+SVG_PIXELS_PER_INCH = 96
+
 class ExportService:
     """Service for handling file exports."""
     
@@ -16,6 +19,6 @@ class ExportService:
         """
         try:
             import cairosvg
-            return cairosvg.svg2png(bytestring=svg_string.encode('utf-8'), dpi=dpi)
+            return cairosvg.svg2png(bytestring=svg_string.encode('utf-8'), scale=dpi / SVG_PIXELS_PER_INCH)
         except (ImportError, OSError):
             raise RuntimeError("cairosvg or system Cairo C-library is not installed in the current environment")

@@ -6,7 +6,7 @@ import { useDataStore } from '@/stores/data-store';
 import { parseText } from '@/lib/parser/csv-parser';
 
 export function SampleDataLoader() {
-  const { setRawText, setFileName, setParsedData, setLoading, setError, resetData } = useDataStore();
+  const { loadData, setLoading, setError, resetData } = useDataStore();
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const handleLoadSample = async (id: string, fileName: string) => {
@@ -17,11 +17,7 @@ export function SampleDataLoader() {
       resetData();
 
       const csvContent = await getSampleDatasetContent(id);
-      const parsed = parseText(csvContent);
-
-      setRawText(csvContent);
-      setFileName(fileName);
-      setParsedData({ ...parsed, fileName });
+      loadData({ ...parseText(csvContent), fileName });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load sample dataset');
     } finally {
@@ -41,7 +37,7 @@ export function SampleDataLoader() {
     <div className="bg-white rounded-xl shadow-sm border p-6 mb-8">
       <h2 className="text-xl font-bold font-serif text-gray-900 mb-4">Try a Sample Dataset</h2>
       <p className="text-sm text-gray-600 mb-6">
-        Don't have your own data ready? Use one of our realistic sample datasets to explore Figurism's capabilities.
+        No data of your own at hand? Explore Figurism with one of these sample datasets.
       </p>
       
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

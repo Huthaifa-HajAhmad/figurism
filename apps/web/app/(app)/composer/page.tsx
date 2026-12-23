@@ -7,24 +7,19 @@ import {
   Download, 
   LayoutGrid, 
   Sliders, 
-  Layers, 
   Palette, 
-  Plus, 
   X, 
   ZoomIn, 
   ZoomOut, 
   RotateCcw, 
   Loader2, 
   Check, 
-  Sparkles,
   Type,
-  Maximize2,
   FileText,
   Copy,
   Printer,
   ChevronDown,
   ChevronUp,
-  Edit3,
   AlignLeft
 } from "lucide-react";
 import { CompositeCanvas } from "@/components/composer/CompositeCanvas";
@@ -37,13 +32,18 @@ import {
 import { getSavedFigures } from "@/lib/figures/storage";
 import { computeCompositeLayout, formatPanelLetter } from "@/components/composer/layout-math";
 import { exportCompositeFigure } from "@/lib/export/composite-exporter";
+import { toFileName } from "@/lib/export/svg-file";
+import { captionToLatex, captionToMarkdown } from "@/lib/figures/caption";
+import { pxToMm, resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { rowsToRecords } from "@/lib/parser/records";
+import { COMPOSER_EXAMPLES } from "@/lib/sample-data/composer-examples";
 import { PalettePicker } from "@/components/editor/PalettePicker";
 
 const JOURNAL_PRESETS = [
-  { value: "nature_double", label: "Nature Genetics (183mm)", width: 700, badge: "183mm" },
-  { value: "ajhg_double", label: "AJHG / Cell (174mm)", width: 660, badge: "174mm" },
-  { value: "gim_double", label: "GIM (178mm)", width: 680, badge: "178mm" },
-  { value: "single_column", label: "Single Column (89mm)", width: 340, badge: "89mm" },
+  { value: "nature_double", label: "Nature Genetics (183mm)" },
+  { value: "ajhg_double", label: "AJHG / Cell (174mm)" },
+  { value: "gim_double", label: "GIM (178mm)" },
+  { value: "single_column", label: "Single Column (89mm)" },
 ];
 
 const GRID_OPTIONS: { value: MultiPanelLayoutGrid; label: string; description: string; count: number }[] = [
@@ -69,105 +69,16 @@ const LETTER_FORMATS: { value: PanelLetterFormat; label: string }[] = [
   { value: "[A]", label: "[A]" },
 ];
 
-interface TemplatePresetItem {
-  templateId: string;
-  title: string;
-  captionNote?: string;
-  data: Record<string, unknown>[];
-  columnMappings: Record<string, string>;
-}
+type Example = (typeof COMPOSER_EXAMPLES)[number];
 
-const TEMPLATE_PRESETS: TemplatePresetItem[] = [
-  {
-    templateId: "volcano-plot",
-    title: "Differential Expression",
-    captionNote: "Volcano plot illustrating statistically significant upregulated and downregulated transcripts.",
-    data: [
-      { gene: "BRCA1", log2fc: 3.4, pvalue: 0.0001 },
-      { gene: "TP53", log2fc: -2.1, pvalue: 0.003 },
-      { gene: "EGFR", log2fc: 4.8, pvalue: 0.00005 },
-      { gene: "MYC", log2fc: 1.9, pvalue: 0.012 },
-      { gene: "VEGFA", log2fc: -1.2, pvalue: 0.045 },
-      { gene: "TNF", log2fc: 0.4, pvalue: 0.23 },
-    ],
-    columnMappings: { x: "log2fc", y: "pvalue", label: "gene" },
-  },
-  {
-    templateId: "box-plot",
-    title: "Cohort Distribution",
-    captionNote: "Box plot representation of biomarker quantification across control and treated arms.",
-    data: [
-      { category: "Control", value: 12.4 },
-      { category: "Control", value: 14.1 },
-      { category: "Control", value: 13.5 },
-      { category: "Treated", value: 24.2 },
-      { category: "Treated", value: 26.8 },
-      { category: "Treated", value: 22.9 },
-    ],
-    columnMappings: { x: "category", y: "value" },
-  },
-  {
-    templateId: "kaplan-meier",
-    title: "Overall Survival",
-    captionNote: "Kaplan-Meier survival curves comparing wildtype vs mutant carrier cohorts over 36 months.",
-    data: [
-      { time: 0, survival: 1.0, group: "Wildtype" },
-      { time: 12, survival: 0.85, group: "Wildtype" },
-      { time: 24, survival: 0.72, group: "Wildtype" },
-      { time: 36, survival: 0.65, group: "Wildtype" },
-      { time: 0, survival: 1.0, group: "Mutant" },
-      { time: 12, survival: 0.60, group: "Mutant" },
-      { time: 24, survival: 0.42, group: "Mutant" },
-      { time: 36, survival: 0.28, group: "Mutant" },
-    ],
-    columnMappings: { time: "time", survival: "survival", group: "group" },
-  },
-  {
-    templateId: "scatter-plot",
-    title: "Correlation Analysis",
-    captionNote: "Bivariate scatter plot displaying linear correlation across clinical samples.",
-    data: [
-      { x: 1.2, y: 15.4, label: "Sample 1" },
-      { x: 2.4, y: 22.1, label: "Sample 2" },
-      { x: 3.1, y: 28.5, label: "Sample 3" },
-      { x: 4.5, y: 35.2, label: "Sample 4" },
-      { x: 5.2, y: 44.0, label: "Sample 5" },
-    ],
-    columnMappings: { x: "x", y: "y", label: "label" },
-  },
-  {
-    templateId: "pedigree-tree",
-    title: "Clinical Pedigree Tree",
-    captionNote: "Three-generation family pedigree depicting autosomal dominant inheritance of c.5266dupC.",
-    data: [
-      { individualId: "I-1", sex: "male", affected: false, deceased: true, age: "d.78", genotype: "wt" },
-      { individualId: "I-2", sex: "female", affected: true, deceased: false, age: "74y", genotype: "c.5266dupC (+/-)", condition: "Breast Ca (48y)" },
-      { individualId: "II-1", paternalId: "I-1", maternalId: "I-2", sex: "female", affected: true, carrier: true, proband: true, age: "42y", genotype: "c.5266dupC (+/-)", condition: "Ovarian Ca (40y)" },
-      { individualId: "II-2", paternalId: "I-1", maternalId: "I-2", sex: "male", affected: false, carrier: true, deceased: false, age: "45y", genotype: "c.5266dupC (+/-)" },
-    ],
-    columnMappings: { individualId: "individualId", paternalId: "paternalId", maternalId: "maternalId", sex: "sex", affected: "affected", genotype: "genotype", age: "age", deceased: "deceased", proband: "proband", carrier: "carrier" },
-  },
-  {
-    templateId: "mutation-lollipop",
-    title: "TP53 Mutation Distribution",
-    captionNote: "Lollipop plot illustrating amino-acid recurrent hotspot distribution along TP53 functional domains.",
-    data: [
-      { pos: 175, count: 48, hgvsp: "p.R175H", mutation_type: "missense", domain: "DBD" },
-      { pos: 248, count: 62, hgvsp: "p.R248Q", mutation_type: "missense", domain: "DBD" },
-      { pos: 273, count: 55, hgvsp: "p.R273H", mutation_type: "missense", domain: "DBD" },
-      { pos: 282, count: 28, hgvsp: "p.R282W", mutation_type: "missense", domain: "DBD" },
-      { pos: 196, count: 18, hgvsp: "p.R196*", mutation_type: "nonsense", domain: "DBD" },
-      { pos: 213, count: 14, hgvsp: "p.Y213*", mutation_type: "nonsense", domain: "DBD" },
-      { pos: 342, count: 8, hgvsp: "p.R342fs", mutation_type: "frameshift", domain: "OD" },
-    ],
-    columnMappings: { pos: "pos", count: "count", hgvsp: "hgvsp", mutation_type: "mutation_type", domain: "domain" },
-  },
-];
+function createExamplePanel(example: Example, slotIndex: number, letter: string): CompositePanelSlot {
+  return { ...example, id: `panel_${Date.now()}_${slotIndex}`, slotIndex, letter, styles: { fontSize: 11 } };
+}
 
 export default function ComposerPage() {
   const canvasContainerRef = useRef<HTMLDivElement>(null);
 
-  const [figureTitle, setFigureTitle] = useState("Figure 1: Genomic & Clinical Architecture");
+  const [figureTitle, setFigureTitle] = useState("Figure 1");
   const [layoutGrid, setLayoutGrid] = useState<MultiPanelLayoutGrid>("2x2");
   const [journalPreset, setJournalPreset] = useState("nature_double");
   const [gap, setGap] = useState(16);
@@ -178,15 +89,13 @@ export default function ComposerPage() {
   const [panelLetterFormat, setPanelLetterFormat] = useState<PanelLetterFormat>("(A)");
   const [panelLetterFontSize, setPanelLetterFontSize] = useState(18);
   const [panelLetterFontFamily, setPanelLetterFontFamily] = useState<'serif' | 'sans'>('serif');
-  const [customLetters, setCustomLetters] = useState<Record<number, string>>({});
 
   const [zoom, setZoom] = useState(100);
   const [harmonizePalette, setHarmonizePalette] = useState(false);
   const [sharedPaletteId, setSharedPaletteId] = useState("okabe_ito");
-  const [legendPosition, setLegendPosition] = useState<'none' | 'top' | 'bottom' | 'right'>('none');
 
   const [isCaptionOpen, setIsCaptionOpen] = useState(false);
-  const [compositeCaptionIntro, setCompositeCaptionIntro] = useState("Integrated genomic profiling and cohort survival characterization across primary and secondary patient cohorts.");
+  const [compositeCaptionIntro, setCompositeCaptionIntro] = useState("");
   const [copiedCaptionFormat, setCopiedCaptionFormat] = useState<string | null>(null);
 
   const [isExporting, setIsExporting] = useState(false);
@@ -196,30 +105,11 @@ export default function ComposerPage() {
   const [modalTab, setModalTab] = useState<"saved" | "templates">("saved");
 
   // Initial seed panels
-  const [panels, setPanels] = useState<CompositePanelSlot[]>([
-    {
-      id: "panel_init_0",
-      slotIndex: 0,
-      letter: "A",
-      templateId: TEMPLATE_PRESETS[0].templateId,
-      title: TEMPLATE_PRESETS[0].title,
-      captionNote: TEMPLATE_PRESETS[0].captionNote,
-      data: TEMPLATE_PRESETS[0].data,
-      columnMappings: TEMPLATE_PRESETS[0].columnMappings,
-      styles: { fontSize: 11, pointRadius: 4 },
-    },
-    {
-      id: "panel_init_1",
-      slotIndex: 1,
-      letter: "B",
-      templateId: TEMPLATE_PRESETS[1].templateId,
-      title: TEMPLATE_PRESETS[1].title,
-      captionNote: TEMPLATE_PRESETS[1].captionNote,
-      data: TEMPLATE_PRESETS[1].data,
-      columnMappings: TEMPLATE_PRESETS[1].columnMappings,
-      styles: { fontSize: 11, barRadius: 3 },
-    },
-  ]);
+  const [panels, setPanels] = useState<CompositePanelSlot[]>(() =>
+    ["volcano-plot", "box-plot"].map((templateId, slotIndex) =>
+      createExamplePanel(COMPOSER_EXAMPLES.find((example) => example.templateId === templateId)!, slotIndex, "AB"[slotIndex])
+    )
+  );
 
   // Load saved figures from storage on mount
   useEffect(() => {
@@ -238,7 +128,13 @@ export default function ComposerPage() {
     return JOURNAL_PRESETS.find((p) => p.value === journalPreset) || JOURNAL_PRESETS[0];
   }, [journalPreset]);
 
-  const canvasWidth = activePreset.width;
+  const canvasWidth = resolveChartDimensions(activePreset.value).width;
+  const slots = useMemo(
+    () => computeCompositeLayout(layoutGrid, canvasWidth, canvasHeight, gap, { splitRatioRow, splitRatioCol }),
+    [layoutGrid, canvasWidth, canvasHeight, gap, splitRatioRow, splitRatioCol]
+  );
+  // A smaller layout hides panels. They stay in memory, but they do not belong in the export or the caption.
+  const visiblePanels = useMemo(() => panels.filter((panel) => panel.slotIndex < slots.length), [panels, slots]);
 
   const handleOpenAssignModal = (slotIndex: number) => {
     setActiveSlotIndex(slotIndex);
@@ -251,20 +147,11 @@ export default function ComposerPage() {
     const newPanel: CompositePanelSlot = {
       id: `panel_${Date.now()}_${activeSlotIndex}`,
       slotIndex: activeSlotIndex,
-      letter: customLetters[activeSlotIndex] || String.fromCharCode(65 + activeSlotIndex),
+      letter: String.fromCharCode(65 + activeSlotIndex),
       figureId: figure.id,
       title: figure.title,
-      captionNote: `${figure.title} representation in clinical cohort.`,
       templateId: figure.templateId,
-      data: figure.dataSnapshot?.rows && figure.dataSnapshot.rows.length > 0
-        ? figure.dataSnapshot.rows.map((r) => {
-            const obj: Record<string, unknown> = {};
-            figure.dataSnapshot.headers.forEach((h, idx) => {
-              obj[h] = r[idx];
-            });
-            return obj;
-          })
-        : TEMPLATE_PRESETS[0].data,
+      data: rowsToRecords(figure.dataSnapshot.headers, figure.dataSnapshot.rows),
       columnMappings: figure.editorState?.columnMappings || {},
       styles: figure.editorState?.styles || {},
       annotations: figure.editorState?.annotations || [],
@@ -275,20 +162,11 @@ export default function ComposerPage() {
     setActiveSlotIndex(null);
   };
 
-  const handleAssignTemplate = (preset: typeof TEMPLATE_PRESETS[0]) => {
+  const handleAssignTemplate = (example: Example) => {
     if (activeSlotIndex === null) return;
 
-    const newPanel: CompositePanelSlot = {
-      id: `panel_${Date.now()}_${activeSlotIndex}`,
-      slotIndex: activeSlotIndex,
-      letter: customLetters[activeSlotIndex] || String.fromCharCode(65 + activeSlotIndex),
-      title: preset.title,
-      captionNote: preset.captionNote,
-      templateId: preset.templateId,
-      data: preset.data,
-      columnMappings: preset.columnMappings,
-      styles: { fontSize: 11 },
-    };
+    const letter = String.fromCharCode(65 + activeSlotIndex);
+    const newPanel = createExamplePanel(example, activeSlotIndex, letter);
 
     setPanels((prev) => [...prev.filter((p) => p.slotIndex !== activeSlotIndex), newPanel]);
     setIsModalOpen(false);
@@ -311,14 +189,14 @@ export default function ComposerPage() {
         updated.push({
           ...panelA,
           slotIndex: slotB,
-          letter: customLetters[slotB] || String.fromCharCode(65 + slotB),
+          letter: String.fromCharCode(65 + slotB),
         });
       }
       if (panelB) {
         updated.push({
           ...panelB,
           slotIndex: slotA,
-          letter: customLetters[slotA] || String.fromCharCode(65 + slotA),
+          letter: String.fromCharCode(65 + slotA),
         });
       }
       return updated;
@@ -330,23 +208,16 @@ export default function ComposerPage() {
     setIsExporting(true);
 
     try {
-      const slots = computeCompositeLayout(layoutGrid, canvasWidth, canvasHeight, gap, {
-        splitRatioRow,
-        splitRatioCol,
-      });
       await exportCompositeFigure(canvasContainerRef.current, {
         totalWidth: canvasWidth,
         totalHeight: canvasHeight,
         slots,
-        panels,
+        panels: visiblePanels,
         panelLetterFormat,
         panelLetterFontSize,
         panelLetterFontFamily,
-        legendPosition,
-        sharedPaletteId,
-        figureTitle,
         format,
-        fileName: figureTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        fileName: toFileName(figureTitle),
         dpi,
       });
     } catch (err) {
@@ -358,33 +229,10 @@ export default function ComposerPage() {
   };
 
   // Generate Manuscript Caption Strings
-  const manuscriptCaptionMarkdown = useMemo(() => {
-    const parts = panels
-      .sort((a, b) => a.slotIndex - b.slotIndex)
-      .map((p) => {
-        const letStr = formatPanelLetter(p.letter || String.fromCharCode(65 + p.slotIndex), panelLetterFormat);
-        return `**${letStr}** ${p.captionNote || `${p.title}.`}`;
-      });
-    return `**${figureTitle}.** ${compositeCaptionIntro} ${parts.join(" ")}`;
-  }, [figureTitle, compositeCaptionIntro, panels, panelLetterFormat]);
+  const handleCopyCaption = (format: 'md' | 'latex') => {
+    const caption = { title: figureTitle, introduction: compositeCaptionIntro, panels: visiblePanels, letterFormat: panelLetterFormat };
+    const textToCopy = format === 'latex' ? captionToLatex(caption, toFileName(figureTitle)) : captionToMarkdown(caption);
 
-  const manuscriptCaptionLatex = useMemo(() => {
-    const parts = panels
-      .sort((a, b) => a.slotIndex - b.slotIndex)
-      .map((p) => {
-        const letStr = formatPanelLetter(p.letter || String.fromCharCode(65 + p.slotIndex), panelLetterFormat);
-        return `\\textbf{${letStr}} ${p.captionNote || `${p.title}.`}`;
-      });
-    return `\\begin{figure}[htbp]\n  \\centering\n  \\includegraphics[width=\\linewidth]{fig1.pdf}\n  \\caption{\\textbf{${figureTitle}.} ${compositeCaptionIntro} ${parts.join(" ")}}\n  \\label{fig:composite_1}\n\\end{figure}`;
-  }, [figureTitle, compositeCaptionIntro, panels, panelLetterFormat]);
-
-  const handleCopyCaption = (format: 'md' | 'text' | 'latex') => {
-    const textToCopy = format === 'latex' 
-      ? manuscriptCaptionLatex 
-      : format === 'md' 
-        ? manuscriptCaptionMarkdown 
-        : manuscriptCaptionMarkdown.replace(/\*\*/g, '');
-    
     navigator.clipboard.writeText(textToCopy);
     setCopiedCaptionFormat(format);
     setTimeout(() => setCopiedCaptionFormat(null), 2000);
@@ -475,7 +323,7 @@ export default function ComposerPage() {
               onClick={() => handleExport("pdf")}
               disabled={isExporting}
               className="border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] bg-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs disabled:opacity-50 flex items-center gap-1"
-              title="Print-ready vector PDF"
+              title="Vector PDF: opens the print window, choose Save as PDF"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>PDF</span>
@@ -696,7 +544,7 @@ export default function ComposerPage() {
             </div>
           </section>
 
-          {/* 5. One-Click Palette Harmonization & Shared Legend */}
+          {/* 5. One-Click Palette Harmonization */}
           <section className="space-y-3 bg-gray-50/70 p-3.5 rounded-xl border border-gray-100">
             <label className="flex items-center justify-between text-xs font-bold text-gray-800 uppercase tracking-wide cursor-pointer">
               <span className="flex items-center gap-1.5">
@@ -721,25 +569,6 @@ export default function ComposerPage() {
                   onSelect={(id) => setSharedPaletteId(id)}
                 />
 
-                <div className="pt-2">
-                  <span className="text-[11px] text-gray-600 block mb-1">Unified Legend Strip</span>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(['none', 'top', 'bottom'] as const).map((pos) => (
-                      <button
-                        key={pos}
-                        type="button"
-                        onClick={() => setLegendPosition(pos)}
-                        className={`py-1 text-xs font-semibold rounded border transition-colors capitalize ${
-                          legendPosition === pos
-                            ? "bg-[#0D7377] text-white border-[#0D7377]"
-                            : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
-                        }`}
-                      >
-                        {pos}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
           </section>
@@ -787,7 +616,7 @@ export default function ComposerPage() {
           <div className="px-4 py-2 bg-white/80 backdrop-blur-xs border-b border-gray-200/60 flex items-center justify-between text-xs text-gray-500 flex-shrink-0 z-10">
             <span className="flex items-center gap-1.5 font-medium text-gray-700">
               <span className="w-2 h-2 rounded-full bg-[#0D7377]" />
-              {activePreset.label} • {canvasWidth} × {canvasHeight} px
+              {activePreset.label} • {pxToMm(canvasWidth).toFixed(0)} × {pxToMm(canvasHeight).toFixed(0)} mm
             </span>
             <div className="flex items-center gap-3">
               <button
@@ -803,7 +632,7 @@ export default function ComposerPage() {
                 {isCaptionOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
               </button>
               <span className="font-mono text-[11px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 border border-gray-200/60">
-                Target Print: 300 DPI Vector-Aligned
+                PNG export: 300 DPI
               </span>
             </div>
           </div>
@@ -833,14 +662,13 @@ export default function ComposerPage() {
               onSwapSlots={handleSwapSlots}
               harmonizePalette={harmonizePalette}
               sharedPaletteId={sharedPaletteId}
-              legendPosition={legendPosition}
               zoom={zoom}
             />
           </div>
 
           {/* Collapsible Manuscript Caption Drawer */}
           {isCaptionOpen && (
-            <div className="bg-white border-t border-gray-200 shadow-xl p-4 max-h-72 overflow-y-auto flex-shrink-0 z-20 animate-in slide-in-from-bottom-6 duration-200">
+            <div className="bg-white border-t border-gray-200 shadow-xl p-4 max-h-72 overflow-y-auto flex-shrink-0 z-20">
               <div className="max-w-4xl mx-auto space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -928,7 +756,7 @@ export default function ComposerPage() {
       {/* Modal: Assign Saved Figure or Template */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-xl overflow-hidden">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
               <div>
@@ -967,7 +795,7 @@ export default function ComposerPage() {
                     : "border-transparent text-gray-500 hover:text-gray-800"
                 }`}
               >
-                Template Library ({TEMPLATE_PRESETS.length})
+                Template Library ({COMPOSER_EXAMPLES.length})
               </button>
             </div>
 
@@ -1008,7 +836,7 @@ export default function ComposerPage() {
                   </div>
                 )
               ) : (
-                TEMPLATE_PRESETS.map((tmpl) => (
+                COMPOSER_EXAMPLES.map((tmpl) => (
                   <div
                     key={tmpl.templateId}
                     onClick={() => handleAssignTemplate(tmpl)}

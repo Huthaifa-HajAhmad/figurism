@@ -61,9 +61,7 @@ describe('PII Stripper', () => {
     expect(result.columnsRemoved).toContain('phone');
   });
 
-  it('does not modify FREE_TEXT columns', () => {
-    const headers = ['notes'];
-    const rows = [['Sensitive clinical note text here']];
+  it('removes free text, because names inside it cannot be found reliably', () => {
     const matches: PiiMatch[] = [{
       columnIndex: 0,
       columnName: 'notes',
@@ -74,11 +72,22 @@ describe('PII Stripper', () => {
       recommendation: 'flag_for_review',
     }];
 
-    const result = stripPii(headers, rows, matches);
-    
-    expect(result.rows[0][0]).toBe('Sensitive clinical note text here');
-    expect(result.columnsRemoved).toHaveLength(0);
-    expect(result.columnsReplaced).toHaveLength(0);
+    expect(stripPii(['notes'], [['Seen by Dr. Smith']], matches).rows[0][0]).toBe('');
+  });
+
+  it('keeps only the year of a date', () => {
+    const matches: PiiMatch[] = [{
+      columnIndex: 0,
+      columnName: 'admitted',
+      piiType: 'DATE',
+      confidence: 0.7,
+      detectionMethod: 'value_pattern',
+      sampleMatches: [],
+      recommendation: 'replace',
+    }];
+
+    const rows = [['2024-02-28'], ['28/02/2023'], [new Date('2022-06-01T10:00:00Z')], ['soon']];
+    expect(stripPii(['admitted'], rows, matches).rows.flat()).toEqual([2024, 2023, 2022, 'REDACTED']);
   });
 
   it('does not mutate original data arrays', () => {

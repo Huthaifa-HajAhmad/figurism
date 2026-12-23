@@ -5,12 +5,13 @@ figures derived from top AI venue standards (NeurIPS, ICML, Nature MI).
 Reference: .agents/skills/scientific-figure-making/references/api.md
 """
 
-from dataclasses import dataclass
 import io
 import json
-from typing import Any, Dict, List, Optional, Tuple, Union
+from dataclasses import dataclass
+from typing import Any
 
 import matplotlib
+
 matplotlib.use("Agg")  # Non-interactive headless backend for server execution
 import matplotlib.pyplot as plt
 import numpy as np
@@ -48,14 +49,14 @@ class FigureStyle:
     font_size: int = 16
     axes_linewidth: float = 2.5
     use_tex: bool = False
-    font_family: Tuple[str, ...] = ("DejaVu Sans", "Helvetica", "Arial", "sans-serif")
+    font_family: tuple[str, ...] = ("DejaVu Sans", "Helvetica", "Arial", "sans-serif")
 
 
 class FigureEngineService:
     """Service for rendering publication-grade scientific figures and scripts."""
 
     @staticmethod
-    def get_publication_rc_params(style: Optional[FigureStyle] = None) -> Dict[str, Any]:
+    def get_publication_rc_params(style: FigureStyle | None = None) -> dict[str, Any]:
         """Returns publication rcParams dict."""
         s = style or FigureStyle()
         return {
@@ -75,22 +76,22 @@ class FigureEngineService:
         }
 
     @classmethod
-    def apply_publication_style(cls, style: Optional[FigureStyle] = None) -> None:
+    def apply_publication_style(cls, style: FigureStyle | None = None) -> None:
         """Applies publication rcParams globally to matplotlib."""
         plt.rcParams.update(cls.get_publication_rc_params(style))
 
     @classmethod
-    def publication_context(cls, style: Optional[FigureStyle] = None):
-        """Context manager for thread-safe temporary rcParams application."""
+    def publication_context(cls, style: FigureStyle | None = None):
+        """Applies the style temporarily. Matplotlib shares these settings between all threads."""
         return matplotlib.rc_context(cls.get_publication_rc_params(style))
 
     @staticmethod
     def create_subplots(
         nrows: int = 1,
         ncols: int = 1,
-        figsize: Optional[Tuple[float, float]] = None,
+        figsize: tuple[float, float] | None = None,
         **kwargs
-    ) -> Tuple[plt.Figure, np.ndarray]:
+    ) -> tuple[plt.Figure, np.ndarray]:
         """Creates figure and returns flattened array of Axes."""
         fig, axes = plt.subplots(nrows, ncols, figsize=figsize, **kwargs)
         if isinstance(axes, np.ndarray):
@@ -127,11 +128,11 @@ class FigureEngineService:
     def make_grouped_bar(
         cls,
         ax: plt.Axes,
-        categories: List[str],
-        series: List[List[float]],
-        labels: List[str],
+        categories: list[str],
+        series: list[list[float]],
+        labels: list[str],
         ylabel: str = "Value",
-        colors: Optional[List[str]] = None,
+        colors: list[str] | None = None,
         annotate: bool = False
     ) -> Any:
         """Renders grouped bar charts."""
@@ -177,15 +178,14 @@ class FigureEngineService:
     def make_trend(
         cls,
         ax: plt.Axes,
-        x: List[Union[int, float, str]],
-        y_series: List[List[float]],
-        labels: List[str],
-        colors: Optional[List[str]] = None,
-        ylabel: Optional[str] = None,
-        xlabel: Optional[str] = None,
-        show_shadow: bool = True
+        x: list[int | float | str],
+        y_series: list[list[float]],
+        labels: list[str],
+        colors: list[str] | None = None,
+        ylabel: str | None = None,
+        xlabel: str | None = None
     ) -> None:
-        """Plots trend lines with optional uncertainty bands."""
+        """Plots trend lines."""
         if not x or not y_series:
             raise ValueError("x and y_series must not be empty.")
         for s in y_series:
@@ -208,16 +208,6 @@ class FigureEngineService:
                 markersize=6,
                 zorder=3
             )
-            if show_shadow:
-                spread = np.std(y_arr) * 0.15 if len(y_arr) > 1 else y_arr * 0.05
-                ax.fill_between(
-                    x_arr,
-                    y_arr - spread,
-                    y_arr + spread,
-                    color=col,
-                    alpha=0.15,
-                    zorder=2
-                )
 
         if isinstance(x[0], str):
             ax.set_xticks(x_arr)
@@ -233,11 +223,11 @@ class FigureEngineService:
     def make_heatmap(
         cls,
         ax: plt.Axes,
-        matrix: List[List[float]],
-        x_labels: Optional[List[str]] = None,
-        y_labels: Optional[List[str]] = None,
+        matrix: list[list[float]],
+        x_labels: list[str] | None = None,
+        y_labels: list[str] | None = None,
         cmap: str = "Blues",
-        cbar_label: Optional[str] = None,
+        cbar_label: str | None = None,
         annotate: bool = False
     ) -> Any:
         """Renders a 2D heatmap."""
@@ -290,8 +280,8 @@ class FigureEngineService:
     def generate_reproducible_script(
         cls,
         chart_type: str,
-        data: Dict[str, Any],
-        style: Optional[FigureStyle] = None
+        data: dict[str, Any],
+        style: FigureStyle | None = None
     ) -> str:
         """Generates standalone publication-ready Python script."""
         s = style or FigureStyle()
@@ -379,8 +369,6 @@ for i, (y_data, label) in enumerate(zip(y_series, labels)):
     y_arr = np.array(y_data)
     col = DEFAULT_COLORS[i % len(DEFAULT_COLORS)]
     ax.plot(x_arr, y_arr, label=label, color=col, linewidth=2.5, marker="o", zorder=3)
-    spread = np.std(y_arr) * 0.15 if len(y_arr) > 1 else y_arr * 0.05
-    ax.fill_between(x_arr, y_arr - spread, y_arr + spread, color=col, alpha=0.15, zorder=2)
 
 if isinstance(x[0], str):
     ax.set_xticks(x_arr)

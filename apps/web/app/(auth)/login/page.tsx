@@ -1,5 +1,9 @@
 import Link from 'next/link';
 import LoginButton from '@/components/auth/LoginButton';
+import { isSignInAvailable } from '@/lib/auth';
+
+// Read the sign-in settings when the page is opened, not when the app is built.
+export const dynamic = 'force-dynamic';
 
 export default function LoginPage() {
   return (
@@ -10,11 +14,15 @@ export default function LoginPage() {
           <p className="text-text-secondary text-body">Sign in to your account</p>
         </div>
         
-        <LoginButton />
+        {isSignInAvailable ? (
+          <LoginButton />
+        ) : (
+          <p className="text-body-sm text-text-secondary">
+            Sign-in is not set up on this server. You can use Figurism as a guest: your figures are
+            saved in this browser.
+          </p>
+        )}
 
-        <p className="text-caption text-text-tertiary mt-4">
-          By signing in, you agree to our Terms of Service and Privacy Policy.
-        </p>
         <Link href="/" className="text-accent text-body-sm hover:underline mt-4">
           Back to home
         </Link>

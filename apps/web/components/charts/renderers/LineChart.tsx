@@ -1,133 +1,110 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import * as d3 from "d3";
+import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
+import { isDateValue } from "@/lib/parser/column-inference";
+import { renderAnnotations } from "../annotations/AnnotationRenderer";
+import {
+  CHART_COLORS, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, legendWidth,
+} from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
-import { ChartProps } from "./BarChart";
+import { useChart, type DrawChart } from "../useChart";
+import type { ChartProps } from "./BarChart";
 
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
-
-const CATEGORICAL_COLORS = ["#0D7377", "#E07A5F", "#3D5A80", "#F4F1DE", "#81B29A"];
-
-export function LineChart({ data, config, styles, annotations, journalPreset, width, height }: ChartProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
-
-  useEffect(() => {
-    if (!svgRef.current || !data || data.length === 0) return;
-
-    const { width: resolvedW, height: resolvedH } = resolveChartDimensions(
-      journalPreset,
-      width,
-      height,
-      600,
-      400
-    );
-
-    const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
-
-    const margin = { 
-      top: styles?.marginTop || 40, 
-      right: styles?.marginRight || 100, 
-      bottom: styles?.marginBottom || 50, 
-      left: styles?.marginLeft || 60 
-    };
-    const innerWidth = resolvedW - margin.left - margin.right;
-    const innerHeight = resolvedH - margin.top - margin.bottom;
-
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
-
-    const xKey = config?.mappings?.x || Object.keys(data[0])[0];
-    const yKey = config?.mappings?.y || Object.keys(data[0])[1];
-    const groupKey = config?.mappings?.color;
-
-    // Check if X is time or linear
-    const isTime = data[0][xKey] instanceof Date || (typeof data[0][xKey] === "string" && !isNaN(Date.parse(data[0][xKey])));
-    
-    let xScale: any;
-    if (isTime) {
-      xScale = d3.scaleTime()
-        .domain(d3.extent(data, d => new Date(d[xKey])) as [Date, Date])
-        .range([0, innerWidth]);
-    } else {
-      xScale = d3.scaleLinear()
-        .domain(d3.extent(data, d => Number(d[xKey])) as [number, number])
-        .nice()
-        .range([0, innerWidth]);
-    }
-
-    const yScale = d3
-      .scaleLinear()
-      .domain([0, d3.max(data, d => Number(d[yKey])) || 0])
-      .nice()
-      .range([innerHeight, 0]);
-
-    // Gridlines
-    if (config?.showGrid) {
-      g.append("g")
-        .attr("class", "grid")
-        .call(d3.axisLeft(yScale).tickSize(-innerWidth).tickFormat(() => ""))
-        .selectAll("line")
-        .attr("stroke", "#e5e7eb")
-        .attr("stroke-dasharray", "3,3");
-    }
-
-    // Axes
-    g.append("g")
-      .attr("transform", `translate(0,${innerHeight})`)
-      .call(d3.axisBottom(xScale))
-      .selectAll("text")
-      .attr("font-family", "DM Sans, sans-serif")
-      .attr("font-size", styles?.fontSize || 12);
-
-    g.append("g")
-      .call(d3.axisLeft(yScale))
-      .selectAll("text")
-      .attr("font-family", "DM Sans, sans-serif")
-      .attr("font-size", styles?.fontSize || 12);
-
-    const line = d3.line<any>()
-      .curve(d3.curveMonotoneX)
-      .x(d => xScale(isTime ? new Date(d[xKey]) : Number(d[xKey])))
-      .y(d => yScale(Number(d[yKey])));
-
-    if (groupKey) {
-      const grouped = d3.group(data, d => d[groupKey]);
-      const colorScale = d3.scaleOrdinal().domain(Array.from(grouped.keys())).range(CATEGORICAL_COLORS);
-      
-      Array.from(grouped.entries()).forEach(([key, values], i) => {
-        g.append("path")
-          .datum(values)
-          .attr("fill", "none")
-          .attr("stroke", colorScale(key) as string)
-          .attr("stroke-width", 2)
-          .attr("d", line);
-      });
-    } else {
-      g.append("path")
-        .datum(data)
-        .attr("fill", "none")
-        .attr("stroke", "#0D7377")
-        .attr("stroke-width", 2)
-        .attr("d", line);
-    }
-
-    // Title
-    if (config?.title) {
-      svg
-        .append("text")
-        .attr("x", resolvedW / 2)
-        .attr("y", margin.top / 2)
-        .attr("text-anchor", "middle")
-        .attr("font-family", "DM Serif Display, serif")
-        .attr("font-size", (styles?.fontSize || 12) + 4)
-        .attr("fill", "#111")
-        .text(config.title);
-    }
-  }, [data, config, styles, width, height, journalPreset]);
-
-  return <SvgCanvas ref={svgRef} width={width} height={height} journalPreset={journalPreset} />;
+interface Point {
+  x: number | string;
+  y: number;
 }
 
+type XKind = "number" | "date" | "category";
+
+function findXKind(values: unknown[]): XKind {
+  const present = values.filter((value) => readLabel(value) !== null);
+  if (present.every((value) => !(value instanceof Date) && readNumber(value) !== null)) return "number";
+  return present.every((value) => isDateValue(value, String(value))) ? "date" : "category";
+}
+
+function readX(value: unknown, kind: XKind): number | string | null {
+  if (kind === "number") return readNumber(value);
+  if (kind === "category") return readLabel(value);
+  const time = value instanceof Date ? value.getTime() : Date.parse(String(value));
+  return Number.isNaN(time) ? null : time;
+}
+
+function createXScale(kind: XKind, points: Point[], width: number): any {
+  if (kind === "category") return d3.scalePoint().domain(points.map((p) => String(p.x))).range([0, width]).padding(0.5);
+  const domain = d3.extent(points, (p) => p.x as number) as [number, number];
+  return kind === "date"
+    ? d3.scaleTime().domain(domain).range([0, width])
+    : d3.scaleLinear().domain(domain).nice().range([0, width]);
+}
+
+/** Puts the points in order and averages measurements that share the same x. */
+function toLine(points: Point[]): Point[] {
+  const line = [...d3.group(points, (p) => p.x)].map(([x, list]) => ({ x, y: d3.mean(list, (p) => p.y)! }));
+  return typeof line[0].x === "number" ? line.sort((a, b) => d3.ascending(a.x, b.x)) : line;
+}
+
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
+  const columns = Object.keys(data[0]);
+  const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
+  const yKey = pickColumn(data, config?.mappings?.y, [columns[1]]);
+  const groupKey = pickColumn(data, config?.mappings?.color, []);
+  if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for the x and y axis.");
+
+  const kind = findXKind(data.map((row: Row) => row[xKey]));
+  const points = data.flatMap((row: Row) => {
+    const x = readX(row[xKey], kind);
+    const y = readNumber(row[yKey]);
+    return x === null || y === null ? [] : [{ x, y, group: (groupKey && readLabel(row[groupKey])) || "" }];
+  });
+  if (points.length === 0) return drawMessage(svg, size, `Choose another y column: "${yKey}" has no numbers.`);
+
+  const colors: string[] = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const lines = [...d3.group(points, (p) => p.group)].map(([label, list], i) => ({
+    label, points: toLine(list), color: colors[i % colors.length],
+  }));
+  const isAveraged = d3.sum(lines, (line) => line.points.length) < points.length;
+  const legend = lines.filter((line) => line.label);
+
+  const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(legend.map((l) => l.label)) : 0 });
+  const { g, innerWidth, innerHeight } = frame;
+  const x = createXScale(kind, points, innerWidth);
+  const drawn = lines.flatMap((line) => line.points);
+  const y = d3
+    .scaleLinear()
+    .domain([Math.min(0, d3.min(drawn, (p) => p.y)!), Math.max(0, d3.max(drawn, (p) => p.y)!)])
+    .nice()
+    .range([innerHeight, 0]);
+
+  drawGrid(frame, y, styles, config);
+  drawXAxis(frame, d3.axisBottom(x), xKey, styles);
+  drawYAxis(frame, d3.axisLeft(y), isAveraged ? `Mean ${yKey}` : yKey, styles);
+
+  const path = d3.line<Point>().x((p) => x(p.x)).y((p) => y(p.y));
+  for (const line of lines) {
+    g.append("path")
+      .attr("class", "line")
+      .attr("fill", "none")
+      .attr("stroke", line.color)
+      .attr("stroke-width", styles?.lineWidth || 2)
+      .attr("d", path(line.points));
+    g.append("g")
+      .selectAll("circle")
+      .data(line.points)
+      .join("circle")
+      .attr("cx", (p) => x(p.x))
+      .attr("cy", (p) => y(p.y))
+      .attr("r", 2.5)
+      .attr("fill", line.color);
+  }
+  drawLegend(frame, legend, styles);
+  renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: drawn, xKey: "x", yKey: "y" });
+  drawTitles(svg, frame, size.width, styles, config);
+};
+
+export function LineChart(props: ChartProps) {
+  const svgRef = useChart(props, draw);
+  return <SvgCanvas ref={svgRef} width={props.width} height={props.height} journalPreset={props.journalPreset} />;
+}

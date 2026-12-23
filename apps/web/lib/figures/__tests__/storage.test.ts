@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { deleteFigure, getSavedFigures, saveFigure } from '../storage';
+import type { SavedFigure } from '../types';
+
+const figure = (id: string, updatedAt = '2026-01-01T00:00:00.000Z'): SavedFigure => ({
+  id,
+  title: id,
+  templateId: 'bar-chart',
+  journalPreset: 'ajhg',
+  createdAt: updatedAt,
+  updatedAt,
+  dataSnapshot: { headers: [], rows: [] },
+  editorState: { columnMappings: {}, styles: {}, zoom: 100 },
+});
+
+const respondWith = (status: number, body: unknown = {}) =>
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('getSavedFigures', () => {
+  it('shows figures that exist only in this browser next to those on the server, newest first', async () => {
+    respondWith(401);
+    await saveFigure(figure('local_only'));
+    respondWith(200, { figures: [figure('on_server')] });
+    expect((await getSavedFigures()).map((f) => f.id)).toEqual(['local_only', 'on_server']);
+  });
+
+  it('lists a figure stored in both places once', async () => {
+    respondWith(401);
+    await saveFigure(figure('same'));
+    respondWith(200, { figures: [figure('same')] });
+    expect(await getSavedFigures()).toHaveLength(1);
+  });
+});
+
+describe('saveFigure', () => {
+  it('fails loudly when neither the browser nor the server could store the figure', async () => {
+    respondWith(500);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    await expect(saveFigure(figure('too_big'))).rejects.toThrow(/could not be saved/i);
+  });
+
+  it('fails loudly when the browser is full and the server did not keep a guest figure', async () => {
+    respondWith(200, { figure: figure('guest'), persisted: false });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    await expect(saveFigure(figure('guest'))).rejects.toThrow(/could not be saved/i);
+  });
+
+  it('keeps the first creation date when a figure is saved again', async () => {
+    respondWith(401);
+    await saveFigure(figure('a', '2026-01-01T00:00:00.000Z'));
+    const again = await saveFigure({ ...figure('a'), createdAt: '2026-05-05T00:00:00.000Z' });
+    expect(again.createdAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+});
+
+describe('deleteFigure', () => {
+  it('fails loudly when the server refuses, because the figure would come back', async () => {
+    respondWith(500);
+    await expect(deleteFigure('a')).rejects.toThrow(/could not be deleted/i);
+  });
+
+  it.each([401, 404])('treats status %i as deleted: the figure was only in this browser', async (status) => {
+    respondWith(status);
+    await expect(deleteFigure('a')).resolves.toBeUndefined();
+  });
+});

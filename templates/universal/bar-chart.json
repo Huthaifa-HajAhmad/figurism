@@ -19,13 +19,6 @@
         "label": "Value",
         "acceptedTypes": ["number", "integer"]
       }
-    ],
-    "optionalSlots": [
-      {
-        "name": "color",
-        "label": "Color By",
-        "acceptedTypes": ["string", "boolean"]
-      }
     ]
   },
   "detectionRules": {

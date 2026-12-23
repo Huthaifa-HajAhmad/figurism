@@ -1,5 +1,5 @@
-import { NODE_GAP, NODE_SIZE, GEN_GRID } from "./types";
-import type { PedigreeNode, PedigreeEdge } from "./types";
+import { GEN_GRID } from "./types";
+import type { PedigreeEdge } from "./types";
 
 export const ROW_TOLERANCE = GEN_GRID / 2; // 60px
 
