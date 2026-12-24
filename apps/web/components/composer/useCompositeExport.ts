@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { exportCompositeFigure } from "@/lib/export/composite-exporter";
+import { unitsPerPixel } from "@/lib/charts/print-scale";
 import type { ExportFormat } from "@/lib/export/save-figure";
 import { toFileName } from "@/lib/export/svg-file";
 import type { Composer } from "./useComposer";
@@ -20,7 +21,7 @@ export function useCompositeExport({ composition, canvasWidth, slots, visiblePan
         slots,
         panels: visiblePanels,
         panelLetterFormat: composition.panelLetterFormat,
-        panelLetterFontSize: composition.panelLetterFontSize,
+        panelLetterFontSize: composition.panelLetterFontSize / unitsPerPixel(composition.journalPreset),
         panelLetterFontFamily: composition.panelLetterFontFamily,
         format,
         fileName: toFileName(composition.title),

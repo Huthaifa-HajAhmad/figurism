@@ -33,7 +33,7 @@ export function layoutLabels(node: PedigreeNode, config: CanvasConfig): { labels
   }
   if (node.condition) {
     const isLong = node.condition.length > LONGEST_CONDITION;
-    add("condition", isLong ? `${node.condition.slice(0, LONGEST_CONDITION - 1)}…` : node.condition, 9, 11, 14);
+    add("condition", isLong ? `${node.condition.slice(0, LONGEST_CONDITION - 1)}…` : node.condition, 10.5, 12.5, 14.5);
   }
   if (config.showGenotypes) {
     const genotypes = [node.genotype, node.genotype2, ...(node.additionalGenotypes ?? [])].filter((text): text is string => !!text);

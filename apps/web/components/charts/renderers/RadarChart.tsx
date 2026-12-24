@@ -43,7 +43,7 @@ function drawRings(g: Frame["g"], scale: d3.ScaleLinear<number, number>, ringCou
       .attr("x", 4)
       .attr("y", place(level, 0)[1] + 3)
       .attr("font-family", styles?.fontFamily || BODY_FONT)
-      .attr("font-size", styles?.yTickFontSize || 9)
+      .attr("font-size", styles?.yTickFontSize || 10)
       .attr("fill", styles?.yTickColor || "#6B7280")
       .text(format(level));
   }

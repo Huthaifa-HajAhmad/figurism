@@ -1,4 +1,5 @@
 import { Type } from "lucide-react";
+import { formatPoints } from "@/components/editor/fields/print-size";
 import type { PanelLetterFormat } from "@/lib/figures/types";
 import type { CompositionControlProps } from "../composition";
 import { RangeField } from "./RangeField";
@@ -56,8 +57,8 @@ export function LetteringSection({ composition, onChange }: CompositionControlPr
 
       <RangeField
         label="Font Size"
-        display={`${panelLetterFontSize}px`}
-        min={12}
+        display={formatPoints(panelLetterFontSize, composition.journalPreset)}
+        min={10}
         max={28}
         value={panelLetterFontSize}
         onChange={(value) => onChange({ panelLetterFontSize: value })}

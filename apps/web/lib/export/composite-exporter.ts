@@ -24,7 +24,7 @@ export function assembleCompositeSvg(
     slots, 
     panels, 
     panelLetterFormat = '(A)',
-    panelLetterFontSize = 18,
+    panelLetterFontSize = 14,
     panelLetterFontFamily = 'serif',
   } = options;
 

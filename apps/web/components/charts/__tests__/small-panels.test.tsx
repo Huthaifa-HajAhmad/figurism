@@ -28,7 +28,7 @@ it('makes a long title smaller, so that it leaves room for the panel letter', ()
     cleanup();
     return Number(node.getAttribute('font-size'));
   };
-  expect(sizeOf('Short')).toBe(16);
+  expect(sizeOf('Short')).toBe(12);
   const long = 'Kaplan-Meier Survival Curve (example)';
   expect(sizeOf(long)).toBeLessThan(16);
   expect(sizeOf(long)).toBeGreaterThanOrEqual(9);

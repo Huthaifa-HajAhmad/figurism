@@ -184,7 +184,7 @@ export function drawTitles(svg: Svg | Group, frame: Pick<FrameLayout, "titleHeig
       .attr("x", 16)
       .attr("y", 26)
       .attr("font-family", TITLE_FONT)
-      .attr("font-size", 18)
+      .attr("font-size", 14)
       .attr("font-weight", "bold")
       .attr("fill", "#111827")
       .text(styles.panelLetter);
@@ -200,7 +200,8 @@ export function drawTitles(svg: Svg | Group, frame: Pick<FrameLayout, "titleHeig
     .attr("y", frame.titleHeight / 2 + 5)
     .attr("text-anchor", "middle")
     .attr("font-family", TITLE_FONT)
-    .attr("font-size", Math.max(9, Math.min(styles?.titleFontSize || 16, widestFontSize)))
+    .attr("font-size", Math.max(8.6, Math.min(styles?.titleFontSize || 12, widestFontSize)))
+    .attr("font-weight", "bold")
     .attr("fill", styles?.titleColor || "#111827")
     .text(title);
 }

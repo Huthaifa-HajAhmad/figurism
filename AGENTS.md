@@ -42,9 +42,11 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - A renderer is a `draw` function that `useChart` calls. Margins, axes and titles come from `chart-frame.ts`, and legends from `chart-legend.ts`.
   Give the legend, and notes such as "2 values are left out", to `createFrame`, which makes room for them.
 - The family tree is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
-  and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at 5 pt or more where the names leave room.
+  and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at the smallest size of the journal where the names leave room.
 - Figures use only the two fonts in `lib/charts/fonts.ts`, because journals ask for them. An SVG file names its fonts and does not contain them.
 - Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
+- A renderer works in units, not in pixels: `lib/charts/print-scale.ts` says how large one unit is for each journal. Give new texts 10 to 12 units.
+  Then they fit every journal, and `print-text-sizes.test.tsx` checks it for all charts.
 - The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
 - The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element,
   and `useChart` adds the notes of the figure, or the message that stands in place of the chart.

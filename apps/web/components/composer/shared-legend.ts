@@ -1,14 +1,17 @@
 import { CHART_COLORS } from "@/components/charts/chart-frame";
 import { breakIntoLines, textWidth } from "@/components/charts/chart-notes";
 import { chartGroups, coloredSlot } from "@/lib/charts/groups";
+import { unitsPerPixel } from "@/lib/charts/print-scale";
 import { orderNames } from "@/lib/charts/name-order";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 
 export interface SharedLegend {
-  /** The place of each group. x and y are the top left corner of the item. */
+  /** The place of each group. x and y are the top left corner of the item, in the units of the charts. */
   items: { label: string; lines: string[]; color: string; x: number; y: number }[];
+  /** The height in pixels. */
   height: number;
+  unitsPerPixel: number;
   /** The colour of each group, for the panels. */
   colors: Record<string, string>;
   /** True when there are more groups than clearly different colours. The legend is then not clear. */
@@ -50,7 +53,9 @@ function fillRows(labels: string[], width: number): PlacedLabel[][] {
  * colour everywhere. Without that, one legend could not explain several charts.
  * Without a palette, the colours of the first panel with groups are used. A heatmap has colours for numbers, not for groups.
  */
-export function createSharedLegend(panels: CompositePanelSlot[], palette: string[] | undefined, width: number): SharedLegend | null {
+export function createSharedLegend(panels: CompositePanelSlot[], palette: string[] | undefined, pixelWidth: number, journalPreset?: string): SharedLegend | null {
+  const scale = unitsPerPixel(journalPreset);
+  const width = pixelWidth * scale;
   const withGroups = [...panels]
     .sort((a, b) => a.slotIndex - b.slotIndex)
     .map(({ templateId, data, columnMappings, styles }) => ({
@@ -78,5 +83,5 @@ export function createSharedLegend(panels: CompositePanelSlot[], palette: string
       return item;
     });
   });
-  return { items, height: top + 4, colors, hasRepeatedColors: labels.length > available.length };
+  return { items, height: (top + 4) / scale, unitsPerPixel: scale, colors, hasRepeatedColors: labels.length > available.length };
 }

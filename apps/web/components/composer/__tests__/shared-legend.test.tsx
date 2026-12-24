@@ -8,6 +8,7 @@ import type { CompositePanelSlot } from '@/lib/figures/types';
 import { CompositeCanvas } from '../CompositeCanvas';
 import { computeCompositeLayout } from '../layout-math';
 import { createSharedLegend } from '../shared-legend';
+import { SharedLegendView } from '../SharedLegendView';
 
 const panel = (slotIndex: number, templateId: string, data: object[], columnMappings: Record<string, string>, colors?: string[]): CompositePanelSlot => ({
   id: `p${slotIndex}`, slotIndex, letter: 'AB'[slotIndex]!, templateId, data, columnMappings, styles: { colors },
@@ -139,4 +140,16 @@ it('createSharedLegend keeps the colours and the order that the user chose in a 
   ];
   const legend = createSharedLegend(chosen, ['#111111', '#222222', '#333333'], 600)!;
   expect(legend.items.map(({ label, color }) => [label, color])).toEqual([['Placebo', '#111111'], ['Drug', '#ABCDEF'], ['Sham', '#FEDCBA']]);
+});
+
+it('the texts of a shared legend follow the journal, like those of the charts', () => {
+  const colors = ['#111111', '#222222', '#333333'];
+  const [plain, nature] = [undefined, 'nature_double'].map((journal) => createSharedLegend(panels, colors, 600, journal)!);
+  const { container } = render(<SharedLegendView legend={nature!} width={600} />);
+  const svg = container.querySelector('svg')!;
+  const [, , width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
+  const pixels = Number(svg.querySelector('text')!.getAttribute('font-size')) * (600 / width);
+  expect(pixels * 0.75).toBeCloseTo(6.4, 1);
+  expect(width / height).toBeCloseTo(600 / nature!.height);
+  expect(nature!.height).toBeLessThan(plain!.height);
 });

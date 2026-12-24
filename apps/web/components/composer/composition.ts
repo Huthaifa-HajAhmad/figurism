@@ -17,6 +17,7 @@ export interface Composition {
   splitRatioRow: number;
   splitRatioCol: number;
   panelLetterFormat: PanelLetterFormat;
+  /** In units, like the texts of the charts. */
   panelLetterFontSize: number;
   panelLetterFontFamily: "serif" | "sans";
   harmonizePalette: boolean;
@@ -45,7 +46,7 @@ export function createInitialComposition(): Composition {
     splitRatioRow: 0.5,
     splitRatioCol: 0.5,
     panelLetterFormat: "(A)",
-    panelLetterFontSize: 18,
+    panelLetterFontSize: 14,
     panelLetterFontFamily: "serif",
     harmonizePalette: false,
     sharedPaletteId: "okabe_ito",

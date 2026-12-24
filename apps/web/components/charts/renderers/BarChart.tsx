@@ -111,7 +111,7 @@ function drawCounts({ g }: Frame, bars: Bar[], y: ValueScale, places: BarPlaces,
   // The count of a cut bar stands inside the plot. A white box keeps it readable on the colour of the bar.
   const highest = 10;
   for (const bar of bars.filter((item) => top(item) < highest)) {
-    const width = textWidth([String(bar.n)], 9) + 4;
+    const width = textWidth([String(bar.n)], 10) + 4;
     g.append("rect").attr("class", "bar-n-box").attr("x", center(bar) - width / 2).attr("y", 1).attr("width", width).attr("height", 11).attr("fill", "#FFFFFF");
   }
   g.selectAll(".bar-n")
@@ -122,7 +122,7 @@ function drawCounts({ g }: Frame, bars: Bar[], y: ValueScale, places: BarPlaces,
     .attr("y", (bar) => Math.max(highest, top(bar)))
     .attr("text-anchor", "middle")
     .attr("font-family", BODY_FONT)
-    .attr("font-size", 9)
+    .attr("font-size", 10)
     .attr("fill", "#4B5563")
     .text((bar) => bar.n);
 }

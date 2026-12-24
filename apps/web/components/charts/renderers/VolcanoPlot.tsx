@@ -15,6 +15,7 @@ import type { ChartProps } from "./BarChart";
 
 const LABELLED_GENES = 5;
 const LABEL_SIZE = 11;
+const LABEL_GAP = 4;
 
 /** Where a label can stand next to its point: 1 is right or below, -1 is left or above. */
 const LABEL_SIDES = [[1, -1], [-1, -1], [1, 1], [-1, 1]] as const;
@@ -31,7 +32,7 @@ function placeLabel(gene: Gene, [cx, cy]: [number, number], right: number, place
   }));
   const inside = places.filter((place) => place.left >= 0 && place.left + width <= right);
   const isFree = (place: (typeof places)[number]) =>
-    placed.every((other) => Math.abs(other.y - place.y) >= LABEL_SIZE || other.left >= place.left + width || other.left + other.width <= place.left);
+    placed.every((other) => Math.abs(other.y - place.y) >= LABEL_SIZE || other.left >= place.left + width + LABEL_GAP || other.left + other.width + LABEL_GAP <= place.left);
   return inside.find(isFree) ?? inside[0] ?? places[0]!;
 }
 

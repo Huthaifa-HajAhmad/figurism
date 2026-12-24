@@ -5,7 +5,7 @@ import { LEGEND_FONT_SIZE, LEGEND_LINE_HEIGHT, LEGEND_MARK_SIZE, type SharedLege
 /** Draws the shared legend. The export copies this element by its attribute "data-shared-legend". */
 export function SharedLegendView({ legend, width }: { legend: SharedLegend; width: number }) {
   return (
-    <svg data-shared-legend="true" width={width} height={legend.height} viewBox={`0 0 ${width} ${legend.height}`} className="block flex-shrink-0">
+    <svg data-shared-legend="true" width={width} height={legend.height} viewBox={`0 0 ${width * legend.unitsPerPixel} ${legend.height * legend.unitsPerPixel}`} className="block flex-shrink-0">
       {legend.items.map(({ label, lines, color, x, y }) => (
         <g key={label} transform={`translate(${x},${y})`}>
           <rect width={LEGEND_MARK_SIZE} height={LEGEND_MARK_SIZE} rx={2} fill={color} />

@@ -123,7 +123,7 @@ export function PedigreeTree({
 
   return (
     <div className="w-full h-full flex items-center justify-center overflow-visible">
-      <PedigreeCanvas canvasData={shownData} styles={treeStyles} annotations={annotations} {...size} />
+      <PedigreeCanvas canvasData={shownData} styles={treeStyles} annotations={annotations} journalPreset={journalPreset} {...size} />
     </div>
   );
 }

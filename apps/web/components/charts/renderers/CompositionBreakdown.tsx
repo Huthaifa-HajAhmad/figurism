@@ -12,6 +12,7 @@ import {
   categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, xAxisHeight,
   type Frame,
 } from "../chart-frame";
+import { textWidth } from "../chart-notes";
 import { drawLegend, legendRoom } from "../chart-legend";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -68,6 +69,7 @@ function drawPieces(
   look: { color: (segment: string) => string; unit: string; styles?: EditorStyles }
 ) {
   const height = (piece: Piece) => y(piece.from) - y(piece.to);
+  const share = (piece: Piece) => `${Math.round(piece.to - piece.from)}${look.unit}`;
   const bars = g.append("g").attr("class", "stacked-series");
   bars
     .selectAll("rect")
@@ -82,7 +84,7 @@ function drawPieces(
     .attr("stroke-width", 0.75);
   bars
     .selectAll("text")
-    .data(pieces.filter((piece) => height(piece) > 16))
+    .data(pieces.filter((piece) => height(piece) > 16 && textWidth([share(piece)], 10) + 4 <= x.bandwidth()))
     .join("text")
     .attr("x", (piece) => x(piece.category)! + x.bandwidth() / 2)
     .attr("y", (piece) => (y(piece.from) + y(piece.to)) / 2 + 3.5)
@@ -91,7 +93,7 @@ function drawPieces(
     .attr("font-size", 10)
     .attr("font-weight", "600")
     .attr("fill", (piece) => textColorOn(look.color(piece.segment)))
-    .text((piece) => `${Math.round(piece.to - piece.from)}${look.unit}`);
+    .text(share);
 }
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {

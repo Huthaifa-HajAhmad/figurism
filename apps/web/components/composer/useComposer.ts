@@ -22,9 +22,9 @@ function findVisiblePanels({ panels, layoutGrid }: Composition): CompositePanelS
   return panels.filter((panel) => panel.slotIndex < slotCount);
 }
 
-function findSharedLegend({ sharedLegend, harmonizePalette, sharedPaletteId }: Composition, panels: CompositePanelSlot[], width: number) {
+function findSharedLegend({ sharedLegend, harmonizePalette, sharedPaletteId, journalPreset }: Composition, panels: CompositePanelSlot[], width: number) {
   if (!sharedLegend) return null;
-  return createSharedLegend(panels, harmonizePalette ? getPalette(sharedPaletteId).colors : undefined, width);
+  return createSharedLegend(panels, harmonizePalette ? getPalette(sharedPaletteId).colors : undefined, width, journalPreset);
 }
 
 /** Owns the composition: every change of the figure goes through this hook. */

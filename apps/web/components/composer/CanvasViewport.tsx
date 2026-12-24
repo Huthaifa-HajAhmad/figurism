@@ -23,6 +23,7 @@ export function CanvasViewport({ composer, canvasRef, zoom, onSlotClick }: Canva
       <CompositeCanvas
         ref={canvasRef}
         layoutGrid={composition.layoutGrid}
+        journalPreset={composition.journalPreset}
         width={canvasWidth}
         height={composition.canvasHeight}
         gap={composition.gap}

@@ -10,6 +10,7 @@ import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
 import { drawLegend } from "../chart-legend";
+import { NAME_SIZE, placeNames, type Head } from "../lollipop-labels";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -68,11 +69,48 @@ function drawProtein({ g, innerWidth }: Frame, domains: Domain[], x: d3.ScaleLin
       .attr("y", middle + 3.5)
       .attr("text-anchor", "middle")
       .attr("font-family", BODY_FONT)
-      .attr("font-size", 9.5)
+      .attr("font-size", 10)
       .attr("font-weight", "600")
       .attr("fill", "#1F2937")
       .text(name);
   });
+}
+
+type VariantHead = Variant & Head;
+
+function drawHeads({ g }: Frame, heads: VariantHead[], colorOf: (type: string) => string, lineWidth: number) {
+  for (const { x, y, r, bottom, type } of heads) {
+    g.append("line")
+      .attr("x1", x).attr("x2", x)
+      .attr("y1", bottom).attr("y2", y)
+      .attr("stroke", "#6B7280")
+      .attr("stroke-width", lineWidth);
+    g.append("circle")
+      .attr("class", "lollipop-head")
+      .attr("cx", x)
+      .attr("cy", y)
+      .attr("r", r)
+      .attr("fill", colorOf(type))
+      .attr("stroke", "#FFFFFF")
+      .attr("stroke-width", 1.5);
+  }
+}
+
+function drawNames({ g, innerWidth }: Frame, named: VariantHead[], heads: VariantHead[]) {
+  const area = { left: 0, right: innerWidth + 8, top: -8 };
+  for (const { name, x, y, anchor, line } of placeNames(named, heads, area)) {
+    if (line) g.append("line").attr("class", "name-line").attr("x1", x).attr("x2", x).attr("y1", line[0]).attr("y2", line[1]).attr("stroke", "#9CA3AF").attr("stroke-width", 0.75);
+    g.append("text")
+      .attr("class", "mutation-name")
+      .attr("x", x)
+      .attr("y", y)
+      .attr("text-anchor", anchor)
+      .attr("font-family", BODY_FONT)
+      .attr("font-size", NAME_SIZE)
+      .attr("font-weight", "bold")
+      .attr("fill", "#111827")
+      .text(name);
+  }
 }
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
@@ -120,38 +158,14 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const radius = d3.scaleSqrt().domain([0, maxCount]).range([headSize * 0.75, headSize * 2.375]);
 
   drawGrid(frame, y, styles, config);
-  drawXAxis(frame, d3.axisBottom(x).ticks(8), "Amino acid position", styles);
+  drawXAxis(frame, d3.axisBottom(x), "Amino acid position", styles);
   drawYAxis(frame, d3.axisLeft(y).ticks(5), countKey, styles);
   drawProtein(frame, protein.domains, x, proteinMiddle);
 
-  for (const variant of variants) {
-    const [cx, cy, r] = [x(variant.pos), y(variant.count), radius(variant.count)];
-    g.append("line")
-      .attr("x1", cx).attr("x2", cx)
-      .attr("y1", y(0)).attr("y2", cy)
-      .attr("stroke", "#6B7280")
-      .attr("stroke-width", styles?.lineWidth || 2);
-    g.append("circle")
-      .attr("class", "lollipop-head")
-      .attr("cx", cx)
-      .attr("cy", cy)
-      .attr("r", r)
-      .attr("fill", colorOf(variant.type))
-      .attr("stroke", "#FFFFFF")
-      .attr("stroke-width", 1.5);
-    // Only the frequent mutations get a name. All names together would overlap.
-    if (variant.count >= maxCount * 0.45) {
-      g.append("text")
-        .attr("x", cx)
-        .attr("y", cy - r - 4)
-        .attr("text-anchor", "middle")
-        .attr("font-family", BODY_FONT)
-        .attr("font-size", 9.5)
-        .attr("font-weight", "bold")
-        .attr("fill", "#111827")
-        .text(variant.name);
-    }
-  }
+  const heads = variants.map((variant) => ({ ...variant, x: x(variant.pos), y: y(variant.count), r: radius(variant.count), bottom: y(0) }));
+  drawHeads(frame, heads, colorOf, styles?.lineWidth || 2);
+  // Only the frequent mutations get a name. All names together would overlap.
+  drawNames(frame, heads.filter(({ name, count }) => name && count >= maxCount * 0.45), heads);
 
   drawUserLimits(frame, styles, { y });
   drawLegend(frame, styles);

@@ -1,3 +1,4 @@
+import { smallestText, unitsPerPixel } from "@/lib/charts/print-scale";
 import type { EditorStyles } from "@/lib/figures/types";
 import type { LegendItem } from "../chart-legend";
 import { textWidth } from "../chart-notes";
@@ -9,8 +10,6 @@ import { isSameRow } from "./rows";
 import { describeTree, type Tree } from "./tree-geometry";
 import type { PedigreeNode, People } from "./types";
 
-/** The smallest text in the figure: 7 pixels are 5.25 pt. Nature Genetics asks for 5 pt or more. */
-const SMALLEST_TEXT = 7;
 const SIDE_MARGIN = 8;
 /** The space above the tree when the figure has no title and no note. */
 const TOP_MARGIN = 10;
@@ -91,38 +90,41 @@ function fitInto(frame: FrameLayout, placed: PlacedTree): FittedTree {
 }
 
 /** Larger labels make the tree smaller. That is worth it while the symbols stay large enough, or lose less than the labels win. */
-function isWorthIt(before: FittedTree, after: FittedTree): boolean {
+function isWorthIt(before: FittedTree, after: FittedTree, journalPreset?: string): boolean {
   const labelSize = ({ scale, tree }: FittedTree) => scale * tree.config.labelScale;
-  return after.scale * after.tree.config.nodeSize >= SMALLEST_SYMBOL || labelSize(after) / labelSize(before) >= before.scale / after.scale;
+  return after.scale * after.tree.config.nodeSize >= SMALLEST_SYMBOL * unitsPerPixel(journalPreset) || labelSize(after) / labelSize(before) >= before.scale / after.scale;
 }
 
 /** Makes the labels larger until they can be read in print. Larger labels need more room, so this takes a few rounds. */
-function enlargeLabels(people: People, frame: FrameLayout, smallestLabel: number, largestScale: number): FittedTree {
+function enlargeLabels(people: People, frame: FrameLayout, smallestLabel: number, largestScale: number, journalPreset?: string): FittedTree {
   let fitted = fitInto(frame, placeTree(people, 1));
   let limit = largestScale;
   for (let round = 0; round < 8; round++) {
     const { labelScale } = fitted.tree.config;
-    const wanted = Math.min(limit, SMALLEST_TEXT / (smallestLabel * fitted.scale));
+    // The search stops when it is close to the goal, so the goal is a little above the smallest size.
+    const wanted = Math.min(limit, (smallestText(journalPreset) * 1.02) / (smallestLabel * fitted.scale));
     if (wanted <= labelScale * 1.01) break;
     const next = fitInto(frame, placeTree(people, wanted));
-    if (isWorthIt(fitted, next)) fitted = next;
+    if (isWorthIt(fitted, next, journalPreset)) fitted = next;
     else limit = Math.sqrt(labelScale * wanted); // Too large: try a step of half the size.
   }
   return fitted;
 }
 
-/** Finds the place and the size of a family tree in the figure. The legend goes where it leaves the larger tree. */
-export function fitTree(people: People, size: { width: number; height: number }, styles: EditorStyles, legend: LegendItem[]): FittedTree {
+/** Finds the place and the size of a family tree in the figure. All sizes are in units (lib/charts/print-scale.ts). The legend goes where it leaves the larger tree. */
+export function fitTree(
+  people: People, size: { width: number; height: number }, styles: EditorStyles, legend: LegendItem[], journalPreset?: string
+): FittedTree {
   const hasTitle = Boolean(styles.title || styles.panelLetter || styles.dataNote);
   const margins = {
     ...styles,
     marginTop: hasTitle ? styles.marginTop ?? 45 : TOP_MARGIN,
     marginLeft: SIDE_MARGIN, marginRight: SIDE_MARGIN, marginBottom: SIDE_MARGIN,
   };
-  const smallestLabel = Math.min(9, ...people.nodes.flatMap((node) => layoutLabels(node, people.config).labels.map(({ fontSize }) => fontSize)));
+  const smallestLabel = Math.min(10, ...people.nodes.flatMap((node) => layoutLabels(node, people.config).labels.map(({ fontSize }) => fontSize)));
   const largestScale = findLargestLabelScale(people);
   const [beside, above] = [false, true].map((isLegendAbove) =>
-    enlargeLabels(people, layoutFrame(size, margins, { legend, isLegendAbove }), smallestLabel, largestScale)
+    enlargeLabels(people, layoutFrame(size, margins, { legend, isLegendAbove }), smallestLabel, largestScale, journalPreset)
   );
   return above.scale > beside.scale ? above : beside;
 }

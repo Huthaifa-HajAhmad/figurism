@@ -3,6 +3,7 @@
 import React from "react";
 import { isHeatmap } from "@/components/editor/chart-kind";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
+import { unitsPerPixel } from "@/lib/charts/print-scale";
 import { getPalette } from "@/lib/color/palettes";
 import { scalePalettes } from "@/lib/color/scale-palettes";
 import type { CompositePanelSlot, EditorStyles, MultiPanelLayoutGrid, PanelLetterFormat } from "@/lib/figures/types";
@@ -14,12 +15,15 @@ import { SharedLegendView } from "./SharedLegendView";
 export interface CompositeCanvasProps {
   layoutGrid: MultiPanelLayoutGrid;
   width?: number;
+  /** The journal decides how large the texts are. */
+  journalPreset?: string;
   /** The height of the whole figure. A shared legend takes its space from it. */
   height?: number;
   gap?: number;
   splitRatioRow?: number;
   splitRatioCol?: number;
   panelLetterFormat?: PanelLetterFormat;
+  /** In units, like the texts of the charts. */
   panelLetterFontSize?: number;
   panelLetterFontFamily?: "serif" | "sans";
   panels: CompositePanelSlot[];
@@ -34,8 +38,8 @@ export interface CompositeCanvasProps {
 
 export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasProps>(function CompositeCanvas(props, ref) {
   const {
-    layoutGrid, width = 720, height = 540, gap = 16, splitRatioRow, splitRatioCol, panels, legend, zoom = 100,
-    panelLetterFormat = "(A)", panelLetterFontSize = 18, panelLetterFontFamily = "serif",
+    layoutGrid, journalPreset, width = 720, height = 540, gap = 16, splitRatioRow, splitRatioCol, panels, legend, zoom = 100,
+    panelLetterFormat = "(A)", panelLetterFontSize = 14, panelLetterFontFamily = "serif",
     onSlotClick, onRemoveSlot, onSwapSlots, harmonizePalette = false, sharedPaletteId = "okabe_ito",
   } = props;
   const slots = computeCompositeLayout(layoutGrid, width, height - (legend?.height ?? 0), gap, { splitRatioRow, splitRatioCol });
@@ -74,7 +78,8 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                 <CompositePanel
                   panel={panel}
                   letter={letter}
-                  letterFontSize={panelLetterFontSize}
+                  letterFontSize={panelLetterFontSize / unitsPerPixel(journalPreset)}
+                  journalPreset={journalPreset}
                   letterFont={letterFont}
                   styles={stylesOf(panel)}
                   width={slotWidth}

@@ -35,6 +35,7 @@ function PanelActions({ onSwap, onReplace, onRemove }: PanelActionsProps) {
 interface CompositePanelProps extends PanelActionsProps {
   panel: CompositePanelSlot;
   letter: string;
+  journalPreset?: string;
   letterFontSize: number;
   letterFont: string;
   styles: EditorStyles;
@@ -43,7 +44,7 @@ interface CompositePanelProps extends PanelActionsProps {
 }
 
 /** A slot with a chart, its letter and its buttons. */
-export function CompositePanel({ panel, letter, letterFontSize, letterFont, styles, width, height, ...actions }: CompositePanelProps) {
+export function CompositePanel({ panel, letter, letterFontSize, letterFont, journalPreset, styles, width, height, ...actions }: CompositePanelProps) {
   return (
     <div className="relative w-full h-full">
       <div
@@ -66,6 +67,7 @@ export function CompositePanel({ panel, letter, letterFontSize, letterFont, styl
           }}
           styles={styles}
           annotations={panel.annotations}
+          journalPreset={journalPreset}
           width={width}
           height={height}
         />
