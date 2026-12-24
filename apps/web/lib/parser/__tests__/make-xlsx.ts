@@ -19,16 +19,29 @@ function cellXml(cell: Cell, address: string): string {
   return `<c r="${address}" s="${Object.keys(FORMAT_IDS).indexOf(cell.format)}"><v>${cell.serial}</v></c>`;
 }
 
-function sheetXml(rows: Cell[][]): string {
+/** Things that a real Excel file can contain next to its cells. The names of sheets come from the first argument of makeXlsx. */
+export interface Extras {
+  hiddenSheets?: string[];
+  /** Merged ranges and hidden rows are put into every sheet. */
+  merges?: string[];
+  hiddenRows?: number[];
+  /** The address of one more cell, for example "XFD2000". */
+  farCell?: string;
+  uses1904?: boolean;
+}
+
+function sheetXml(rows: Cell[][], { merges = [], hiddenRows = [], farCell }: Extras): string {
   const body = rows.map((row, r) => {
     const cells = row.map((cell, c) => cellXml(cell, `${String.fromCharCode(65 + c)}${r + 1}`)).join('');
-    return `<row r="${r + 1}">${cells}</row>`;
+    return `<row r="${r + 1}"${hiddenRows.includes(r + 1) ? ' hidden="1"' : ''}>${cells}</row>`;
   });
-  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body.join('')}</sheetData></worksheet>`;
+  if (farCell) body.push(`<row r="${farCell.replace(/\D/g, '')}">${cellXml(1, farCell)}</row>`);
+  const merged = merges.length > 0 ? `<mergeCells>${merges.map((range) => `<mergeCell ref="${range}"/>`).join('')}</mergeCells>` : '';
+  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body.join('')}</sheetData>${merged}</worksheet>`;
 }
 
 /** Makes a small real Excel file: a ZIP archive with one XML file for each sheet. */
-export function makeXlsx(sheets: Record<string, Cell[][]>, fileName = 'data.xlsx'): File {
+export function makeXlsx(sheets: Record<string, Cell[][]>, extras: Extras = {}): File {
   const names = Object.keys(sheets);
   const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const packageRels = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -36,8 +49,8 @@ export function makeXlsx(sheets: Record<string, Cell[][]>, fileName = 'data.xlsx
   const files: Record<string, string> = {
     '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
     '_rels/.rels': `<Relationships xmlns="${packageRels}"><Relationship Id="rId1" Type="${office}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook xmlns="${main}" xmlns:r="${office}"><sheets>${names
-      .map((name, i) => `<sheet name="${name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
+    'xl/workbook.xml': `<workbook xmlns="${main}" xmlns:r="${office}">${extras.uses1904 ? '<workbookPr date1904="1"/>' : ''}<sheets>${names
+      .map((name, i) => `<sheet name="${name}" sheetId="${i + 1}"${extras.hiddenSheets?.includes(name) ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`)
       .join('')}</sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageRels}">${names
       .map((_, i) => `<Relationship Id="rId${i + 1}" Type="${office}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`)
@@ -47,10 +60,10 @@ export function makeXlsx(sheets: Record<string, Cell[][]>, fileName = 'data.xlsx
       .join('')}</cellXfs></styleSheet>`,
   };
   names.forEach((name, i) => {
-    files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml(sheets[name]);
+    files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml(sheets[name], extras);
   });
   const bytes = zipSync(Object.fromEntries(Object.entries(files).map(([path, xml]) => [path, strToU8(xml)])));
-  return withBytes(bytes, fileName);
+  return withBytes(bytes, 'data.xlsx');
 }
 
 /** The test browser (jsdom) has no File.arrayBuffer(), but real browsers do. */

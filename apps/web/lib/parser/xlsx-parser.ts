@@ -1,6 +1,7 @@
 import readExcelFile, { type Cell, type DetailedSheet } from 'read-excel-file/universal-single-thread';
 import type { ParsedData, ParseError } from './types';
 import { inferColumnTypes } from './column-inference';
+import { inspectWorkbook, RefusedFileError, type SheetFacts } from './xlsx-facts';
 import { checkResults, listCells } from './xlsx-results';
 
 const READ_ERRORS: Record<string, string> = {
@@ -28,6 +29,8 @@ function cellAddress({ row, column }: PlacedCell): string {
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Excel's day 0. A value below 1 is therefore a time of day without a date. */
 const EXCEL_DAY_ZERO = Date.UTC(1899, 11, 31);
+/** Old files from a Mac count from another day, and without the wrong leap day. */
+const DAY_ZERO_1904 = Date.UTC(1904, 0, 1);
 /** Excel wrongly counts a 29 February 1900. From this date on, its day numbers are therefore one too high. */
 const AFTER_EXCEL_LEAP_DAY = Date.UTC(1900, 2, 1);
 /** Excel's own number formats: 46 is [h]:mm:ss, 16 is "2-Sep" and 17 is "Sep-24". */
@@ -41,19 +44,21 @@ function durationText(milliseconds: number): string {
 }
 
 /** Dates become text like 2024-01-31, so that they look the same on every computer and in saved figures. */
-function dateText(date: Date, cell: Cell): string {
+function dateText(date: Date, cell: Cell, uses1904: boolean): string {
   const extraDay = date.getTime() >= AFTER_EXCEL_LEAP_DAY ? MS_PER_DAY : 0;
-  const sinceDayZero = date.getTime() - EXCEL_DAY_ZERO + extraDay;
+  const sinceDayZero = uses1904 ? date.getTime() - DAY_ZERO_1904 : date.getTime() - EXCEL_DAY_ZERO + extraDay;
   const isDuration = cell.formatId === DURATION_FORMAT || /\[h+\]/i.test(cell.format ?? '');
   if (isDuration || sinceDayZero < MS_PER_DAY) return durationText(sinceDayZero);
   const [day, time] = date.toISOString().split('T');
   return date.getTime() % MS_PER_DAY === 0 ? day : `${day} ${time.slice(0, 8)}`;
 }
 
-function cellValue(cell: Cell | null): string | number | boolean | null {
+type ReadCell = (cell: Cell | null) => string | number | boolean | null;
+
+const createCellReader = (uses1904: boolean): ReadCell => (cell) => {
   if (!cell) return null;
-  return cell.value instanceof Date ? dateText(cell.value, cell) : cell.value;
-}
+  return cell.value instanceof Date ? dateText(cell.value, cell, uses1904) : cell.value;
+};
 
 /**
  * Excel turns some names and ranges into dates while the user types, for example the gene SEPT2 or the range 1-2.
@@ -67,7 +72,7 @@ function findSuspiciousDates(cells: PlacedCell[]): PlacedCell[] {
   return dates.filter(({ cell }) => SHORT_DATE_FORMATS.includes(cell?.formatId ?? 0));
 }
 
-function checkDates(name: string, cells: PlacedCell[]): ParseError[] {
+function checkDates(name: string, cells: PlacedCell[], cellValue: ReadCell): ParseError[] {
   const dates = findSuspiciousDates(cells);
   if (dates.length === 0) return [];
   const message =
@@ -102,9 +107,21 @@ function nameColumns(titles: (string | null)[]): { headers: string[]; parseError
   return { headers, parseErrors };
 }
 
+/** Says what the user sees differently in Excel. */
+function describeFacts({ isHidden, merges, hiddenRows }: SheetFacts): ParseError[] {
+  const messages = [
+    isHidden && 'This sheet is hidden in Excel.',
+    merges.length > 0 &&
+      `Merged cells: ${listCells(merges)}. Only the first cell of such a range has a value, so the others are read as empty, and charts leave them out. Unmerge the cells in Excel and fill in every row.`,
+    hiddenRows.length > 0 &&
+      `Hidden rows of the sheet are part of this table: ${listCells(hiddenRows)}. Delete them in Excel if they do not belong in the figure.`,
+  ];
+  return messages.filter((message) => message !== false).map((message) => ({ row: -1, message }));
+}
+
 const isFilled = (cell: Cell | null | undefined) => Boolean(cell) && cell?.value !== null;
 
-function readSheet({ sheet, cells }: DetailedSheet, fileName: string): ParsedData | null {
+function readSheet({ sheet, cells }: DetailedSheet, fileName: string, cellValue: ReadCell): ParsedData | null {
   const filledRows = cells.map((row, index) => ({ row, index })).filter(({ row }) => row.some(isFilled));
   // A sheet with only column names has nothing to draw either.
   if (filledRows.length < 2) return null;
@@ -123,19 +140,36 @@ function readSheet({ sheet, cells }: DetailedSheet, fileName: string): ParsedDat
 
   columns.forEach((column, position) => {
     const placed = dataRows.map(({ row, index }) => ({ row: index, column, cell: row[column] ?? null }));
-    parseErrors.push(...checkDates(headers[position], placed));
+    parseErrors.push(...checkDates(headers[position], placed, cellValue));
   });
   return { headers, rows, rowCount: rows.length, columns: inferColumnTypes(headers, rows), fileName, sheetName: sheet, parseErrors };
 }
 
-/** Reads an Excel file (.xlsx) in the browser. The result has one table for each sheet that has rows below its column names. */
+/** Every .xlsx file is a ZIP archive, and those start with "PK". The reader itself explains other files. */
+const isZip = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b;
+
+async function openWorkbook(bytes: Uint8Array) {
+  const facts = isZip(bytes) ? inspectWorkbook(bytes) : undefined;
+  return { facts, sheets: await readExcelFile(bytes, { detailed: true }) };
+}
+
+/**
+ * Reads an Excel file (.xlsx) in the browser. The result has one table for each sheet that has rows below
+ * its column names. Hidden sheets come last.
+ */
 export async function readWorkbook(file: File): Promise<ParsedData[]> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const sheets = await readExcelFile(bytes, { detailed: true }).catch((error) => {
+  const { facts, sheets } = await openWorkbook(bytes).catch((error) => {
+    if (error instanceof RefusedFileError) throw error;
     throw new Error(READ_ERRORS[error.code] ?? 'This is not a readable Excel file. Open it in Excel and save it again as .xlsx.');
   });
-  const tables = sheets.map((sheet) => readSheet(sheet, file.name)).filter((table) => table !== null);
+  const cellValue = createCellReader(facts?.uses1904 ?? false);
+  const factsOf = ({ sheetName = '' }: ParsedData) => facts?.sheets.get(sheetName) ?? { isHidden: false, merges: [], hiddenRows: [] };
+  const tables = sheets
+    .map((sheet) => readSheet(sheet, file.name, cellValue))
+    .filter((table) => table !== null)
+    .sort((a, b) => Number(factsOf(a).isHidden) - Number(factsOf(b).isHidden));
   if (tables.length === 0) throw new Error(READ_ERRORS.NO_DATA);
   const problems = checkResults(bytes);
-  return tables.map((table) => ({ ...table, parseErrors: [...problems, ...table.parseErrors] }));
+  return tables.map((table) => ({ ...table, parseErrors: [...describeFacts(factsOf(table)), ...problems, ...table.parseErrors] }));
 }

@@ -85,6 +85,38 @@ describe('readWorkbook', () => {
     expect(messages(table)).toMatch(/A5/);
   });
 
+  it('warns about merged cells, because only the first cell of the range has a value', async () => {
+    const rows: Cell[][] = [['group', 'value'], ['Control', 10], [null, 20], ['Treated', 40], [null, 50]];
+    const [table] = await readWorkbook(makeXlsx({ S: rows }, { merges: ['A2:A3', 'A4:A5'] }));
+    expect(table.rows[1]).toEqual([null, 20]);
+    expect(messages(table)).toMatch(/Merged cells: A2:A3, A4:A5\./);
+  });
+
+  it('opens a visible sheet first, and says when a sheet or a row is hidden', async () => {
+    const [first, second] = await readWorkbook(makeXlsx({ Old: [['a'], [1]], New: [['b'], [2]] }, { hiddenSheets: ['Old'] }));
+    expect([first.sheetName, second.sheetName]).toEqual(['New', 'Old']);
+    expect(messages(first)).toBe('');
+    expect(messages(second)).toMatch(/sheet is hidden/);
+
+    const [filtered] = await readWorkbook(makeXlsx({ S: [['a'], [1], [2], [3]] }, { hiddenRows: [3] }));
+    expect(filtered.rowCount).toBe(3);
+    expect(messages(filtered)).toMatch(/Hidden rows.*: 3\./);
+  });
+
+  it('reads times and durations of files that count from 1904', async () => {
+    const cells: Cell[] = [{ serial: 0.5, format: 'time' }, { serial: 1.5, format: 'duration' }, { serial: 43830, format: 'date' }];
+    const [table] = await readWorkbook(makeXlsx({ S: [['clock', 'incubation', 'visit'], cells] }, { uses1904: true }));
+    expect(table.rows).toEqual([['12:00:00', '36:00:00', '2024-01-01']]);
+  });
+
+  it('refuses files that would fill the memory, before it reads them', async () => {
+    const sheet = { S: [['a'], [1]] };
+    await expect(readWorkbook(makeXlsx(sheet, { farCell: 'XFD2000' }))).rejects.toThrow(/"S".*XFD2000/);
+    const { zipSync } = await import('fflate');
+    const huge = zipSync({ 'xl/worksheets/sheet1.xml': new Uint8Array(60 * 1024 * 1024) });
+    await expect(readWorkbook(withBytes(huge, 'huge.xlsx'))).rejects.toThrow(/too large/);
+  });
+
   it('explains files that it cannot read', async () => {
     const oldFormat = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, ...Array(600).fill(0)]);
     await expect(readWorkbook(withBytes(oldFormat, 'old.xlsx'))).rejects.toThrow(/old.*password/i);

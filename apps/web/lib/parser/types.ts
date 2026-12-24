@@ -36,6 +36,8 @@ export interface ParsedData {
   sheetName?: string;
   parseErrors: ParseError[];
   canvasData?: CanvasData;
+  /** True when the user has already decided about the personal data that was found in this table. */
+  isPersonalDataReviewed?: boolean;
 }
 
 export interface ParseError {
