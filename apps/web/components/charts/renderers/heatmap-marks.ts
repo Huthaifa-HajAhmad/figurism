@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import type { ClusterNode } from "@/lib/charts/clustering";
 import { treeSegments } from "@/lib/charts/clustering";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import type { EditorStyles } from "@/lib/figures/types";
 import type { Frame } from "../chart-frame";
 
@@ -49,7 +50,7 @@ export function drawColorLegend({ g, innerHeight }: Frame, { color, range: [low,
   const steps = 41;
   const legend = g.append("g").attr("class", "color-legend").attr("transform", `translate(${left},14)`);
   const write = (text: string, x: number, y: number) =>
-    legend.append("text").attr("x", x).attr("y", y).attr("font-family", "DM Sans, sans-serif").attr("font-size", 10).attr("fill", "#374151").text(text);
+    legend.append("text").attr("x", x).attr("y", y).attr("font-family", BODY_FONT).attr("font-size", 10).attr("fill", "#374151").text(text);
 
   for (let i = 0; i < steps; i++) {
     legend.append("rect")
@@ -61,7 +62,8 @@ export function drawColorLegend({ g, innerHeight }: Frame, { color, range: [low,
   write(title, 0, -9);
   legend.append("g")
     .attr("transform", "translate(10,0)")
-    .call(d3.axisRight(d3.scaleLinear().domain([low, high]).range([height, 0])).ticks(4).tickSize(3));
+    .call(d3.axisRight(d3.scaleLinear().domain([low, high]).range([height, 0])).ticks(4).tickSize(3))
+    .attr("font-family", BODY_FONT);
   if (hasMissing) {
     legend.append("rect").attr("y", height + 12).attr("width", 10).attr("height", 10).attr("fill", MISSING_COLOR);
     write("No value", 14, height + 21);

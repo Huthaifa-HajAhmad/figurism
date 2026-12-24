@@ -7,15 +7,11 @@ describe('buildPrintPage', () => {
   svg.setAttribute('height', '96');
 
   it('makes the paper exactly as large as the figure', () => {
-    expect(buildPrintPage(svg, 'Figure 1', '')).toContain('size: 50.8mm 25.4mm');
+    expect(buildPrintPage(svg, 'Figure 1')).toContain('size: 50.8mm 25.4mm');
   });
 
   it('shows a title with HTML characters as text and does not run it', () => {
-    const page = buildPrintPage(svg, '</title><script>alert(1)</script>', '');
+    const page = buildPrintPage(svg, '</title><script>alert(1)</script>');
     expect(page).not.toContain('<script>');
-  });
-
-  it('brings the fonts of the figure, because it cannot use those of the main page', () => {
-    expect(buildPrintPage(svg, 'Figure 1', '@font-face { font-family: "DM Sans"; }')).toContain('@font-face { font-family: "DM Sans"; }');
   });
 });

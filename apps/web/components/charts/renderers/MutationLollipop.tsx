@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -64,7 +65,7 @@ function drawProtein({ g, innerWidth }: Frame, variants: Variant[], x: d3.ScaleL
       .attr("x", x(start) + width / 2)
       .attr("y", middle + 3.5)
       .attr("text-anchor", "middle")
-      .attr("font-family", "DM Sans, sans-serif")
+      .attr("font-family", BODY_FONT)
       .attr("font-size", 9.5)
       .attr("font-weight", "600")
       .attr("fill", "#1F2937")
@@ -127,7 +128,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
         .attr("x", cx)
         .attr("y", cy - r - 4)
         .attr("text-anchor", "middle")
-        .attr("font-family", "ui-monospace, monospace")
+        .attr("font-family", BODY_FONT)
         .attr("font-size", 9.5)
         .attr("font-weight", "bold")
         .attr("fill", "#111827")

@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
 import type { EditorStyles } from "@/lib/figures/types";
 import { breakIntoLines, NOTE_LINE } from "./chart-notes";
 
@@ -9,9 +10,6 @@ import { breakIntoLines, NOTE_LINE } from "./chart-notes";
 
 type Group = d3.Selection<SVGGElement, unknown, null, undefined>;
 type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
-
-const BODY_FONT = "DM Sans, sans-serif";
-const TITLE_FONT = "DM Serif Display, serif";
 
 export const CHART_COLORS = ["#0D7377", "#E07A5F", "#3D405B", "#F4A261", "#2A9D8F", "#8B5CF6"];
 

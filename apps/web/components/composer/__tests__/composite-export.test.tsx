@@ -44,4 +44,15 @@ describe('exporting a figure with several panels', () => {
     const container = await renderCanvas({ harmonizePalette: true, sharedPaletteId: 'okabe_ito' });
     expect(container.querySelector('.bar')!.getAttribute('fill')).not.toBe('#111111');
   });
+
+  it.each(['serif', 'sans'] as const)('writes the panel letters in the same font as on the screen: %s', async (panelLetterFontFamily) => {
+    const container = await renderCanvas({ panelLetterFontFamily });
+    const svg = assembleCompositeSvg(container, {
+      totalWidth: 600, totalHeight: 300, slots: computeCompositeLayout('1x2', 600, 300, 16), panels, panelLetterFontFamily,
+    });
+    const onScreen = [...container.querySelectorAll<HTMLElement>('[data-slot-index="0"] div')].find((node) => node.textContent === '(A)')!;
+    const exported = [...svg.querySelectorAll('text')].find((node) => node.textContent === '(A)')!;
+    const plain = (font: string) => font.replace(/["']/g, '');
+    expect(plain(onScreen.style.fontFamily)).toBe(exported.getAttribute('font-family'));
+  });
 });

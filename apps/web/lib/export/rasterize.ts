@@ -1,4 +1,3 @@
-import { readFigureFonts } from './figure-fonts';
 import { readSize } from './svg-file';
 
 /** CSS counts 96 pixels for each inch. */
@@ -13,14 +12,6 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-async function toPictureSource(svg: SVGSVGElement): Promise<Blob> {
-  const picture = svg.cloneNode(true) as SVGSVGElement;
-  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-  style.textContent = await readFigureFonts(svg);
-  picture.prepend(style);
-  return new Blob([new XMLSerializer().serializeToString(picture)], { type: 'image/svg+xml;charset=utf-8' });
-}
-
 /** Draws the chart as pixels on white, in the browser, so the file looks like the screen and no data is sent anywhere. */
 export async function rasterize(svg: SVGSVGElement, dpi: number): Promise<CanvasRenderingContext2D> {
   const { width, height } = readSize(svg);
@@ -30,7 +21,8 @@ export async function rasterize(svg: SVGSVGElement, dpi: number): Promise<Canvas
   const context = canvas.getContext('2d');
   if (!context) throw new Error('The browser has no memory left for a picture of this size.');
 
-  const url = URL.createObjectURL(await toPictureSource(svg));
+  const source = new XMLSerializer().serializeToString(svg);
+  const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const image = await loadImage(url);
     context.fillStyle = '#ffffff';

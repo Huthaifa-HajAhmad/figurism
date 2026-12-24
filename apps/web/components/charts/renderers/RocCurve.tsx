@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -72,7 +73,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("x", innerWidth - 8)
       .attr("y", innerHeight - 12 - (models.length - 1 - i) * 16)
       .attr("text-anchor", "end")
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-family", styles?.fontFamily || BODY_FONT)
       .attr("font-size", 12)
       .attr("font-weight", "600")
       .attr("fill", color)

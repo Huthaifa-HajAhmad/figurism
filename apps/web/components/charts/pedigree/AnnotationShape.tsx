@@ -1,4 +1,5 @@
 import React, { memo } from "react";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import type { PedigreeAnnotation, PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG, NODE_SIZE } from "./types";
 import { computeLabelBelowHeight } from "./canvasUtils";
@@ -92,7 +93,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({ notes, config }: 
             fontSize={fontSize}
             fill={annotation.color || "#1F2937"}
             style={{
-              fontFamily: cfg.annFontFamily || "Inter, sans-serif",
+              fontFamily: BODY_FONT,
               userSelect: "none",
               pointerEvents: "none",
               fontWeight: annotation.bold ?? cfg.annBold ? 600 : 400,

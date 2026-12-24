@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLeftOut } from "@/lib/charts/left-out";
 import {
   countAtRisk, kaplanMeier, logRankTest, parseEvents, type SurvivalPoint, type SurvivalRecord,
@@ -59,7 +60,7 @@ const riskTableHeight = (groupCount: number) => AXIS_HEIGHT + (groupCount + 1) *
 
 /** Writes below each tick of the time axis how many patients of each group are still in the study. */
 function drawRiskTable({ g, innerHeight }: Frame, groups: Group[], x: d3.ScaleLinear<number, number>, ticks: number[]) {
-  const table = g.append("g").attr("class", "risk-table").attr("font-family", "DM Sans, sans-serif").attr("font-size", 10);
+  const table = g.append("g").attr("class", "risk-table").attr("font-family", BODY_FONT).attr("font-size", 10);
   const lineY = (line: number) => innerHeight + AXIS_HEIGHT + 6 + line * LINE_HEIGHT;
   table.append("text").attr("x", 0).attr("y", lineY(0)).attr("font-weight", "600").attr("fill", "#374151").text("Number at risk");
   groups.forEach(({ name, records, color }, index) => {
@@ -83,7 +84,7 @@ function drawLogRank({ g, innerHeight }: Frame, groups: Group[]) {
     .attr("class", "log-rank")
     .attr("x", 8)
     .attr("y", innerHeight - 10)
-    .attr("font-family", "DM Sans, sans-serif")
+    .attr("font-family", BODY_FONT)
     .attr("font-size", 11)
     .attr("fill", "#374151")
     .text(describeLogRank(groups));

@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLeftOut } from "@/lib/charts/left-out";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
@@ -84,7 +85,7 @@ function drawPieces(
     .attr("x", (piece) => x(piece.category)! + x.bandwidth() / 2)
     .attr("y", (piece) => (y(piece.from) + y(piece.to)) / 2 + 3.5)
     .attr("text-anchor", "middle")
-    .attr("font-family", look.styles?.fontFamily || "DM Sans, sans-serif")
+    .attr("font-family", look.styles?.fontFamily || BODY_FONT)
     .attr("font-size", 10)
     .attr("font-weight", "600")
     .attr("fill", (piece) => textColorOn(look.color(piece.segment)))

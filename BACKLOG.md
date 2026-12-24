@@ -27,5 +27,3 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 - The missing details of the terms and privacy pages. Drafts are in `docs/legal`. No launch is planned soon.
 - Hosting.
 - AI features: they need user consent and a personal-data check on the server first.
-- The font of the charts: `PRD.md` 9.2 asks for Arial or Times New Roman in most journals, but the charts use DM Sans and DM Serif Display.
-  An SVG file names these fonts but does not contain them, so it looks different on a computer without them.

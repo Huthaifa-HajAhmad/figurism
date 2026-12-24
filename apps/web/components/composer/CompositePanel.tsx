@@ -36,19 +36,19 @@ interface CompositePanelProps extends PanelActionsProps {
   panel: CompositePanelSlot;
   letter: string;
   letterFontSize: number;
-  letterFontClass: string;
+  letterFont: string;
   styles: EditorStyles;
   width: number;
   height: number;
 }
 
 /** A slot with a chart, its letter and its buttons. */
-export function CompositePanel({ panel, letter, letterFontSize, letterFontClass, styles, width, height, ...actions }: CompositePanelProps) {
+export function CompositePanel({ panel, letter, letterFontSize, letterFont, styles, width, height, ...actions }: CompositePanelProps) {
   return (
     <div className="relative w-full h-full">
       <div
-        className={`absolute top-2.5 left-3 z-20 font-bold text-gray-950 pointer-events-none drop-shadow-xs ${letterFontClass}`}
-        style={{ fontSize: `${letterFontSize}px` }}
+        className="absolute top-2.5 left-3 z-20 font-bold text-gray-950 pointer-events-none drop-shadow-xs"
+        style={{ fontSize: `${letterFontSize}px`, fontFamily: letterFont }}
       >
         {letter}
       </div>
@@ -76,18 +76,18 @@ export function CompositePanel({ panel, letter, letterFontSize, letterFontClass,
 interface EmptySlotProps {
   letter: string;
   slotName: string;
-  letterFontClass: string;
+  letterFont: string;
   onClick: () => void;
 }
 
-export function EmptySlot({ letter, slotName, letterFontClass, onClick }: EmptySlotProps) {
+export function EmptySlot({ letter, slotName, letterFont, onClick }: EmptySlotProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="w-full h-full border-2 border-dashed border-gray-200 hover:border-[#0D7377]/60 hover:bg-[#0D7377]/5 rounded-lg flex flex-col items-center justify-center p-4 cursor-pointer transition-all gap-2"
     >
-      <span className={`w-10 h-10 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-base group-hover:bg-[#0D7377]/10 group-hover:text-[#0D7377] transition-colors ${letterFontClass}`}>
+      <span style={{ fontFamily: letterFont }} className="w-10 h-10 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-base group-hover:bg-[#0D7377]/10 group-hover:text-[#0D7377] transition-colors">
         {letter}
       </span>
       <span className="text-xs font-semibold text-gray-700 flex items-center justify-center gap-1">

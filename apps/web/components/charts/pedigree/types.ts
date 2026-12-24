@@ -86,7 +86,6 @@ export interface CanvasConfig {
   genotypeWildtypeColor?: string;
   genotypeSeparatorColor?: string;
   annFontSize?: number;
-  annFontFamily?: string;
   annBold?: boolean;
   annUppercase?: boolean;
   sibshipDropHeight?: number;
@@ -115,7 +114,6 @@ export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
   genotypeWildtypeColor: "#4B5563",
   genotypeSeparatorColor: "#9CA3AF",
   annFontSize: 12,
-  annFontFamily: "Inter, sans-serif",
   annBold: false,
   annUppercase: false,
   sibshipDropHeight: 30,

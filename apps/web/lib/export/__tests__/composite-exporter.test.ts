@@ -74,6 +74,7 @@ describe('assembleCompositeSvg', () => {
     expect(texts.length).toBe(2);
     expect(texts[0].textContent).toBe('(A)');
     expect(texts[1].textContent).toBe('(B)');
+    expect(texts[0].getAttribute('font-family')).toMatch(/^Times New Roman,/);
   });
 
   it('supports sans-serif font family and alternative letter formats', () => {
@@ -110,7 +111,7 @@ describe('assembleCompositeSvg', () => {
 
     const text = compositeSvg.querySelector('text');
     expect(text?.textContent).toBe('Fig. 1A');
-    expect(text?.getAttribute('font-family')).toContain('Inter');
+    expect(text?.getAttribute('font-family')).toMatch(/^Arial,/);
     expect(text?.getAttribute('font-size')).toBe('20');
   });
 });

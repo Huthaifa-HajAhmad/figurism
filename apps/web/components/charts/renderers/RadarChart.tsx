@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
@@ -33,7 +34,7 @@ function drawRings(g: Frame["g"], scale: d3.ScaleLinear<number, number>, ringCou
       .append("text")
       .attr("x", 4)
       .attr("y", place(level, 0)[1] + 3)
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-family", styles?.fontFamily || BODY_FONT)
       .attr("font-size", styles?.yTickFontSize || 9)
       .attr("fill", styles?.yTickColor || "#6B7280")
       .text(format(level));
@@ -53,7 +54,7 @@ function drawAxes(g: Frame["g"], names: string[], largest: number, place: Place,
       .attr("y", y + down * LABEL_DISTANCE)
       .attr("text-anchor", Math.abs(right) < 0.3 ? "middle" : right > 0 ? "start" : "end")
       .attr("dominant-baseline", "middle")
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-family", styles?.fontFamily || BODY_FONT)
       .attr("font-size", fontSize)
       .attr("font-weight", "600")
       .attr("fill", styles?.xTickColor || "#374151")

@@ -1,4 +1,5 @@
 import React, { memo } from "react";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import type { PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG } from "./types";
 import { computeLabelBelowHeight } from "./canvasUtils";
@@ -141,7 +142,7 @@ export const NodeShape = memo(function NodeShape({
           {renderShadingOverlay()}
           <polygon points={`0,${-S / 2} ${S / 2},0 0,${S / 2} ${-S / 2},0`} fill="none" stroke={stroke} strokeWidth={strokeWidth} />
           {!node.insideText && (
-            <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={9} fill={stroke} style={{ userSelect: "none", fontFamily: "monospace" }}>
+            <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={9} fill={stroke} style={{ userSelect: "none", fontFamily: BODY_FONT }}>
               P
             </text>
           )}
@@ -164,7 +165,7 @@ export const NodeShape = memo(function NodeShape({
           dominantBaseline="central"
           fontSize={Math.max(12, S * 0.42)}
           fill={node.affected ? "#FFFFFF" : stroke}
-          style={{ userSelect: "none", fontFamily: "Inter, sans-serif", fontWeight: 700 }}
+          style={{ userSelect: "none", fontFamily: BODY_FONT, fontWeight: 700 }}
         >
           {node.insideText}
         </text>
@@ -191,7 +192,7 @@ export const NodeShape = memo(function NodeShape({
       {isStillbirth && (
         <>
           <line x1={-S / 2 - 4 * scaleFactor} y1={S / 2 + 4 * scaleFactor} x2={S / 2 + 4 * scaleFactor} y2={-S / 2 - 4 * scaleFactor} stroke={stroke} strokeWidth={1.5 * scaleFactor} />
-          <text x={S / 2 + 3 * scaleFactor} y={S / 2 + 4 * scaleFactor} textAnchor="start" fontSize={10 * scaleFactor} fill={stroke} style={{ userSelect: "none", fontFamily: "Inter, sans-serif", fontWeight: 600 }}>
+          <text x={S / 2 + 3 * scaleFactor} y={S / 2 + 4 * scaleFactor} textAnchor="start" fontSize={10 * scaleFactor} fill={stroke} style={{ userSelect: "none", fontFamily: BODY_FONT, fontWeight: 600 }}>
             SB
           </text>
         </>
@@ -202,7 +203,7 @@ export const NodeShape = memo(function NodeShape({
         <g transform={`translate(${-S / 2 - 3 * scaleFactor}, ${S / 2 + 3 * scaleFactor})`}>
           <line x1={-13 * scaleFactor} y1={13 * scaleFactor} x2={0} y2={0} stroke={stroke} strokeWidth={2.2 * scaleFactor} strokeLinecap="round" />
           <polygon points={`0,0 ${-2 * scaleFactor},${7 * scaleFactor} ${-7 * scaleFactor},${2 * scaleFactor}`} fill={stroke} />
-          <text x={-18 * scaleFactor} y={17 * scaleFactor} textAnchor="middle" fontSize={11 * scaleFactor} fontWeight="bold" fill={stroke} style={{ userSelect: "none", fontFamily: "Inter, sans-serif" }}>
+          <text x={-18 * scaleFactor} y={17 * scaleFactor} textAnchor="middle" fontSize={11 * scaleFactor} fontWeight="bold" fill={stroke} style={{ userSelect: "none", fontFamily: BODY_FONT }}>
             P
           </text>
         </g>
@@ -273,7 +274,7 @@ export const NodeShape = memo(function NodeShape({
                 textAnchor="middle"
                 fontSize={autoLabelSize}
                 fill={cfg.autoLabelColor || "#4B5563"}
-                style={{ userSelect: "none", fontFamily: "ui-monospace, monospace", fontWeight: 600 }}
+                style={{ userSelect: "none", fontFamily: BODY_FONT, fontWeight: 600 }}
               >
                 {autoLabel}
               </text>
@@ -286,7 +287,7 @@ export const NodeShape = memo(function NodeShape({
                 fontSize={10.5 * sf}
                 fontWeight="600"
                 fill="#111827"
-                style={{ userSelect: "none", fontFamily: "Inter, sans-serif" }}
+                style={{ userSelect: "none", fontFamily: BODY_FONT }}
               >
                 {node.label}
               </text>
@@ -298,7 +299,7 @@ export const NodeShape = memo(function NodeShape({
                 textAnchor="middle"
                 fontSize={ageFontSize}
                 fill="#4B5563"
-                style={{ userSelect: "none", fontFamily: "Inter, sans-serif" }}
+                style={{ userSelect: "none", fontFamily: BODY_FONT }}
               >
                 {node.age.toLowerCase().endsWith("m") || node.age.toLowerCase().endsWith("y") ? node.age : `${node.age}y`}
               </text>
@@ -310,7 +311,7 @@ export const NodeShape = memo(function NodeShape({
                 textAnchor="middle"
                 fontSize={ageFontSize}
                 fill="#4B5563"
-                style={{ userSelect: "none", fontFamily: "Inter, sans-serif" }}
+                style={{ userSelect: "none", fontFamily: BODY_FONT }}
               >
                 {node.dob.length >= 4 ? `b.${node.dob.slice(0, 4)}` : node.dob}
               </text>
@@ -322,7 +323,7 @@ export const NodeShape = memo(function NodeShape({
                 textAnchor="middle"
                 fontSize={conditionFontSize}
                 fill="#4B5563"
-                style={{ userSelect: "none", fontFamily: "Inter, sans-serif", fontStyle: "italic" }}
+                style={{ userSelect: "none", fontFamily: BODY_FONT, fontStyle: "italic" }}
               >
                 {node.condition.length > 20 ? node.condition.slice(0, 19) + "…" : node.condition}
               </text>
@@ -336,7 +337,7 @@ export const NodeShape = memo(function NodeShape({
                   y={y}
                   textAnchor="middle"
                   fontSize={genotypeFontSize}
-                  style={{ userSelect: "none", fontFamily: "ui-monospace, monospace" }}
+                  style={{ userSelect: "none", fontFamily: BODY_FONT }}
                 >
                   {renderGenotype(g)}
                 </text>

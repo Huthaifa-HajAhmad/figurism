@@ -1,5 +1,6 @@
 import { saveFigureFile, type FileOptions } from './save-figure';
 import { findChartSvg } from './svg-file';
+import { BODY_FONT, TITLE_FONT } from '@/lib/charts/fonts';
 import { SlotLayoutBox, formatPanelLetter } from '@/components/composer/layout-math';
 import { CompositePanelSlot, PanelLetterFormat } from '@/lib/figures/types';
 
@@ -72,10 +73,7 @@ export function assembleCompositeSvg(
     const letterElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     letterElement.setAttribute('x', '14');
     letterElement.setAttribute('y', '24');
-    letterElement.setAttribute(
-      'font-family',
-      panelLetterFontFamily === 'serif' ? 'Georgia, serif' : 'Inter, -apple-system, sans-serif'
-    );
+    letterElement.setAttribute('font-family', panelLetterFontFamily === 'serif' ? TITLE_FONT : BODY_FONT);
     letterElement.setAttribute('font-size', String(panelLetterFontSize));
     letterElement.setAttribute('font-weight', 'bold');
     letterElement.setAttribute('fill', '#000000');

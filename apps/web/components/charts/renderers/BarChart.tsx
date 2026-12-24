@@ -4,6 +4,7 @@ import React from "react";
 import * as d3 from "d3";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { barName, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnnamedValues } from "@/lib/charts/left-out";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -88,7 +89,7 @@ function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>
     .attr("x", (bar) => places.left(bar) + places.width / 2)
     .attr("y", (bar) => y(Math.max(0, bar.mean + (bar.error ?? 0))) - 4)
     .attr("text-anchor", "middle")
-    .attr("font-family", "DM Sans, sans-serif")
+    .attr("font-family", BODY_FONT)
     .attr("font-size", 9)
     .attr("fill", "#4B5563")
     .text((bar) => bar.n);

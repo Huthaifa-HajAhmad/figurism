@@ -72,6 +72,7 @@ describe('a figure with a shared legend', () => {
     const svg = assembleCompositeSvg(container, { totalWidth: 600, totalHeight: 300, slots, panels });
     const exported = svg.querySelector('[data-shared-legend]')!;
     expect(exported.textContent).toBe('DrugPlaceboSham');
+    expect(exported.querySelector('text')!.getAttribute('font-family')).toMatch(/^Arial,/);
     expect(exported.getAttribute('y')).toBe(String(300 - legend.height));
   });
 });

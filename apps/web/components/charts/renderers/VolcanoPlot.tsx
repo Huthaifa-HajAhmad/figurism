@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { isPValueColumn, negativeLog10, pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, textWidth, type Frame } from "../chart-frame";
@@ -50,7 +51,7 @@ function labelTopGenes({ g, innerWidth, margin }: Frame, genes: Gene[], x: d3.Sc
       .attr("x", cx + 14 * place.sideX)
       .attr("y", place.y)
       .attr("text-anchor", place.sideX > 0 ? "start" : "end")
-      .attr("font-family", fontFamily || "DM Sans, sans-serif")
+      .attr("font-family", fontFamily || BODY_FONT)
       .attr("font-size", LABEL_SIZE)
       .attr("font-weight", "500")
       .attr("fill", "#1A1918")

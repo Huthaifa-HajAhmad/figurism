@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawMessage, drawTitles, drawXAxis, textWidth } from "../chart-frame";
@@ -87,7 +88,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("x", dx)
       .attr("y", middle(index) + 4)
       .attr("text-anchor", anchor)
-      .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
+      .attr("font-family", styles?.fontFamily || BODY_FONT)
       .attr("font-size", fontSize)
       .attr("fill", styles?.yTickColor || "#374151")
       .text(text);

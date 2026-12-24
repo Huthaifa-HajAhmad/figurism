@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
 import { getPalette } from "@/lib/color/palettes";
 import type { CompositePanelSlot, EditorStyles, MultiPanelLayoutGrid, PanelLetterFormat } from "@/lib/figures/types";
 import { CompositePanel, EmptySlot } from "./CompositePanel";
@@ -36,7 +37,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
     onSlotClick, onRemoveSlot, onSwapSlots, harmonizePalette = false, sharedPaletteId = "okabe_ito",
   } = props;
   const slots = computeCompositeLayout(layoutGrid, width, height - (legend?.height ?? 0), gap, { splitRatioRow, splitRatioCol });
-  const letterFontClass = panelLetterFontFamily === "serif" ? "font-serif" : "font-sans";
+  const letterFont = panelLetterFontFamily === "serif" ? TITLE_FONT : BODY_FONT;
   const sharedStyles: EditorStyles = {
     ...(harmonizePalette && { paletteId: sharedPaletteId, colors: getPalette(sharedPaletteId).colors }),
     ...(legend && { groupColors: legend.colors }),
@@ -67,7 +68,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                   panel={panel}
                   letter={letter}
                   letterFontSize={panelLetterFontSize}
-                  letterFontClass={letterFontClass}
+                  letterFont={letterFont}
                   styles={{ ...panel.styles, ...sharedStyles }}
                   width={slotWidth}
                   height={slotHeight}
@@ -76,7 +77,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                   onRemove={() => onRemoveSlot(slotIndex)}
                 />
               ) : (
-                <EmptySlot letter={letter} slotName={defaultLetter} letterFontClass={letterFontClass} onClick={() => onSlotClick(slotIndex)} />
+                <EmptySlot letter={letter} slotName={defaultLetter} letterFont={letterFont} onClick={() => onSlotClick(slotIndex)} />
               )}
             </div>
           );

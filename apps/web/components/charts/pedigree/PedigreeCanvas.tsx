@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useContext, useMemo } from "react";
+import { TITLE_FONT } from "@/lib/charts/fonts";
 import type { CanvasData, PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG } from "./types";
 import { NodeShape } from "./NodeShape";
@@ -187,7 +188,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
               x={labelX}
               y={avgY + 5 * scaleFactor}
               textAnchor="middle"
-              fontFamily="DM Serif Display, Georgia, serif"
+              fontFamily={TITLE_FONT}
               fontSize={14 * scaleFactor}
               fontWeight="bold"
               fill="#6B7280"
@@ -268,7 +269,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
         <text
           x={x + 22 * scaleFactor}
           y={y + 36 * scaleFactor}
-          fontFamily="DM Serif Display, Georgia, serif"
+          fontFamily={TITLE_FONT}
           fontSize={(styles?.panelLetterFontSize || 20) * scaleFactor}
           fontWeight="bold"
           fill="#111827"
@@ -283,7 +284,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
           x={x + w / 2}
           y={y + 36 * scaleFactor}
           textAnchor="middle"
-          fontFamily="DM Serif Display, Georgia, serif"
+          fontFamily={TITLE_FONT}
           fontSize={(styles?.titleFontSize || 17) * scaleFactor}
           fontWeight="bold"
           fill={styles?.titleColor || "#111827"}

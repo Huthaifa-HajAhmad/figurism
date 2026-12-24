@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import { 
   FigureAnnotation, 
   SignificanceBracketAnnotation, 
@@ -104,7 +105,7 @@ function renderBracket(
     .attr("x", (leftX + rightX) / 2)
     .attr("y", yPos - 4)
     .attr("text-anchor", "middle")
-    .attr("font-family", "DM Sans, sans-serif")
+    .attr("font-family", BODY_FONT)
     .attr("font-size", fontSize)
     .attr("font-weight", "bold")
     .attr("fill", color)
@@ -201,7 +202,7 @@ function renderCallout(
     .attr("x", lx + textOffset)
     .attr("y", ly + 3.5)
     .attr("text-anchor", textAnchor)
-    .attr("font-family", "DM Sans, sans-serif")
+    .attr("font-family", BODY_FONT)
     .attr("font-size", fontSize)
     .attr("font-weight", "600")
     .attr("fill", "#111827")
@@ -241,7 +242,7 @@ function renderText(
     .attr("x", x)
     .attr("y", y + fontSize * 0.35)
     .attr("text-anchor", "middle")
-    .attr("font-family", "DM Sans, sans-serif")
+    .attr("font-family", BODY_FONT)
     .attr("font-size", fontSize)
     .attr("font-weight", fontWeight)
     .attr("fill", color)
@@ -284,7 +285,7 @@ function renderRegion(
       .append("text")
       .attr("x", xMin + 8)
       .attr("y", yMin + 16)
-      .attr("font-family", "DM Sans, sans-serif")
+      .attr("font-family", BODY_FONT)
       .attr("font-size", 10)
       .attr("font-weight", "600")
       .attr("fill", fillColor)

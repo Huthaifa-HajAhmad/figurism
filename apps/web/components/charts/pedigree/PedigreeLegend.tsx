@@ -1,4 +1,5 @@
 import React from "react";
+import { BODY_FONT } from "@/lib/charts/fonts";
 import type { CanvasData } from "./types";
 
 interface LegendItem {
@@ -80,7 +81,7 @@ export function getActiveLegendItems(canvasData: CanvasData): LegendItem[] {
         <g>
           <line x1={-s * 0.7} y1={s * 0.7} x2={0} y2={0} stroke={strk} strokeWidth={1.8} strokeLinecap="round" />
           <polygon points={`0,0 ${-2},${5} ${-5},${2}`} fill={strk} />
-          <text x={-s * 0.9} y={s * 0.9} textAnchor="middle" fontSize={s * 0.75} fontWeight="bold" fill={strk} fontFamily="Inter, sans-serif">
+          <text x={-s * 0.9} y={s * 0.9} textAnchor="middle" fontSize={s * 0.75} fontWeight="bold" fill={strk} fontFamily={BODY_FONT}>
             P
           </text>
         </g>
@@ -113,7 +114,7 @@ export function getActiveLegendItems(canvasData: CanvasData): LegendItem[] {
         <>
           <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.2} />
           <line x1={-s / 2 - 1} y1={s / 2 + 1} x2={s / 2 + 1} y2={-s / 2 - 1} stroke={strk} strokeWidth={1} />
-          <text x={s / 2 + 2} y={s / 2} fontSize={s * 0.65} fontWeight="bold" fill={strk} fontFamily="Inter, sans-serif">
+          <text x={s / 2 + 2} y={s / 2} fontSize={s * 0.65} fontWeight="bold" fill={strk} fontFamily={BODY_FONT}>
             SB
           </text>
         </>
@@ -168,7 +169,7 @@ export function PedigreeLegend({ items, size, x, y, scaleFactor, stroke }: Pedig
               dominantBaseline="central"
               fontSize={10.5 * scaleFactor}
               fill="#374151"
-              fontFamily="Inter, sans-serif"
+              fontFamily={BODY_FONT}
               fontWeight="500"
               style={{ userSelect: "none" }}
             >
