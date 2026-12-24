@@ -10,7 +10,12 @@ export interface Check {
   text: string;
   /** The place in the figure. A check of the whole figure has none. */
   spot?: Spot;
-  actions?: { label: string; run: () => void }[];
+  actions?: FixAction[];
+}
+
+export interface FixAction {
+  label: string;
+  run: () => void;
 }
 
 /** What an action can do. */
@@ -20,6 +25,8 @@ export interface FixTools {
   showLeftOut: () => void;
   moveNames: FigureEditor['moveNames'];
   uploadData: () => void;
+  /** The way to larger text in this chart. Undefined when there is none. */
+  enlargeText?: FixAction;
 }
 
 export interface FigureContext extends Pick<FigureEditor, 'isExample' | 'headers'> {
@@ -82,7 +89,7 @@ function checkAxisTitles({ axisTitles }: DrawingFacts, { headers }: FigureContex
   }));
 }
 
-function checkTexts({ smallestText, cutOff }: DrawingFacts, { showPart }: FixTools): Check[] {
+function checkTexts({ smallestText, cutOff }: DrawingFacts, { showPart, enlargeText }: FixTools): Check[] {
   if (!smallestText) return [];
   const { spot } = smallestText;
   // Rounded down, so that 4.96 does not look like enough.
@@ -100,7 +107,7 @@ function checkTexts({ smallestText, cutOff }: DrawingFacts, { showPart }: FixToo
     {
       id: 'text-size', name: 'Text size', isOk: isLarge, spot,
       text: isLarge ? `${size} ${SMALLEST_TEXT} pt is the limit.` : `${size} It needs ${SMALLEST_TEXT} pt or more to be readable in print.`,
-      actions: [{ label: 'Open the text settings', run: () => showPart('axes') }],
+      actions: enlargeText && [enlargeText],
     },
   ];
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FigureAnnotation } from '@/lib/figures/types';
-import { findReplacedValues, replaceInAnnotations } from '../replaced-values';
+import { findReplacedValues, removeNames, replaceInAnnotations } from '../replaced-values';
 
 const pin = (featureId: string): FigureAnnotation => ({ id: 'p', type: 'callout', featureId, customLabel: featureId, dx: 1, dy: 1 });
 const bracket = (group1: string, group2: string): FigureAnnotation => ({ id: 'b', type: 'bracket', group1, group2, yElevation: 1, label: 'ns' });
@@ -31,4 +31,9 @@ describe('annotations after personal data was removed from the table', () => {
     const notes = findReplacedValues([['Control', 'Control'], ['Drug', 'see letter']], [['Control', ''], ['Drug', '']]);
     expect(replaceInAnnotations([bracket('Control', 'Drug')], notes)).toEqual([bracket('Control', 'Drug')]);
   });
+});
+
+it('the places of names do not keep a name that was removed from the table', () => {
+  const names = findReplacedValues([['Jane Doe', 1], ['TP53', 2]], [['SUBJECT_001', 1], ['TP53', 2]]);
+  expect(removeNames({ 'Jane Doe': [1, 2], TP53: [3, 4] }, names)).toEqual({ TP53: [3, 4] });
 });

@@ -46,8 +46,9 @@ function scaleOf(element: SVGGraphicsElement): number {
 function createRuler(svg: SVGSVGElement, printedWidth: number) {
   const paper = svg.getBoundingClientRect();
   const shown = paper.width / printedWidth || 1;
-  const spotAt = ({ left, right, top, bottom }: Box, isName = false): Spot => {
-    if (isName) return { x: (right - paper.left) / shown, y: ((top + bottom) / 2 - paper.top) / shown, side: 'right' };
+  /** A number beside a text covers less than one above it, but the title of an axis has more space above. */
+  const spotAt = ({ left, right, top, bottom }: Box, isBeside = false): Spot => {
+    if (isBeside) return { x: (right - paper.left) / shown, y: ((top + bottom) / 2 - paper.top) / shown, side: 'right' };
     const isHigh = top - paper.top < PIN_ROOM;
     return { x: ((left + right) / 2 - paper.left) / shown, y: ((isHigh ? bottom : top) - paper.top) / shown, side: isHigh ? 'below' : 'above' };
   };
@@ -102,7 +103,7 @@ function readSizes(texts: Text[], { paper, spotAt, pointsOf }: Ruler): Pick<Draw
   const isCut = ({ left, right, top, bottom }: Box) =>
     left < paper.left - EDGE || right > paper.right + EDGE || top < paper.top - EDGE || bottom > paper.bottom + EDGE;
   return {
-    smallestText: smallest ? { points: smallest.points, spot: spotAt(smallest.box) } : null,
+    smallestText: smallest ? { points: smallest.points, spot: spotAt(smallest.box, true) } : null,
     cutOff: texts.filter(({ box }) => isCut(box)).map(({ content, box }) => ({ text: content, spot: spotAt(box) })),
   };
 }

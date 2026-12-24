@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { findChartSvg } from '@/lib/export/svg-file';
 import { pxToMm, resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
+import { isPedigree } from '../chart-kind';
+import { JOURNAL_PRESETS } from '../journal-presets';
 import type { FigureEditor } from '../useFigureEditor';
 import { useDrawing } from '../useDrawing';
-import { checkFigure, type Check, type FixTools } from './checks';
+import { checkFigure, type Check, type FixAction, type FixTools } from './checks';
 import { readDrawing, type DrawingFacts } from './read-drawing';
 
 /** Measuring needs time, so it waits until the drawing stands still for this many milliseconds. */
@@ -12,6 +14,13 @@ const REST = 200;
 
 /** A check that is not passed. The number stands in the list and in the figure. */
 export type Fix = Check & { number: number };
+
+/** A family tree is shrunk until it fits, so its text grows with the figure. Other charts have settings for their text. */
+function enlargeText({ chartType, journalPreset, setJournalPreset }: FigureEditor, showPart: FixTools['showPart']): FixAction | undefined {
+  if (!isPedigree(chartType)) return { label: 'Open the text settings', run: () => showPart('axes') };
+  const wide = JOURNAL_PRESETS.find(({ value }) => value === `${journalPreset}_2col`)?.value;
+  return wide ? { label: 'Use two columns', run: () => setJournalPreset(wide) } : undefined;
+}
 
 /** Checks the figure after every change. */
 export function useFixes(editor: FigureEditor, canvasRef: React.RefObject<HTMLElement | null>, tools: Pick<FixTools, 'showPart' | 'showLeftOut'>) {
@@ -37,7 +46,7 @@ export function useFixes(editor: FigureEditor, canvasRef: React.RefObject<HTMLEl
   const { isExample, headers, data, moveNames } = editor;
   const checks = facts
     ? checkFigure(facts, { isExample, headers, rowCount: data.length, width: Math.round(pxToMm(width)) }, {
-        ...tools, writeAxisTitle, moveNames, uploadData: () => router.push('/upload'),
+        ...tools, writeAxisTitle, moveNames, uploadData: () => router.push('/upload'), enlargeText: enlargeText(editor, tools.showPart),
       })
     : [];
   return {
