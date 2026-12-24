@@ -1,4 +1,5 @@
 import { Panel, PanelHeader } from "@/components/editor/fields/Panel";
+import { usePrintSize } from "@/components/editor/fields/print-size";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { LABEL_CLASS } from "@/components/ui/field";
 import type { PanelLetterFormat } from "@/lib/figures/types";
@@ -16,6 +17,7 @@ const FONT_FAMILIES = [
 
 export function LetteringSection({ composition, onChange }: CompositionControlProps) {
   const { panelLetterFormat, panelLetterFontSize, panelLetterFontFamily } = composition;
+  const printSize = usePrintSize();
 
   return (
     <Panel>
@@ -39,8 +41,8 @@ export function LetteringSection({ composition, onChange }: CompositionControlPr
       </div>
       <RangeField
         label="Font Size"
-        display={`${panelLetterFontSize}px`}
-        min={12}
+        display={printSize(panelLetterFontSize)}
+        min={10}
         max={28}
         value={panelLetterFontSize}
         onChange={(value) => onChange({ panelLetterFontSize: value })}

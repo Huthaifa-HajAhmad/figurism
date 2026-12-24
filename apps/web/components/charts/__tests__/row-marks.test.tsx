@@ -2,6 +2,7 @@ import React from 'react';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { toSvgFile } from '@/lib/export/svg-file';
+import type { EditorStyles } from '@/lib/figures/types';
 import { getTemplateDefaultData } from '@/lib/sample-data/template-defaults';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
@@ -9,14 +10,15 @@ import { recordsToRows } from '@/lib/parser/records';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { ChartRenderer } from '../ChartRenderer';
 import { findLimit } from '../movable-parts';
+import type { Row } from '@/lib/charts/values';
 import { findMarks, findRow } from '../row-marks';
 
 afterEach(cleanup);
 
-async function draw(templateId: string, data = getTemplateDefaultData(templateId)) {
+async function draw(templateId: string, data = getTemplateDefaultData(templateId), styles?: EditorStyles) {
   const { headers, rows } = recordsToRows(data);
   const mappings = completeMappings(TemplateRegistry.getById(templateId)!, inferColumnTypes(headers, rows), {});
-  const { container } = render(<ChartRenderer templateId={templateId} data={data} config={{ mappings }} journalPreset="nature_genetics_2col" />);
+  const { container } = render(<ChartRenderer templateId={templateId} data={data} config={{ mappings }} journalPreset="nature_genetics_2col" styles={styles} />);
   await waitFor(() => expect(container.querySelector('svg[data-figure] text')).toBeTruthy());
   return { data, svg: container.querySelector<SVGSVGElement>('svg[data-figure]')! };
 }
@@ -35,6 +37,18 @@ describe('charts with one mark for each row', () => {
     const marks = findMarks(svg);
     expect([...marks.keys()]).toEqual([data[0], data[2]]);
     expect(Number(marks.get(data[0])!.getAttribute('cx'))).toBeGreaterThan(Number(marks.get(data[2])!.getAttribute('cx')));
+  });
+
+  it.each<[string, EditorStyles, (row: Row) => boolean]>([
+    ['volcano-plot', { xMin: 0 }, (row) => Number(row.log2fc) >= 0],
+    ['scatter-plot', { xMin: 3 }, (row) => Number(row.x) >= 3],
+    ['manhattan-plot', { yMin: 3 }, (row) => -Math.log10(Number(row.pvalue)) >= 3],
+  ])('%s connects the right rows when the limits of an axis hide the others', async (id, styles, isShown) => {
+    const { data, svg } = await draw(id, undefined, styles);
+    const shown = data.filter(isShown);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.length).toBeLessThan(data.length);
+    expect([...findMarks(svg).keys()]).toEqual(shown);
   });
 
   it('writes nothing about the rows into the exported file', async () => {

@@ -4,6 +4,7 @@ import React from "react";
 import * as d3 from "d3";
 import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
+import { describeOutside, planAxis } from "@/lib/charts/value-axis";
 import { compareChromosomes, holdsLogarithms, negativeLog10, pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
@@ -85,15 +86,25 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const indexOf = new Map(chromosomes.map(({ name }, index) => [name, index]));
   const points = variants.map((variant) => ({ ...variant, x: startOf.get(variant.chromosome)! + variant.position }));
 
-  const frame = createFrame(svg, size, styles, {
-    notes: [describeUnusableRows(data.length - rows.length, [chromosomeKey, positionKey, pKey]), describeLimits(rows, [pKey], "drawn")],
-  });
-  const { g, innerWidth, innerHeight } = frame;
-  const x = d3.scaleLinear().domain([0, total]).range([0, innerWidth]);
   const usedLimits: number[] = styles?.thresholdY ? [styles.thresholdY] : [SUGGESTIVE, SIGNIFICANT];
   const limits = styles?.showThresholds === false ? [] : usedLimits;
   const highest = Math.max(d3.max(points, (point) => point.y) ?? 0, ...limits);
-  const y = d3.scaleLinear().domain([0, highest * 1.05]).range([innerHeight, 0]);
+  const heights = points.map((point) => point.y);
+  // The y axis already shows logarithms, so only its limits can be set.
+  const yAxis = planAxis("y", { ...styles, yScale: undefined }, { column: pKey, values: heights, domain: [0, highest * 1.05] });
+  if (yAxis.problem) return drawMessage(svg, size, yAxis.problem);
+  const shown = points.filter((point) => !yAxis.isOutside(point.y));
+
+  const frame = createFrame(svg, size, styles, {
+    notes: [
+      describeUnusableRows(data.length - rows.length, [chromosomeKey, positionKey, pKey]),
+      describeLimits(rows, [pKey], "drawn"),
+      describeOutside(heights.filter(yAxis.isOutside).length, "y"),
+    ],
+  });
+  const { g, innerWidth, innerHeight } = frame;
+  const x = d3.scaleLinear().domain([0, total]).range([0, innerWidth]);
+  const y = yAxis.createScale([innerHeight, 0]);
 
   // Labels that would overlap are left out: small chromosomes are narrower than their number.
   let lastLabelEnd = -Infinity;
@@ -115,20 +126,20 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const colors = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#3D405B"];
   const marks = g.selectAll("circle")
-    .data(points)
+    .data(shown)
     .join("circle")
     .attr("cx", (point) => x(point.x))
     .attr("cy", (point) => y(point.y))
     .attr("r", styles?.pointRadius || 3)
     .attr("opacity", styles?.pointOpacity ?? 0.85)
     .attr("fill", (point) => colors[indexOf.get(point.chromosome)! % 2]);
-  connectMarks(marks, rows);
+  connectMarks(marks, rows.filter((_, i) => !yAxis.isOutside(points[i].y)));
 
-  limits.forEach((limit) =>
+  limits.filter((limit) => !yAxis.isOutside(limit)).forEach((limit) =>
     drawLimit(g, [0, y(limit)], [innerWidth, y(limit)], styles?.thresholdColor || (limit === SUGGESTIVE ? "#9CA3AF" : "#E07A5F"))
   );
   renderAnnotations(g, annotations, {
-    xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y", labelKey: "label",
+    xScale: x, yScale: y, innerWidth, innerHeight, data: shown, xKey: "x", yKey: "y", labelKey: "label",
   });
   drawTitles(svg, frame, size.width, styles, config);
 };

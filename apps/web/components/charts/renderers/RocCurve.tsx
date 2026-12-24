@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
+import { orderNames } from "@/lib/charts/name-order";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor } from "../chart-frame";
@@ -48,7 +49,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
 
   const colorOf = groupColor(styles);
-  const curves = [...d3.group(points, (point) => point.model)].map(([model, list], i) => {
+  const byModel = orderNames([...d3.group(points, (point) => point.model)], styles?.nameOrder?.group, ([name]) => name);
+  const curves = byModel.map(([model, list], i) => {
     const curve = rocCurve(list.map(({ fpr, tpr }) => ({ fpr, tpr })));
     const area = `AUC = ${curve.auc.toFixed(2)}`;
     return { points: curve.points, color: colorOf(model, i), label: model ? `${model} (${area})` : area };

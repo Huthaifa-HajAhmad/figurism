@@ -40,15 +40,23 @@ export function readDomainList(text: string): { domains: Domain[]; unreadable: s
 
 const numbersIn = (rows: Row[], column?: string) => (column ? rows.map((row) => readNumber(row[column])).filter((value) => value !== null) : []);
 
-/** Domains of the table. Without columns for the borders, they reach from the first to the last mutation in them. */
-function findDomains(rows: Row[], { pos, domain, start, end }: ProteinColumns): (Domain & { isEstimated: boolean })[] {
+type FoundDomain = Domain & { source: 'table' | 'estimate' | 'mistake' };
+
+/**
+ * Domains of the table. The same domain can repeat in a protein, so every pair of borders is one domain.
+ * Without borders, a domain reaches from the first to the last mutation in it.
+ */
+function findDomains(rows: Row[], { pos, domain, start, end }: ProteinColumns): FoundDomain[] {
   if (!domain) return [];
   const named = rows.filter((row) => readLabel(row[domain]));
-  return [...group(named, (row) => readLabel(row[domain])!)].map(([name, members]) => {
-    const [starts, ends] = [numbersIn(members, start), numbersIn(members, end)];
-    const isEstimated = starts.length === 0 || ends.length === 0;
-    const [first, last] = isEstimated ? [numbersIn(members, pos), numbersIn(members, pos)] : [starts, ends];
-    return { name, start: Math.min(...first), end: Math.max(...last), isEstimated };
+  return [...group(named, (row) => readLabel(row[domain])!)].flatMap(([name, members]): FoundDomain[] => {
+    const pairs = new Map(members.flatMap((row) => {
+      const [first, last] = [start, end].map((column) => (column ? readNumber(row[column]) : null));
+      return first === null || last === null ? [] : [[`${first}-${last}`, { name, start: first, end: last }] as const];
+    }));
+    if (pairs.size > 0) return [...pairs.values()].map((pair) => ({ ...pair, source: pair.start <= pair.end ? 'table' : 'mistake' }));
+    const positions = numbersIn(members, pos);
+    return [{ name, start: Math.min(...positions), end: Math.max(...positions), source: 'estimate' }];
   });
 }
 
@@ -67,18 +75,21 @@ export function describeProtein(rows: Row[], columns: ProteinColumns, styles?: E
   const { length, note } = findLength(rows, columns.length, styles);
   const typed = readDomainList(styles?.proteinDomains ?? '').domains;
   const others = findDomains(rows, columns).filter(({ name }) => typed.every((domain) => domain.name.toLowerCase() !== name.toLowerCase()));
-  const domains = [...typed, ...others];
+  const domains = [...typed, ...others.filter(({ source }) => source !== 'mistake').map(({ name, start, end }) => ({ name, start, end }))];
   const last = Math.max(...positions, ...domains.map(({ end }) => end));
 
   const behind = length ? positions.filter((position) => position > length).length : 0;
-  const estimated = others.filter(({ isEstimated }) => isEstimated).map(({ name }) => name);
+  const listNames = (start: string, found: Domain[]) =>
+    found.length > 0 ? `${start}: ${[...new Set(found.map(({ name }) => name))].join(', ')}` : '';
   return {
     end: length ? Math.max(length, last) : last * 1.05,
-    domains: domains.map(({ name, start, end }) => ({ name, start, end })),
+    domains,
     notes: [
       note,
       behind > 0 ? `${behind === 1 ? '1 mutation lies' : `${behind} mutations lie`} behind the given protein length of ${length}` : '',
-      estimated.length > 0 ? `Domain borders estimated from the mutations: ${estimated.join(', ')}` : '',
+      listNames(`Domains that end behind the given protein length of ${length}`, domains.filter(({ end }) => length && end > length)),
+      listNames('Domains whose end comes before their start are left out', others.filter(({ source }) => source === 'mistake')),
+      listNames('Domain borders estimated from the mutations', others.filter(({ source }) => source === 'estimate')),
     ],
   };
 }

@@ -21,11 +21,11 @@ export const CHART_COLORS = ["#0D7377", "#E07A5F", "#3D405B", "#F4A261", "#2A9D8
 /** For groups that a shared legend does not name. */
 const NEUTRAL_COLOR = "#374151";
 
-/** The colour of each group: the next one of the palette, or the one that all panels of a composed figure share. */
+/** The colour of each group: the one that all panels of a composed figure share, the choice of the user, or the next one of the palette. */
 export function groupColor(styles?: EditorStyles): (name: string, index: number) => string {
   const palette = distinctColors(styles?.colors?.length ? styles.colors : CHART_COLORS);
   const shared = styles?.groupColors;
-  return (name, index) => (shared ? shared[name] ?? NEUTRAL_COLOR : palette[index % palette.length]);
+  return (name, index) => (shared ? shared[name] ?? NEUTRAL_COLOR : styles?.ownColors?.[name] ?? palette[index % palette.length]);
 }
 
 export interface Frame extends FrameLayout {
@@ -40,6 +40,19 @@ export function categoryRotation(names: string[], chartWidth: number): number {
 /** The space below the plot for the axis labels and the axis title. */
 export function xAxisHeight(names: string[], rotation: number, fontSize?: number): number {
   return Math.sin((Math.abs(rotation) * Math.PI) / 180) * textWidth(names, fontSize) + 40;
+}
+
+let clipCount = 0;
+
+/**
+ * The group for marks that can reach over the end of an axis, such as lines and bars. What lies outside the plot is cut off.
+ * Several figures can stand in one page or file, so each cut has a name of its own.
+ */
+export function plotArea({ g, innerWidth, innerHeight }: Frame, isCut: boolean): Group {
+  if (!isCut) return g;
+  const id = `plot-area-${(clipCount += 1)}`;
+  g.append("clipPath").attr("id", id).append("rect").attr("width", innerWidth).attr("height", innerHeight);
+  return g.append("g").attr("clip-path", `url(#${id})`);
 }
 
 /** Creates the plotting area and writes the notes above it. */
@@ -176,7 +189,7 @@ export function drawTitles(svg: Svg | Group, frame: Pick<FrameLayout, "titleHeig
       .attr("x", 16)
       .attr("y", 26)
       .attr("font-family", TITLE_FONT)
-      .attr("font-size", 18)
+      .attr("font-size", 14)
       .attr("font-weight", "bold")
       .attr("fill", "#111827")
       .text(styles.panelLetter);
@@ -192,7 +205,8 @@ export function drawTitles(svg: Svg | Group, frame: Pick<FrameLayout, "titleHeig
     .attr("y", frame.titleHeight / 2 + 5)
     .attr("text-anchor", "middle")
     .attr("font-family", TITLE_FONT)
-    .attr("font-size", Math.max(9, Math.min(styles?.titleFontSize || 16, widestFontSize)))
+    .attr("font-size", Math.max(8.6, Math.min(styles?.titleFontSize || 12, widestFontSize)))
+    .attr("font-weight", "bold")
     .attr("fill", styles?.titleColor || "#111827")
     .text(title);
 }
@@ -205,13 +219,14 @@ export function drawUserLimits(
 ) {
   if (!styles?.showThresholds) return;
   const color = styles.thresholdColor || "#EF4444";
+  const isInside = (place: number, end: number) => place >= -1 && place <= end + 1;
   if (styles.thresholdY !== undefined) {
     const y = scales.y(styles.thresholdY);
-    drawLimit(g, [0, y], [innerWidth, y], color);
+    if (isInside(y, innerHeight)) drawLimit(g, [0, y], [innerWidth, y], color);
   }
   if (scales.x && styles.thresholdX !== undefined) {
     const x = scales.x(styles.thresholdX);
-    drawLimit(g, [x, 0], [x, innerHeight], color);
+    if (isInside(x, innerWidth)) drawLimit(g, [x, 0], [x, innerHeight], color);
   }
 }
 

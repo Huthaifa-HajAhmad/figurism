@@ -12,22 +12,40 @@ export interface SurvivalPoint {
   survival: number;
 }
 
+/** A step of the curve with its 95% confidence interval. When nobody is left, there is no interval. */
+export interface SurvivalStep extends SurvivalPoint {
+  lower: number | null;
+  upper: number | null;
+}
+
+/** 95% of a normal distribution lie within this many standard errors. */
+const NORMAL_95 = 1.959964;
+
+/** The interval on the scale of the logarithm, which is the default of survfit in R. "variance" is the sum of Greenwood. */
+function survivalLimits(survival: number, variance: number): Pick<SurvivalStep, 'lower' | 'upper'> {
+  if (survival === 0) return { lower: null, upper: null };
+  const reach = Math.exp(NORMAL_95 * Math.sqrt(variance));
+  return { lower: survival / reach, upper: Math.min(1, survival * reach) };
+}
+
 /**
  * Kaplan-Meier survival estimate. At each event time the survival is multiplied by
  * (1 - events / patients at risk). Censored patients count as "at risk" until they leave.
  */
-export function kaplanMeier(records: SurvivalRecord[]): { steps: SurvivalPoint[]; censored: SurvivalPoint[] } {
-  const steps: SurvivalPoint[] = [{ time: 0, survival: 1 }];
+export function kaplanMeier(records: SurvivalRecord[]): { steps: SurvivalStep[]; censored: SurvivalPoint[] } {
+  const steps: SurvivalStep[] = [{ time: 0, survival: 1, lower: 1, upper: 1 }];
   const censored: SurvivalPoint[] = [];
   let atRisk = records.length;
   let survival = 1;
+  let variance = 0;
 
   const byTime = [...group(records, (record) => record.time)].sort(([a], [b]) => a - b);
   for (const [time, atThisTime] of byTime) {
     const events = atThisTime.filter((record) => record.event).length;
     if (events > 0) {
       survival *= 1 - events / atRisk;
-      steps.push({ time, survival });
+      variance += events / (atRisk * (atRisk - events));
+      steps.push({ time, survival, ...survivalLimits(survival, variance) });
     }
     for (let i = events; i < atThisTime.length; i++) censored.push({ time, survival });
     atRisk -= atThisTime.length;
@@ -35,8 +53,29 @@ export function kaplanMeier(records: SurvivalRecord[]): { steps: SurvivalPoint[]
 
   // The curve continues to the last patient, also when that patient was censored.
   const lastTime = byTime.at(-1)?.[0] ?? 0;
-  if (lastTime > steps[steps.length - 1].time) steps.push({ time: lastTime, survival });
+  if (lastTime > steps[steps.length - 1].time) steps.push({ ...steps[steps.length - 1], time: lastTime });
   return { steps, censored };
+}
+
+export interface MedianSurvival {
+  /** null means that the curve never falls to 50%, so the study does not show the median. */
+  median: number | null;
+  lower: number | null;
+  upper: number | null;
+}
+
+/** The time when half of the patients had the event. Its 95% limits are the times when the limits of the curve reach 50%, as in R. */
+export function medianSurvival(steps: SurvivalStep[]): MedianSurvival {
+  const reachesHalf = (line: 'survival' | 'lower' | 'upper') => {
+    const tolerance = 1e-9;
+    const below = steps.filter((step) => step[line] !== null && step[line] <= 0.5 + tolerance);
+    if (below.length === 0) return null;
+    const first = below[0][line]!;
+    const next = below.find((step) => step[line]! < first - tolerance);
+    // A curve that stays at exactly 50% for a while has no single time, so R takes the middle.
+    return Math.abs(first - 0.5) < tolerance && next ? (below[0].time + next.time) / 2 : below[0].time;
+  };
+  return { median: reachesHalf('survival'), lower: reachesHalf('lower'), upper: reachesHalf('upper') };
 }
 
 /** How many patients are still in the study just before each time. */

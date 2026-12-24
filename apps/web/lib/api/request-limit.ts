@@ -13,7 +13,7 @@ const counts = new Map<string, number>();
  */
 export function refuseTooMany(userId: string): NextResponse | null {
   const now = Date.now();
-  if (now - minuteStart >= MINUTE) {
+  if (now < minuteStart || now - minuteStart >= MINUTE) {
     minuteStart = now;
     counts.clear();
   }

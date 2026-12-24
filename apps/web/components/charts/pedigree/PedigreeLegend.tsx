@@ -43,7 +43,7 @@ const ENTRIES: Entry[] = [
       <>
         <line x1={-2} y1={HALF} x2={HALF} y2={-2} stroke={stroke} strokeWidth={1.8} strokeLinecap="round" />
         <polygon points={`${HALF + 1},-3 ${HALF - 1},3 ${HALF - 5},-1`} fill={stroke} />
-        <text x={-5} y={HALF + 2} textAnchor="middle" fontFamily={BODY_FONT} fontSize={9} fontWeight="bold" fill={stroke}>P</text>
+        <text x={-5} y={HALF + 2} textAnchor="middle" fontFamily={BODY_FONT} fontSize={10} fontWeight="bold" fill={stroke}>P</text>
       </>
     ),
   },

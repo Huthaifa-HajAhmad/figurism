@@ -94,7 +94,7 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       const strValLower = strVal.toLowerCase();
 
       // Number check. "007" is an identifier, even though it can be read as a number.
-      if (!areIdentifiers && strVal !== '' && !isNaN(Number(strVal))) {
+      if (!areIdentifiers && strVal !== '' && Number.isFinite(Number(strVal))) {
         numberCount++;
         numericValues.push(Number(strVal));
       } else if (isLimit(strVal)) {

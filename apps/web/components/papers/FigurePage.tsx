@@ -9,6 +9,7 @@ import { ComposerSidebar } from '@/components/composer/sidebar/ComposerSidebar';
 import { useComposer } from '@/components/composer/useComposer';
 import { useCompositeExport } from '@/components/composer/useCompositeExport';
 import { usePageFixes } from '@/components/composer/usePageFixes';
+import { FigureJournal } from '@/components/editor/fields/print-size';
 import { UndoButtons } from '@/components/editor/UndoButtons';
 import { FixPins } from '@/components/fixes/FixPins';
 import { fixNotice } from '@/components/fixes/fix-notice';
@@ -102,12 +103,14 @@ export function FigurePage({ page, paper, figure }: { page: PaperPage; paper: Pa
         )}
         right={side && (
           <FigureSide side={side} onChange={workspace.toggle} fixes={fixes}>
-            <ComposerSidebar
-              composer={composer}
-              onPaletteChange={(paletteId) => page.editor.change(() => ({ paletteId }))}
-              onMove={page.moveFigure}
-              onRemove={() => page.removeFigure(figure)}
-            />
+            <FigureJournal.Provider value={composer.journalPreset}>
+              <ComposerSidebar
+                composer={composer}
+                onPaletteChange={(paletteId) => page.editor.change(() => ({ paletteId }))}
+                onMove={page.moveFigure}
+                onRemove={() => page.removeFigure(figure)}
+              />
+            </FigureJournal.Provider>
           </FigureSide>
         )}
         dock={<PageDock {...view} />}

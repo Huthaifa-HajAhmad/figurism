@@ -479,7 +479,7 @@
     {
       "id": "NW-02",
       "title": "Group figures into papers",
-      "state": "doing",
+      "state": "done",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
@@ -489,6 +489,11 @@
           "at": "2026-12-24T13:41:23Z",
           "by": "claude-code",
           "text": "Decided: figures that belong to no paper stay in a list called Unsorted. Built on the branch design/workspace-frame, now in code review."
+        },
+        {
+          "at": "2026-12-24T17:17:24Z",
+          "by": "claude-code",
+          "text": "Built on the branch design/workspace-frame. A paper holds its figures, one journal and one set of colours, and saves itself in the browser and in the account. Charts of no paper are listed under Unsorted, so no saved chart is lost. Reviewed, and the findings are fixed. Before papers can be saved in accounts, run 'pnpm db:push' once. Open: when the same paper is edited on two computers at the same moment, the last change wins."
         }
       ],
       "started": {
@@ -499,7 +504,7 @@
     {
       "id": "NW-03",
       "title": "Build the workspace frame with the tool bar",
-      "state": "doing",
+      "state": "done",
       "group": "NW",
       "deps": ["NW-01"],
       "at": "2026-12-24T11:33:34Z",
@@ -515,6 +520,11 @@
           "at": "2026-12-24T13:41:24Z",
           "by": "claude-code",
           "text": "NW-01 is accepted. Built on the branch design/workspace-frame, now in code review together with NW-02."
+        },
+        {
+          "at": "2026-12-24T17:17:24Z",
+          "by": "claude-code",
+          "text": "Built on the branch design/workspace-frame: tool bar, focus, Go to, single keys with a switch, wide and small screens. Reviewed, and the findings are fixed."
         }
       ],
       "started": {
@@ -536,6 +546,11 @@
           "at": "2026-12-24T12:45:54Z",
           "by": "claude-code",
           "text": "Built on the same branch: table beside the figure with a line to each mark, list of rows that are left out, cut-off lines and names that can be dragged. It works for volcano, scatter, Manhattan, forest, lollipop and family tree. Other charts say why a row has no mark."
+        },
+        {
+          "at": "2026-12-24T17:17:29Z",
+          "by": "claude-code",
+          "text": "Reviewed on the branch design/workspace-frame. It can be started and finished here once NW-03 is accepted."
         }
       ]
     },
@@ -553,6 +568,11 @@
           "at": "2026-12-24T12:45:54Z",
           "by": "claude-code",
           "text": "Built on the same branch: checks for example data, missing columns, rows without a mark, names on marks, axis titles that are column names, texts outside the page and small texts. An open point only warns before the export. Not built: marks that the caption does not explain."
+        },
+        {
+          "at": "2026-12-24T17:17:30Z",
+          "by": "claude-code",
+          "text": "The check for marks that the caption does not explain is built now, on the page of a figure. Reviewed. It can be started and finished here once NW-03 is accepted."
         }
       ]
     },
@@ -570,6 +590,11 @@
           "at": "2026-12-24T12:45:54Z",
           "by": "claude-code",
           "text": "First part built on the same branch: the composed figure stands on a journal page with its caption, and a pressed panel opens in the editor. Still needs NW-02: a composition is kept only while the app is open."
+        },
+        {
+          "at": "2026-12-24T17:17:30Z",
+          "by": "claude-code",
+          "text": "Built and reviewed: the page of a figure replaces the separate page for composed figures, and a composed figure is saved with its paper. Composed figures from before were never stored, so there is nothing to take over. It can be started and finished here once NW-02 and NW-03 are accepted."
         }
       ]
     },
@@ -656,11 +681,18 @@
     {
       "id": "FG-15",
       "title": "Set axis limits, log scale, group order and group colours",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
       "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:09:45Z",
+          "by": "claude-code",
+          "text": "Limits for number axes, log scale (scatter, line, box, violin), own order and colours of groups. Hidden values are counted in a note. Settings are cleaned when personal data is removed. 1194 tests pass; pictures checked."
+        }
+      ],
       "started": {
         "at": "2026-12-24T13:43:32Z",
         "by": "claude-code"
@@ -669,11 +701,22 @@
     {
       "id": "FG-16",
       "title": "Fit all text sizes to the journal",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Journals print text of about 5 to 7 pt. Most charts use fixed sizes, so text can be too large in one column. NW-05 only reports such texts.\n\nFinished: every chart starts with text sizes inside the range of the chosen journal, and names still do not cover each other."
+      "desc": "Journals print text of about 5 to 7 pt. Most charts use fixed sizes, so text can be too large in one column. NW-05 only reports such texts.\n\nFinished: every chart starts with text sizes inside the range of the chosen journal, and names still do not cover each other.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:20:19Z",
+          "by": "claude-code",
+          "text": "Charts are laid out in units, and each journal has its own unit size (lib/charts/print-scale.ts). A test checks all texts of all charts in six presets. Exception: names in a wide family tree stay smaller, down to 5 pt in one column, because they would touch."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T17:10:12Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-17",
@@ -725,11 +768,22 @@
     {
       "id": "ST-02",
       "title": "Show how certain a survival curve is",
-      "state": "todo",
+      "state": "review",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Finished: the survival curve can show a 95% confidence band and the median survival with its interval, checked against the R package survival. When the median is not reached, the figure says so."
+      "desc": "Finished: the survival curve can show a 95% confidence band and the median survival with its interval, checked against the R package survival. When the median is not reached, the figure says so.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:23:56Z",
+          "by": "claude-code",
+          "text": "95% confidence band and median survival with its interval, both off until the user switches them on. Checked against survfit (R package survival 3.8.12, data set aml). The log-rank result now stands above the plot, where it covers no curve."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T17:20:19Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "ST-03",
@@ -768,7 +822,14 @@
       "deps": ["NW-02"],
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "A figure with several panels exists only until the page is closed.\n\nFinished: it can be saved, opened and changed again, together with its layout, legend and caption."
+      "desc": "A figure with several panels exists only until the page is closed.\n\nFinished: it can be saved, opened and changed again, together with its layout, legend and caption.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:17:30Z",
+          "by": "claude-code",
+          "text": "The branch design/workspace-frame also covers this task: a figure with several panels is saved with its layout, legend and caption as part of a paper."
+        }
+      ]
     },
     {
       "id": "SAE-03",
@@ -802,7 +863,7 @@
     {
       "id": "FG-18",
       "title": "Dashboard previews use only the first 30 rows",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T13:38:21Z",
       "by": "claude-code",

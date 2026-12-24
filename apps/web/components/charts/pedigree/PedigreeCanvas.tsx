@@ -2,6 +2,7 @@
 
 import React, { useContext, useMemo } from "react";
 import { TITLE_FONT } from "@/lib/charts/fonts";
+import { toUnits } from "@/lib/charts/print-scale";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { ChartDescription } from "../chart-description";
 import { EdgeLine } from "./EdgeLine";
@@ -19,6 +20,7 @@ interface PedigreeCanvasProps {
   canvasData: CanvasData;
   styles: EditorStyles;
   annotations?: FigureAnnotation[];
+  journalPreset?: string;
   width: number;
   height: number;
 }
@@ -70,7 +72,7 @@ function GenerationLabels({ tree, left }: { tree: Tree; left: number }) {
           y={row.reduce((sum, { y }) => sum + y, 0) / row.length + 5 * labelScale}
           textAnchor="middle"
           fontFamily={TITLE_FONT}
-          fontSize={14 * labelScale}
+          fontSize={12 * labelScale}
           fontWeight="bold"
           fill="#6B7280"
         >
@@ -105,14 +107,15 @@ function TreeDrawing({ fitted: { tree, notes, box, scale, x, y } }: { fitted: Fi
   );
 }
 
-export function PedigreeCanvas({ canvasData, styles, annotations, width, height }: PedigreeCanvasProps) {
+export function PedigreeCanvas({ canvasData, styles, annotations, journalPreset, width, height }: PedigreeCanvasProps) {
   const description = useContext(ChartDescription);
+  const units = toUnits({ width, height }, journalPreset);
   const fitted = useMemo(() => {
     const { nodes, edges, annotations: notes = [] } = canvasData;
     const config = readConfig(canvasData, styles);
     const legend = styles.showLegend === false ? [] : legendItems({ nodes, edges }, config.nodeStrokeColor);
-    return fitTree({ nodes, edges, annotations: notes, config }, { width, height }, styles, legend);
-  }, [canvasData, styles, width, height]);
+    return fitTree({ nodes, edges, annotations: notes, config }, toUnits({ width, height }, journalPreset), styles, legend, journalPreset);
+  }, [canvasData, styles, journalPreset, width, height]);
   const { margin, legend } = fitted.frame;
 
   return (
@@ -122,17 +125,17 @@ export function PedigreeCanvas({ canvasData, styles, annotations, width, height 
       aria-label={[description?.description, styles.dataNote && `${styles.dataNote}.`].filter(Boolean).join(" ") || undefined}
       width={width}
       height={height}
-      viewBox={`0 0 ${width} ${height}`}
+      viewBox={`0 0 ${units.width} ${units.height}`}
       className="bg-surface-elevated"
       style={{ width, height, maxWidth: "100%", backgroundColor: "#FFFFFF" }}
     >
       <ShadingPatterns />
-      <rect width={width} height={height} fill="#FFFFFF" />
+      <rect {...units} fill="#FFFFFF" />
       <TreeDrawing fitted={fitted} />
       <g transform={`translate(${margin.left}, ${margin.top})`}>
         <PedigreeLegend places={legend} styles={styles} />
       </g>
-      <FigureTexts frame={fitted.frame} width={width} styles={styles} annotations={annotations} />
+      <FigureTexts frame={fitted.frame} width={units.width} styles={styles} annotations={annotations} />
     </svg>
   );
 }

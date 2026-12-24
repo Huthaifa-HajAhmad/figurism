@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPaper } from '../paper';
-import { listUnsavedWork, removeAccountCopies } from '@/lib/figures/local-copies';
+import { listUnsavedWork, removeAccountCopies } from '@/lib/figures/account-work';
 import { getPaper, getPapers, savePaper } from '../storage';
 
 beforeEach(() => {

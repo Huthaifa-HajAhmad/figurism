@@ -162,6 +162,9 @@ function renderCallout(
   if (cx === undefined || cy === undefined || isNaN(cx) || isNaN(cy)) {
     return;
   }
+  // The user can set the ends of an axis. A point outside is not drawn, so its pin would point at nothing.
+  // One pixel of tolerance keeps a point that lies exactly on the edge.
+  if (cx < -1 || cx > context.innerWidth + 1 || cy < -1 || cy > context.innerHeight + 1) return;
 
   const dx = ann.dx ?? 35;
   const dy = ann.dy ?? -35;

@@ -41,17 +41,17 @@ function StillbirthMark({ half, scale, stroke }: MarkProps) {
 }
 
 /** The text or number inside the symbol, for example "3" for three brothers. */
-function InsideText({ node, size, stroke }: { node: PedigreeNode; size: number; stroke: string }) {
+function InsideText({ node, scale, stroke }: { node: PedigreeNode; scale: number; stroke: string }) {
   if (node.insideText) {
     return (
-      <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={Math.max(12, size * 0.42)} fill={node.affected ? "#FFFFFF" : stroke} style={{ ...TEXT_STYLE, fontWeight: 700 }}>
+      <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={12 * scale} fill={node.affected ? "#FFFFFF" : stroke} style={{ ...TEXT_STYLE, fontWeight: 700 }}>
         {node.insideText}
       </text>
     );
   }
   if (node.type !== "pregnancy") return null;
   return (
-    <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={14} fill={stroke} style={TEXT_STYLE}>
+    <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={12 * scale} fill={stroke} style={TEXT_STYLE}>
       P
     </text>
   );
@@ -63,7 +63,7 @@ export function PersonMarks({ node, size, config }: { node: PedigreeNode; size: 
   const mark = { half: size / 2, scale, stroke };
   return (
     <>
-      <InsideText node={node} size={size} stroke={stroke} />
+      <InsideText node={node} scale={scale} stroke={stroke} />
       {node.carrier && !node.affected && <circle cx={0} cy={0} r={carrierDotRadius} fill={stroke} opacity={0.9} />}
       {node.deceased && !node.stillbirth && <Slash {...mark} overhang={6 * scale} width={edgeWidthNormal * 1.15} />}
       {node.stillbirth && <StillbirthMark {...mark} />}

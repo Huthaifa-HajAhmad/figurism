@@ -16,7 +16,7 @@ import { createColorScale, drawColorLegend, drawTree, MISSING_COLOR } from "./he
 
 const TREE_SIZE = 40;
 /** Names on rows or columns that are closer together than this cover each other. */
-const SMALLEST_STEP = 7;
+const SMALLEST_STEP = 8.6;
 const NAME_SIZE = 11;
 
 type Bands = d3.ScaleBand<string>;

@@ -28,7 +28,7 @@ function ChartItem({ chart, papers, actions }: { chart: SavedFigure; papers: Pap
   return (
     <li>
       <Thumbnail size={size} address={chartAddress(chart.id)} label={`Open ${name}`}>
-        <PanelChart panel={readChart(chart)} paletteId={null} {...size} />
+        <PanelChart panel={readChart(chart)} paletteId={null} journalPreset={chart.journalPreset} {...size} />
       </Thumbnail>
       <h3 className="mt-1 max-w-64 truncate font-semibold">{name}</h3>
       <p className="mb-2 text-xs text-text-secondary">{kindOf(chart)}</p>

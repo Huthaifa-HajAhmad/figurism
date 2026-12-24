@@ -7,6 +7,7 @@ import { describeLeftOut } from "@/lib/charts/left-out";
 import {
   countAtRisk, kaplanMeier, logRankTest, parseEvents, type SurvivalPoint, type SurvivalRecord,
 } from "@/lib/charts/statistics";
+import { orderNames } from "@/lib/charts/name-order";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -14,6 +15,7 @@ import {
 } from "../chart-frame";
 import { drawLegend } from "../chart-legend";
 import { breakIntoLines, textWidth } from "../chart-notes";
+import { describeBand, describeMedians, drawBand, drawMedians } from "../survival-certainty";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -93,19 +95,6 @@ function describeLogRank(groups: Group[]): string {
   return `Log-rank test: χ² = ${result.chiSquare.toFixed(2)}, df = ${result.degrees}, ${p}`;
 }
 
-function drawLogRank({ g, innerWidth, innerHeight }: Frame, groups: Group[]) {
-  const result = describeLogRank(groups);
-  const lines = breakIntoLines(result, innerWidth - 8, textWidth(["m"]));
-  const text = g
-    .append("text")
-    .attr("class", "log-rank")
-    .attr("data-text", result)
-    .attr("font-family", BODY_FONT)
-    .attr("font-size", 11)
-    .attr("fill", "#374151");
-  lines.forEach((line, i) => text.append("tspan").attr("x", 8).attr("y", innerHeight - 10 - (lines.length - 1 - i) * LINE_HEIGHT).text(line));
-}
-
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const timeKey = pickColumn(data, config?.mappings?.time, ["time"]);
   const eventKey = pickColumn(data, config?.mappings?.event, ["event", "status"]);
@@ -121,7 +110,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
 
   const colorOf = groupColor(styles);
-  const groups: Group[] = [...d3.group(patients, (patient) => patient.group)].map(([name, records], i) => ({
+  const byGroup = orderNames([...d3.group(patients, (patient) => patient.group)], styles?.nameOrder?.group, ([name]) => name);
+  const groups: Group[] = byGroup.map(([name, records], i) => ({
     name, records, color: colorOf(name, i),
   }));
   const showRiskTable = styles?.showRiskTable !== false;
@@ -135,7 +125,12 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     : null;
   const leftOut = data.length - patients.length;
   const frame = createFrame(svg, size, styles, {
-    notes: [leftOut > 0 ? describeLeftOut(leftOut, ["patient", "patients"], "a time, event or group") : ""],
+    notes: [
+      styles?.showLogRank ? describeLogRank(groups) : "",
+      styles?.showMedianSurvival ? describeMedians(groups) : "",
+      styles?.showConfidenceBand ? describeBand(groups) : "",
+      leftOut > 0 ? describeLeftOut(leftOut, ["patient", "patients"], "a time, event or group") : "",
+    ],
     legend,
     ...(showRiskTable && { bottom: riskTableHeight(groups.length + (wideNames?.flat().length ?? 0)), left: wideNames ? 0 : nameWidth }),
   });
@@ -149,9 +144,10 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const axisFrame = showRiskTable ? { ...frame, margin: { ...margin, bottom: AXIS_HEIGHT } } : frame;
   drawXAxis(axisFrame, d3.axisBottom(x).ticks(ticks), timeKey, styles);
   drawYAxis(axisFrame, d3.axisLeft(y), "Survival probability", styles);
+  if (styles?.showConfidenceBand) for (const { records, color } of groups) drawBand(frame.g, records, x, y, color);
+  if (styles?.showMedianSurvival) drawMedians(frame, groups, x, y);
   for (const { records, color } of groups) drawCurve(frame, records, x, y, color, styles?.lineWidth || 2);
   if (showRiskTable) drawRiskTable(frame, groups, x, x.ticks(ticks), wideNames);
-  if (styles?.showLogRank) drawLogRank(frame, groups);
   drawLegend(frame, styles);
   renderAnnotations(frame.g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);

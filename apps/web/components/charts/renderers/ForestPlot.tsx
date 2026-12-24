@@ -8,7 +8,7 @@ import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values
 import type { EditorStyles, EffectKind } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawMessage, drawTitles, drawXAxis, type Frame } from "../chart-frame";
-import { textWidth } from "../chart-notes";
+import { breakIntoLines, textWidth } from "../chart-notes";
 import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -46,37 +46,61 @@ function createXScale(studies: Study[], width: number, kind: EffectKind) {
   return { x, noEffect };
 }
 
-/** Smaller text is not readable in print. */
-const SMALLEST_FONT = 6;
+/** 5 pt in a Nature journal. Smaller text is not readable in print. */
+const SMALLEST_FONT = 8.6;
+/** Text of this size is large enough for every journal. */
+const GOOD_FONT = 10;
+const NAME_LINE = 1.15;
 
-/** The text on both sides leaves at least 30% of the width for the plot, so it gets smaller in a narrow figure. */
-function sideText(names: string[], results: string[], width: number, wantedSize: number) {
-  const room = width * 0.7 - 44;
-  const fontSize = Math.max(SMALLEST_FONT, Math.min(wantedSize, room / (textWidth(names, 1) + textWidth(results, 1))));
-  const right = textWidth(results, fontSize) + 24;
-  // Names that are still too long are cut off, and not the results.
-  return { fontSize, right, left: Math.min(textWidth(names, fontSize) + 20, width * 0.7 - right) };
+interface SideText {
+  fontSize: number;
+  left: number;
+  right: number;
+  /** The name of each study, broken into lines. */
+  names: string[][];
+}
+
+/**
+ * The text on both sides leaves at least 30% of the width for the plot. In a narrow figure it gets smaller, down to
+ * GOOD_FONT. Then long names get several lines. Only when the rows are too low for them, the text gets even smaller.
+ */
+function sideText(names: string[], results: string[], size: { width: number; height: number }, wantedSize: number): SideText {
+  const room = size.width * 0.7 - 44;
+  const fitting = room / (textWidth(names, 1) + textWidth(results, 1));
+  const place = (fontSize: number, lines: string[][]) => {
+    const right = textWidth(results, fontSize) + 24;
+    // Names that are still too long are cut off, and not the results.
+    return { fontSize, names: lines, right, left: Math.min(textWidth(lines.flat(), fontSize) + 20, size.width * 0.7 - right) };
+  };
+  const goodSize = Math.min(wantedSize, GOOD_FONT);
+  if (fitting < goodSize) {
+    const nameRoom = room - textWidth(results, goodSize);
+    const lines = names.map((name) => breakIntoLines(name, Math.max(1, nameRoom), textWidth(["m"], goodSize)));
+    // About 100 units of the height are for the title and the axis.
+    const rowHeight = (size.height - 100) / names.length;
+    if (nameRoom > 0 && Math.max(...lines.map((parts) => parts.length)) * goodSize * NAME_LINE <= rowHeight) return place(goodSize, lines);
+  }
+  return place(Math.max(SMALLEST_FONT, Math.min(wantedSize, fitting)), names.map((name) => [name]));
 }
 
 interface Look {
   x: d3.ScaleContinuousNumeric<number, number>;
   middle: (index: number) => number;
-  fontSize: number;
+  side: SideText;
   styles?: EditorStyles;
 }
 
 /** One row for each study: its name, the interval with the effect on it, and the numbers. */
-function drawStudies({ g, innerWidth }: Frame, studies: Study[], results: string[], { x, middle, fontSize, styles }: Look) {
+function drawStudies({ g, innerWidth }: Frame, studies: Study[], results: string[], { x, middle, side: { fontSize, names }, styles }: Look) {
   const color = styles?.colors?.[0] || "#0D7377";
-  const addText = (text: string, dx: number, index: number, anchor: string) =>
+  const addText = (dx: number, index: number, anchor: string) =>
     g.append("text")
       .attr("x", dx)
       .attr("y", middle(index) + 4)
       .attr("text-anchor", anchor)
       .attr("font-family", styles?.fontFamily || BODY_FONT)
       .attr("font-size", fontSize)
-      .attr("fill", styles?.yTickColor || "#374151")
-      .text(text);
+      .attr("fill", styles?.yTickColor || "#374151");
 
   studies.forEach((study, i) => {
     g.append("line")
@@ -92,8 +116,11 @@ function drawStudies({ g, innerWidth }: Frame, studies: Study[], results: string
       .attr("width", 8)
       .attr("height", 8)
       .attr("fill", color);
-    addText(study.name, -12, i, "end");
-    addText(results[i], innerWidth + 12, i, "start");
+    const lineHeight = fontSize * NAME_LINE;
+    const name = addText(-12, i, "end");
+    if (names[i].length === 1) name.text(study.name);
+    else names[i].forEach((line, k) => name.append("tspan").attr("x", -12).attr("y", middle(i) + 4 + (k - (names[i].length - 1) / 2) * lineHeight).text(line));
+    addText(innerWidth + 12, i, "start").text(results[i]);
   });
 }
 
@@ -125,9 +152,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
 
   const results = studies.map((s) => `${s.effect.toFixed(2)} (${s.lower.toFixed(2)}–${s.upper.toFixed(2)})`);
-  const { fontSize, ...sides } = sideText(studies.map((study) => study.name), results, size.width, styles?.yTickFontSize || 11);
+  const side = sideText(studies.map((study) => study.name), results, size, styles?.yTickFontSize || 11);
   const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, {
-    ...sides,
+    left: side.left, right: side.right,
     notes: [note, ...describeUnusedValues(data, { values: [effectKey, lowerKey, upperKey], names: [] })],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -143,7 +170,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("y2", innerHeight)
     .attr("stroke", "#9CA3AF")
     .attr("stroke-dasharray", "4,4");
-  drawStudies(frame, studies, results, { x, middle, fontSize, styles });
+  drawStudies(frame, studies, results, { x, middle, side, styles });
   connectMarks(g.selectAll<SVGRectElement, unknown>(".effect"), studies.map(({ row }) => row));
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });

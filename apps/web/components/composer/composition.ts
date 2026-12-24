@@ -76,7 +76,8 @@ function findContent({ chartId, exampleId }: PanelRef, charts: SavedFigure[]): P
 /** Everything that is needed to draw a figure of a paper: its places, its charts and its shared legend. */
 export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "paletteId">, figure: PaperFigure, charts: SavedFigure[]) {
   const { layoutGrid, canvasHeight, gap, splitRatioRow, splitRatioCol } = figure;
-  const canvasWidth = resolveChartDimensions(sizeOf(journal, figure)).width;
+  const journalPreset = sizeOf(journal, figure);
+  const canvasWidth = resolveChartDimensions(journalPreset).width;
   const placesFor = (height: number) => computeCompositeLayout(layoutGrid, canvasWidth, height, gap, { splitRatioRow, splitRatioCol });
 
   // A smaller layout hides the other panels. They stay in the paper, but not in the export, the caption or the legend.
@@ -87,10 +88,11 @@ export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "pa
     content ? [{ ...content, id, slotIndex, captionNote, letter: slotLetter(slotIndex) }] : []
   );
   const legend = figure.sharedLegend
-    ? createSharedLegend(visiblePanels, paletteId ? getPalette(paletteId).colors : undefined, canvasWidth)
+    ? createSharedLegend(visiblePanels, paletteId ? getPalette(paletteId).colors : undefined, canvasWidth, journalPreset)
     : null;
 
   return {
+    journalPreset,
     canvasWidth,
     legend,
     visiblePanels,

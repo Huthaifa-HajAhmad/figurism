@@ -11,6 +11,7 @@ import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
 import { drawLegend } from "../chart-legend";
+import { NAME_SIZE, placeNames, type Head } from "../lollipop-labels";
 import { connectName } from "../movable-parts";
 import { findMovedPlace, lineEnd } from "../moved-names";
 import { connectMarks } from "../row-marks";
@@ -72,33 +73,64 @@ function drawProtein({ g, innerWidth }: Frame, domains: Domain[], x: d3.ScaleLin
       .attr("y", middle + 3.5)
       .attr("text-anchor", "middle")
       .attr("font-family", BODY_FONT)
-      .attr("font-size", 9.5)
+      .attr("font-size", 10)
       .attr("font-weight", "600")
       .attr("fill", "#1F2937")
       .text(name);
   });
 }
 
-const NAME_SIZE = 9.5;
+type VariantHead = Variant & Head;
 
-/** Writes the name above the head, or where the user moved it. A thin line then leads back to the head. */
-function drawName(frame: Frame, name: string, [cx, cy]: [number, number], r: number, styles?: EditorStyles) {
-  const moved = findMovedPlace(styles, name, [cx, cy], frame);
-  if (moved) {
-    const [endX, endY] = lineEnd(moved, name, NAME_SIZE);
-    frame.g.append("line").attr("x1", cx).attr("x2", cx + endX).attr("y1", cy).attr("y2", cy + endY).attr("stroke", "#6B7280");
+function drawHeads({ g }: Frame, heads: VariantHead[], colorOf: (type: string) => string, lineWidth: number) {
+  for (const { x, y, r, bottom, type } of heads) {
+    g.append("line")
+      .attr("x1", x).attr("x2", x)
+      .attr("y1", bottom).attr("y2", y)
+      .attr("stroke", "#6B7280")
+      .attr("stroke-width", lineWidth);
+    g.append("circle")
+      .attr("class", "lollipop-head")
+      .attr("cx", x)
+      .attr("cy", y)
+      .attr("r", r)
+      .attr("fill", colorOf(type))
+      .attr("stroke", "#FFFFFF")
+      .attr("stroke-width", 1.5);
   }
-  const [x, y] = moved ?? [0, -r - 4];
-  const text = frame.g.append("text")
-    .attr("x", cx + x)
-    .attr("y", cy + y)
-    .attr("text-anchor", "middle")
-    .attr("font-family", BODY_FONT)
-    .attr("font-size", NAME_SIZE)
-    .attr("font-weight", "bold")
-    .attr("fill", "#111827")
-    .text(name);
-  connectName(text, { owner: { name }, point: [cx, cy] });
+}
+
+const drawNameLine = (g: Frame["g"], [x1, y1]: [number, number], [x2, y2]: [number, number]) =>
+  g.append("line").attr("class", "name-line").attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2).attr("stroke", "#9CA3AF").attr("stroke-width", 0.75);
+
+/**
+ * Writes each name at its free place, or where the user moved it. A thin line then leads back to the head.
+ * The free places stay the same when the user moves one name, so the other names do not jump.
+ */
+function drawNames(frame: Frame, named: VariantHead[], heads: VariantHead[], styles?: EditorStyles) {
+  const { g, innerWidth } = frame;
+  const free = new Map(placeNames(named, heads, { left: 0, right: innerWidth + 8, top: -8 }).map((place) => [place.head, place]));
+  for (const head of named) {
+    const moved = findMovedPlace(styles, head.name, [head.x, head.y], frame);
+    const place = moved ? { x: head.x + moved[0], y: head.y + moved[1], anchor: "middle" } : free.get(head);
+    if (!place) continue;
+    const { line } = free.get(head) ?? {};
+    if (moved) {
+      const [endX, endY] = lineEnd(moved, head.name, NAME_SIZE);
+      drawNameLine(g, [head.x, head.y], [head.x + endX, head.y + endY]);
+    } else if (line) drawNameLine(g, [head.x, line[0]], [head.x, line[1]]);
+    const text = g.append("text")
+      .attr("class", "mutation-name")
+      .attr("x", place.x)
+      .attr("y", place.y)
+      .attr("text-anchor", place.anchor)
+      .attr("font-family", BODY_FONT)
+      .attr("font-size", NAME_SIZE)
+      .attr("font-weight", "bold")
+      .attr("fill", "#111827")
+      .text(head.name);
+    connectName(text, { owner: { name: head.name }, point: [head.x, head.y] });
+  }
 }
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
@@ -146,31 +178,15 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const radius = d3.scaleSqrt().domain([0, maxCount]).range([headSize * 0.75, headSize * 2.375]);
 
   drawGrid(frame, y, styles, config);
-  drawXAxis(frame, d3.axisBottom(x).ticks(8), "Amino acid position", styles);
+  drawXAxis(frame, d3.axisBottom(x), "Amino acid position", styles);
   drawYAxis(frame, d3.axisLeft(y).ticks(5), countKey, styles);
   drawProtein(frame, protein.domains, x, proteinMiddle);
 
-  for (const variant of variants) {
-    const [cx, cy, r] = [x(variant.pos), y(variant.count), radius(variant.count)];
-    g.append("line")
-      .attr("x1", cx).attr("x2", cx)
-      .attr("y1", y(0)).attr("y2", cy)
-      .attr("stroke", "#6B7280")
-      .attr("stroke-width", styles?.lineWidth || 2);
-    g.append("circle")
-      .attr("class", "lollipop-head")
-      .attr("cx", cx)
-      .attr("cy", cy)
-      .attr("r", r)
-      .attr("fill", colorOf(variant.type))
-      .attr("stroke", "#FFFFFF")
-      .attr("stroke-width", 1.5);
-    // Only the frequent mutations get a name. All names together would overlap.
-    if (variant.name && variant.count >= maxCount * 0.45) {
-      drawName(frame, variant.name, [cx, cy], r, styles);
-    }
-  }
+  const heads = variants.map((variant) => ({ ...variant, x: x(variant.pos), y: y(variant.count), r: radius(variant.count), bottom: y(0) }));
+  drawHeads(frame, heads, colorOf, styles?.lineWidth || 2);
   connectMarks(g.selectAll<SVGCircleElement, unknown>(".lollipop-head"), rows);
+  // Only the frequent mutations get a name. All names together would overlap.
+  drawNames(frame, heads.filter(({ name, count }) => name && count >= maxCount * 0.45), heads, styles);
 
   drawUserLimits(frame, styles, { y });
   drawLegend(frame, styles);

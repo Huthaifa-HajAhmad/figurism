@@ -61,3 +61,33 @@ it('leaves out patients without a group instead of inventing a name for them', (
   expect(container.querySelectorAll('.survival-curve')).toHaveLength(2);
   expect(text).not.toContain('All patients');
 });
+
+describe('the certainty of the curves', () => {
+  it('is shown only when the user asks for it', () => {
+    const { container, text } = draw(study);
+    expect(container.querySelector('.confidence-band, .median-line')).toBeNull();
+    expect(text).not.toMatch(/confidence|Median/);
+  });
+
+  it('shows one band for each group and says what it is', () => {
+    const { container, texts } = draw(study, { showConfidenceBand: true });
+    expect(container.querySelectorAll('.confidence-band')).toHaveLength(2);
+    expect(texts('.note').join(' ')).toContain('Areas show the 95% confidence interval');
+    for (const band of container.querySelectorAll('.confidence-band')) expect(band.getAttribute('d')).not.toContain('NaN');
+  });
+
+  it('writes the median with its interval, and "not reached" when most patients had no event', () => {
+    const rows = [...study, ...[4, 5, 6, 7].map((m) => ({ m, dead: m === 4 ? 1 : 0, arm: 'C' }))];
+    const { container } = draw(rows, { showMedianSurvival: true });
+    const note = container.querySelector<SVGElement>('.note')!.dataset.text!;
+    expect(note).toBe('Median survival: A 10 (95% CI 2 to not reached); B 2 (95% CI 1 to not reached); C not reached (95% CI 4 to not reached)');
+    // One line at 50% and one line down for each of the two groups that reached it.
+    expect(container.querySelectorAll('.median-line')).toHaveLength(3);
+  });
+
+  it('has nothing to show without an event', () => {
+    const { container, texts } = draw([{ m: 3, dead: 0, arm: 'A' }, { m: 5, dead: 0, arm: 'A' }, { m: 5, dead: 'alive', arm: 'A' }], { showConfidenceBand: true, showMedianSurvival: true });
+    expect(texts('.note').join(' ')).toContain('Median survival: not reached');
+    expect(container.querySelector('.median-line')).toBeNull();
+  });
+});

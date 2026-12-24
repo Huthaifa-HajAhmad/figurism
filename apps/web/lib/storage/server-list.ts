@@ -1,3 +1,4 @@
+import { rememberUserId } from './current-user';
 import type { Saved } from './local-copies';
 
 export interface ServerRoute {
@@ -23,8 +24,9 @@ export function createServerList<Item extends Saved>({ address, one, many }: Ser
       try {
         const res = await fetch(address, { cache: 'no-store' });
         if (res.ok) {
-          const answer = await res.json();
-          return { items: answer[many] ?? [], isComplete: true, userId: answer.userId ?? null };
+          const { [many]: items = [], userId = null } = await res.json();
+          rememberUserId(userId);
+          return { items, isComplete: true, userId };
         }
         // 401 means "not signed in". Guests have nothing on the server.
         return res.status === 401 ? { items: [], isComplete: true, userId: null } : { items: [], isComplete: false };

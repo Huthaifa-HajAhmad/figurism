@@ -1,40 +1,49 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FORGET_WORK, KEEP_WORK_NOW } from '@/lib/figures/account-work';
+import { readDraft, removeDraft, writeDraft } from '@/lib/figures/drafts';
 import { getUserId } from '@/lib/storage/current-user';
-import { removeDraft, writeDraft } from '@/lib/figures/drafts';
 import type { SavedFigure } from '@/lib/figures/types';
 import type { FigureContent } from './useOpenedFigure';
 
 /** Long enough to write one movement of a slider only once. */
 const PAUSE = 500;
+const NEW_FIGURE = '/editor';
 
-/**
- * Keeps unsaved work in this browser while the user edits, and forgets it when nothing is unsaved any more.
- * Returns false when the browser has no space for it.
- */
-export function useDraft(isUnsaved: boolean, { figure, parsedData }: FigureContent, createSnapshot: () => SavedFigure): boolean {
+interface DraftSource {
+  content: FigureContent;
+  isUnsaved: boolean;
+  /** True when the content was just read from its draft. */
+  isFromDraft: boolean;
+  /** True when no version of the figure was ever saved. */
+  isNew: boolean;
+  createSnapshot: () => SavedFigure;
+}
+
+/** Keeps unsaved work in this browser while the user edits, and forgets it when nothing is unsaved any more. */
+export function useDraft({ content: { figure, parsedData }, isUnsaved, isFromDraft, isNew, createSnapshot }: DraftSource) {
   const [isKept, setIsKept] = useState(true);
-  const latest = useRef(createSnapshot);
+  const latest = useRef({ createSnapshot, isNew, isFromDraft });
   /** Writes the change that still waits. It is null when everything is written. */
   const writeNow = useRef<(() => void) | null>(null);
   const writtenId = useRef<string | null>(null);
-
-  useEffect(() => { latest.current = createSnapshot; });
-  // Asked once at the start, so that a draft gets its owner also when the computer is offline later.
-  useEffect(() => { getUserId(); }, []);
+  useEffect(() => { latest.current = { createSnapshot, isNew, isFromDraft }; });
 
   useEffect(() => {
     if (!isUnsaved) {
       writeNow.current = null;
       if (writtenId.current) removeDraft(writtenId.current);
+      if (writtenId.current && latest.current.isNew) window.history.replaceState(null, '', NEW_FIGURE);
       writtenId.current = null;
       setIsKept(true);
       return;
     }
+    if (latest.current.isFromDraft && !writtenId.current) return; // It is stored already, with the right time.
     const write = () => {
-      const snapshot = latest.current();
-      // With this address, a reload of the page brings the work back.
-      if (!window.location.pathname.includes(snapshot.id)) window.history.replaceState(null, '', `/editor/${snapshot.id}`);
+      if (writeNow.current !== write) return;
       writeNow.current = null;
+      const snapshot = latest.current.createSnapshot();
+      // With this address, a reload of the page brings the work back.
+      if (window.location.pathname === NEW_FIGURE) window.history.replaceState(null, '', `${NEW_FIGURE}/${snapshot.id}`);
       writtenId.current = snapshot.id;
       setIsKept(writeDraft(snapshot));
     };
@@ -44,13 +53,22 @@ export function useDraft(isUnsaved: boolean, { figure, parsedData }: FigureConte
   }, [isUnsaved, figure, parsedData]);
 
   useEffect(() => {
+    // Asked at the start, so that a draft gets its owner also when the computer is offline later.
+    getUserId().then(() => {
+      const draft = writtenId.current && readDraft(writtenId.current);
+      if (draft && !draft.owner) writeDraft(draft);
+    });
     const finish = () => writeNow.current?.();
-    window.addEventListener('pagehide', finish);
+    const forget = () => { writeNow.current = null; };
+    const events = [['pagehide', finish], [KEEP_WORK_NOW, finish], [FORGET_WORK, forget]] as const;
+    for (const [name, react] of events) window.addEventListener(name, react);
     return () => {
-      window.removeEventListener('pagehide', finish);
+      for (const [name, react] of events) window.removeEventListener(name, react);
       finish();
     };
   }, []);
 
-  return isKept;
+  /** The user saves the change that waits, so it needs no draft. */
+  const skipWaiting = useCallback(() => { writeNow.current = null; }, []);
+  return { isKept, skipWaiting };
 }

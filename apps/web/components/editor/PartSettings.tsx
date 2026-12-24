@@ -1,6 +1,7 @@
 import React from 'react';
 import { TabPanel } from '@/components/ui/Tabs';
-import { chartGroups, smallestGroupSize } from '@/lib/charts/groups';
+import { namedRoles, smallestGroupSize } from '@/lib/charts/groups';
+import { FigureJournal } from './fields/print-size';
 import { AnnotationsTab } from './tabs/AnnotationsTab';
 import { AxesTab } from './tabs/AxesTab';
 import { DataTab } from './tabs/DataTab';
@@ -23,17 +24,19 @@ interface PartSettingsProps {
 export function PartSettings({ editor, drafts, part, paperColors, className }: PartSettingsProps) {
   const { chartType, data, mappings } = editor;
   return (
-    <TabPanel name="editor" active={part} className={className}>
-      {part === 'data' && <DataTab {...editor} />}
-      {part === 'axes' && <AxesTab {...editor} />}
-      {part === 'marks' && (
-        <MarksTab
-          {...editor} groupCount={chartGroups(chartType, data, mappings).length} smallestGroup={smallestGroupSize(chartType, data, mappings)}
-          errorColumn={mappings.yError} paperColors={paperColors}
-        />
-      )}
-      {part === 'annotations' && <AnnotationsTab editor={editor} drafts={drafts} />}
-      {part === 'margins' && <MarginsTab {...editor} />}
-    </TabPanel>
+    <FigureJournal.Provider value={editor.journalPreset}>
+      <TabPanel name="editor" active={part} className={className}>
+        {part === 'data' && <DataTab {...editor} />}
+        {part === 'axes' && <AxesTab {...editor} />}
+        {part === 'marks' && (
+          <MarksTab
+            {...editor} roles={namedRoles(chartType, data, mappings)} smallestGroup={smallestGroupSize(chartType, data, mappings)}
+            errorColumn={mappings.yError} paperColors={paperColors}
+          />
+        )}
+        {part === 'annotations' && <AnnotationsTab editor={editor} drafts={drafts} />}
+        {part === 'margins' && <MarginsTab {...editor} />}
+      </TabPanel>
+    </FigureJournal.Provider>
   );
 }

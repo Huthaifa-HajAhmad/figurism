@@ -4,10 +4,12 @@ import React from "react";
 import * as d3 from "d3";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { boxSummary } from "@/lib/charts/statistics";
+import { orderNames } from "@/lib/charts/name-order";
+import { describeOutside, includeCutoff, planAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, xAxisHeight,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, plotArea, xAxisHeight,
   type Frame,
 } from "../chart-frame";
 import { drawSingleValues } from "../single-values";
@@ -18,10 +20,10 @@ import type { ChartProps } from "./BarChart";
 const LINE_COLOR = "#374151";
 
 function drawBox(
-  g: Frame["g"], values: number[], y: d3.ScaleLinear<number, number>, center: number,
-  look: { width: number; radius: number; color: string; showPoints?: boolean }
+  g: Frame["g"], values: number[], y: ValueScale, center: number,
+  look: { width: number; radius: number; color: string }
 ) {
-  const { q1, median, q3, low, high, outliers } = boxSummary(values);
+  const { q1, median, q3, low, high } = boxSummary(values);
   const box = g.append("g").attr("class", "box").attr("transform", `translate(${center},0)`);
   const horizontal = (value: number, halfWidth: number, color: string, thickness: number) =>
     box.append("line")
@@ -43,12 +45,16 @@ function drawBox(
   horizontal(low, look.width / 4, LINE_COLOR, 1);
   horizontal(high, look.width / 4, LINE_COLOR, 1);
 
-  // The points show the outliers too.
-  if (look.showPoints) return drawSingleValues(box, values, y, 0, look.width);
-  box.selectAll(".outlier")
-    .data(outliers)
+}
+
+/** Every value as a point, or only the values that are far away from the box. */
+function drawPoints(g: Frame["g"], values: number[], y: ValueScale, center: number, width: number, showAll: boolean) {
+  if (showAll) return drawSingleValues(g, values, y, center, width);
+  g.append("g").selectAll(".outlier")
+    .data(values)
     .join("circle")
     .attr("class", "outlier")
+    .attr("cx", center)
     .attr("cy", (value) => y(value))
     .attr("r", 3)
     .attr("fill", "none")
@@ -68,15 +74,22 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   });
   if (points.length === 0) return drawMessage(svg, size, `Choose another value column: "${yKey}" has no numbers.`);
 
-  const groups = [...d3.group(points, (point) => point.x)];
+  const groups = orderNames([...d3.group(points, (point) => point.x)], styles?.nameOrder?.x, ([name]) => name);
   const names = groups.map(([name]) => name);
+  const allValues = points.map((point) => point.y);
+  const axis = planAxis("y", styles, { column: yKey, values: allValues, domain: includeCutoff("y", allValues, styles) });
+  if (axis.problem) return drawMessage(svg, size, axis.problem);
   const rotation = categoryRotation(names, size.width);
   const frame = createFrame(svg, size, styles, {
-    bottom: xAxisHeight(names, rotation), notes: describeUnusedValues(data, { values: [yKey], names: [xKey] }),
+    bottom: xAxisHeight(names, rotation), 
+    notes: [
+      ...describeUnusedValues(data, { values: [yKey], names: [xKey] }),
+      describeOutside(allValues.filter(axis.isOutside).length, "y", true),
+    ],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.2);
-  const y = d3.scaleLinear().domain(d3.extent(points, (p) => p.y) as [number, number]).nice().range([innerHeight, 0]);
+  const y = axis.createScale([innerHeight, 0]);
 
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x), xKey, styles, rotation);
@@ -84,11 +97,14 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const colorOf = groupColor(styles);
   const width = Math.min(40, x.bandwidth());
-  groups.forEach(([name, list], i) =>
-    drawBox(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, {
-      width, radius: styles?.barRadius ?? 2, color: colorOf(name, i), showPoints: styles?.showPoints,
-    })
-  );
+  const area = plotArea(frame, axis.hasLimits);
+  groups.forEach(([name, list], i) => {
+    const values = list.map((p) => p.y);
+    const center = x(name)! + x.bandwidth() / 2;
+    drawBox(area, values, y, center, { width, radius: styles?.barRadius ?? 2, color: colorOf(name, i) });
+    const pointValues = styles?.showPoints ? values : boxSummary(values).outliers;
+    drawPoints(g, pointValues.filter((value) => !axis.isOutside(value)), y, center, width, Boolean(styles?.showPoints));
+  });
 
   drawUserLimits(frame, styles, { y });
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });

@@ -82,3 +82,25 @@ it('reads a list of domains, and names the lines that it cannot read', () => {
     unreadable: ['TAD', 'X 90-20'],
   });
 });
+
+describe('borders that do not fit together', () => {
+  const withBorders = (...pairs: [number, number][]) =>
+    pairs.map(([domain_start, domain_end]) => ({ pos: 60, count: 3, domain: 'ZnF', domain_start, domain_end, protein_length: 500 }));
+
+  it('draw a domain that repeats in the protein twice, and not as one long domain', () => {
+    const { domains, notes } = draw(withBorders([50, 80], [300, 330], [50, 80]));
+    expect(domains).toEqual([['ZnF', 50, 80], ['ZnF', 300, 330]]);
+    expect(notes).toEqual([]);
+  });
+
+  it('are left out with a note when the end comes before the start', () => {
+    const { domains, notes } = draw(withBorders([250, 90]));
+    expect(domains).toEqual([]);
+    expect(notes.join()).toContain('Domains whose end comes before their start are left out: ZnF');
+  });
+
+  it('are named when a domain is longer than the protein', () => {
+    const { notes } = draw(mutations, { proteinLength: 300, proteinDomains: 'Tail 250-500' });
+    expect(notes.join()).toContain('Domains that end behind the given protein length of 300: Tail');
+  });
+});

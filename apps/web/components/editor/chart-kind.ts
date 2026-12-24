@@ -29,3 +29,14 @@ export const hasUsualCutoffs = (chartType: string) => ['volcano-plot', 'manhatta
 /** Charts that need the full width of a journal page. */
 export const isWide = (chartType: string) =>
   ['pedigree-tree', 'mutation-lollipop', 'manhattan-plot', 'heatmap', 'forest-plot'].includes(chartType);
+
+const LIMITED_AXES: Record<string, string> = {
+  'bar-chart': 'y', 'box-plot': 'y', 'violin-plot': 'y', 'manhattan-plot': 'y', 'scatter-plot': 'xy', 'line-chart': 'xy', 'volcano-plot': 'xy',
+};
+
+/** Charts where the user can set the ends of an axis. */
+export const hasAxisLimits = (chartType: string, axis: 'x' | 'y') => LIMITED_AXES[chartType]?.includes(axis) ?? false;
+
+/** A bar shows its value with its length from 0, and a logarithm has no 0. The other charts here already show logarithms. */
+export const canUseLogScale = (chartType: string, axis: 'x' | 'y') =>
+  hasAxisLimits(chartType, axis) && !['bar-chart', 'volcano-plot', 'manhattan-plot'].includes(chartType);

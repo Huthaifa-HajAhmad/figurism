@@ -25,8 +25,9 @@ it('MarksTab says that genotypes are hidden when the family tree file hides them
 });
 
 describe('MarksTab for a chart with groups', () => {
+  const role = (count: number) => ({ slot: 'x', column: 'arm', names: Array.from({ length: count }, (_, i) => `Group ${i}`), hasColors: true });
   const notes = (groupCount: number) =>
-    render(<MarksTab chartType="bar-chart" styles={{}} updateStyles={() => {}} groupCount={groupCount} />).queryAllByText(/share a color/);
+    render(<MarksTab chartType="bar-chart" styles={{}} updateStyles={() => {}} roles={[role(groupCount)]} />).queryAllByText(/share a color/);
 
   it('says when there are more groups than different colors', () => {
     expect(notes(9)).toHaveLength(0);

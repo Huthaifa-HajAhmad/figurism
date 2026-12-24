@@ -12,12 +12,12 @@ const panels: CompositePanelSlot[] = [
   { id: 'b', slotIndex: 1, letter: 'B', templateId: 'pedigree-tree', data: [{ individualId: 'I-1', sex: 'male', affected: true }], columnMappings: {}, styles: {} },
 ];
 
-interface Changes { shown?: CompositePanelSlot[]; paletteId?: string; panelLetterFontFamily?: 'serif' | 'sans' }
+interface Changes { journalPreset?: string; shown?: CompositePanelSlot[]; paletteId?: string; panelLetterFontFamily?: 'serif' | 'sans' }
 
-async function renderCanvas({ shown = panels, paletteId, panelLetterFontFamily = 'serif' }: Changes = {}) {
+async function renderCanvas({ journalPreset = '', shown = panels, paletteId, panelLetterFontFamily = 'serif' }: Changes = {}) {
   const { container } = render(
     <CompositeCanvas
-      layout={{ canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300, 16), visiblePanels: shown, legend: null, lostSlots: [], hiddenCount: 0 }}
+      layout={{ journalPreset, canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300, 16), visiblePanels: shown, legend: null, lostSlots: [], hiddenCount: 0 }}
       figure={createPaperFigure({ canvasHeight: 300, panelLetterFontFamily, panelLetterFormat: '(A)' })}
       paletteId={paletteId ?? null}
       actions={{ onAssign: () => {}, onOpenPanel: () => {}, onRemovePanel: () => {}, onSwapPanels: () => {} }}
@@ -60,6 +60,19 @@ describe('exporting a figure with several panels', () => {
     expect(await firstCell('okabe_ito')).toBe('rgb(68, 1, 84)');
     cleanup();
     expect(await firstCell('sequential_teal')).toBe('rgb(230, 244, 241)');
+  });
+
+  it('prints the texts and the letters of a panel in the size that the journal asks for', async () => {
+    const sizes = async (journalPreset: string) => {
+      const container = await renderCanvas({ journalPreset });
+      const letter = [...container.querySelectorAll<HTMLElement>('[style*="font-size"]')].find(({ textContent }) => textContent === '(A)')!;
+      const [, , units] = container.querySelector('svg[data-figure]')!.getAttribute('viewBox')!.split(' ').map(Number);
+      cleanup();
+      return { letter: parseFloat(letter.style.fontSize), units };
+    };
+    const [nature, ajhg] = [await sizes('nature_genetics'), await sizes('ajhg')];
+    expect(ajhg.letter / nature.letter).toBeCloseTo(0.8 / 0.583);
+    expect(nature.units / ajhg.units).toBeCloseTo(0.8 / 0.583);
   });
 
   it('gives all panels the colors of the paper', async () => {

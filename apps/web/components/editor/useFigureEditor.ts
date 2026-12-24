@@ -19,7 +19,8 @@ const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> 
   columnMappings: {},
   annotations: [],
   styles: {
-    ...styles, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined, nameOffsets: undefined,
+    ...styles, xMin: undefined, xMax: undefined, xScale: undefined, yMin: undefined, yMax: undefined, yScale: undefined, nameOrder: undefined,
+    xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined, nameOffsets: undefined,
   },
 });
 
@@ -42,12 +43,12 @@ const createActions = (change: ChangeFigure) => ({
   clearAnnotations: () => change(() => ({ annotations: [] })),
 });
 
-/** The draft makes room first, because the storage of a browser is small. It comes back when saving fails. */
+/** The draft makes room first, because the storage of a browser is small. It comes back when saving fails, unless there is a newer one. */
 async function saveInPlaceOfDraft(snapshot: SavedFigure): Promise<SaveResult> {
   const draft = readDraft(snapshot.id);
   removeDraft(snapshot.id);
   return saveFigure(snapshot).catch((err) => {
-    writeDraft({ ...snapshot, owner: draft?.owner });
+    if (!readDraft(snapshot.id)) writeDraft({ ...snapshot, owner: draft?.owner });
     throw err;
   });
 }
@@ -73,7 +74,7 @@ export function useFigureEditor(openedId?: string) {
   const [figureId, setFigureId] = useState(openedId);
   const [newId] = useState(createFigureId);
   const content = { figure, parsedData };
-  const { status, isChanged, openedDraft, discardDraft, markAsSaved } = useOpenedFigure(openedId, content, replace);
+  const { status, isChanged, isFromDraft, openedDraft, discardDraft, markAsSaved } = useOpenedFigure(openedId, content, replace);
   useUndoKeys(undo, redo);
 
   const { title: figureTitle, chartType, journalPreset, columnMappings, styles, annotations } = figure;
@@ -93,9 +94,10 @@ export function useFigureEditor(openedId?: string) {
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     };
   };
-  const isDraftKept = useDraft(isUnsaved, content, createSnapshot);
+  const draft = useDraft({ content, isUnsaved, isFromDraft, isNew: figureId === undefined, createSnapshot });
 
   const save = async (zoom: number) => {
+    draft.skipWaiting();
     const { figure: saved, place } = await saveInPlaceOfDraft(createSnapshot(zoom));
     markAsSaved(content);
     setFigureId(saved.id);
@@ -112,7 +114,7 @@ export function useFigureEditor(openedId?: string) {
     undo, redo, canUndo, canRedo,
     data, isExample, headers, fileName: isExample ? 'Example data' : parsedData?.fileName ?? 'Pasted data', template, canvasData: parsedData?.canvasData, isCut: parsedData?.isCut,
     figureId, status, save,
-    isUnsaved, isDraftKept, openedDraft, discardDraft,
+    isUnsaved, isDraftKept: draft.isKept, openedDraft, discardDraft,
     isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };
 }

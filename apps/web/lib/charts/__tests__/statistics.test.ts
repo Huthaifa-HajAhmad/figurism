@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, parseEvents, rocCurve, type SurvivalRecord,
+  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, medianSurvival, parseEvents, rocCurve, type SurvivalRecord,
 } from '../statistics';
 
 const patients = (events: number[], censored: number[]): SurvivalRecord[] => [
@@ -24,6 +24,32 @@ describe('kaplanMeier', () => {
   it('marks censored patients at the height of the curve', () => {
     const { censored } = kaplanMeier([{ time: 1, event: true }, { time: 2, event: false }]);
     expect(censored).toEqual([{ time: 2, survival: 0.5 }]);
+  });
+});
+
+// The data set "aml" of the R package survival (version 3.8.12): time until a leukaemia came back, in weeks.
+const maintained = patients([9, 13, 18, 23, 31, 34, 48], [13, 28, 45, 161]);
+const notMaintained = patients([5, 5, 8, 8, 12, 23, 27, 30, 33, 43, 45], [16]);
+
+describe('the certainty of a survival curve', () => {
+  it('has the same 95% limits as survfit in R', () => {
+    const limits = kaplanMeier(maintained).steps.slice(1, -1).map(({ time, lower, upper }) => [time, Number(lower!.toFixed(4)), Number(upper!.toFixed(4))]);
+    expect(limits).toEqual([
+      [9, 0.7541, 1], [13, 0.6192, 1], [18, 0.4884, 1], [23, 0.3769, 0.9992], [31, 0.2549, 0.9456], [34, 0.1549, 0.8753], [48, 0.0359, 0.9435],
+    ]);
+  });
+
+  it('has no limits after the last patient had the event, as in R', () => {
+    expect(kaplanMeier(notMaintained).steps.at(-1)).toEqual({ time: 45, survival: 0, lower: null, upper: null });
+  });
+
+  it('has the same median and 95% limits as R, and null when half of the patients were never reached', () => {
+    const median = (records: SurvivalRecord[]) => medianSurvival(kaplanMeier(records).steps);
+    expect(median(maintained)).toEqual({ median: 31, lower: 18, upper: null });
+    expect(median(notMaintained)).toEqual({ median: 23, lower: 8, upper: null });
+    // The curve stays at exactly 50% from 4 to 5. R takes the middle.
+    expect(median(patients([1, 2, 3, 4, 5, 7], [6, 8]))).toEqual({ median: 4.5, lower: 3, upper: null });
+    expect(median(patients([1], [2, 3, 4]))).toEqual({ median: null, lower: 1, upper: null });
   });
 });
 

@@ -134,8 +134,8 @@ describe('the texts around a family tree', () => {
 
   it('have the same size in every figure, like the title of the other charts', () => {
     const title = (size: typeof COLUMN) => [...draw(wideFamily, size).querySelectorAll('text')].find((text) => text.textContent === 'Family')!;
-    expect(title(COLUMN).getAttribute('font-size')).toBe('16');
-    expect(title({ width: 692, height: 461 }).getAttribute('font-size')).toBe('16');
+    expect(title(COLUMN).getAttribute('font-size')).toBe('12');
+    expect(title({ width: 692, height: 461 }).getAttribute('font-size')).toBe('12');
     expect(title(COLUMN).closest('.pedigree-tree')).toBeNull();
   });
 });

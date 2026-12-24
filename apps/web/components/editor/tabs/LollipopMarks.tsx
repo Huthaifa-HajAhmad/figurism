@@ -47,7 +47,7 @@ export function LollipopMarks({ styles, updateStyles }: Props) {
         onChange={(isOn) => updateStyles({ proteinLength: isOn ? 500 : undefined })}
       />
       {styles.proteinLength !== undefined && (
-        <NumberField label="Length in amino acids" value={styles.proteinLength} onChange={(proteinLength) => updateStyles({ proteinLength })} />
+        <NumberField label="Length in amino acids" value={styles.proteinLength} onChange={(proteinLength) => proteinLength > 0 && updateStyles({ proteinLength })} />
       )}
       <DomainList styles={styles} updateStyles={updateStyles} />
     </>

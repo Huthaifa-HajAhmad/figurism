@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { exportCompositeFigure } from "@/lib/export/composite-exporter";
+import { unitsPerPixel } from "@/lib/charts/print-scale";
 import type { ExportFormat } from "@/lib/export/save-figure";
 import { toFileName } from "@/lib/export/svg-file";
 import type { Composer } from "./useComposer";
 
 /** Exports the charts that are drawn inside the element with `canvasRef`. */
-export function useCompositeExport({ title, composition, canvasWidth, slots, visiblePanels }: Composer) {
+export function useCompositeExport({ title, composition, journalPreset, canvasWidth, slots, visiblePanels }: Composer) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -17,7 +18,7 @@ export function useCompositeExport({ title, composition, canvasWidth, slots, vis
       const { canvasHeight, panelLetterFormat, panelLetterFontSize, panelLetterFontFamily } = composition;
       await exportCompositeFigure(canvasRef.current, {
         totalWidth: canvasWidth, totalHeight: canvasHeight, slots, panels: visiblePanels,
-        panelLetterFormat, panelLetterFontSize, panelLetterFontFamily,
+        panelLetterFormat, panelLetterFontSize: panelLetterFontSize / unitsPerPixel(journalPreset), panelLetterFontFamily,
         format, fileName: toFileName(title), dpi: 300,
       });
     } catch (err) {

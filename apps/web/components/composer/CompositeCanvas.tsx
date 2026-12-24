@@ -1,5 +1,6 @@
 import React from "react";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
+import { unitsPerPixel } from "@/lib/charts/print-scale";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 import type { PaperFigure } from "@/lib/papers/paper";
 import type { FigureLayout } from "./composition";
@@ -30,7 +31,7 @@ type SlotProps = CompositeCanvasProps & { slot: SlotLayoutBox };
 /** One place of the figure, with its chart and its letter. */
 function Slot({ layout, figure, paletteId, actions, slot }: SlotProps) {
   const { slotIndex, defaultLetter, x, y, width, height } = slot;
-  const { visiblePanels, lostSlots, legend, slots } = layout;
+  const { visiblePanels, lostSlots, legend, slots, journalPreset } = layout;
   const panel = visiblePanels.find((candidate) => candidate.slotIndex === slotIndex);
   const letter = formatPanelLetter(defaultLetter, figure.panelLetterFormat);
   const letterFont = figure.panelLetterFontFamily === "serif" ? TITLE_FONT : BODY_FONT;
@@ -40,12 +41,12 @@ function Slot({ layout, figure, paletteId, actions, slot }: SlotProps) {
         <>
           <div
             className="pointer-events-none absolute left-3 top-2.5 z-20 font-bold text-text-primary"
-            style={{ fontSize: `${figure.panelLetterFontSize}px`, fontFamily: letterFont }}
+            style={{ fontSize: `${figure.panelLetterFontSize / unitsPerPixel(journalPreset)}px`, fontFamily: letterFont }}
           >
             {letter}
           </div>
           {actions && <PanelButtons panel={panel} letter={letter} slotCount={slots.length} actions={actions} />}
-          <PanelChart panel={panel} paletteId={paletteId} groupColors={legend?.colors} width={width} height={height} />
+          <PanelChart panel={panel} paletteId={paletteId} groupColors={legend?.colors} journalPreset={journalPreset} width={width} height={height} />
         </>
       )}
       {!panel && actions && (

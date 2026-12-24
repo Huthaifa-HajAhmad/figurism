@@ -1,4 +1,4 @@
-import type { FigureAnnotation } from '@/lib/figures/types';
+import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
 import { cellToText } from './detector';
 
 /** Each removed text of a table and what stands in its place. null: no new text belongs to this one alone. */
@@ -59,4 +59,17 @@ export function replaceInAnnotations(annotations: FigureAnnotation[], replaced: 
     const changed = texts.map(([field, value]) => [field, replaceInText(value, replaced)]);
     return changed.some(([, value]) => value === null) ? [] : [{ ...annotation, ...Object.fromEntries(changed) }];
   });
+}
+
+/** Group names in the settings of a figure. A name without a clear new value is removed. */
+export function replaceInStyles(styles: EditorStyles, replaced: ReplacedValues): EditorStyles {
+  const { nameOrder, ownColors } = styles;
+  if (!nameOrder && !ownColors) return styles;
+  const rename = (name: string) => replaceInText(name, replaced);
+  const orders = Object.entries(nameOrder ?? {}).map(([slot, names]) => [slot, names.map(rename).filter((name) => name !== null)]);
+  const colors = Object.entries(ownColors ?? {}).flatMap(([name, color]) => {
+    const newName = rename(name);
+    return newName === null ? [] : [[newName, color]];
+  });
+  return { ...styles, nameOrder: nameOrder && Object.fromEntries(orders), ownColors: ownColors && Object.fromEntries(colors) };
 }

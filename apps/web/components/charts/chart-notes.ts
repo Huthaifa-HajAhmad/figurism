@@ -41,6 +41,6 @@ const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 export function describeDrawing(svg: SVGSVGElement, { name, description }: ChartText): string {
   const message = svg.querySelector(".message")?.textContent;
   if (message) return `${name} ${asSentence(message)}`;
-  const notes = [...svg.querySelectorAll<SVGTextElement>(".note, .log-rank")].map((note) => note.dataset.text ?? note.textContent!);
+  const notes = [...svg.querySelectorAll<SVGTextElement>(".note")].map((note) => note.dataset.text ?? note.textContent!);
   return [description, ...notes.map(asSentence)].join(" ");
 }

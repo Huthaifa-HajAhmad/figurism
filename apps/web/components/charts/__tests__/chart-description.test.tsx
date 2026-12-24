@@ -34,6 +34,6 @@ describe('the description follows what is really drawn', () => {
     const text = await read('kaplan-meier', patients, { time: 't', event: 'e', group: 'g' }, { showLogRank: true });
     expect(text).toContain('Groups: A, B.');
     expect(text).toContain('1 patient without a time, event or group is left out.');
-    expect(text).toMatch(/Log-rank test: χ² = [\d.]+, df = 1, p = [\d.]+\.$/);
+    expect(text).toMatch(/Log-rank test: χ² = [\d.]+, df = 1, p = [\d.]+\./);
   });
 });

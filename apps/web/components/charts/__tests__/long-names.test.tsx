@@ -140,9 +140,9 @@ describe('the texts of a survival curve in one column', () => {
 
   it('break the result of the log-rank test into lines', () => {
     const container = draw(KaplanMeier, mappings, NAMES.usual, 321, { showLogRank: true });
-    const text = container.querySelector<SVGElement>('.log-rank')!;
+    const text = container.querySelector<SVGElement>('.note[data-text^="Log-rank"]')!;
     expect(text.dataset.text).toMatch(/^Log-rank test: χ² = .*, df = 1, p = /);
-    for (const line of linesOf(text)) expect(placeOf(line).left + textWidth([line.textContent!])).toBeLessThanOrEqual(321);
+    for (const line of linesOf(text)) expect(placeOf(line).left - textWidth([line.textContent!], 10)).toBeGreaterThanOrEqual(0);
   });
 });
 

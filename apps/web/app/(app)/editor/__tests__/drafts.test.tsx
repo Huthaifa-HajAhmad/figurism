@@ -1,11 +1,17 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listDrafts, readDraft, writeDraft } from '@/lib/figures/drafts';
 import type { SavedFigure } from '@/lib/figures/types';
 import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import EditorClient from '../EditorClient';
+import UserMenu from '@/components/auth/UserMenu';
+
+const session = vi.hoisted(() => ({ signOut: vi.fn(), useSession: vi.fn() }));
+vi.mock('next-auth/react', () => session);
+const login = vi.hoisted(() => ({ openLoginPage: vi.fn() }));
+vi.mock('@/components/auth/open-login-page', () => login);
 
 const storage = vi.hoisted(() => ({
   createFigureId: () => 'fig_new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], drafts: [], isComplete: true }), saveFigure: vi.fn(),
@@ -149,4 +155,98 @@ describe('unsaved work', () => {
 it('a saved figure of a cut file still says so when it is opened again', async () => {
   await openSaved();
   expect(useDataStore.getState().parsedData?.isCut).toBe(true);
+});
+
+describe('a draft while the user saves', () => {
+  const slowSave = () => {
+    let fail: (error: Error) => void;
+    storage.saveFigure.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
+    return () => fail(new Error('The browser storage is full'));
+  };
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('does not take the space that the save needs', async () => {
+    slowSave();
+    await openSaved();
+    rename('Version 1');
+    fireEvent.click(button('Save Figure'));
+    await pause(700);
+    expect(readDraft('fig_1')).toBeNull();
+  });
+
+  it('keeps the newest version when the save fails', async () => {
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fail = slowSave();
+    const page = await openSaved();
+    rename('Version 1');
+    fireEvent.click(button('Save Figure'));
+    rename('Version 2');
+    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Version 2'), { timeout: 3000 });
+    fail();
+    await waitFor(() => expect(window.alert).toHaveBeenCalled());
+    page.unmount();
+    expect(readDraft('fig_1')?.title).toBe('Version 2');
+  });
+});
+
+describe('the address and the time of a draft', () => {
+  it('do not change the address of the page that follows the editor', async () => {
+    window.history.replaceState(null, '', '/editor/fig_1');
+    const page = await openSaved();
+    rename('Quick change');
+    window.history.replaceState(null, '', '/dashboard');
+    page.unmount();
+    expect(window.location.pathname).toBe('/dashboard');
+    expect(readDraft('fig_1')?.title).toBe('Quick change');
+  });
+
+  it('go back to a new figure when the user takes back every change', async () => {
+    render(<EditorClient />);
+    rename('Second title');
+    await waitFor(() => expect(window.location.pathname).not.toBe('/editor'), { timeout: 3000 });
+    fireEvent.click(button('Undo'));
+    expect(window.location.pathname).toBe('/editor');
+  });
+
+  it('stay the same when the user only looks at the draft', async () => {
+    writeDraft({ ...saved, title: 'Draft title', updatedAt: '2025-01-01T10:00:00.000Z' });
+    const page = render(<EditorClient figureId="fig_1" />);
+    await findTitle('Draft title');
+    page.unmount();
+    expect(readDraft('fig_1')?.updatedAt).toBe('2025-01-01T10:00:00.000Z');
+  });
+
+  it('change when the user takes back a change of the draft', async () => {
+    writeDraft({ ...saved, title: 'Draft title' });
+    const page = render(<EditorClient figureId="fig_1" />);
+    await findTitle('Draft title');
+    rename('Newer title');
+    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Newer title'), { timeout: 3000 });
+    fireEvent.click(button('Undo'));
+    page.unmount();
+    expect(readDraft('fig_1')?.title).toBe('Draft title');
+  });
+});
+
+it('signing out in the editor removes the last change too, after a question', async () => {
+  storage.getFigureById.mockResolvedValue(saved);
+  session.useSession.mockReturnValue({ data: { user: { id: 'ann', name: 'Ann' } } });
+  session.signOut.mockResolvedValue({ url: '/login' });
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: { id: 'ann' }, userId: 'ann' }))));
+  login.openLoginPage.mockImplementation(() => {
+    expect(asksBeforeClosing()).toBe(false);
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  render(<><UserMenu /><EditorClient figureId="fig_1" /></>);
+  await findTitle('Saved title');
+  await act(async () => {});
+  rename('Private cohort');
+  fireEvent.click(button(/Ann/));
+  fireEvent.click(button('Sign out'));
+  expect(screen.getByRole('dialog').textContent).toContain('Private cohort');
+  fireEvent.click(button('Delete and sign out'));
+  await waitFor(() => expect(login.openLoginPage).toHaveBeenCalled());
+  cleanup();
+  expect(listDrafts()).toEqual([]);
 });

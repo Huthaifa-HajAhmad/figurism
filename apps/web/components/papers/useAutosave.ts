@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FORGET_WORK, KEEP_WORK_NOW } from '@/lib/figures/account-work';
 import type { Paper } from '@/lib/papers/paper';
 import { isWaitingForUpload, savePaper } from '@/lib/papers/storage';
 import type { SavePlace } from '@/lib/storage/synced-list';
@@ -8,15 +9,16 @@ const SAVE_PAUSE = 500;
 
 export type SaveState = 'saving' | 'failed' | SavePlace | null;
 
-/** The page can close, or show another part of the app, before the pause is over. */
-function useBeforeLeaving(store: () => void) {
+/** The page can close, show another part of the app, or lose its user before the pause is over. */
+function useBeforeLeaving(store: () => void, forget: () => void) {
   useEffect(() => {
-    window.addEventListener('pagehide', store);
+    const events = [['pagehide', store], [KEEP_WORK_NOW, store], [FORGET_WORK, forget]] as const;
+    for (const [name, react] of events) window.addEventListener(name, react);
     return () => {
-      window.removeEventListener('pagehide', store);
+      for (const [name, react] of events) window.removeEventListener(name, react);
       store();
     };
-  }, [store]);
+  }, [store, forget]);
 }
 
 /** Saves the paper after every change. */
@@ -48,7 +50,7 @@ export function useAutosave(paper: Paper | null) {
     return () => clearTimeout(timer);
   }, [paper, isSaving, store]);
 
-  useBeforeLeaving(store);
+  useBeforeLeaving(store, useCallback(() => { newest.current = null; }, []));
 
   return {
     state,

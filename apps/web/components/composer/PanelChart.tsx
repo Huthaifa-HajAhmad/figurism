@@ -8,12 +8,14 @@ interface PanelChartProps {
   paletteId: string | null;
   /** The colours of a shared legend. */
   groupColors?: Record<string, string>;
+  /** The journal decides how large the texts are. */
+  journalPreset: string;
   width: number;
   height: number;
 }
 
 /** The chart of a panel. It draws itself again only when something changed that it shows. */
-export function PanelChart({ panel, paletteId, groupColors, width, height }: PanelChartProps) {
+export function PanelChart({ panel, paletteId, groupColors, journalPreset, width, height }: PanelChartProps) {
   const { templateId, title, data, canvasData, isCut, columnMappings, styles, annotations } = panel;
   return useMemo(() => (
     <ChartRenderer
@@ -27,8 +29,9 @@ export function PanelChart({ panel, paletteId, groupColors, width, height }: Pan
         panelLetter: "",
       }}
       annotations={annotations}
+      journalPreset={journalPreset}
       width={width}
       height={height}
     />
-  ), [templateId, title, data, canvasData, isCut, columnMappings, styles, annotations, paletteId, groupColors, width, height]);
+  ), [templateId, title, data, canvasData, isCut, columnMappings, styles, annotations, paletteId, groupColors, journalPreset, width, height]);
 }

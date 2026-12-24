@@ -1,4 +1,5 @@
 import { getLastKnownUserId, getUserId, isShownTo } from '@/lib/storage/current-user';
+import { readLocalCopies } from './local-copies';
 import type { SavedFigure } from './types';
 
 /** Work that the user has not saved yet. It never leaves this browser. "updatedAt" is the time of the last change. */
@@ -29,14 +30,17 @@ export const listDrafts = (): Draft[] =>
     .filter((draft) => draft !== null)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
+/** A draft belongs to the same account as its figure, also when the session has ended in the meantime. */
+const findOwner = ({ id, owner }: Draft) =>
+  owner ?? readDraft(id)?.owner ?? readLocalCopies().find((copy) => copy.id === id)?.owner ?? getLastKnownUserId() ?? undefined;
+
 /**
  * Stores the draft for its owner. A new draft belongs to the user who is signed in.
  * Returns false when the browser refuses, for example because its space is full.
  */
 export function writeDraft(draft: Draft): boolean {
-  const owner = draft.owner ?? readDraft(draft.id)?.owner ?? getLastKnownUserId() ?? undefined;
   try {
-    localStorage.setItem(PREFIX + draft.id, JSON.stringify({ ...draft, owner }));
+    localStorage.setItem(PREFIX + draft.id, JSON.stringify({ ...draft, owner: findOwner(draft) }));
     return true;
   } catch (err) {
     console.error('The draft could not be stored:', err);

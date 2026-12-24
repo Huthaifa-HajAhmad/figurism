@@ -76,9 +76,12 @@ export function readColumn(cells: Cell[], decimal: DecimalSign, isChosen: boolea
   return cells.map((cell) => (cell === undefined ? undefined : readCell(cell, decimal, areGroupsClear)));
 }
 
+/** Too large for a computer, such as 1e400. The decimal sign makes no difference. */
+const isTooLarge = (text: string) => Math.abs(Number(text.replace(',', '.'))) === Infinity;
+
 /** True for a text that is a number with one of the two decimal signs. Limits stay text in any case. */
 const isUnreadNumber = (value: unknown): value is string =>
-  typeof value === 'string' && /^\s*-?\d/.test(value) &&
+  typeof value === 'string' && /^\s*-?\d/.test(value) && !isTooLarge(value) &&
   [PLAIN['.'], PLAIN[','], GROUPED['.'], GROUPED[',']].some((pattern) => pattern.test(value.trim()));
 
 /** In a column of numbers, the first one that stayed text because its decimal sign is not clear. */

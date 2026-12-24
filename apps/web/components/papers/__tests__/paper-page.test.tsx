@@ -2,6 +2,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EditorClient from '@/app/(app)/editor/EditorClient';
+import { FORGET_WORK, KEEP_WORK_NOW } from '@/lib/figures/account-work';
 import { createPanel, createPaperFigure } from '@/lib/papers/paper';
 import { openPaper, paperWith, savedChart, storedPapers, storeInBrowser } from '@/test/papers';
 import { PaperPage } from '../PaperPage';
@@ -222,6 +223,28 @@ describe('undo with more than one figure', () => {
     undo();
     expect(heading()).toBe('Figure 1 of My paper');
     expect(window.location.pathname).toContain(paper.figures[0].id);
+  });
+});
+
+describe('signing out with a change that waits', () => {
+  const removePanel = async () => {
+    await openPaper(paperWith());
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
+  };
+
+  it('stores the change first, so that the question before signing out can name the paper', async () => {
+    await removePanel();
+    window.dispatchEvent(new Event(KEEP_WORK_NOW));
+    expect(storedPapers()[0].figures[0].panels).toHaveLength(1);
+  });
+
+  it('does not bring the paper back after the browser forgot it', async () => {
+    await removePanel();
+    window.dispatchEvent(new Event(FORGET_WORK));
+    localStorage.clear();
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+    expect(localStorage.getItem('figurism_papers_v1')).toBeNull();
   });
 });
 
