@@ -37,7 +37,7 @@ export function TemplateCard({ template, compatibility }: TemplateCardProps) {
 
   return (
     <div className={`p-4 rounded-lg border flex flex-col transition-colors cursor-pointer ${
-      isSelected ? 'border-accent bg-accent-light' : 'border-border bg-surface-elevated hover:border-accent'
+      isSelected ? 'border-accent bg-accent-subtle' : 'border-border bg-surface-elevated hover:border-accent'
     }`} onClick={handleSelect}>
       <div className="flex items-start justify-between mb-3">
         <div className="p-2 bg-accent-light text-accent rounded-md">

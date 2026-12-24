@@ -51,8 +51,8 @@ export function TemplateGallery() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4">
       {/* Search and Filter */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <ChoiceGroup label="Category" options={CATEGORIES} value={activeCategory} onChange={setActiveCategory} />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <ChoiceGroup label="Category" options={CATEGORIES} value={activeCategory} onChange={setActiveCategory} className="grid-cols-3 sm:grid-flow-col sm:grid-cols-none" />
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
           <input 
@@ -61,7 +61,7 @@ export function TemplateGallery() {
             placeholder="Search templates..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className={`${FIELD_CLASS} h-9 pl-9 pr-3 md:w-64`}
+            className={`${FIELD_CLASS} h-9 pl-9 pr-3 lg:w-64`}
           />
         </div>
       </div>

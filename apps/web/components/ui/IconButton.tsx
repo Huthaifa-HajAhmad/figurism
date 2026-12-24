@@ -17,7 +17,7 @@ export function IconButton({ label, tooltip = label, isDanger = false, className
       type="button"
       aria-label={label}
       title={tooltip}
-      className={`grid h-7 w-7 flex-shrink-0 place-items-center rounded-sm text-text-secondary transition-colors disabled:pointer-events-none disabled:opacity-40 ${hover} ${className}`}
+      className={`grid h-7 w-7 flex-shrink-0 place-items-center rounded-sm text-text-secondary transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${hover} ${className}`}
       {...props}
     />
   );

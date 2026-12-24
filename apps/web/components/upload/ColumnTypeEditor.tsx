@@ -32,7 +32,7 @@ export function ColumnTypeEditor({ columnIndex, columnName, currentType }: Colum
         aria-label={`Type of the column ${columnName}`}
         value={currentType}
         onChange={(e) => updateColumnType(columnIndex, e.target.value as ColumnType)}
-        className={`appearance-none text-caption pl-2 pr-6 py-0.5 rounded-xs ${typeColors[currentType] || typeColors.text} cursor-pointer font-medium`}
+        className={`appearance-none min-h-6 rounded-xs border border-border-strong py-0.5 pl-2 pr-6 text-caption ${typeColors[currentType] || typeColors.text} cursor-pointer font-medium`}
       >
         {types.map(type => (
           <option key={type} value={type}>

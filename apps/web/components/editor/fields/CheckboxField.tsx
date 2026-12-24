@@ -11,10 +11,10 @@ export function CheckboxField({
   label,
   checked,
   onChange,
-  textClassName = 'font-medium text-text-primary',
+  textClassName = 'text-xs font-medium text-text-primary',
 }: CheckboxFieldProps) {
   return (
-    <label className={`flex items-center justify-between gap-3 text-xs ${textClassName} cursor-pointer`}>
+    <label className={`flex items-center justify-between gap-3 ${textClassName} cursor-pointer`}>
       <span>{label}</span>
       <input
         type="checkbox"

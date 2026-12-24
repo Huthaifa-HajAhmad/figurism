@@ -20,8 +20,8 @@ export function ChoiceGroup<Value extends string | number>({ label, options, val
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`h-7 rounded-sm px-2 text-xs font-semibold transition-colors ${
-            option.value === value ? 'bg-surface-elevated text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'
+          className={`h-7 rounded-sm border px-2 text-xs font-semibold transition-colors ${
+            option.value === value ? 'border-border-strong bg-surface-elevated text-text-primary shadow-sm' : 'border-transparent text-text-secondary hover:text-text-primary'
           }`}
         >
           {option.label}

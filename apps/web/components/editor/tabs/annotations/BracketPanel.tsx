@@ -1,5 +1,4 @@
 import React, { useId, useMemo } from 'react';
-import { Tag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -71,7 +70,7 @@ export function BracketPanel({ data, headers, mappings, addAnnotations, draft, u
 
   return (
     <Panel>
-      <PanelHeader title="Significance Brackets" icon={Tag}>P-Value</PanelHeader>
+      <PanelHeader title="Significance Brackets">P-Value</PanelHeader>
       <div className="grid grid-cols-2 gap-2">
         <GroupSelect label="Group 1 (Left)" value={group1} groups={groups} onChange={(group) => updateDraft({ group1: group })} />
         <GroupSelect label="Group 2 (Right)" value={group2} groups={groups} onChange={(group) => updateDraft({ group2: group })} />

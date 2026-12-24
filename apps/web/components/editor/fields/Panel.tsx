@@ -1,5 +1,4 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
 
 /** Groups the controls of one topic. A line separates it from the next group. */
 export function Panel({ children }: { children: React.ReactNode }) {
@@ -8,19 +7,15 @@ export function Panel({ children }: { children: React.ReactNode }) {
 
 interface PanelHeaderProps {
   title: string;
-  icon?: LucideIcon;
   /** A short fact or a small button at the right side. */
   children?: React.ReactNode;
 }
 
-export function PanelHeader({ title, icon: Icon, children }: PanelHeaderProps) {
+export function PanelHeader({ title, children }: PanelHeaderProps) {
   return (
     <div className="flex min-h-6 items-center justify-between gap-2">
-      <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-        {Icon && <Icon className="w-4 h-4 text-text-secondary" />}
-        {title}
-      </h2>
-      {children && <span className="text-caption text-text-secondary">{children}</span>}
+      <h2 className="text-sm font-semibold">{title}</h2>
+      {children && <div className="text-caption text-text-secondary">{children}</div>}
     </div>
   );
 }
