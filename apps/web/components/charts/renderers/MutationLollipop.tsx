@@ -3,6 +3,8 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
+import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
+import { readMeasurement } from "@/lib/charts/limits";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -82,18 +84,22 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const domainKey = pickColumn(data, mappings?.domain, ["domain"]);
   if (!posKey || !countKey) return drawMessage(svg, size, "Choose the columns for position and count.");
 
-  const variants = data.flatMap((row): Variant[] => {
-    const pos = readNumber(row[posKey]);
-    const count = readNumber(row[countKey]);
-    if (pos === null || count === null) return [];
+  const rows = data.filter((row) => readNumber(row[posKey]) !== null && readMeasurement(row[countKey]));
+  const variants = rows.map((row): Variant => {
     const text = (key?: string) => (key && readLabel(row[key])) || "";
-    return [{ pos, count, name: text(nameKey), type: text(typeKey), domain: text(domainKey) }];
+    return {
+      pos: readNumber(row[posKey])!, count: readMeasurement(row[countKey])!.value,
+      name: text(nameKey), type: text(typeKey), domain: text(domainKey),
+    };
   });
   if (variants.length === 0) return drawMessage(svg, size, "Choose columns with numbers for position and count.");
 
   const colorOf = (type: string) => TYPE_COLORS[normalizeType(type)] ?? OTHER_TYPE_COLOR;
   const types = [...new Set(variants.map((v) => v.type))].filter((type) => type);
-  const frame = createFrame(svg, size, styles, { right: types.length ? legendWidth(types) : 0 });
+  const frame = createFrame(svg, size, styles, {
+    right: types.length ? legendWidth(types) : 0,
+    notes: [describeUnusableRows(data.length - rows.length, [posKey, countKey]), describeLimits(rows, [countKey], "drawn")],
+  });
   const { g, innerWidth, innerHeight } = frame;
 
   const maxCount = d3.max(variants, (v) => v.count)!;

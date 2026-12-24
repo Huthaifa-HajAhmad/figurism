@@ -73,6 +73,15 @@ describe('Column Inference', () => {
     expect(profiles[0].inferredType).toBe('numerical');
   });
 
+  it('takes a column of limits such as "<0.001" for numbers, and calculates only with exact values', () => {
+    const rows = [['<0.001'], ['<0.001'], ['<0.001'], [0.2], [0.4]];
+    const [profile] = inferColumnTypes(['padj'], rows);
+    expect(profile).toMatchObject({ inferredType: 'numerical', min: 0.2, max: 0.4 });
+    const [onlyLimits] = inferColumnTypes(['padj'], rows.slice(0, 3));
+    expect(onlyLimits.inferredType).toBe('numerical');
+    expect(onlyLimits.min).toBeUndefined();
+  });
+
   it('describes the whole column, not only its first rows', () => {
     const rows = Array.from({ length: 1000 }, (_, i) => [i === 900 ? null : i]);
     expect(inferColumnTypes(['value'], rows)[0]).toMatchObject({ max: 999, totalCount: 1000, nullCount: 1 });

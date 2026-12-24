@@ -3,6 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
+import { describeUnusedValues } from "@/lib/charts/left-out";
 import { readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
@@ -112,7 +113,11 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   const frame = createFrame(svg, size, { ...styles, ...margins }, {
     right: legend.length ? legendWidth(legend.map((item) => item.label)) : 0,
     // The shared legend of a composed figure names only groups with values.
-    notes: [matrix.isAveraged ? "Mean of repeated values" : "", styles?.groupColors && empty.length ? `No values: ${empty.join(", ")}` : ""],
+    notes: [
+      matrix.isAveraged ? "Mean of repeated values" : "",
+      styles?.groupColors && empty.length ? `No values: ${empty.join(", ")}` : "",
+      ...describeUnusedValues(data, { values: [valueKey], names: [axisKey, seriesKey] }, "a metric or group name"),
+    ],
   });
   const { g, innerWidth, innerHeight } = frame;
 

@@ -3,7 +3,9 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { isPValueColumn, negativeLog10, pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
+import { readMeasurement } from "@/lib/charts/limits";
+import { isPValueColumn, negativeLog10, pickColumn, readLabel, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, textWidth, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -14,6 +16,8 @@ interface Gene {
   label: string;
   x: number;
   y: number;
+  /** The table gives only a limit, and the real value may lie closer to "no effect" than the point. */
+  mayBeWeaker: boolean;
 }
 
 const LABELLED_GENES = 5;
@@ -59,16 +63,24 @@ function labelTopGenes({ g, innerWidth, margin }: Frame, genes: Gene[], x: d3.Sc
   }
 }
 
-function readGenes(data: any[], xKey: string, yKey: string, labelKey?: string) {
-  const rows = data.flatMap((row): Gene[] => {
-    const x = readNumber(row[xKey]);
-    const y = readNumber(row[yKey]);
-    return x === null || y === null || y < 0 ? [] : [{ x, y, label: (labelKey && readLabel(row[labelKey])) || "" }];
+function readGenes(data: Row[], xKey: string, yKey: string, labelKey?: string) {
+  const rows = data.filter((row) => readMeasurement(row[xKey]) && (readMeasurement(row[yKey])?.value ?? -1) >= 0);
+  const isPValue = isPValueColumn(yKey, rows.map((row) => readMeasurement(row[yKey])!.value));
+  const genes = rows.map((row): Gene => {
+    const change = readMeasurement(row[xKey])!;
+    const significance = readMeasurement(row[yKey])!;
+    return {
+      label: (labelKey && readLabel(row[labelKey])) || "",
+      x: change.value,
+      y: isPValue ? negativeLog10(significance.value) : significance.value,
+      // "p > 0.05" and "a change below 2" say that the real result is weaker. "p < 0.001" says that it is stronger.
+      mayBeWeaker: significance.limit === (isPValue ? ">" : "<") || change.limit === (change.value > 0 ? "<" : ">"),
+    };
   });
-  const isPValue = isPValueColumn(yKey, rows.map((row) => row.y));
   return {
-    genes: isPValue ? rows.map((row) => ({ ...row, y: negativeLog10(row.y) })) : rows,
+    genes,
     yTitle: isPValue ? `-log10(${yKey})` : yKey,
+    notes: [describeUnusableRows(data.length - rows.length, [xKey, yKey]), describeLimits(rows, [xKey, yKey], "drawn")],
   };
 }
 
@@ -79,12 +91,12 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const labelKey = pickColumn(data, mappings?.label, ["label", "gene_symbol", "gene_name", "gene", "symbol"]);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for fold change and p-value.");
 
-  const { genes, yTitle } = readGenes(data, xKey, yKey, labelKey);
+  const { genes, yTitle, notes } = readGenes(data, xKey, yKey, labelKey);
   if (genes.length === 0) return drawMessage(svg, size, "Choose two columns with numbers.");
 
   const minChange = Math.abs(styles?.thresholdX ?? 1);
   const minSignificance = styles?.thresholdY ?? negativeLog10(0.05);
-  const frame = createFrame(svg, size, styles);
+  const frame = createFrame(svg, size, styles, { notes });
   const { g, innerWidth, innerHeight } = frame;
   const widest = Math.max(2, minChange * 1.1, d3.max(genes, (gene) => Math.abs(gene.x))!);
   const highest = Math.max(minSignificance, d3.max(genes, (gene) => gene.y)!) * 1.05;
@@ -100,7 +112,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     for (const change of [-minChange, minChange]) drawLimit(g, [x(change), 0], [x(change), innerHeight], limitColor);
   }
 
-  const passes = (gene: Gene) => gene.y >= minSignificance && Math.abs(gene.x) >= minChange;
+  const passes = (gene: Gene) => !gene.mayBeWeaker && gene.y >= minSignificance && Math.abs(gene.x) >= minChange;
   const [downColor, upColor] = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#E07A5F"];
   g.selectAll("circle")
     .data(genes)

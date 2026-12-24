@@ -3,6 +3,8 @@
 import React from "react";
 import * as d3 from "d3";
 import { createDateReader } from "@/lib/charts/dates";
+import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
+import { isLimit, readMeasurement } from "@/lib/charts/limits";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { isDateValue } from "@/lib/parser/column-inference";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -46,6 +48,24 @@ function toLine(points: Point[]): Point[] {
   return typeof line[0].x === "number" ? line.sort((a, b) => d3.ascending(a.x, b.x)) : line;
 }
 
+/**
+ * Reads the points of all lines, and the notes about cells that are not in the figure as they are in the table.
+ * The mean of repeated measurements needs exact values, so a table with repeats leaves out limits such as "<20".
+ */
+function readPoints(data: Row[], readX: (value: unknown) => number | string | null, xKey: string, yKey: string, groupKey?: string) {
+  const rows = data.filter((row) => readX(row[xKey]) !== null && readMeasurement(row[yKey]));
+  const groupOf = (row: Row) => (groupKey && readLabel(row[groupKey])) || "";
+  const isRepeated = d3.flatRollup(rows, (list) => list.length, groupOf, (row) => readX(row[xKey])).length < rows.length;
+  const used = isRepeated ? rows.filter((row) => !isLimit(row[yKey])) : rows;
+  return {
+    points: used.map((row) => ({ x: readX(row[xKey])!, y: readMeasurement(row[yKey])!.value, group: groupOf(row) })),
+    notes: [
+      describeUnusableRows(data.length - rows.length, [xKey, yKey]),
+      describeLimits(rows, [yKey], isRepeated ? "left out" : "drawn"),
+    ],
+  };
+}
+
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const columns = Object.keys(data[0]);
   const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
@@ -58,11 +78,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const readX = createXReader(kind, xValues);
   if (!readX) return drawMessage(svg, size, `Is "${xValues.find(readLabel)}" day/month or month/day? Write dates as year-month-day.`);
 
-  const points = data.flatMap((row: Row) => {
-    const x = readX(row[xKey]);
-    const y = readNumber(row[yKey]);
-    return x === null || y === null ? [] : [{ x, y, group: (groupKey && readLabel(row[groupKey])) || "" }];
-  });
+  const { points, notes } = readPoints(data, readX, xKey, yKey, groupKey);
   if (points.length === 0) return drawMessage(svg, size, `Choose another y column: "${yKey}" has no numbers.`);
 
   const colorOf = groupColor(styles);
@@ -72,7 +88,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const isAveraged = d3.sum(lines, (line) => line.points.length) < points.length;
   const legend = styles?.groupColors ? [] : lines.filter((line) => line.label);
 
-  const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(legend.map((l) => l.label)) : 0 });
+  const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(legend.map((l) => l.label)) : 0, notes });
   const { g, innerWidth, innerHeight } = frame;
   const x = createXScale(kind, points, innerWidth);
   const drawn = lines.flatMap((line) => line.points);

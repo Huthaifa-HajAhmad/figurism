@@ -1,3 +1,4 @@
+import { readMeasurement } from './limits';
 import { parseEvents } from './statistics';
 import { readLabel, readNumber, type Row } from './values';
 
@@ -6,6 +7,8 @@ interface GroupSource {
   slots: string[];
   /** The slots that must hold a number. A row without it is not drawn. */
   numbers: string[];
+  /** True when the chart also draws limits such as "<0.001". */
+  drawsLimits?: boolean;
 }
 
 /** The charts that give every group its own colour. */
@@ -13,8 +16,8 @@ const GROUP_SOURCES: Record<string, GroupSource> = {
   'bar-chart': { slots: ['group', 'x'], numbers: ['y'] },
   'box-plot': { slots: ['x'], numbers: ['y'] },
   'violin-plot': { slots: ['group'], numbers: ['value'] },
-  'line-chart': { slots: ['color'], numbers: ['y'] },
-  'scatter-plot': { slots: ['color'], numbers: ['x', 'y'] },
+  'line-chart': { slots: ['color'], numbers: ['y'], drawsLimits: true },
+  'scatter-plot': { slots: ['color'], numbers: ['x', 'y'], drawsLimits: true },
   'kaplan-meier': { slots: ['group'], numbers: ['time'] },
   'roc-curve': { slots: ['group'], numbers: ['fpr', 'tpr'] },
   'radar-comparison': { slots: ['series'], numbers: ['value'] },
@@ -28,8 +31,9 @@ export function chartGroups(templateId: string, data: Row[], mappings: Record<st
   if (!groupColumn) return [];
 
   const events = mappings.event ? parseEvents(data.map((row) => row[mappings.event])) : [];
+  const read = source.drawsLimits ? readMeasurement : readNumber;
   const drawn = data.filter(
-    (row, i) => source.numbers.every((slot) => readNumber(row[mappings[slot]]) !== null) && events[i] !== null
+    (row, i) => source.numbers.every((slot) => read(row[mappings[slot]]) !== null) && events[i] !== null
   );
   return [...new Set(drawn.map((row) => readLabel(row[groupColumn])).filter((name) => name !== null))];
 }

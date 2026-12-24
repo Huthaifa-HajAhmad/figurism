@@ -24,6 +24,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 
 - Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
 - An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
+- A limit such as "<0.001" is not an exact number. A chart with one mark for each value reads it with `readMeasurement` (`lib/charts/limits.ts`) and draws it at the limit.
+  A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
 - Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`), with a test against known values. Renderers only draw.
 - Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. The upload page looks for personal data (`lib/pii`) and offers to remove it. A guest can continue without a decision, but a figure goes to an account only after one (`isPersonalDataReviewed`).
   A family drawing keeps only the parts that a figure shows (`lib/parser/ppro-drawing.ts`).

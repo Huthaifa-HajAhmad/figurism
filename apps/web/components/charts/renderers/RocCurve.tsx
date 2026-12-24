@@ -3,6 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
+import { describeUnusedValues } from "@/lib/charts/left-out";
 import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -41,7 +42,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     return;
   }
 
-  const frame = createFrame(svg, size, styles);
+  // The area under the curve needs exact values. A row without a model name still belongs to a curve.
+  const frame = createFrame(svg, size, styles, { notes: describeUnusedValues(data, { values: [fprKey, tprKey], names: [] }) });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleLinear().domain([0, 1]).range([0, innerWidth]);
   const y = d3.scaleLinear().domain([0, 1]).range([innerHeight, 0]);

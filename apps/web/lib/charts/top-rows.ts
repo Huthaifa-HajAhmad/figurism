@@ -1,10 +1,12 @@
-import { isPValueColumn, readNumber, type Row } from './values';
+import { readMeasurement } from './limits';
+import { isPValueColumn, type Row } from './values';
 
 /** The most striking rows of a column: the smallest p-values, or the largest values of any other column. */
 export function findTopRows<T extends Row>(rows: T[], column: string, count: number): T[] {
-  const direction = isPValueColumn(column, rows.map((row) => readNumber(row[column]))) ? 1 : -1;
+  const values = new Map(rows.map((row) => [row, readMeasurement(row[column])?.value ?? null]));
+  const direction = isPValueColumn(column, [...values.values()]) ? 1 : -1;
   return rows
-    .filter((row) => readNumber(row[column]) !== null)
-    .sort((a, b) => direction * (readNumber(a[column])! - readNumber(b[column])!))
+    .filter((row) => values.get(row) !== null)
+    .sort((a, b) => direction * (values.get(a)! - values.get(b)!))
     .slice(0, count);
 }

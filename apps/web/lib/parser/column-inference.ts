@@ -1,3 +1,4 @@
+import { isLimit } from '../charts/limits';
 import type { ColumnProfile } from './types';
 
 /**
@@ -93,6 +94,9 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       if (typeof val === 'number' || (!isNaN(Number(strVal)) && strVal !== '')) {
         numberCount++;
         numericValues.push(Number(strVal));
+      } else if (isLimit(strVal)) {
+        // "<0.001" belongs in a column of numbers, but it is no exact value for the mean and the others below.
+        numberCount++;
       }
 
       // Boolean check
@@ -129,6 +133,7 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
       profile.inferredType = 'numerical';
       profile.confidence = Math.min(numRatio + (isPvalueHint ? 0.2 : 0), 1);
       
+      if (numericValues.length === 0) return profile;
       // Math.min(...values) fails on very long columns, because it passes every value as an argument.
       profile.min = numericValues.reduce((a, b) => Math.min(a, b));
       profile.max = numericValues.reduce((a, b) => Math.max(a, b));

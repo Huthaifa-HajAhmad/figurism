@@ -17,58 +17,138 @@
     {
       "id": "MN",
       "name": "Maintenance"
+    },
+    {
+      "id": "NW",
+      "name": "New workspace"
     }
   ],
   "tasks": [
     {
       "id": "FG-01",
       "title": "Say which studies a forest plot leaves out",
-      "state": "proposed",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Bug. The forest plot leaves out studies without an effect or a limit and does not say so, so a reader can miss that a study is absent. Other charts write a note.\n\nFinished: the figure and its exported file say how many studies are left out, and why."
+      "desc": "Bug. The forest plot leaves out studies without an effect or a limit and does not say so, so a reader can miss that a study is absent. Other charts write a note.\n\nFinished: the figure and its exported file say how many studies are left out, and why.",
+      "notes": [
+        {
+          "at": "2026-12-24T09:05:23Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T11:26:58Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:26:58Z",
+        "by": "human"
+      }
     },
     {
       "id": "FG-02",
       "title": "Make radar charts readable at one journal column",
-      "state": "proposed",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Bug. A radar chart with a legend is very small at 85 mm, because the legend stands next to it.\n\nFinished: the chart uses the available width at 85 mm, with a readable legend."
+      "desc": "Bug. A radar chart with a legend is very small at 85 mm, because the legend stands next to it.\n\nFinished: the chart uses the available width at 85 mm, with a readable legend.",
+      "notes": [
+        {
+          "at": "2026-12-24T09:05:29Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T11:27:00Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:27:00Z",
+        "by": "human"
+      }
     },
     {
       "id": "FG-03",
       "title": "Read bar chart errors from a column",
-      "state": "proposed",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "For tables that already hold means: the user picks the column with the error (such as SD or SEM) instead of having it calculated.\n\nFinished: the bars show the errors from that column, and the figure says what they mean."
+      "desc": "For tables that already hold means: the user picks the column with the error (such as SD or SEM) instead of having it calculated.\n\nFinished: the bars show the errors from that column, and the figure says what they mean.",
+      "notes": [
+        {
+          "at": "2026-12-24T09:05:35Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T11:27:03Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:27:03Z",
+        "by": "human"
+      }
     },
     {
       "id": "FG-04",
       "title": "Move the family tree to the shared chart helpers",
-      "state": "proposed",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "The family tree has its own code for margins, titles and notes. Long notes make the whole tree smaller.\n\nFinished: the tree uses the same helpers as the other charts, long notes break into lines, and its files (canvasUtils.ts, SibshipGroup.tsx, NodeShape.tsx) have fewer than 300 lines each. Existing trees look the same apart from the notes."
+      "desc": "The family tree has its own code for margins, titles and notes. Long notes make the whole tree smaller.\n\nFinished: the tree uses the same helpers as the other charts, long notes break into lines, and its files (canvasUtils.ts, SibshipGroup.tsx, NodeShape.tsx) have fewer than 300 lines each. Existing trees look the same apart from the notes.",
+      "notes": [
+        {
+          "at": "2026-12-24T09:05:41Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T11:27:06Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T11:33:42Z",
+          "by": "claude-code",
+          "text": "Please also check the text size: in the example tree at one journal column (89 mm), the smallest text is about 4 pt. Nature Genetics asks for 5 pt or more."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:27:06Z",
+        "by": "human"
+      }
     },
     {
       "id": "DAP-01",
       "title": "Find more personal data during upload",
-      "state": "proposed",
+      "state": "todo",
       "group": "DAP",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Bug. The scan misses names in small letters in a column \"Name\", and columns with a date of death or diagnosis.\n\nFinished: the upload page reports both, without marking ordinary research columns by mistake."
+      "desc": "Bug. The scan misses names in small letters in a column \"Name\", and columns with a date of death or diagnosis.\n\nFinished: the upload page reports both, without marking ordinary research columns by mistake.",
+      "notes": [
+        {
+          "at": "2026-12-24T09:05:47Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ]
     },
     {
       "id": "AAL-01",
       "title": "Make saved figures safe before accounts go online",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -116,11 +196,171 @@
     {
       "id": "MN-01",
       "title": "Update packages with known problems",
-      "state": "proposed",
+      "state": "todo",
       "group": "MN",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "The security check of the installed packages (pnpm audit --prod) still lists zod 3, which needs the step to version 4, and tools that run only while the app is built (postcss, the Prisma command line). Those tools wait for new versions of next and prisma.\n\nFinished: zod 4 is in use, all checks pass, and the rest is updated or still waiting for its maker."
+      "desc": "The security check of the installed packages (pnpm audit --prod) still lists zod 3, which needs the step to version 4, and tools that run only while the app is built (postcss, the Prisma command line). Those tools wait for new versions of next and prisma.\n\nFinished: zod 4 is in use, all checks pass, and the rest is updated or still waiting for its maker.",
+      "notes": [
+        {
+          "at": "2026-12-24T09:06:20Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ]
+    },
+    {
+      "id": "FG-05",
+      "title": "Say on every chart which rows are left out",
+      "state": "review",
+      "group": "FG",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. Ten charts leave out rows without a readable number and say nothing: bar, box, violin, scatter, line, volcano, Manhattan, ROC, lollipop and radar. A cell such as \"<0.001\" is not read as a number, so a volcano plot can lose its most significant genes without a word. The forest plot has the same problem (see FG-01).\n\nFinished: each chart notes how many rows are missing and why, in the exported file too. To decide: may \"<0.001\" be drawn at 0.001 with a note, or only be reported?",
+      "notes": [
+        {
+          "at": "2026-12-24T11:31:22Z",
+          "by": "claude-code",
+          "text": "Plan: every chart counts the rows it cannot use and writes the number and the reason above the plot. \"<0.001\" is drawn at 0.001 with a note where each value has its own mark (volcano, Manhattan, scatter, lollipop, line). Where the chart calculates a mean, a box, a shape or an area, a limit is left out with a note, because the exact value is not known. The forest plot stays with FG-01."
+        },
+        {
+          "at": "2026-12-24T11:36:06Z",
+          "by": "claude-code",
+          "text": "Ten charts now say above the plot how many rows are left out and why. The note is part of the figure, so it is in the exported file and in the text for screen readers too.\n- \"<0.001\" is drawn at 0.001 with a note in the volcano, Manhattan, scatter, lollipop and line charts\n- Bar, box, violin, ROC and radar charts leave such a value out and say so, because a mean or a box needs exact values. A line chart does the same when it averages repeated measurements\n- In a volcano plot, \">0.05\" is never coloured as significant\n\nTo check: draw a volcano plot from a table with \"<0.001\", \">0.05\" and NA in the p-value column. Please decide if you agree that means and boxes leave limits out.\n\nAt 85 mm, three notes together take up to six lines and make the plot lower. The forest plot is not changed: that is FG-01.\nAll 705 tests, the types, lint and the build pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:31:22Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "FG-06",
+      "title": "Use the whole palette in heatmaps",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. A heatmap uses only the first two colours of a palette. Viridis then runs from dark purple to dark blue, and Sequential Teal from one pale teal to another, so differences are hard to see.\n\nFinished: heatmaps use every colour of sequential and diverging palettes, and do not offer palettes made for separate groups."
+    },
+    {
+      "id": "FG-07",
+      "title": "Label raw fold changes correctly in the volcano plot",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. The x axis always says log2(Fold Change), but the chart also accepts a column with plain ratios. The axis title is then wrong, and a halving (0.5) stands on the side of the increases.\n\nFinished: the user confirms whether the values are ratios or log2 values. Ratios are converted, and the figure says so."
+    },
+    {
+      "id": "FG-08",
+      "title": "Make every editor control work, or hide it",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. These controls change nothing in the figure:\n- Lollipop: palette, head radius, line width and both cutoffs\n- Heatmap and radar: text labels\n- Forest plot: y-axis title, y label size, grid and left margin\n- Radar: axis titles, label sizes and tick rotation\n- Family tree: left and top margin\n- Violin: opacity\n- Manhattan: X cutoff\n- Bar chart with tilted labels: a rotation of 0 degrees\n\nFinished: each control works or is not shown, and a test changes each control on each chart and checks that the figure changes."
+    },
+    {
+      "id": "FG-09",
+      "title": "Do not repeat colours for different groups without a warning",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. With nine groups, the default palette gives only six different colours, so three groups look the same as others.\n\nFinished: the figure uses different colours or marker shapes, or the editor warns that the palette is too small."
+    },
+    {
+      "id": "DAP-02",
+      "title": "Read identifiers, European numbers and older files correctly",
+      "state": "proposed",
+      "group": "DAP",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. The CSV reader changes the identifier 007 to 7, reads 3,14 as text, and damages names such as Müller in files that are not saved as UTF-8.\n\nFinished: identifiers keep their zeros, the user can choose the decimal sign, and the file encoding is detected or can be chosen."
+    },
+    {
+      "id": "DAP-03",
+      "title": "Close gaps in the search for personal data",
+      "state": "proposed",
+      "group": "DAP",
+      "at": "2026-12-24T10:59:29Z",
+      "by": "claude-code",
+      "desc": "Bug. A column called \"Name\" with names in small letters is not found, and neither is a \"doctor\" column with values such as \"Dr. Ann Lee\". The replacement of a birth date by an age is also wrong in some cases: 28/02/1980 cannot be read, 05/01/1980 is read in the American order, and a birth date in the year 2090 gives an age of 64.\n\nFinished: these columns are found, day-first dates work, impossible dates are refused, and the app says that the age is the age today, not at the time of the study."
+    },
+    {
+      "id": "FG-10",
+      "title": "Keep the legend of a survival curve inside a one-column figure",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T11:10:08Z",
+      "by": "claude-code",
+      "desc": "Bug. At 89 mm, the group names on the right of a survival curve are cut off: \"Variant carrier (n = 48)\" ends after \"(n =\". The exported file has the same fault, because the text lies outside the drawing.\n\nFinished: long group names are complete at 85 to 89 mm.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:25:15Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ]
+    },
+    {
+      "id": "NW-01",
+      "title": "Give the app the calm look of the workspace",
+      "state": "proposed",
+      "group": "NW",
+      "at": "2026-12-24T11:33:34Z",
+      "by": "claude-code",
+      "desc": "First step to the new design. All pages get the light colours, the one interface font, plain line icons instead of emoji, and shared buttons, fields and tabs. Nothing moves to a new place yet.\n\nFinished: every page uses the shared colours and controls, exported figures look exactly the same as before, and the accessibility tests pass."
+    },
+    {
+      "id": "NW-02",
+      "title": "Group figures into papers",
+      "state": "proposed",
+      "group": "NW",
+      "at": "2026-12-24T11:33:34Z",
+      "by": "claude-code",
+      "desc": "A paper holds its figures, one journal and one set of colours. This is the largest change below the surface: today each figure is saved on its own.\n\nTo decide: do existing figures go into one paper called \"Unsorted\", or does the user sort them once?\n\nFinished: figures belong to a paper, changing the colours of the paper changes all its figures, and no saved figure is lost."
+    },
+    {
+      "id": "NW-03",
+      "title": "Build the workspace frame with the tool bar",
+      "state": "proposed",
+      "group": "NW",
+      "deps": ["NW-01"],
+      "at": "2026-12-24T11:33:34Z",
+      "by": "claude-code",
+      "desc": "The figure stays in the middle. A bar at the bottom shows and hides the table, the fixes and the settings. Focus hides everything except the figure, and settings then open next to the pressed part.\n\nThe tools can also be opened with single keys. These keys need a switch to turn them off, because they can disturb people who use speech input.\n\nFinished: the editor works in the new frame on wide and small screens, and with the keyboard alone."
+    },
+    {
+      "id": "NW-04",
+      "title": "Show the table next to the figure",
+      "state": "proposed",
+      "group": "NW",
+      "deps": ["NW-03"],
+      "at": "2026-12-24T11:33:34Z",
+      "by": "claude-code",
+      "desc": "Pointing at a row marks its place in the figure, and pressing a mark shows its row. Rows that the chart leaves out can be listed. In the volcano plot, the cut-off lines can be dragged.\n\nFinished: this works for every chart in which a row has a mark of its own. Other charts say why a row has none."
+    },
+    {
+      "id": "NW-05",
+      "title": "Check a figure and list what to fix",
+      "state": "proposed",
+      "group": "NW",
+      "deps": ["NW-03", "FG-05"],
+      "at": "2026-12-24T11:33:34Z",
+      "by": "claude-code",
+      "desc": "A numbered list of open points, with the same number at the place in the figure. First checks: rows that are left out but not mentioned, text below the limit of the journal, names printed on top of points, axis names that are still column names, and marks that the caption does not explain.\n\nTo decide: does an open point stop the export, or only warn?\n\nFinished: each check has a test, and each point can be repaired from the list or leads to the right setting."
+    },
+    {
+      "id": "NW-06",
+      "title": "Edit panels on the journal page",
+      "state": "proposed",
+      "group": "NW",
+      "deps": ["NW-02", "NW-03"],
+      "at": "2026-12-24T11:33:34Z",
+      "by": "claude-code",
+      "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same."
     }
   ]
 }

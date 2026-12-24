@@ -7,6 +7,11 @@ describe('findTopRows', () => {
     expect(findTopRows(rows, 'p', 2)).toEqual([{ p: 1e-9 }, { p: 0.01 }]);
   });
 
+  it('knows that "<0.001" is a small p-value', () => {
+    const rows = [{ p: 0.5 }, { p: '<0.001' }, { p: 0.01 }];
+    expect(findTopRows(rows, 'p', 2)).toEqual([{ p: '<0.001' }, { p: 0.01 }]);
+  });
+
   it('takes the largest values of every other column', () => {
     const rows = [{ count: 5 }, { count: 62 }, { count: null }, { count: 48 }];
     expect(findTopRows(rows, 'count', 2)).toEqual([{ count: 62 }, { count: 48 }]);

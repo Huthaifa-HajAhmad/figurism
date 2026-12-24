@@ -22,6 +22,12 @@ it('reports facts that were counted in the data', () => {
   expect(text).toContain('5 of 20 values in pvalue are below 0.05');
 });
 
+it('counts "<0.001" as a p-value below 0.05', () => {
+  const names = ['gene', 'pvalue'];
+  const table = [['A', '<0.001'], ['B', '<0.05'], ['C', '>0.01'], ['D', 0.3], ['E', null]];
+  expect(JSON.stringify(summarizeDataset(names, table, inferColumnTypes(names, table)))).toContain('2 of 4 values in pvalue are below 0.05');
+});
+
 it('finds the strongest correlation and gives its sample size', () => {
   expect(text).toMatch(/dose and (response|pvalue)[^"]*n = (19|20)/);
 });

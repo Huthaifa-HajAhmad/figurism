@@ -1,4 +1,5 @@
 import { mean, quantileSorted, sum } from 'd3';
+import { readMeasurement } from '../charts/limits';
 import type { ColumnProfile } from '../parser/types';
 import { getQuickRecommendations } from './recommender';
 import type { TemplateRecommendation } from './types';
@@ -14,6 +15,8 @@ interface NumericColumn {
   name: string;
   /** One entry per row. null marks a cell without a number. */
   values: (number | null)[];
+  /** The cells as they are in the table, also limits such as "<0.001". */
+  cells: unknown[];
 }
 
 const MAX_COLUMNS_TO_COMPARE = 20;
@@ -68,9 +71,10 @@ function describePValues(columns: NumericColumn[]): string[] {
   return columns
     .filter(({ name }) => P_VALUE_NAME.test(name))
     .map((column) => {
-      const values = presentNumbers(column);
-      const small = values.filter((p) => p < 0.05).length;
-      return `${small} of ${values.length} values in ${column.name} are below 0.05.`;
+      const pValues = column.cells.map(readMeasurement).filter((p) => p !== null);
+      // "<0.05" is below 0.05. ">0.01" can be anything above it, so it does not count.
+      const small = pValues.filter(({ value, limit }) => limit !== '>' && (value < 0.05 || (limit === '<' && value === 0.05))).length;
+      return `${small} of ${pValues.length} values in ${column.name} are below 0.05.`;
     });
 }
 
@@ -108,7 +112,7 @@ function describeQuality(columns: ColumnProfile[], numericColumns: NumericColumn
 export function summarizeDataset(headers: string[], rows: unknown[][], columns: ColumnProfile[]): DatasetSummary {
   const numericColumns = columns.flatMap((column, index): NumericColumn[] =>
     column.inferredType === 'numerical'
-      ? [{ name: column.name, values: rows.map((row) => toNumber(row[index])) }]
+      ? [{ name: column.name, values: rows.map((row) => toNumber(row[index])), cells: rows.map((row) => row[index]) }]
       : []
   );
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
-import { describeUnnamedValues } from "@/lib/charts/left-out";
+import { describeUnusedValues } from "@/lib/charts/left-out";
 import { boxSummary } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -69,7 +69,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const names = groups.map(([name]) => name);
   const rotation = categoryRotation(names, size.width);
   const frame = createFrame(svg, size, styles, {
-    bottom: xAxisHeight(names, rotation), notes: [describeUnnamedValues(data, yKey, [xKey])],
+    bottom: xAxisHeight(names, rotation), notes: describeUnusedValues(data, { values: [yKey], names: [xKey] }),
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.2);

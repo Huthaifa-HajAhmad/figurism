@@ -5,7 +5,7 @@ import * as d3 from "d3";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { barName, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { describeUnnamedValues } from "@/lib/charts/left-out";
+import { describeUnusedValues } from "@/lib/charts/left-out";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -124,7 +124,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const rotation = categoryRotation(names, size.width - legendRoom);
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), right: legendRoom,
-    notes: [errors?.text ?? "", describeUnnamedValues(data, yKey, groupKey ? [xKey, groupKey] : [xKey])],
+    notes: [errors?.text ?? "", ...describeUnusedValues(data, { values: [yKey], names: groupKey ? [xKey, groupKey] : [xKey] })],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.25);

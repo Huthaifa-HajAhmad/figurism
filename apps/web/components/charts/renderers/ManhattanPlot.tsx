@@ -2,6 +2,8 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
+import { readMeasurement } from "@/lib/charts/limits";
 import { compareChromosomes, holdsLogarithms, negativeLog10, pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
@@ -39,7 +41,7 @@ function layOutGenome(variants: Variant[]) {
 
 /** Says why a column cannot be drawn as significance. null means that it can. */
 function findProblem(data: Row[], column: string): string | null {
-  const values = data.map((row) => readNumber(row[column])).filter((value) => value !== null);
+  const values = data.flatMap((row) => readMeasurement(row[column])?.value ?? []);
   if (values.length === 0) return `Choose another p-value column: "${column}" has no numbers.`;
   if (values.some((value) => value < 0)) return `Choose another p-value column: "${column}" has negative values.`;
   const isTooLarge = !holdsLogarithms(column) && values.some((value) => value > 1);
@@ -64,13 +66,14 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
   const toHeight = holdsLogarithms(pKey) ? (value: number) => value : negativeLog10;
 
-  const variants = data.flatMap((row): Variant[] => {
-    const chromosome = readLabel(row[chromosomeKey])?.replace(/^chr/i, "");
-    const position = readNumber(row[positionKey]);
-    const p = readNumber(row[pKey]);
-    if (!chromosome || position === null || p === null) return [];
-    return [{ chromosome, position, y: toHeight(p), label: labelKey ? String(row[labelKey]) : "" }];
-  });
+  const readChromosome = (row: Row) => readLabel(row[chromosomeKey])?.replace(/^chr/i, "");
+  const rows = data.filter((row) => readChromosome(row) && readNumber(row[positionKey]) !== null && readMeasurement(row[pKey]));
+  const variants = rows.map((row): Variant => ({
+    chromosome: readChromosome(row)!,
+    position: readNumber(row[positionKey])!,
+    y: toHeight(readMeasurement(row[pKey])!.value),
+    label: labelKey ? String(row[labelKey]) : "",
+  }));
   if (variants.length === 0) {
     drawMessage(svg, size, "No row has a chromosome, a position and a p-value.");
     return;
@@ -81,7 +84,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const indexOf = new Map(chromosomes.map(({ name }, index) => [name, index]));
   const points = variants.map((variant) => ({ ...variant, x: startOf.get(variant.chromosome)! + variant.position }));
 
-  const frame = createFrame(svg, size, styles);
+  const frame = createFrame(svg, size, styles, {
+    notes: [describeUnusableRows(data.length - rows.length, [chromosomeKey, positionKey, pKey]), describeLimits(rows, [pKey], "drawn")],
+  });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleLinear().domain([0, total]).range([0, innerWidth]);
   const usedLimits: number[] = styles?.thresholdY ? [styles.thresholdY] : [SUGGESTIVE, SIGNIFICANT];
