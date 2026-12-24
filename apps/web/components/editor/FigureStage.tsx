@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { ChartRenderer } from '@/components/charts/ChartRenderer';
 import { Stage } from '@/components/workspace/Stage';
-import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
+import { describeSize, resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
 import { findRow } from '@/components/charts/row-marks';
 import type { Row } from '@/lib/charts/values';
 import { findPart } from './figure-parts';
@@ -54,9 +54,11 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
     if (part) onPressPart(part, target);
   };
 
+  const figure = resolveChartDimensions(journalPreset);
   return (
     <Stage
-      figure={resolveChartDimensions(journalPreset)}
+      figure={figure}
+      size={describeSize(figure)}
       zoom={zoom}
       onZoomChange={onZoomChange}
       notice={isExample && (

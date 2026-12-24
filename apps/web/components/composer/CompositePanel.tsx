@@ -1,5 +1,5 @@
-import React from "react";
-import { ArrowLeftRight, Plus, RefreshCw, X } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowLeftRight, Pencil, Plus, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import type { CompositePanelSlot, EditorStyles } from "@/lib/figures/types";
@@ -40,10 +40,41 @@ interface CompositePanelProps extends PanelActionsProps {
   styles: EditorStyles;
   width: number;
   height: number;
+  /** The user wants to change this panel. */
+  onOpen: (element: HTMLElement) => void;
+  /** Another panel was dropped here. */
+  onDropPanel: (fromSlot: number) => void;
+}
+
+/** The whole panel is one button. The user can also drag it onto another panel, and both change places. */
+function OpenPanel({ panel, letter, onOpen, onDropPanel }: Pick<CompositePanelProps, "panel" | "letter" | "onOpen" | "onDropPanel">) {
+  const [isOver, setIsOver] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={panel.figureId ? `Edit panel ${letter}` : `Choose your own figure for panel ${letter}`}
+      draggable
+      onClick={(event) => onOpen(event.currentTarget.parentElement!)}
+      onDragStart={(event) => event.dataTransfer.setData("text/plain", String(panel.slotIndex))}
+      onDragOver={(event) => { event.preventDefault(); setIsOver(true); }}
+      onDragLeave={() => setIsOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsOver(false);
+        onDropPanel(Number(event.dataTransfer.getData("text/plain")));
+      }}
+      className={`absolute inset-0 z-10 rounded-sm transition-shadow group-hover:shadow-[0_0_0_4px_#fff,0_0_0_5.5px_var(--color-border-strong)] ${isOver ? "shadow-[0_0_0_4px_#fff,0_0_0_6.5px_var(--color-accent)]" : ""}`}
+    >
+      <span className="absolute bottom-1 right-1 flex items-center gap-1.5 rounded-sm bg-accent py-1 pl-1.5 pr-2 text-xs font-semibold text-text-inverse opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <Pencil className="h-3.5 w-3.5" />
+        {panel.figureId ? "Edit" : "Use your figure"}
+      </span>
+    </button>
+  );
 }
 
 /** A slot with a chart, its letter and its buttons. */
-export function CompositePanel({ panel, letter, letterFontSize, letterFont, styles, width, height, ...actions }: CompositePanelProps) {
+export function CompositePanel({ panel, letter, letterFontSize, letterFont, styles, width, height, onOpen, onDropPanel, ...actions }: CompositePanelProps) {
   return (
     <div className="relative w-full h-full">
       <div
@@ -52,6 +83,7 @@ export function CompositePanel({ panel, letter, letterFontSize, letterFont, styl
       >
         {letter}
       </div>
+      <OpenPanel panel={panel} letter={letter} onOpen={onOpen} onDropPanel={onDropPanel} />
       <PanelActions {...actions} />
       <div className="w-full h-full flex items-center justify-center">
         <ChartRenderer

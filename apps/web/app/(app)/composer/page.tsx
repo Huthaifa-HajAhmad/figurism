@@ -76,7 +76,7 @@ export default function ComposerPage() {
           </>
         }
       >
-        <ComposerStage composer={composer} canvasRef={canvasRef} zoom={zoom} onZoomChange={setZoom} onSlotClick={setSlotToAssign} />
+        <ComposerStage composer={composer} canvasRef={canvasRef} zoom={zoom} onZoomChange={setZoom} onAssign={setSlotToAssign} onCaptionPress={() => setIsCaptionOpen(true)} />
       </WorkspaceFrame>
 
       <AssignPanelDialog

@@ -88,6 +88,15 @@ export function createPanelFromFigure(figure: SavedFigure, slotIndex: number): C
   };
 }
 
+/** Shows the newest version of a saved figure. The place and the note in the caption belong to the panel and stay. */
+export function refreshPanel(panels: CompositePanelSlot[], figure: SavedFigure): CompositePanelSlot[] {
+  return panels.map((panel) =>
+    panel.figureId === figure.id
+      ? { ...createPanelFromFigure(figure, panel.slotIndex), id: panel.id, captionNote: panel.captionNote }
+      : panel
+  );
+}
+
 export function removePanel(panels: CompositePanelSlot[], slotIndex: number): CompositePanelSlot[] {
   return panels.filter((panel) => panel.slotIndex !== slotIndex);
 }

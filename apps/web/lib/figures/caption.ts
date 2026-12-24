@@ -16,14 +16,21 @@ const LATEX_CHARACTERS: Record<string, string> = {
 const escapeLatex = (text: string) =>
   text.replace(/[\\~^&%$#_{}]/g, (character) => LATEX_CHARACTERS[character] ?? `\\${character}`);
 
-function buildCaption({ title, introduction, panels, letterFormat }: Caption, bold: (text: string) => string, clean: (text: string) => string) {
+/** The parts of a caption in the order of the panels. A panel without a note is described by its title. */
+export function captionParts({ title, introduction, panels, letterFormat }: Caption) {
   const notes = [...panels]
     .sort((a, b) => a.slotIndex - b.slotIndex)
-    .map((panel) => {
-      const letter = formatPanelLetter(panel.letter || String.fromCharCode(65 + panel.slotIndex), letterFormat);
-      return `${bold(clean(letter))} ${clean(panel.captionNote || `${panel.title}.`)}`;
-    });
-  return [bold(clean(`${title}.`)), clean(introduction), ...notes].filter(Boolean).join(' ');
+    .map(({ letter, slotIndex, captionNote, title: panelTitle }) => ({
+      letter: formatPanelLetter(letter || String.fromCharCode(65 + slotIndex), letterFormat),
+      text: captionNote || `${panelTitle}.`,
+    }));
+  return { title: `${title}.`, introduction, notes };
+}
+
+function buildCaption(caption: Caption, bold: (text: string) => string, clean: (text: string) => string) {
+  const { title, introduction, notes } = captionParts(caption);
+  const texts = notes.map(({ letter, text }) => `${bold(clean(letter))} ${clean(text)}`);
+  return [bold(clean(title)), clean(introduction), ...texts].filter(Boolean).join(' ');
 }
 
 export function captionToMarkdown(caption: Caption): string {

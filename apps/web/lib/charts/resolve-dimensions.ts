@@ -31,6 +31,10 @@ export const PIXELS_PER_POINT = 96 / 72;
 
 export const pxToMm = (pixels: number) => Number((pixels / PIXELS_PER_MM).toFixed(2));
 
+/** For example "183 mm wide, 122 mm high". */
+export const describeSize = ({ width, height }: { width: number; height: number }) =>
+  `${Math.round(pxToMm(width))} mm wide, ${Math.round(pxToMm(height))} mm high`;
+
 /** Describes the printed size of a journal preset, for example "183 × 122 mm". */
 export function sizeLabel(journalPreset: string): string {
   const size = JOURNAL_SIZES_MM[journalPreset];

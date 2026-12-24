@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { getFigureById } from "@/lib/figures/storage";
 import type { CompositePanelSlot, SavedFigure } from "@/lib/figures/types";
 import { CHART_COLORS } from "@/components/charts/chart-frame";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
 import { getPalette } from "@/lib/color/palettes";
+import { useCompositionStore } from "@/stores/composition-store";
 import {
   assignPanel,
-  createInitialComposition,
   createPanelFromExample,
   createPanelFromFigure,
+  refreshPanel,
   removePanel,
   setCaptionNote,
   swapPanels,
@@ -17,10 +19,10 @@ import {
 import { computeCompositeLayout } from "./layout-math";
 import { createSharedLegend } from "./shared-legend";
 
-/** The panels that the layout has a place for. A smaller layout hides the others, but they stay in memory. */
+/** The panels that the layout has a place for, in reading order. A smaller layout hides the others, but they stay in memory. */
 function findVisiblePanels({ panels, layoutGrid }: Composition): CompositePanelSlot[] {
   const slotCount = computeCompositeLayout(layoutGrid, 100, 100).length;
-  return panels.filter((panel) => panel.slotIndex < slotCount);
+  return panels.filter((panel) => panel.slotIndex < slotCount).sort((a, b) => a.slotIndex - b.slotIndex);
 }
 
 function findSharedLegend({ sharedLegend, harmonizePalette, sharedPaletteId }: Composition, panels: CompositePanelSlot[], width: number) {
@@ -29,13 +31,26 @@ function findSharedLegend({ sharedLegend, harmonizePalette, sharedPaletteId }: C
   return createSharedLegend(panels, palette ?? CHART_COLORS, width);
 }
 
+/** The user can have changed a figure in the editor since the page was open. A deleted figure stays as it was. */
+function useNewestFigures() {
+  useEffect(() => {
+    const { composition, edit } = useCompositionStore.getState();
+    const ids = new Set(composition.panels.flatMap(({ figureId }) => figureId ?? []));
+    ids.forEach(async (id) => {
+      const figure = await getFigureById(id);
+      if (figure) edit(({ panels }) => ({ panels: refreshPanel(panels, figure) }));
+    });
+  }, []);
+}
+
 /** Owns the composition: every change of the figure goes through this hook. */
 export function useComposer() {
-  const [composition, setComposition] = useState(createInitialComposition);
+  const { composition, edit } = useCompositionStore();
+  useNewestFigures();
 
-  const change = (changes: Partial<Composition>) => setComposition((current) => ({ ...current, ...changes }));
-  const changePanels = (edit: (panels: CompositePanelSlot[]) => CompositePanelSlot[]) =>
-    setComposition((current) => ({ ...current, panels: edit(current.panels) }));
+  const change = (changes: Partial<Composition>) => edit(() => changes);
+  const changePanels = (editPanels: (panels: CompositePanelSlot[]) => CompositePanelSlot[]) =>
+    edit(({ panels }) => ({ panels: editPanels(panels) }));
   const assign = (newPanel: CompositePanelSlot) => changePanels((panels) => assignPanel(panels, newPanel));
 
   const { layoutGrid, journalPreset, canvasHeight, gap, splitRatioRow, splitRatioCol } = composition;

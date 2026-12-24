@@ -2,6 +2,8 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ComposerPage from '@/app/(app)/composer/page';
+import { useCompositionStore } from '@/stores/composition-store';
+import { createInitialComposition } from '../composition';
 
 const respondWith = (status: number, body: unknown = {}) =>
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -11,6 +13,7 @@ const stubClipboard = (writeText: () => Promise<void>) =>
 
 beforeEach(() => {
   localStorage.clear();
+  useCompositionStore.setState({ composition: createInitialComposition() });
   respondWith(401);
 });
 afterEach(() => {

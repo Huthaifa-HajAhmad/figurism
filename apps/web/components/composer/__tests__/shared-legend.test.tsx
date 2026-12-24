@@ -5,7 +5,9 @@ import { textWidth } from '@/components/charts/chart-notes';
 import ComposerPage from '@/app/(app)/composer/page';
 import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
 import type { CompositePanelSlot } from '@/lib/figures/types';
+import { useCompositionStore } from '@/stores/composition-store';
 import { CompositeCanvas } from '../CompositeCanvas';
+import { createInitialComposition } from '../composition';
 import { computeCompositeLayout } from '../layout-math';
 import { createSharedLegend } from '../shared-legend';
 
@@ -69,7 +71,7 @@ describe('a figure with a shared legend', () => {
 
   async function renderCanvas() {
     const { container } = render(
-      <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} legend={legend} onSlotClick={() => {}} onRemoveSlot={() => {}} />
+      <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} legend={legend} onOpenPanel={() => {}} onSlotClick={() => {}} onRemoveSlot={() => {}} />
     );
     await waitFor(() => expect(container.querySelectorAll('svg[data-figure]')).toHaveLength(2), { timeout: 10000 });
     return container;
@@ -98,6 +100,7 @@ describe('a figure with a shared legend', () => {
 describe('the composer page', () => {
   beforeEach(() => {
     localStorage.clear();
+    useCompositionStore.setState({ composition: createInitialComposition() });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
   });
   afterEach(() => {

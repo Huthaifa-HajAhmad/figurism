@@ -59,3 +59,9 @@ it('removes the numbers when the figure stands alone', () => {
   act(() => void fireEvent.keyDown(document.body, { key: 'f' }));
   expect(pins()).toEqual([]);
 });
+
+it('forgets the old points at once when another table is loaded', () => {
+  act(() => useDataStore.getState().loadData(parseText('tumor_size,age_years,group\n1,2,A\n3,4,B')));
+  expect(pins()).toEqual([]);
+  expect(within(panel()).getByText('The figure is being checked.')).toBeTruthy();
+});

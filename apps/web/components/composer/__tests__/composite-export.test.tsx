@@ -13,7 +13,7 @@ const panels: CompositePanelSlot[] = [
 
 async function renderCanvas(extra = {}) {
   const { container } = render(
-    <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} onSlotClick={() => {}} onRemoveSlot={() => {}} onSwapSlots={() => {}} {...extra} />
+    <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} onOpenPanel={() => {}} onSlotClick={() => {}} onRemoveSlot={() => {}} onSwapSlots={() => {}} {...extra} />
   );
   await waitFor(() => expect(container.querySelectorAll('svg[data-figure]')).toHaveLength(2), { timeout: 10000 });
   return container;

@@ -1,22 +1,23 @@
 import React from 'react';
 import { ZoomControls } from '@/components/ui/ZoomControls';
-import { pxToMm } from '@/lib/charts/resolve-dimensions';
 import { DimensionLine } from './DimensionLine';
 import { useStageFit } from './useStageFit';
 
 interface StageProps {
-  /** The size of the figure in pixels, before the zoom. */
+  /** The size in pixels, before the zoom. Without a zoom, this area is visible at once. */
   figure: { width: number; height: number };
   /** In percent. Null means: as large as the space allows. */
   zoom: number | null;
   onZoomChange: (zoom: number | null) => void;
+  /** What the line below the figure says about its size. A page has no such line. */
+  size?: string;
   /** A message above the figure. */
   notice?: React.ReactNode;
   children: React.ReactNode;
 }
 
 /** The space of the figure. It shows the figure as a sheet of paper, with its printed width below. */
-export function Stage({ figure, zoom, onZoomChange, notice, children }: StageProps) {
+export function Stage({ figure, size, zoom, onZoomChange, notice, children }: StageProps) {
   const { ref, scale } = useStageFit(figure);
   const percent = zoom ?? Math.round(scale * 100);
   const shownScale = zoom === null ? scale : zoom / 100;
@@ -27,14 +28,13 @@ export function Stage({ figure, zoom, onZoomChange, notice, children }: StagePro
         <div className="flex min-h-full min-w-max flex-col items-center px-7 pb-[122px] pt-7">
           {notice}
           <div
+            data-sheet
             style={{ zoom: shownScale, '--shown-scale': shownScale, viewTransitionName: 'sheet' } as React.CSSProperties}
             className="flex-none overflow-hidden rounded-[3px] bg-surface-elevated shadow-lg"
           >
             {children}
           </div>
-          <DimensionLine width={figure.width * shownScale}>
-            {Math.round(pxToMm(figure.width))} mm wide, {Math.round(pxToMm(figure.height))} mm high
-          </DimensionLine>
+          {size && <DimensionLine width={figure.width * shownScale}>{size}</DimensionLine>}
         </div>
       </div>
       <div className="stage-zoom absolute bottom-4 right-3 z-10 rounded-md bg-surface-elevated p-0.5 shadow-float">

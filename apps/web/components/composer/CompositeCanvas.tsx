@@ -24,6 +24,7 @@ export interface CompositeCanvasProps {
   panelLetterFontFamily?: "serif" | "sans";
   panels: CompositePanelSlot[];
   onSlotClick: (slotIndex: number) => void;
+  onOpenPanel: (panel: CompositePanelSlot, element: HTMLElement) => void;
   onRemoveSlot: (slotIndex: number) => void;
   onSwapSlots?: (slotA: number, slotB: number) => void;
   harmonizePalette?: boolean;
@@ -35,7 +36,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
   const {
     layoutGrid, width = 720, height = 540, gap = 16, splitRatioRow, splitRatioCol, panels, legend,
     panelLetterFormat = "(A)", panelLetterFontSize = 18, panelLetterFontFamily = "serif",
-    onSlotClick, onRemoveSlot, onSwapSlots, harmonizePalette = false, sharedPaletteId = "okabe_ito",
+    onSlotClick, onOpenPanel, onRemoveSlot, onSwapSlots, harmonizePalette = false, sharedPaletteId = "okabe_ito",
   } = props;
   const slots = computeCompositeLayout(layoutGrid, width, height - (legend?.height ?? 0), gap, { splitRatioRow, splitRatioCol });
   const letterFont = panelLetterFontFamily === "serif" ? TITLE_FONT : BODY_FONT;
@@ -55,10 +56,10 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
     <div
       ref={ref}
       id="figurism-composite-canvas"
-      className="relative bg-surface-elevated select-none flex flex-col"
+      className="relative flex select-none flex-col bg-surface-elevated"
       style={{ width: `${width}px`, height: `${height}px` }}
     >
-      <div className="relative flex-1 w-full overflow-hidden">
+      <div className="relative flex-1 w-full">
         {slots.map(({ slotIndex, defaultLetter, x, y, width: slotWidth, height: slotHeight }) => {
           const panel = panels.find((candidate) => candidate.slotIndex === slotIndex);
           const letter = formatPanelLetter(panel?.letter || defaultLetter, panelLetterFormat);
@@ -66,7 +67,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
             <div
               key={slotIndex}
               data-slot-index={slotIndex}
-              className="absolute group overflow-hidden bg-surface-elevated border border-border rounded-md transition-all"
+              className="group absolute transition-all"
               style={{ left: `${x}px`, top: `${y}px`, width: `${slotWidth}px`, height: `${slotHeight}px` }}
             >
               {panel ? (
@@ -78,7 +79,9 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                   styles={stylesOf(panel)}
                   width={slotWidth}
                   height={slotHeight}
+                  onOpen={(element) => onOpenPanel(panel, element)}
                   onSwap={onSwapSlots && slots.length > 1 ? () => onSwapSlots(slotIndex, (slotIndex + 1) % slots.length) : undefined}
+                  onDropPanel={(from) => from !== slotIndex && onSwapSlots?.(from, slotIndex)}
                   onReplace={() => onSlotClick(slotIndex)}
                   onRemove={() => onRemoveSlot(slotIndex)}
                 />
