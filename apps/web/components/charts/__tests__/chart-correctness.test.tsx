@@ -239,6 +239,43 @@ describe('ForestPlot', () => {
     const { numbers } = draw(ForestPlot, data, { study: 'study', effect: 'beta', ci_lower: 'lo', ci_upper: 'hi' });
     expect(numbers('.no-effect', 'x1')[0]).toBeCloseTo(numbers('.interval', 'x2')[0]);
   });
+
+  describe('when all values are positive, they can be ratios or differences', () => {
+    const data = [{ study: 'S', effect: 3, ci_lower: 1, ci_upper: 5 }];
+    /** The place of a value on a linear axis from 0 to 5, as a part of its width. */
+    const shareOfAxis = (numbers: (selector: string, attribute: string) => number[]) => {
+      const [zero, low, high] = [numbers('.no-effect', 'x1')[0], numbers('.interval', 'x1')[0], numbers('.interval', 'x2')[0]];
+      return (low - zero) / (high - zero);
+    };
+
+    it('puts "no effect" at 0 on a linear axis for differences', () => {
+      const { numbers, texts } = draw(ForestPlot, data, {}, { styles: { effectKind: 'difference' } });
+      expect(shareOfAxis(numbers)).toBeCloseTo(1 / 5);
+      expect(texts.join(' ')).not.toMatch(/ratios/i);
+    });
+
+    it('puts "no effect" at 1 for ratios', () => {
+      const { numbers, texts } = draw(ForestPlot, data, {}, { styles: { effectKind: 'ratio' } });
+      expect(numbers('.no-effect', 'x1')[0]).toBeCloseTo(numbers('.interval', 'x1')[0]);
+      expect(texts.join(' ')).not.toMatch(/ratios/i);
+    });
+
+    it('says in the figure that it reads them as ratios until the user chooses', () => {
+      expect(draw(ForestPlot, data).texts).toContain('Values are read as ratios (no effect = 1)');
+    });
+  });
+
+  it('does not mention the kind of effect when negative values leave no doubt', () => {
+    const data = [{ study: 'S', effect: -1, ci_lower: -2, ci_upper: 1 }];
+    expect(draw(ForestPlot, data).texts.join(' ')).not.toMatch(/are read as/);
+  });
+
+  it('explains why values of 0 or less cannot be ratios', () => {
+    const data = [{ study: 'S', effect: 0.5, ci_lower: 0, ci_upper: 2 }];
+    const { container, html } = draw(ForestPlot, data, {}, { styles: { effectKind: 'ratio' } });
+    expect(container.querySelector('.message')!.textContent).toMatch(/ratios must be above 0/i);
+    expect(html).not.toMatch(/NaN|Infinity/);
+  });
 });
 
 describe('RocCurve', () => {

@@ -2,6 +2,7 @@ import React from 'react';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import type { ErrorKind } from '@/lib/charts/statistics';
+import type { EffectKind } from '@/lib/figures/types';
 import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { SliderField } from '../fields/SliderFields';
@@ -97,6 +98,30 @@ function BarMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'
   );
 }
 
+const EFFECT_KIND_OPTIONS = [
+  { value: '', label: 'Automatic' },
+  { value: 'ratio', label: 'Ratio (OR, HR, RR)' },
+  { value: 'difference', label: 'Difference (beta, log OR)' },
+];
+
+function ForestMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
+  return (
+    <div>
+      <label htmlFor="effect-kind" className="text-xs font-medium text-gray-600 block mb-1">Kind of Effect</label>
+      <CustomSelect
+        id="effect-kind"
+        size="sm"
+        value={styles.effectKind ?? ''}
+        options={EFFECT_KIND_OPTIONS}
+        onChange={(kind) => updateStyles({ effectKind: (kind || undefined) as EffectKind | undefined })}
+      />
+      <p className="text-[11px] text-gray-600 mt-1">
+        The line for “no effect” is at 1 for ratios and at 0 for differences. Automatic reads values above 0 as ratios.
+      </p>
+    </div>
+  );
+}
+
 function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
   return (
     <>
@@ -120,6 +145,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
         />
       )}
       {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} />}
+      {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'kaplan-meier' && (
         <>
           <CheckboxField

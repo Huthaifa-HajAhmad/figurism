@@ -2,6 +2,9 @@ import type { CanvasData } from '@/components/charts/pedigree/types';
 import type { ClusterDistance, ClusterLinkage } from '@/lib/charts/clustering';
 import type { ErrorKind } from '@/lib/charts/statistics';
 
+/** "No effect" is 1 for a ratio (odds, hazard, risk) and 0 for a difference (such as beta). */
+export type EffectKind = 'ratio' | 'difference';
+
 export interface EditorStyles {
   // Global & Typography
   fontSize?: number;
@@ -47,6 +50,8 @@ export interface EditorStyles {
   barRadius?: number; // 0 to 8
   /** The error bars of a bar chart. Without a choice, none are drawn. */
   errorBars?: ErrorKind;
+  /** What the values of a forest plot are. Without a choice, the chart decides from the values and says so. */
+  effectKind?: EffectKind;
 
   // Survival curves
   /** The table with the numbers at risk. It is shown unless the user switches it off. */

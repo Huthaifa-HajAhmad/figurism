@@ -7,8 +7,7 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 1. `pnpm audit --prod` still lists problems in `zod` 3 and in tools that run only while the app is built (`postcss`, the Prisma
    command line). `zod` needs the step to version 4. The others wait for new versions of `next` and `prisma`.
 
-2. The forest plot guesses the kind of effect: if all values are positive, it draws ratios with "no effect" at 1. For differences
-   that are all positive, this line is wrong. The user needs a choice between ratio and difference.
+2. The forest plot leaves out studies without an effect or a limit, and does not say so. Other charts write a note.
 3. The personal-data scan misses names in small letters in a column "Name", and columns with a date of death or diagnosis.
 4. Before accounts go online: limit the size of a figure in `api-schema.ts`. Add a function to delete an account. A figure deleted on one computer also stays in the
    storage of other browsers and is listed there again, and copies stay in the browser after signing out.
