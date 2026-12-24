@@ -13,6 +13,7 @@ import { MarksTab } from "@/components/editor/tabs/MarksTab";
 import { PiiReviewDialog } from "@/components/pii/PiiReviewDialog";
 import { TabPanel } from "@/components/ui/Tabs";
 import { useAnnotationDrafts } from "@/components/editor/useAnnotationDrafts";
+import { chartGroups } from "@/lib/charts/groups";
 import { useFigureEditor } from "@/components/editor/useFigureEditor";
 
 export default function EditorClient({ figureId }: { figureId?: string }) {
@@ -31,7 +32,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
           <TabPanel name="editor" active={activeTab} className="flex-1 overflow-y-auto p-5 space-y-6">
             {activeTab === "data" && <DataTab {...editor} />}
             {activeTab === "axes" && <AxesTab {...editor} />}
-            {activeTab === "marks" && <MarksTab {...editor} />}
+            {activeTab === "marks" && <MarksTab {...editor} groupCount={chartGroups(editor.chartType, editor.data, editor.mappings).length} />}
             {activeTab === "annotations" && <AnnotationsTab editor={editor} drafts={drafts} />}
             {activeTab === "margins" && <MarginsTab {...editor} />}
           </TabPanel>

@@ -5,7 +5,7 @@ import type { Composer } from "../useComposer";
 function LegendNote({ legend }: Pick<Composer, "legend">) {
   if (!legend) return <>No panel has groups with their own colors, so there is no legend to show.</>;
   if (legend.hasRepeatedColors) {
-    return <>There are {legend.items.length} groups, more than the palette has colors. Some groups share a color.</>;
+    return <>There are {legend.items.length} groups, more than there are clearly different colors. Some groups share a color.</>;
   }
   return <>A group has the same color in every panel.</>;
 }

@@ -1,5 +1,7 @@
 import React from 'react';
+import { CHART_COLORS } from '@/components/charts/chart-frame';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
+import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
@@ -185,7 +187,14 @@ function MarkControls(props: StyleControlsProps) {
   return <GeneralMarks {...props} />;
 }
 
-export function MarksTab(props: StyleControlsProps) {
+interface MarksTabProps extends StyleControlsProps {
+  /** The number of groups that get their own colour. */
+  groupCount?: number;
+}
+
+export function MarksTab({ groupCount = 0, ...props }: MarksTabProps) {
+  const { styles } = props;
+  const sharesColors = groupCount > distinctColors(styles.colors?.length ? styles.colors : CHART_COLORS).length;
   return (
     <div className="space-y-5">
       <section className="space-y-3">
@@ -198,6 +207,11 @@ export function MarksTab(props: StyleControlsProps) {
             selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
             onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
           />
+        )}
+        {sharesColors && (
+          <p role="status" className="text-xs text-gray-600">
+            There are {groupCount} groups, more than there are clearly different colors. Some groups share a color.
+          </p>
         )}
       </section>
       <section className="space-y-4 pt-3 border-t border-gray-100">

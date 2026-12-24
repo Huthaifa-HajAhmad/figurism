@@ -312,11 +312,18 @@
     {
       "id": "FG-09",
       "title": "Do not repeat colours for different groups without a warning",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
       "desc": "Bug. With nine groups, the default palette gives only six different colours, so three groups look the same as others.\n\nFinished: the figure uses different colours or marker shapes, or the editor warns that the palette is too small.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:54:46Z",
+          "by": "claude-code",
+          "text": "A figure with more groups than its palette has colours gets further, clearly different colours (at least 20 for every palette). The first colours stay the same. With even more groups, the editor and the composer say that some groups share a colour. 791 tests pass; charts with 9, 14 and 20 groups checked as pictures."
+        }
+      ],
       "started": {
         "at": "2026-12-24T11:50:40Z",
         "by": "claude-code"
@@ -343,7 +350,7 @@
     {
       "id": "FG-10",
       "title": "Keep the legend of a survival curve inside a one-column figure",
-      "state": "todo",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T11:10:08Z",
       "by": "claude-code",
@@ -354,7 +361,11 @@
           "by": "human",
           "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T11:54:46Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-01",

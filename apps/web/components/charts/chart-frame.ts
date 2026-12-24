@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
+import { distinctColors } from "@/lib/color/distinct-colors";
 import type { EditorStyles } from "@/lib/figures/types";
 import { breakIntoLines, NOTE_LINE } from "./chart-notes";
 
@@ -18,7 +19,7 @@ const NEUTRAL_COLOR = "#374151";
 
 /** The colour of each group: the next one of the palette, or the one that all panels of a composed figure share. */
 export function groupColor(styles?: EditorStyles): (name: string, index: number) => string {
-  const palette = styles?.colors?.length ? styles.colors : CHART_COLORS;
+  const palette = distinctColors(styles?.colors?.length ? styles.colors : CHART_COLORS);
   const shared = styles?.groupColors;
   return (name, index) => (shared ? shared[name] ?? NEUTRAL_COLOR : palette[index % palette.length]);
 }

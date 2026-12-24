@@ -29,15 +29,22 @@ describe('createSharedLegend', () => {
   });
 
   it('starts a new line when the figure is too narrow, and needs more height then', () => {
-    const wide = createSharedLegend(panels, ['#1', '#2', '#3'], 600)!;
-    const narrow = createSharedLegend(panels, ['#1', '#2', '#3'], 150)!;
+    const wide = createSharedLegend(panels, ['#111111', '#222222', '#333333'], 600)!;
+    const narrow = createSharedLegend(panels, ['#111111', '#222222', '#333333'], 150)!;
     expect(new Set(wide.items.map((item) => item.y)).size).toBe(1);
     expect(new Set(narrow.items.map((item) => item.y)).size).toBeGreaterThan(1);
     expect(narrow.height).toBeGreaterThan(wide.height);
   });
 
-  it('reports when groups must share a colour', () => {
-    expect(createSharedLegend(panels, ['#111111', '#222222'], 600)!.hasRepeatedColors).toBe(true);
+  it('adds colours when the palette is too small', () => {
+    const legend = createSharedLegend(panels, ['#111111', '#222222'], 600)!;
+    expect(new Set(Object.values(legend.colors)).size).toBe(3);
+    expect(legend.hasRepeatedColors).toBe(false);
+  });
+
+  it('reports when there are more groups than different colours', () => {
+    const many = panel(0, 'bar-chart', rows(...Array.from({ length: 100 }, (_, i) => `Arm ${i}`)), { x: 'arm', y: 'level' });
+    expect(createSharedLegend([many], ['#111111', '#222222'], 600)!.hasRepeatedColors).toBe(true);
   });
 
   it('does not exist when no panel has groups', () => {
