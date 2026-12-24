@@ -35,6 +35,8 @@ Next.js there, and Next.js uses a slower one. The build itself is complete; run 
 | Path | Content |
 | --- | --- |
 | `apps/web/app` | Pages and server routes (Next.js 15 App Router) |
+| `apps/web/components/workspace` | The frame around a figure: dock, panels, focus and "Go to" |
+| `apps/web/components/editor`, `composer` | One figure with its table, fixes and settings, and a figure of several panels on a journal page |
 | `apps/web/components/charts` | One renderer per chart type, drawn with D3 |
 | `apps/web/lib/charts` | Statistics and reading of values, without drawing |
 | `apps/web/lib/parser` | File reading and column types |
@@ -45,5 +47,5 @@ Next.js there, and Next.js uses a slower one. The build itself is complete; run 
 | `prisma` | Database tables |
 | `PRD.md` | What the product should do |
 
-`design-system.md` describes colours, fonts and spacing. Where it differs from `PRD.md` or the code, it is out of date.
+`design-system.md` describes the look: colours, text, shared controls and the workspace.
 The styles use Tailwind CSS 3.

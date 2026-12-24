@@ -17,7 +17,9 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `components/editor/useFigureEditor.ts`: everything that belongs to a figure, with its undo history
   (`useFigureHistory.ts`). Every change goes through `change`. View settings such as zoom stay in the components.
 - `stores/template-store.ts`: only what the user picked in the template gallery. The editor copies it once.
-- `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure.
+- `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure. It is kept in
+  `stores/composition-store.ts`, in memory only, so it is still there after a visit to the editor.
+- `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 
 ## Rules that protect the science
@@ -42,10 +44,18 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element,
   and `useChart` adds the notes of the figure, or the message that stands in place of the chart.
 
+- When each row has a mark of its own, connect them with `connectMarks` (`components/charts/row-marks.ts`). The table beside the
+  figure and the list of fixes read this. Lines and names that the user can drag use `movable-parts.ts`.
+  Both keep the connection outside of the drawing: never write it into the SVG, because it would be exported.
+- `components/editor/fixes`: `read-drawing.ts` measures the finished drawing, `checks.ts` decides what to fix. A new check needs a test
+  and a way to repair the point.
+
 To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, write the renderer, add it to
 `ChartRenderer.tsx`, and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.
 
 ## Pages and controls
+
+`design-system.md` describes the look. Ordinary pages with the top bar are in `app/(app)/(pages)`. The editor and the composer use `components/workspace`.
 
 - Every field and icon button needs a name for screen readers. `app/(app)/__tests__/accessibility.test.tsx` checks all pages with axe-core.
 - Use `components/ui/Dialog.tsx` and `components/ui/Tabs.tsx`: they bring the keyboard behaviour. Do not remove the focus outline.

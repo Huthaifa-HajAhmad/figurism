@@ -1,5 +1,5 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseText } from '@/lib/parser/csv-parser';
 import { useDataStore } from '@/stores/data-store';
@@ -8,13 +8,14 @@ import { findProblems } from '@/test/accessibility';
 import ComposerPage from '../composer/page';
 import DashboardPage from '../(pages)/dashboard/page';
 import LandingPage from '../../page';
+import LoginPage from '../../(auth)/login/page';
 import PagesLayout from '../(pages)/layout';
 import EditorClient from '../editor/EditorClient';
 import TemplatesPage from '../(pages)/templates/page';
 import UploadPage from '../(pages)/upload/page';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/dashboard' }));
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null }), signOut: vi.fn() }));
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null }), signIn: vi.fn(), signOut: vi.fn() }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -33,8 +34,11 @@ describe('the editor', () => {
       useTemplateStore.setState({ selectedTemplateId: chartType, columnMappings: {}, figureTitle: 'T' });
       render(<EditorClient />);
       const problems: string[] = [];
-      for (const tab of screen.getAllByRole('tab')) {
-        fireEvent.click(tab);
+      const parts = within(screen.getByRole('tablist', { name: 'Figure settings' })).getAllByRole('tab').map((tab) => tab.textContent!);
+      expect(parts).toHaveLength(5);
+      for (const name of [...parts, /^Fixes/]) {
+        fireEvent.click(screen.getByRole('tab', { name }));
+        expect(screen.getByRole('tab', { name }).getAttribute('aria-selected')).toBe('true');
         problems.push(...(await findProblems(document.body)));
       }
       expect(problems).toEqual([]);
@@ -71,8 +75,11 @@ describe('the other pages', () => {
   });
 });
 
-it('the first page has names for everything', async () => {
-  render(<LandingPage />);
+// The settings of the server cannot be read in the imitated browser. The login page needs only this answer.
+vi.mock('@/lib/auth', () => ({ isSignInAvailable: true }));
+
+it.each([['first', LandingPage], ['login', LoginPage]])('the %s page has names for everything', async (_, Page) => {
+  render(<Page />);
   expect(await findProblems(document.body)).toEqual([]);
 });
 
