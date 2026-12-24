@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
+import { hasUsualCutoffs, hasXCutoff } from '../../chart-kind';
 import { CheckboxField } from '../../fields/CheckboxField';
 import { ColorInput } from '../../fields/ColorFields';
 import { Panel } from '../../fields/Panel';
@@ -8,11 +9,12 @@ import type { StyleControlsProps } from '../types';
 interface CutoffFieldProps {
   label: string;
   value?: number;
+  /** What an empty field means. */
+  placeholder: string;
   onChange: (value?: number) => void;
 }
 
-/** An empty field means: use the usual limit of this chart. */
-function CutoffField({ label, value, onChange }: CutoffFieldProps) {
+function CutoffField({ label, value, placeholder, onChange }: CutoffFieldProps) {
   const id = useId();
   return (
     <div>
@@ -22,7 +24,7 @@ function CutoffField({ label, value, onChange }: CutoffFieldProps) {
         type="number"
         step="0.1"
         value={value ?? ''}
-        placeholder="Standard for this chart"
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
         className={INPUT_CLASS}
       />
@@ -31,8 +33,9 @@ function CutoffField({ label, value, onChange }: CutoffFieldProps) {
 }
 
 export function ThresholdPanel({ chartType, styles, updateStyles }: StyleControlsProps) {
-  // These two charts show their usual limits until the user switches them off.
-  const showThresholds = styles.showThresholds ?? ['volcano-plot', 'manhattan-plot'].includes(chartType);
+  const isUsual = hasUsualCutoffs(chartType);
+  const showThresholds = styles.showThresholds ?? isUsual;
+  const placeholder = isUsual ? 'Standard for this chart' : 'No line';
 
   return (
     <Panel>
@@ -45,15 +48,19 @@ export function ThresholdPanel({ chartType, styles, updateStyles }: StyleControl
       {showThresholds && (
         <div className="space-y-3">
           <CutoffField
-            label="Y Cutoff (on the scale of the axis, e.g. 1.3 for p = 0.05)"
+            label={isUsual ? 'Y Cutoff (on the scale of the axis, e.g. 1.3 for p = 0.05)' : 'Y Cutoff (on the scale of the axis)'}
+            placeholder={placeholder}
             value={styles.thresholdY}
             onChange={(thresholdY) => updateStyles({ thresholdY })}
           />
-          <CutoffField
-            label="X Cutoff (e.g. ±1.0 for 2-Fold Change)"
-            value={styles.thresholdX}
-            onChange={(thresholdX) => updateStyles({ thresholdX })}
-          />
+          {hasXCutoff(chartType) && (
+            <CutoffField
+              label={isUsual ? 'X Cutoff (e.g. ±1.0 for 2-Fold Change)' : 'X Cutoff (on the scale of the axis)'}
+              value={styles.thresholdX}
+              placeholder={placeholder}
+              onChange={(thresholdX) => updateStyles({ thresholdX })}
+            />
+          )}
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium">Threshold Line Color</span>
             <ColorInput

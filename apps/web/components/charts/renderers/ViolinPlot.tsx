@@ -16,7 +16,7 @@ import type { ChartProps } from "./BarChart";
 /** With fewer values an outline would show a shape that the data cannot support. */
 const MIN_VALUES_FOR_OUTLINE = 3;
 
-function drawViolin(g: Frame["g"], values: number[], y: d3.ScaleLinear<number, number>, center: number, maxWidth: number, color: string) {
+function drawViolin(g: Frame["g"], values: number[], y: d3.ScaleLinear<number, number>, center: number, maxWidth: number, color: string, opacity = 0.8) {
   const curve = values.length >= MIN_VALUES_FOR_OUTLINE ? densityCurve(values) : [];
   if (curve.length === 0) {
     g.append("g")
@@ -27,7 +27,8 @@ function drawViolin(g: Frame["g"], values: number[], y: d3.ScaleLinear<number, n
       .attr("cx", center)
       .attr("cy", (value) => y(value))
       .attr("r", 4)
-      .attr("fill", color);
+      .attr("fill", color)
+      .attr("fill-opacity", opacity);
     return;
   }
 
@@ -35,7 +36,7 @@ function drawViolin(g: Frame["g"], values: number[], y: d3.ScaleLinear<number, n
   g.append("path")
     .attr("class", "violin")
     .attr("fill", color)
-    .attr("fill-opacity", 0.8)
+    .attr("fill-opacity", opacity)
     .attr("stroke", color)
     .attr("stroke-width", 1.5)
     .attr("d", d3.area<(typeof curve)[number]>()
@@ -93,7 +94,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const colorOf = groupColor(styles);
   groups.forEach(([name, list], i) =>
-    drawViolin(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, x.bandwidth(), colorOf(name, i))
+    drawViolin(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, x.bandwidth(), colorOf(name, i), styles?.pointOpacity)
   );
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });

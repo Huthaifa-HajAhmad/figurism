@@ -1,5 +1,7 @@
 import React from 'react';
+import { CHART_COLORS } from '@/components/charts/chart-frame';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
+import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
@@ -53,10 +55,10 @@ function LollipopMarks({ styles, updateStyles }: StyleControlsProps) {
   return (
     <>
       <SliderField
-        label="Lollipop Head Radius"
+        label="Lollipop Head Size"
         min={3}
         max={10}
-        value={styles.pointRadius || 5}
+        value={styles.pointRadius || 4}
         onChange={(pointRadius) => updateStyles({ pointRadius })}
       />
       <LineWidthField label="Pin Thickness" max={4} styles={styles} updateStyles={updateStyles} />
@@ -145,7 +147,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
       )}
       {(hasFeaturePoints(chartType) || chartType === 'violin-plot') && (
         <SliderField
-          label="Point Opacity (Alpha)"
+          label={chartType === 'violin-plot' ? 'Opacity' : 'Point Opacity (Alpha)'}
           unit="%"
           min={20}
           max={100}
@@ -184,16 +186,32 @@ function MarkControls(props: StyleControlsProps) {
   return <GeneralMarks {...props} />;
 }
 
-export function MarksTab(props: StyleControlsProps) {
+interface MarksTabProps extends StyleControlsProps {
+  /** The number of groups that get their own colour. */
+  groupCount?: number;
+}
+
+export function MarksTab({ groupCount = 0, ...props }: MarksTabProps) {
+  const { styles } = props;
+  const sharesColors = groupCount > distinctColors(styles.colors?.length ? styles.colors : CHART_COLORS).length;
   return (
     <div className="space-y-5">
       <Panel>
         <PanelHeader title="Color Palette" />
-        <PalettePicker
-          {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
-          selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
-          onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
-        />
+        {isLollipop(props.chartType) ? (
+          <p className="text-xs text-text-secondary">The colors show the kind of mutation, so they stay the same in every figure.</p>
+        ) : (
+          <PalettePicker
+            {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
+            selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
+            onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
+          />
+        )}
+        {sharesColors && (
+          <p role="status" className="text-xs text-text-secondary">
+            There are {groupCount} groups, more than there are clearly different colors. Some groups share a color.
+          </p>
+        )}
       </Panel>
       <Panel>
         <PanelHeader title="Geometry Refinement" />

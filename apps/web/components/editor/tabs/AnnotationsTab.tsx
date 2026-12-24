@@ -1,5 +1,5 @@
 import React from 'react';
-import { hasFeaturePoints, isCartesian, isComparison, isPedigree } from '../chart-kind';
+import { hasFeaturePoints, hasGrid, isComparison, isPedigree } from '../chart-kind';
 import type { AnnotationDrafts } from '../useAnnotationDrafts';
 import type { FigureEditor } from '../useFigureEditor';
 import { AnnotationList } from './annotations/AnnotationList';
@@ -23,7 +23,7 @@ export function AnnotationsTab({ editor, drafts }: { editor: FigureEditor; draft
           <ThresholdPanel {...editor} />
         </>
       )}
-      {isCartesian(chartType) && <GridPanel {...editor} />}
+      {hasGrid(chartType) && <GridPanel {...editor} />}
       <TextLabelPanel
         placeholder={isPedigree(chartType) ? 'e.g. Proband: c.5266dupC' : 'e.g. Treated (+Inhibitor)'}
         draft={drafts.textLabel}

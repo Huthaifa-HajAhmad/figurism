@@ -85,7 +85,7 @@ describe('undo and redo in the editor', () => {
   it('do not count a click that changes nothing', () => {
     render(<EditorClient />);
     openTab('Axes & Ticks');
-    fireEvent.click(screen.getByText('0°'));
+    fireEvent.click(screen.getByText('Auto'));
     expect(button('Undo').disabled).toBe(true);
   });
 

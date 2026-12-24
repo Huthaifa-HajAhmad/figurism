@@ -12,9 +12,4 @@ describe('autoFitMargins', () => {
   it('gives both names of the heatmap the same margins', () => {
     expect(autoFitMargins('clustered-heatmap')).toEqual(autoFitMargins('heatmap'));
   });
-
-  it('resets the symbol size only for a family tree', () => {
-    expect(autoFitMargins('pedigree-tree').symbolSize).toBe(32);
-    expect(autoFitMargins('bar-chart')).not.toHaveProperty('symbolSize');
-  });
 });

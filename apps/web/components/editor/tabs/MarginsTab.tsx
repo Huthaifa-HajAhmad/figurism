@@ -1,12 +1,16 @@
 import React from 'react';
 import { Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { isForest, isPedigree } from '../chart-kind';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
 import { autoFitMargins } from '../margin-presets';
 import type { StyleControlsProps } from './types';
 
 export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsProps) {
+  if (isPedigree(chartType)) {
+    return <p className="text-xs text-text-secondary">A family tree always fits the whole figure, so it has no margins to set.</p>;
+  }
   return (
     <div className="space-y-5">
       <Button variant="primary" className="w-full" onClick={() => updateStyles(autoFitMargins(chartType))}>
@@ -30,13 +34,16 @@ export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsPro
           value={styles.marginBottom || 55}
           onChange={(marginBottom) => updateStyles({ marginBottom })}
         />
-        <SliderField
-          label="Left Margin (Y axis label)"
-          min={25}
-          max={150}
-          value={styles.marginLeft || 65}
-          onChange={(marginLeft) => updateStyles({ marginLeft })}
-        />
+        {/* The names of the studies decide how much space a forest plot has on the left. */}
+        {!isForest(chartType) && (
+          <SliderField
+            label="Left Margin (Y axis label)"
+            min={25}
+            max={150}
+            value={styles.marginLeft || 65}
+            onChange={(marginLeft) => updateStyles({ marginLeft })}
+          />
+        )}
         <SliderField
           label="Right Margin"
           min={15}

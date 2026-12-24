@@ -1,16 +1,16 @@
 'use client';
 
 import React from 'react';
-import { COLOR_PALETTES, type ColorPalette } from '@/lib/color/palettes';
+import { GROUP_PALETTES, type ColorPalette } from '@/lib/color/palettes';
 
 interface PalettePickerProps {
-  /** The palettes to choose from. Without them, all are offered. */
+  /** The palettes to choose from. Without them, the ones for groups are offered. */
   palettes?: ColorPalette[];
   selectedId?: string;
   onSelect: (paletteId: string, colors: string[]) => void;
 }
 
-export function PalettePicker({ palettes = COLOR_PALETTES, selectedId = 'scholarly', onSelect }: PalettePickerProps) {
+export function PalettePicker({ palettes = GROUP_PALETTES, selectedId = 'scholarly', onSelect }: PalettePickerProps) {
   const normSelected = selectedId.replace(/-/g, '_');
 
   return (

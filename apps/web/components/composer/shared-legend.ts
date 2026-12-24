@@ -1,5 +1,6 @@
 import { textWidth } from "@/components/charts/chart-frame";
 import { chartGroups } from "@/lib/charts/groups";
+import { distinctColors } from "@/lib/color/distinct-colors";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 
 export interface SharedLegend {
@@ -8,7 +9,7 @@ export interface SharedLegend {
   height: number;
   /** The colour of each group, for the panels. */
   colors: Record<string, string>;
-  /** True when there are more groups than colours. The legend is then not clear. */
+  /** True when there are more groups than clearly different colours. The legend is then not clear. */
   hasRepeatedColors: boolean;
 }
 
@@ -42,7 +43,8 @@ export function createSharedLegend(panels: CompositePanelSlot[], palette: string
   const labels = [...new Set(inOrder.flatMap((panel) => chartGroups(panel.templateId, panel.data, panel.columnMappings)))];
   if (labels.length === 0) return null;
 
-  const colors = Object.fromEntries(labels.map((label, i) => [label, palette[i % palette.length]]));
+  const available = distinctColors(palette);
+  const colors = Object.fromEntries(labels.map((label, i) => [label, available[i % available.length]]));
   const lines = breakIntoLines(labels, width);
   const items = lines.flatMap((line, lineIndex) => {
     const lineWidth = line.reduce((sum, item) => sum + item.width, -SPACE_BETWEEN);
@@ -53,5 +55,5 @@ export function createSharedLegend(panels: CompositePanelSlot[], palette: string
       return item;
     });
   });
-  return { items, height: 12 + lines.length * LINE_HEIGHT, colors, hasRepeatedColors: labels.length > palette.length };
+  return { items, height: 12 + lines.length * LINE_HEIGHT, colors, hasRepeatedColors: labels.length > available.length };
 }
