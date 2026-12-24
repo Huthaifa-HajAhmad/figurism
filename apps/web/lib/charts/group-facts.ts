@@ -1,4 +1,4 @@
-import { ascending, deviation, pairs as neighbours, quantileSorted } from 'd3';
+import { ascending, deviation, pairs as neighbours, quantileSorted, rollup } from 'd3';
 import { toWords } from '../templates/column-words';
 import { comparisonColumns, groupNameOf, pairValues, readComparedGroups, type ComparedGroup } from './compared-groups';
 import { isLimit } from './limits';
@@ -55,6 +55,7 @@ export function readGroupFacts(templateId: string, data: Row[], mappings: Record
   if (!columns || data.length === 0) return null;
   const { names, value, error } = columns;
   const groups = readComparedGroups(data, columns);
+  const limits = rollup(data.filter((row) => isLimit(row[value])), (rows) => rows.length, (row) => groupNameOf(row, names));
   const areTimePoints = names.length === 1 && groups.length > 0 && groups.every(({ name }) => isTimePoint(name));
   const others = [...new Set(data.flatMap(Object.keys))].filter((column) => !Object.values(mappings).includes(column));
   const readWith = (column: string) => readComparedGroups(data, columns, column);
@@ -62,7 +63,7 @@ export function readGroupFacts(templateId: string, data: Row[], mappings: Record
   return {
     groups: groups.map((group) => ({
       ...group,
-      limitCount: data.filter((row) => groupNameOf(row, names) === group.name && isLimit(row[value])).length,
+      limitCount: limits.get(group.name) ?? 0,
       farValues: findFarValues(group.values),
       spread: deviation(group.values) ?? null,
     })),

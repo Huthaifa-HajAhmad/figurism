@@ -29,19 +29,37 @@ describe('TemplateRegistry', () => {
     expect(tagResults.some(t => t.id === 'heatmap')).toBe(true);
   });
 
-  it('should rank compatible templates correctly', () => {
-    const mockColumns: ColumnProfile[] = [
-      { name: 'patient_group', inferredType: 'categorical', confidence: 1, uniqueCount: 2, nullCount: 0, totalCount: 10, sampleValues: ['A', 'B'] },
-      { name: 'score', inferredType: 'numerical', confidence: 1, uniqueCount: 10, nullCount: 0, totalCount: 10, sampleValues: [10, 20], min: 10, max: 20, mean: 15, median: 15 },
-    ];
+  describe('the templates that a table could draw', () => {
+    const possible = (...columns: [string, ColumnProfile['inferredType']][]) => TemplateRegistry.getPossible(columns.map(([name, inferredType]) =>
+      ({ name, inferredType, confidence: 1, uniqueCount: 9, nullCount: 0, totalCount: 9, sampleValues: [] }))).map(({ id }) => id);
 
-    const results = TemplateRegistry.getCompatible(mockColumns);
-    
-    expect(results.length).toBeGreaterThan(0);
-    const topResult = results[0];
-    
-    // Bar chart, box plot, or violin plot should be highly compatible
-    expect(['bar-chart', 'box-plot', 'violin-plot']).toContain(topResult.template.id);
+    it('have a column for every role', () => {
+      expect(possible(['arm', 'categorical'], ['score', 'numerical'])).toEqual(expect.arrayContaining(['bar-chart', 'box-plot', 'violin-plot']));
+      expect(possible()).toEqual([]);
+    });
+
+    it('need a different column for each role', () => {
+      const ids = possible(['label', 'text'], ['note1', 'text'], ['note2', 'text'], ['val', 'numerical']);
+      expect(ids).toContain('heatmap');
+      for (const id of ['forest-plot', 'volcano-plot', 'scatter-plot', 'manhattan-plot', 'embedding-plot']) expect(ids).not.toContain(id);
+    });
+
+    it('find the columns also when the first one that fits is needed for another role', () => {
+      // The event accepts numbers and texts, but the time accepts only numbers.
+      expect(possible(['months', 'numerical'], ['status', 'categorical'])).toContain('kaplan-meier');
+      expect(possible(['status', 'categorical'], ['months', 'numerical'])).toContain('kaplan-meier');
+    });
+
+    it('are found quickly in a table with hundreds of columns', () => {
+      const samples = Array.from({ length: 600 }, (_, i): [string, ColumnProfile['inferredType']] => [`s${i}`, 'numerical']);
+      const start = performance.now();
+      expect(possible(...samples)).not.toContain('forest-plot');
+      expect(performance.now() - start).toBeLessThan(500);
+    });
+
+    it('can use the second kind of table of a chart', () => {
+      expect(possible(['risk_score', 'numerical'], ['diagnosis', 'categorical'])).toContain('roc-curve');
+    });
   });
 
   it('should contain all 17 scientific templates', () => {
@@ -60,47 +78,5 @@ describe('TemplateRegistry', () => {
     expect(ids).toContain('composition-breakdown');
     expect(ids).toContain('embedding-plot');
     expect(ids).toContain('enrichment-dot-plot');
-  });
-
-  it('should rank volcano plot highest for differential expression columns', () => {
-    const diffExpColumns: ColumnProfile[] = [
-      { name: 'gene_symbol', inferredType: 'genomic_id', confidence: 1, uniqueCount: 100, nullCount: 0, totalCount: 100, sampleValues: ['BRCA1', 'TP53'] },
-      { name: 'log2FoldChange', inferredType: 'numerical', confidence: 1, uniqueCount: 100, nullCount: 0, totalCount: 100, sampleValues: [2.5, -1.8], min: -5, max: 6, mean: 0.2, median: 0.1 },
-      { name: 'padj', inferredType: 'numerical', confidence: 1, uniqueCount: 100, nullCount: 0, totalCount: 100, sampleValues: [0.001, 0.04], min: 1e-10, max: 0.9, mean: 0.1, median: 0.02 },
-    ];
-
-    const results = TemplateRegistry.getCompatible(diffExpColumns);
-    expect(results[0].template.id).toBe('volcano-plot');
-  });
-
-  const column = (name: string, inferredType: ColumnProfile['inferredType']): ColumnProfile =>
-    ({ name, inferredType, confidence: 1, uniqueCount: 9, nullCount: 0, totalCount: 9, sampleValues: [] });
-
-  it.each([
-    ['PC1', 'PC2'], ['UMAP_1', 'UMAP_2'], ['tSNE_1', 'tSNE_2'], ['PC1 (45.2%)', 'PC2 (12.1%)'], ['Dim.1', 'Dim.2'],
-  ])('finds the coordinates %s and %s', (first, second) => {
-    const [best] = TemplateRegistry.getCompatible([column('sample', 'text'), column(first, 'numerical'), column(second, 'numerical'), column('cluster', 'categorical')]);
-    expect(best.template.id).toBe('embedding-plot');
-    expect(best.mappings).toMatchObject({ dim1: first, dim2: second, color: 'cluster', label: 'sample' });
-  });
-
-  it('still offers a scatter plot first for two plain measurements', () => {
-    const ranked = TemplateRegistry.getCompatible([column('x', 'numerical'), column('y', 'numerical'), column('group', 'categorical'), column('label', 'text')]);
-    const placeOf = (id: string) => ranked.findIndex(({ template }) => template.id === id);
-    expect(placeOf('scatter-plot')).toBeLessThan(placeOf('embedding-plot'));
-  });
-
-  it('understands the tables of the usual enrichment programs', () => {
-    const table = (...columns: [string, ColumnProfile['inferredType']][]) => {
-      const [best] = TemplateRegistry.getCompatible(columns.map(([name, type]) => column(name, type)));
-      expect(best.template.id).toBe('enrichment-dot-plot');
-      return best.mappings;
-    };
-    expect(table(['ID', 'text'], ['Description', 'text'], ['GeneRatio', 'text'], ['BgRatio', 'text'], ['pvalue', 'numerical'], ['p.adjust', 'numerical'], ['qvalue', 'numerical'], ['Count', 'numerical']))
-      .toEqual({ pathway: 'Description', ratio: 'GeneRatio', size: 'Count', significance: 'p.adjust' });
-    expect(table(['pathway', 'text'], ['pval', 'numerical'], ['padj', 'numerical'], ['ES', 'numerical'], ['NES', 'numerical'], ['size', 'numerical']))
-      .toEqual({ pathway: 'pathway', ratio: 'NES', size: 'size', significance: 'padj' });
-    expect(table(['Term', 'text'], ['Overlap', 'text'], ['P-value', 'numerical'], ['Adjusted P-value', 'numerical'], ['Odds Ratio', 'numerical']))
-      .toMatchObject({ pathway: 'Term', ratio: 'Odds Ratio', significance: 'Adjusted P-value' });
   });
 });

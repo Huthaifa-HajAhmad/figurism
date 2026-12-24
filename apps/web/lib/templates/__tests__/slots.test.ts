@@ -34,11 +34,6 @@ describe('a chart that accepts two kinds of tables', () => {
     expect(completeMappings(roc, both, { score: 'risk_score', outcome: 'diagnosis' })).toEqual(scores);
   });
 
-  it('is not suggested first for a general score with labels', () => {
-    const columns = [column('label', 'categorical'), column('score', 'numerical'), column('group', 'categorical')];
-    expect(TemplateRegistry.getCompatible(columns as never)[0].template.id).not.toBe('roc-curve');
-  });
-
   it('clears nothing for a shared role or when the user removes a column', () => {
     expect(chooseColumn(roc, rates, 'group', 'x')).toEqual({ ...rates, group: 'x' });
     expect(chooseColumn(roc, rates, 'score', '')).toEqual({ ...rates, score: '' });
@@ -47,10 +42,5 @@ describe('a chart that accepts two kinds of tables', () => {
   it('knows the roles that the chart uses', () => {
     expect(usedSlots(roc, rates).map(({ name }) => name)).toEqual(['fpr', 'tpr', 'group']);
     expect(usedSlots(roc, scores).map(({ name }) => name)).toEqual(['score', 'outcome', 'group']);
-  });
-
-  it('is the first suggestion for a table with a score and a diagnosis', () => {
-    const [first] = TemplateRegistry.getCompatible(scoreTable as never);
-    expect(first).toMatchObject({ template: { id: 'roc-curve' }, mappings: scores });
   });
 });

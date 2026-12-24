@@ -17,7 +17,7 @@
       {
         "name": "event",
         "label": "Event (1 = it happened, 0 = censored)",
-        "acceptedTypes": ["numerical", "number", "integer", "boolean"]
+        "acceptedTypes": ["numerical", "number", "integer", "boolean", "categorical", "string"]
       }
     ],
     "optionalSlots": [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TemplateRegistry } from '@/lib/templates/registry';
+import { suggestFigures } from '@/lib/templates/suggest-figures';
 import { parseText } from '../csv-parser';
 import type { ParsedData } from '../types';
 import { countDroppedCells, findReshapeProblem, findWideColumns, firstRows, startReshape, stemsOf, toLongTable } from '../wide-table';
@@ -103,8 +103,9 @@ describe('toLongTable', () => {
   });
 
   it('gives a table for which fitting charts are recommended', () => {
-    const best = (table: ParsedData) => TemplateRegistry.getCompatible(toLongTable(table, startReshape(table)).columns).slice(0, 4).map(({ template }) => template.id);
+    const best = (table: ParsedData) => suggestFigures(toLongTable(table, startReshape(table))).map(({ template }) => template.id);
     expect(best(genes)[0]).toBe('heatmap');
-    expect(best(groups)).toEqual(expect.arrayContaining(['bar-chart', 'box-plot', 'violin-plot']));
+    // No violin: it would draw a smooth shape from 3 values.
+    expect(best(groups)).toEqual(['box-plot', 'bar-chart']);
   });
 });

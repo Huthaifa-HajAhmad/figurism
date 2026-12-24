@@ -33,7 +33,7 @@ export function AiRecommendations() {
   const [preview, setPreview] = useState<TemplateRecommendation | null>(null);
 
   const recommendations = useMemo(
-    () => (parsedData ? getQuickRecommendations(parsedData.columns) : STARTING_POINTS),
+    () => (parsedData ? getQuickRecommendations(parsedData) : STARTING_POINTS),
     [parsedData]
   );
 
@@ -44,7 +44,7 @@ export function AiRecommendations() {
       </h2>
       <p className="text-sm text-text-secondary mb-4">
         {parsedData
-          ? 'Fixed rules compare your column names and types with each template. Your data stays in this browser.'
+          ? 'Fixed rules look at your columns and their values. Your data stays in this browser.'
           : 'Examples with built-in sample data. Upload a dataset to get suggestions for your own columns.'}
       </p>
 

@@ -10,10 +10,10 @@ import { BarChart, ScatterChart, LineChart, Table, AreaChart } from 'lucide-reac
 
 interface TemplateCardProps {
   template: TemplateConfig;
-  compatibility?: {
-    score: number;
-    reason: string;
-  };
+  /** Why the figure fits the open table. Only for suggested figures. */
+  reason?: string;
+  /** True when the open table has columns of the right type. */
+  isPossible?: boolean;
 }
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -26,7 +26,7 @@ const ICONS: Record<string, React.ReactNode> = {
   'heatmap': <Table className="w-5 h-5" />,
 };
 
-export function TemplateCard({ template, compatibility }: TemplateCardProps) {
+export function TemplateCard({ template, reason, isPossible }: TemplateCardProps) {
   const router = useRouter();
   const { selectTemplate, selectedTemplateId } = useTemplateStore();
   
@@ -58,11 +58,10 @@ export function TemplateCard({ template, compatibility }: TemplateCardProps) {
         </p>
       </div>
 
-      {compatibility && (
-        <div className="mt-3">
-          <Badge tone={compatibility.score > 20 ? 'success' : 'warning'}>
-            {compatibility.score > 20 ? 'Good fit for your data' : 'Possible with your data'}
-          </Badge>
+      {(reason || isPossible) && (
+        <div className="mt-3 space-y-1">
+          <Badge tone={reason ? 'success' : 'warning'}>{reason ? 'Good fit for your data' : 'Possible with your data'}</Badge>
+          {reason && <p className="text-xs text-text-secondary">{reason}</p>}
         </div>
       )}
       

@@ -1,54 +1,34 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { Row } from '@/lib/charts/values';
+import { inferColumnTypes } from '@/lib/parser/column-inference';
+import { recordsToRows } from '@/lib/parser/records';
+import { getTemplateDefaultData } from '@/lib/sample-data/template-defaults';
 import { getQuickRecommendations } from '../recommender';
-import type { ColumnProfile } from '../../parser/types';
 
-describe('AI Multi-Template Recommender', () => {
-  it('ranks Clinical Pedigree Tree #1 for Pedigree PRO family columns', () => {
-    const pedigreeCols: ColumnProfile[] = [
-      { name: 'individualId', inferredType: 'text', confidence: 1, uniqueCount: 5, nullCount: 0, totalCount: 5, sampleValues: ['I-1', 'I-2'] },
-      { name: 'sex', inferredType: 'categorical', confidence: 1, uniqueCount: 2, nullCount: 0, totalCount: 5, sampleValues: ['male', 'female'] },
-      { name: 'affected', inferredType: 'boolean', confidence: 1, uniqueCount: 2, nullCount: 0, totalCount: 5, sampleValues: [true, false] },
-      { name: 'genotype', inferredType: 'text', confidence: 1, uniqueCount: 3, nullCount: 0, totalCount: 5, sampleValues: ['wt', 'c.5266dupC'] },
-      { name: 'proband', inferredType: 'boolean', confidence: 1, uniqueCount: 2, nullCount: 0, totalCount: 5, sampleValues: [true, false] },
-    ];
+const recommend = (records: Row[]) => {
+  const { headers, rows } = recordsToRows(records);
+  return getQuickRecommendations({ headers, rows, columns: inferColumnTypes(headers, rows) });
+};
 
-    const recommendations = getQuickRecommendations(pedigreeCols);
-    expect(recommendations.length).toBeGreaterThan(0);
-    expect(recommendations[0].templateId).toBe('pedigree-tree');
-    expect(recommendations[0].suggestedMappings).toHaveProperty('individualId');
-    expect(recommendations[0].suggestedMappings).toHaveProperty('sex');
-    expect(recommendations[0].suggestedMappings).toHaveProperty('affected');
+describe('the recommended figures', () => {
+  it.each([
+    ['pedigree-tree', ['individualId', 'sex', 'affected', 'paternalId']],
+    ['mutation-lollipop', ['pos', 'count']],
+    ['volcano-plot', ['x', 'y', 'label']],
+  ])('puts %s first for its own table, with its columns', (id, roles) => {
+    const [first] = recommend(getTemplateDefaultData(id));
+    expect(first.templateId).toBe(id);
+    for (const role of roles) expect(first.suggestedMappings).toHaveProperty(role);
   });
 
-  it('ranks Mutation Lollipop Plot #1 for variant recurrence columns', () => {
-    const mutationCols: ColumnProfile[] = [
-      { name: 'pos', inferredType: 'numerical', confidence: 1, uniqueCount: 10, nullCount: 0, totalCount: 10, sampleValues: [175, 248] },
-      { name: 'count', inferredType: 'numerical', confidence: 1, uniqueCount: 8, nullCount: 0, totalCount: 10, sampleValues: [48, 62] },
-      { name: 'hgvsp', inferredType: 'genomic_id', confidence: 1, uniqueCount: 10, nullCount: 0, totalCount: 10, sampleValues: ['p.R175H'] },
-      { name: 'mutation_type', inferredType: 'categorical', confidence: 1, uniqueCount: 3, nullCount: 0, totalCount: 10, sampleValues: ['missense'] },
-    ];
-
-    const recommendations = getQuickRecommendations(mutationCols);
-    expect(recommendations.length).toBeGreaterThan(0);
-    expect(recommendations[0].templateId).toBe('mutation-lollipop');
-    expect(recommendations[0].suggestedMappings).toHaveProperty('pos');
-    expect(recommendations[0].suggestedMappings).toHaveProperty('count');
-  });
-
-  it('ranks Volcano Plot #1 for RNA-seq differential expression columns', () => {
-    const diffExpCols: ColumnProfile[] = [
-      { name: 'gene_symbol', inferredType: 'genomic_id', confidence: 1, uniqueCount: 100, nullCount: 0, totalCount: 100, sampleValues: ['TP53'] },
-      { name: 'log2FoldChange', inferredType: 'numerical', confidence: 1, uniqueCount: 95, nullCount: 0, totalCount: 100, sampleValues: [2.3] },
-      { name: 'pvalue', inferredType: 'numerical', confidence: 1, uniqueCount: 99, nullCount: 0, totalCount: 100, sampleValues: [0.0001] },
-      { name: 'padj', inferredType: 'numerical', confidence: 1, uniqueCount: 98, nullCount: 0, totalCount: 100, sampleValues: [0.001] },
-    ];
-
-    const recommendations = getQuickRecommendations(diffExpCols);
-    expect(recommendations.length).toBeGreaterThan(0);
-    expect(recommendations[0].templateId).toBe('volcano-plot');
+  it('gives at most three, each with its own reason', () => {
+    const rows = ['A', 'B'].flatMap((arm) => Array.from({ length: 12 }, (_, i) => ({ arm, age: 40 + i, crp: i * 1.3 })));
+    const found = recommend(rows);
+    expect(found.length).toBe(3);
+    expect(new Set(found.map(({ rationale }) => rationale)).size).toBe(3);
   });
 
   it('recommends nothing when there is no data', () => {
-    expect(getQuickRecommendations([])).toEqual([]);
+    expect(recommend([])).toEqual([]);
   });
 });

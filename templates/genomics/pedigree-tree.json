@@ -12,7 +12,7 @@
       {
         "name": "individualId",
         "label": "Individual ID",
-        "acceptedTypes": ["string", "text", "categorical", "genomic_id"]
+        "acceptedTypes": ["string", "text", "categorical", "genomic_id", "numerical"]
       },
       {
         "name": "sex",
@@ -29,12 +29,12 @@
       {
         "name": "paternalId",
         "label": "Father ID",
-        "acceptedTypes": ["string", "text", "categorical"]
+        "acceptedTypes": ["string", "text", "categorical", "numerical"]
       },
       {
         "name": "maternalId",
         "label": "Mother ID",
-        "acceptedTypes": ["string", "text", "categorical"]
+        "acceptedTypes": ["string", "text", "categorical", "numerical"]
       },
       {
         "name": "genotype",

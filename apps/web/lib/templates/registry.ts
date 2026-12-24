@@ -1,5 +1,6 @@
-import { isTypeCompatible, matchByName, suggestMappings } from './column-matching';
-import { TemplateConfig, TemplateSchema } from './schema';
+import { rollup } from 'd3';
+import { isTypeCompatible } from './column-matching';
+import { TemplateConfig, TemplateSchema, type TemplateSlot } from './schema';
 import barChart from '../../../../templates/universal/bar-chart.json';
 import scatterPlot from '../../../../templates/universal/scatter-plot.json';
 import lineChart from '../../../../templates/universal/line-chart.json';
@@ -28,15 +29,15 @@ const rawTemplates = [
 
 export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchema.parse(t));
 export type { ColumnProfile } from '../parser/types';
-import type { ColumnProfile } from '../parser/types';
+import type { ColumnProfile, ColumnType } from '../parser/types';
 
-const POINTS_PER_MATCHED_NAME = 5;
-
-export interface CompatibleTemplate {
-  template: TemplateConfig;
-  score: number;
-  reason: string;
-  mappings: Record<string, string>;
+/**
+ * True when each role can have a column of its own. "free" counts the columns of each type that have no role yet.
+ * It tries types and not single columns, because a table can have hundreds of columns.
+ */
+function canFill([slot, ...others]: TemplateSlot[], free: Map<ColumnType, number>): boolean {
+  if (!slot) return true;
+  return [...free].some(([type, count]) => count > 0 && isTypeCompatible(type, slot.acceptedTypes) && canFill(others, new Map(free).set(type, count - 1)));
 }
 
 export class TemplateRegistry {
@@ -62,25 +63,12 @@ export class TemplateRegistry {
     );
   }
 
-  /** Ranks the templates that can draw the given columns, best fit first. */
-  static getCompatible(columns: ColumnProfile[]): CompatibleTemplate[] {
-    return templates
-      .filter(({ dataRequirements: { minColumns, requiredSlots } }) =>
-        columns.length >= minColumns &&
-        requiredSlots.every((slot) => columns.some((c) => isTypeCompatible(c.inferredType, slot.acceptedTypes)))
-      )
-      .map((template) => {
-        const matches = Object.keys(matchByName(template, columns)).length;
-        const boost = template.detectionRules?.confidenceBoost ?? 1;
-        return {
-          template,
-          score: 10 + matches * POINTS_PER_MATCHED_NAME * boost,
-          reason: matches > 0
-            ? 'Your column names and types fit this figure.'
-            : 'Your column types fit this figure.',
-          mappings: suggestMappings(template, columns),
-        };
-      })
-      .sort((a, b) => b.score - a.score);
+  /** The templates that have a different column of the right type for every role. It says nothing about how well they fit. */
+  static getPossible(columns: ColumnProfile[]): TemplateConfig[] {
+    const free = rollup(columns, (same) => same.length, ({ inferredType }) => inferredType);
+    return templates.filter(({ dataRequirements: { minColumns, requiredSlots, alternativeSlots } }) =>
+      columns.length >= minColumns &&
+      (canFill(requiredSlots, free) || (alternativeSlots.length > 0 && canFill(alternativeSlots, free)))
+    );
   }
 }

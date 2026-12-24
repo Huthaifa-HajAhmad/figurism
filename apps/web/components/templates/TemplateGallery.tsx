@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { TemplateRegistry } from '../../lib/templates/registry';
+import { suggestFigures } from '../../lib/templates/suggest-figures';
 import { TemplateCard } from './TemplateCard';
 import { Search } from 'lucide-react';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
@@ -14,10 +15,6 @@ export function TemplateGallery() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const { parsedData } = useDataStore();
-
-  const columns = useMemo(() => {
-    return parsedData?.columns || [];
-  }, [parsedData]);
 
   const templates = useMemo(() => {
     let result = TemplateRegistry.getAll();
@@ -36,17 +33,15 @@ export function TemplateGallery() {
   }, [activeCategory, searchQuery]);
 
   const scoredTemplates = useMemo(() => {
-    const scores = columns.length > 0 ? TemplateRegistry.getCompatible(columns) : [];
-    const scoreMap = new Map(scores.map(s => [s.template.id, s]));
-    
-    // Sort templates by score if any
-    return [...templates].sort((a, b) => {
-       const scoreA = scoreMap.get(a.id)?.score || 0;
-       const scoreB = scoreMap.get(b.id)?.score || 0;
-       return scoreB - scoreA;
-    }).map(t => ({ template: t, compatibility: scoreMap.get(t.id) }));
-
-  }, [templates, columns]);
+    const suggested = parsedData ? suggestFigures(parsedData) : [];
+    const possible = parsedData ? TemplateRegistry.getPossible(parsedData.columns) : [];
+    // The suggested templates come first, then the ones that the user could also draw.
+    const order = [...new Set([...suggested.map(({ template }) => template), ...possible])];
+    const rankOf = (template: (typeof templates)[number]) => (order.includes(template) ? order.indexOf(template) : order.length);
+    return [...templates].sort((a, b) => rankOf(a) - rankOf(b)).map((template) => ({
+      template, isPossible: possible.includes(template), reason: suggested.find((figure) => figure.template === template)?.reason,
+    }));
+  }, [templates, parsedData]);
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4">
@@ -69,8 +64,8 @@ export function TemplateGallery() {
       {/* Grid */}
       {scoredTemplates.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {scoredTemplates.map(({ template, compatibility }) => (
-            <TemplateCard key={template.id} template={template} compatibility={compatibility} />
+          {scoredTemplates.map(({ template, ...fit }) => (
+            <TemplateCard key={template.id} template={template} {...fit} />
           ))}
         </div>
       ) : (

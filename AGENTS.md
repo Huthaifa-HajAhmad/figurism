@@ -44,6 +44,9 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - `lib/charts/group-facts.ts` reads what a table says about groups: sizes, values far from the others, limits, and repeated subjects (`subjects.ts`).
   `lib/charts/suggest-test.ts` makes one suggestion or one question from these facts. It never sees a p-value. Where a fact only raises a doubt,
   it asks the user, because choosing a test with another test changes how often false results appear.
+- `lib/templates/suggest-figures.ts` suggests figures. `table-facts.ts` finds the role of each column from its name and its values. `key-figures.ts` checks the values
+  for figures that need certain columns, and `shape-figures.ts` finds general figures from the shape of the table. A new chart needs a rule in one of them,
+  and a table in `__tests__/example-tables.ts`, which shows how often the first suggestion is right.
 - `lib/charts/compared-groups.ts` reads the groups for the facts, for the tests and for the charts, so all three use the same values.
 
 ## Rules that protect the science

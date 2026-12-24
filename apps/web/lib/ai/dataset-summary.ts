@@ -124,6 +124,6 @@ export function summarizeDataset(headers: string[], rows: unknown[][], columns: 
       ...describeGroups(columns, rows),
       ...describeCorrelations(numericColumns),
     ],
-    suggestedFigures: getQuickRecommendations(columns),
+    suggestedFigures: getQuickRecommendations({ headers, rows, columns }),
   };
 }

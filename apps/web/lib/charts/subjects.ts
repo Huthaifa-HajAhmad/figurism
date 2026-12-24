@@ -1,3 +1,4 @@
+import { rollup } from 'd3';
 import { toWords } from '../templates/column-words';
 import type { ComparedGroup } from './compared-groups';
 
@@ -27,7 +28,8 @@ const UNCLEAR_WORDS = /^(sample|specimen|pair|replicate|rep|id|code)s?(id)?$/;
 /** Words that only say that a column holds names. "patient_age" has another word, so it is no list of patients. */
 const NAMING_WORDS = /^(id|no|nr|number|code|name|label)s?$/;
 
-function readName(column: string): 'subject' | 'unclear' | null {
+/** What the name of a column says about its entries: "patient_id" names subjects, and "sample" can be a subject or something else. */
+export function nameKindOf(column: string): 'subject' | 'unclear' | null {
   const words = toWords(column);
   const others = words.filter((word) => !NAMING_WORDS.test(word));
   if (others.length > 0 && others.every((word) => SUBJECT_WORDS.test(word))) return 'subject';
@@ -52,11 +54,11 @@ function isSimpleCount(labels: string[]): boolean {
 }
 
 function countSubjects({ column, groups }: Candidate, isSubject: boolean, areTimePoints: boolean): SubjectFacts {
-  const lists = groups.map(labelsOf);
-  const sets = lists.map((list) => new Set(list));
-  const all = [...new Set(lists.flat())];
-  const placesOf = (label: string) => sets.filter((set) => set.has(label)).length;
-  const repeated = all.filter((label) => lists.some((list) => list.indexOf(label) !== list.lastIndexOf(label)));
+  // The number of values of each subject in each group. Large tables have many subjects, so everything is counted once.
+  const counts = groups.map((found) => rollup(labelsOf(found), (list) => list.length, (label) => label));
+  const all = [...new Set(counts.flatMap((count) => [...count.keys()]))];
+  const placesOf = (label: string) => counts.filter((count) => count.has(label)).length;
+  const repeated = all.filter((label) => counts.some((count) => (count.get(label) ?? 0) > 1));
   const shared = all.filter((label) => placesOf(label) > 1);
   return {
     column,
@@ -73,7 +75,7 @@ function countSubjects({ column, groups }: Candidate, isSubject: boolean, areTim
 /** Looks for a column with subjects: first by its name, then by its values. null when there is none. */
 export function findSubjects(columns: string[], readGroups: (column: string) => ComparedGroup[], areTimePoints: boolean): SubjectFacts | null {
   const candidates = columns
-    .map((column) => ({ column, kind: readName(column), groups: readGroups(column) }))
+    .map((column) => ({ column, kind: nameKindOf(column), groups: readGroups(column) }))
     .filter(({ groups }) => groups.some((group) => labelsOf(group).length > 0));
   const found = candidates.find(({ kind }) => kind === 'subject') ?? candidates.find(({ kind }) => kind === 'unclear') ?? candidates.find(isCrossed);
   return found ? countSubjects(found, found.kind === 'subject', areTimePoints) : null;
