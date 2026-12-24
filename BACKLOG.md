@@ -15,7 +15,6 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 
 ## Waiting for a decision or access
 
-- Remote repository, and automatic checks on every change.
 - Google sign-in keys and a PostgreSQL database, to test accounts and saving on the server.
 - Text of the terms and privacy pages.
 - Hosting.
