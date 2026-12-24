@@ -21,13 +21,21 @@
     {
       "id": "NW",
       "name": "New workspace"
+    },
+    {
+      "id": "ST",
+      "name": "Statistics"
+    },
+    {
+      "id": "SAE",
+      "name": "Saving and export"
     }
   ],
   "tasks": [
     {
       "id": "FG-01",
       "title": "Say which studies a forest plot leaves out",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -42,17 +50,22 @@
           "at": "2026-12-24T11:26:58Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:36:03Z",
+          "by": "claude-code",
+          "text": "The forest plot names the columns and the number of studies that it leaves out because of an empty cell or a limit such as >10. Tested with the shared test for left-out rows."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:26:58Z",
-        "by": "human"
+        "at": "2026-12-24T12:30:25Z",
+        "by": "claude-code"
       }
     },
     {
       "id": "FG-02",
       "title": "Make radar charts readable at one journal column",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -67,17 +80,22 @@
           "at": "2026-12-24T11:27:00Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:36:04Z",
+          "by": "claude-code",
+          "text": "The web of the radar chart is as large as its axis names allow. The legend stands where it leaves the larger web. Checked at 314, 321 and 692 pixels with pictures. The side margins no longer change this chart, so the editor hides them."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:27:00Z",
-        "by": "human"
+        "at": "2026-12-24T12:36:03Z",
+        "by": "claude-code"
       }
     },
     {
       "id": "FG-03",
       "title": "Read bar chart errors from a column",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -92,17 +110,22 @@
           "at": "2026-12-24T11:27:03Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:36:04Z",
+          "by": "claude-code",
+          "text": "The bar chart has an optional column for the error of each bar (SD, SEM or half of a confidence interval). The note names the column and its meaning, and counts bars without an error. The column is used only when every bar has exactly one row."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:27:03Z",
-        "by": "human"
+        "at": "2026-12-24T12:36:04Z",
+        "by": "claude-code"
       }
     },
     {
       "id": "FG-04",
       "title": "Move the family tree to the shared chart helpers",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -122,17 +145,22 @@
           "at": "2026-12-24T11:33:42Z",
           "by": "claude-code",
           "text": "Please also check the text size: in the example tree at one journal column (89 mm), the smallest text is about 4 pt. Nature Genetics asks for 5 pt or more."
+        },
+        {
+          "at": "2026-12-24T12:48:18Z",
+          "by": "claude-code",
+          "text": "The family tree uses the frame, title, legend places and text labels of the other charts. Long notes break into lines. The three large files are replaced by small ones, all below 300 lines. Checked against 554 generated trees: symbols, labels and lines inside the tree stay the same, apart from two corrected errors in the old lines and one bar that moved to another height. Text is at least 5 pt where the names leave room, also in the example at 89 mm. New for the user: the title and the legend look like in the other charts, a text label from the editor appears where the user puts it, and long lines no longer cross the names."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:27:06Z",
-        "by": "human"
+        "at": "2026-12-24T12:36:32Z",
+        "by": "claude-code"
       }
     },
     {
       "id": "DAP-01",
       "title": "Find more personal data during upload",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -142,8 +170,17 @@
           "at": "2026-12-24T09:05:47Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:54:41Z",
+          "by": "claude-code",
+          "text": "The upload page now finds names in small letters in a column \"Name\", and dates in columns such as date_of_death or diagnosis_date, also when they are written as 12.03.98 or March 2019. A Name column counts when the table is about people (it has age, sex or similar) or when the names contain common first names. None of the 15 example tables gives a false alarm. Still not found: a table with only a Name column and rare first names in small letters."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T12:51:45Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "AAL-01",
@@ -212,7 +249,7 @@
     {
       "id": "FG-05",
       "title": "Say on every chart which rows are left out",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -237,7 +274,7 @@
     {
       "id": "FG-06",
       "title": "Use the whole palette in heatmaps",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -262,7 +299,7 @@
     {
       "id": "FG-07",
       "title": "Label raw fold changes correctly in the volcano plot",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -287,7 +324,7 @@
     {
       "id": "FG-08",
       "title": "Make every editor control work, or hide it",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -312,7 +349,7 @@
     {
       "id": "FG-09",
       "title": "Do not repeat colours for different groups without a warning",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -332,7 +369,7 @@
     {
       "id": "DAP-02",
       "title": "Read identifiers, European numbers and older files correctly",
-      "state": "proposed",
+      "state": "todo",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -341,16 +378,27 @@
     {
       "id": "DAP-03",
       "title": "Close gaps in the search for personal data",
-      "state": "proposed",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. A column called \"Name\" with names in small letters is not found, and neither is a \"doctor\" column with values such as \"Dr. Ann Lee\". The replacement of a birth date by an age is also wrong in some cases: 28/02/1980 cannot be read, 05/01/1980 is read in the American order, and a birth date in the year 2090 gives an age of 64.\n\nFinished: these columns are found, day-first dates work, impossible dates are refused, and the app says that the age is the age today, not at the time of the study."
+      "desc": "Bug. A column called \"Name\" with names in small letters is not found, and neither is a \"doctor\" column with values such as \"Dr. Ann Lee\". The replacement of a birth date by an age is also wrong in some cases: 28/02/1980 cannot be read, 05/01/1980 is read in the American order, and a birth date in the year 2090 gives an age of 64.\n\nFinished: these columns are found, day-first dates work, impossible dates are refused, and the app says that the age is the age today, not at the time of the study.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:54:42Z",
+          "by": "claude-code",
+          "text": "Doctors are found, also as \"Dr. Ann Lee\" in any column. Dates of birth: the whole column decides whether the day or the month comes first. A date that does not exist, lies in the future or can mean two different ages becomes REDACTED instead of a wrong age. The dialog says that the age is the age today, and the new column is called dob_AGE_TODAY, so the figure says it too."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T12:51:46Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-10",
       "title": "Keep the legend of a survival curve inside a one-column figure",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T11:10:08Z",
       "by": "claude-code",
@@ -375,7 +423,7 @@
     {
       "id": "NW-01",
       "title": "Give the app the calm look of the workspace",
-      "state": "doing",
+      "state": "done",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
@@ -385,6 +433,11 @@
           "at": "2026-12-24T11:41:35Z",
           "by": "claude-code",
           "text": "Plan: put colours, font and shared controls in one place, then move every page to them. Exported figures are compared before and after. Work happens on the branch design/calm-look."
+        },
+        {
+          "at": "2026-12-24T12:45:46Z",
+          "by": "claude-code",
+          "text": "Every page uses one set of calm colours, one interface font, line icons and shared controls. Verified: the exported drawings of all chart types are the same as before, and the accessibility tests pass on all pages. A second reviewer checked it and its 11 findings are repaired. Please look at the pages on the branch design/workspace-frame."
         }
       ],
       "started": {
@@ -409,7 +462,14 @@
       "deps": ["NW-01"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "The figure stays in the middle. A bar at the bottom shows and hides the table, the fixes and the settings. Focus hides everything except the figure, and settings then open next to the pressed part.\n\nThe tools can also be opened with single keys. These keys need a switch to turn them off, because they can disturb people who use speech input.\n\nFinished: the editor works in the new frame on wide and small screens, and with the keyboard alone."
+      "desc": "The figure stays in the middle. A bar at the bottom shows and hides the table, the fixes and the settings. Focus hides everything except the figure, and settings then open next to the pressed part.\n\nThe tools can also be opened with single keys. These keys need a switch to turn them off, because they can disturb people who use speech input.\n\nFinished: the editor works in the new frame on wide and small screens, and with the keyboard alone.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "Built on the branch design/workspace-frame: dock, focus, Go to, single keys with a switch, wide and small screens. It can be started and finished here once NW-01 is accepted."
+        }
+      ]
     },
     {
       "id": "NW-04",
@@ -419,7 +479,14 @@
       "deps": ["NW-03"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "Pointing at a row marks its place in the figure, and pressing a mark shows its row. Rows that the chart leaves out can be listed. In the volcano plot, the cut-off lines can be dragged.\n\nFinished: this works for every chart in which a row has a mark of its own. Other charts say why a row has none."
+      "desc": "Pointing at a row marks its place in the figure, and pressing a mark shows its row. Rows that the chart leaves out can be listed. In the volcano plot, the cut-off lines can be dragged.\n\nFinished: this works for every chart in which a row has a mark of its own. Other charts say why a row has none.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "Built on the same branch: table beside the figure with a line to each mark, list of rows that are left out, cut-off lines and names that can be dragged. It works for volcano, scatter, Manhattan, forest, lollipop and family tree. Other charts say why a row has no mark."
+        }
+      ]
     },
     {
       "id": "NW-05",
@@ -429,7 +496,14 @@
       "deps": ["NW-03", "FG-05"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "A numbered list of open points, with the same number at the place in the figure. First checks: rows that are left out but not mentioned, text below the limit of the journal, names printed on top of points, axis names that are still column names, and marks that the caption does not explain.\n\nTo decide: does an open point stop the export, or only warn?\n\nFinished: each check has a test, and each point can be repaired from the list or leads to the right setting."
+      "desc": "A numbered list of open points, with the same number at the place in the figure. First checks: rows that are left out but not mentioned, text below the limit of the journal, names printed on top of points, axis names that are still column names, and marks that the caption does not explain.\n\nTo decide: does an open point stop the export, or only warn?\n\nFinished: each check has a test, and each point can be repaired from the list or leads to the right setting.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "Built on the same branch: checks for example data, missing columns, rows without a mark, names on marks, axis titles that are column names, texts outside the page and small texts. An open point only warns before the export. Not built: marks that the caption does not explain."
+        }
+      ]
     },
     {
       "id": "NW-06",
@@ -439,12 +513,19 @@
       "deps": ["NW-02", "NW-03"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same."
+      "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "First part built on the same branch: the composed figure stands on a journal page with its caption, and a pressed panel opens in the editor. Still needs NW-02: a composition is kept only while the app is open."
+        }
+      ]
     },
     {
       "id": "FG-11",
       "title": "Convert log10 and ln fold changes in the volcano plot",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:00:17Z",
       "by": "claude-code",
@@ -460,6 +541,142 @@
         "at": "2026-12-24T12:05:17Z",
         "by": "claude-code"
       }
+    },
+    {
+      "id": "FG-12",
+      "title": "Say when a lollipop figure guesses the protein length",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Bug. Without a length in the data, the figure takes the last mutation as a hint for the length of the protein, and it also guesses the borders of domains. Nothing in the figure says so.\n\nFinished: the length and the domain borders come from the user or the table, and a note names everything that is estimated."
+    },
+    {
+      "id": "FG-13",
+      "title": "Use neutral names in the radar example",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "The example shows invented scores for real tools (DeepVariant, GATK4-HC, Clair3). Somebody could take them for results.\n\nFinished: the example compares Method A, B and C."
+    },
+    {
+      "id": "FG-14",
+      "title": "Show the single values on bar, box and violin charts",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Many journals ask for the single data points when groups are small. Today these charts show only the summary.\n\nFinished: the user can switch the points on, every value has one point, and points do not hide each other completely. For small groups the editor suggests it."
+    },
+    {
+      "id": "FG-15",
+      "title": "Set axis limits, log scale, group order and group colours",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently."
+    },
+    {
+      "id": "FG-16",
+      "title": "Fit all text sizes to the journal",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Journals print text of about 5 to 7 pt. Most charts use fixed sizes, so text can be too large in one column. NW-05 only reports such texts.\n\nFinished: every chart starts with text sizes inside the range of the chosen journal, and names still do not cover each other."
+    },
+    {
+      "id": "FG-17",
+      "title": "Offer more kinds of figures",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Missing for genetics: PCA or UMAP plots, dot plots for enriched pathways, oncoprints, UpSet plots, and the table of patient characteristics (Table 1).\n\nTo decide: which one comes first? I suggest the PCA/UMAP plot and the enrichment dot plot, because they need the least new code.\n\nFinished: each new kind has example data, a description for screen readers and notes for rows that are left out."
+    },
+    {
+      "id": "DAP-04",
+      "title": "Say in the figure when a large file was cut",
+      "state": "todo",
+      "group": "DAP",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Bug. From a file above 10 MB only the first 10,000 rows are used. The figure itself does not say it, so it can look complete.\n\nFinished: the figure and its description carry a note with the number of rows used."
+    },
+    {
+      "id": "DAP-05",
+      "title": "Turn wide tables into the shape a chart needs",
+      "state": "todo",
+      "group": "DAP",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Lab tables often have one column for each group or sample. Most charts need one row for each value, so the user has to change the table in Excel first.\n\nFinished: the upload page recognises such a table, offers to change its shape, shows the result first, and recommends fitting charts."
+    },
+    {
+      "id": "ST-01",
+      "title": "Compare groups with a statistical test",
+      "state": "proposed",
+      "group": "ST",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Today the user types the stars above a bracket. The app cannot check them.\n\nFirst tests: t-test (Welch), Mann-Whitney, ANOVA with comparisons between the groups, and a correction for many tests.\n\nTo decide: may the app suggest a test, or does the user always choose?\n\nFinished: the figure names the test, the number of values and the p value. All results are checked against R."
+    },
+    {
+      "id": "ST-02",
+      "title": "Show how certain a survival curve is",
+      "state": "proposed",
+      "group": "ST",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Finished: the survival curve can show a 95% confidence band and the median survival with its interval, checked against the R package survival. When the median is not reached, the figure says so."
+    },
+    {
+      "id": "ST-03",
+      "title": "Calculate a ROC curve from scores",
+      "state": "proposed",
+      "group": "ST",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Today the table must already hold the finished rates. Most users have one score and one true result for each patient.\n\nFinished: the chart accepts both kinds of tables and shows the area under the curve with a confidence interval, checked against the R package pROC."
+    },
+    {
+      "id": "SAE-01",
+      "title": "Do not lose unsaved work",
+      "state": "proposed",
+      "group": "SAE",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Closing the editor loses all changes without a question.\n\nFinished: work is kept in the browser while the user edits, a warning comes before leaving with unsaved changes, and research data still leaves the browser only when the user saves the figure."
+    },
+    {
+      "id": "SAE-02",
+      "title": "Save composed figures",
+      "state": "proposed",
+      "group": "SAE",
+      "deps": ["NW-02"],
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "A figure with several panels exists only until the page is closed.\n\nFinished: it can be saved, opened and changed again, together with its layout, legend and caption."
+    },
+    {
+      "id": "SAE-03",
+      "title": "Give the export more choices",
+      "state": "proposed",
+      "group": "SAE",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "Finished: the user can choose the resolution of image files and export to PowerPoint, and more journals have their page sizes. A preview shows how the colours look to people with colour blindness."
+    },
+    {
+      "id": "AAL-06",
+      "title": "Check saved figures on the server as well",
+      "state": "proposed",
+      "group": "AAL",
+      "at": "2026-12-24T12:51:26Z",
+      "by": "claude-code",
+      "desc": "The browser asks for a decision about personal data before a figure goes to an account. The server trusts this answer, and it accepts any number of requests.\n\nFinished: the server refuses a figure without this decision, and limits the number of requests for each user. The size limit is part of AAL-01."
     }
   ]
 }

@@ -1,180 +1,77 @@
 import React from "react";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import type { CanvasData } from "./types";
+import type { EditorStyles } from "@/lib/figures/types";
+import { LEGEND_FONT_SIZE, TEXT_START, type LegendPlace } from "../chart-legend";
+import type { PedigreeEdge, PedigreeNode } from "./types";
 
-interface LegendItem {
-  key: string;
+type Family = { nodes: PedigreeNode[]; edges: PedigreeEdge[] };
+
+interface Entry {
   label: string;
-  renderIcon: (s: number, stroke: string) => React.ReactNode;
+  isShown: (family: Family) => boolean;
+  icon: (stroke: string) => React.ReactNode;
 }
+
+/** The size of a symbol in the legend. Its middle is at (0, 0). */
+const SIZE = 12;
+const HALF = SIZE / 2;
+
+const Square = ({ stroke, fill = "#FFFFFF" }: { stroke: string; fill?: string }) => (
+  <rect x={-HALF} y={-HALF} width={SIZE} height={SIZE} fill={fill} stroke={stroke} strokeWidth={1.5} />
+);
+const Circle = ({ stroke }: { stroke: string }) => <circle r={HALF} fill="#FFFFFF" stroke={stroke} strokeWidth={1.5} />;
+const Slash = ({ stroke }: { stroke: string }) => <line x1={-HALF - 2} y1={HALF + 2} x2={HALF + 2} y2={-HALF - 2} stroke={stroke} strokeWidth={1.5} />;
+
+const ENTRIES: Entry[] = [
+  { label: "Male", isShown: () => true, icon: (stroke) => <Square stroke={stroke} /> },
+  { label: "Female", isShown: () => true, icon: (stroke) => <Circle stroke={stroke} /> },
+  { label: "Affected", isShown: ({ nodes }) => nodes.some((node) => node.affected), icon: (stroke) => <Square stroke={stroke} fill={stroke} /> },
+  {
+    label: "Carrier",
+    isShown: ({ nodes }) => nodes.some((node) => node.carrier),
+    icon: (stroke) => <><Circle stroke={stroke} /><circle r={SIZE * 0.28} fill={stroke} /></>,
+  },
+  {
+    label: "Deceased",
+    isShown: ({ nodes }) => nodes.some((node) => node.deceased && !node.stillbirth),
+    icon: (stroke) => <><Square stroke={stroke} /><Slash stroke={stroke} /></>,
+  },
+  {
+    label: "Proband",
+    isShown: ({ nodes }) => nodes.some((node) => node.proband),
+    icon: (stroke) => (
+      <>
+        <line x1={-2} y1={HALF} x2={HALF} y2={-2} stroke={stroke} strokeWidth={1.8} strokeLinecap="round" />
+        <polygon points={`${HALF + 1},-3 ${HALF - 1},3 ${HALF - 5},-1`} fill={stroke} />
+        <text x={-5} y={HALF + 2} textAnchor="middle" fontFamily={BODY_FONT} fontSize={9} fontWeight="bold" fill={stroke}>P</text>
+      </>
+    ),
+  },
+  {
+    label: "Consanguineous",
+    isShown: ({ edges }) => edges.some((edge) => edge.type === "consanguinity"),
+    icon: (stroke) => [-2.2, 2.2].map((y) => <line key={y} x1={-HALF - 1} y1={y} x2={HALF + 1} y2={y} stroke={stroke} strokeWidth={1.4} />),
+  },
+  {
+    label: "Stillbirth (SB)",
+    isShown: ({ nodes }) => nodes.some((node) => node.stillbirth || node.type === "sab"),
+    icon: (stroke) => <><Square stroke={stroke} /><Slash stroke={stroke} /></>,
+  },
+];
 
 /** Only the symbols that appear in this family are explained. */
-export function getActiveLegendItems(canvasData: CanvasData): LegendItem[] {
-  const items: LegendItem[] = [];
+export const legendItems = (family: Family, color: string) => ENTRIES.filter(({ isShown }) => isShown(family)).map(({ label }) => ({ label, color }));
 
-  // 1. Male & Female
-  items.push({
-    key: "male",
-    label: "Male",
-    renderIcon: (s, strk) => (
-      <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} rx={0.5} />
-    ),
-  });
-
-  items.push({
-    key: "female",
-    label: "Female",
-    renderIcon: (s, strk) => (
-      <circle cx={0} cy={0} r={s / 2} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} />
-    ),
-  });
-
-  // 2. Affected
-  const hasAffected = canvasData.nodes.some((n) => n.affected);
-  if (hasAffected) {
-    items.push({
-      key: "affected",
-      label: "Affected",
-      renderIcon: (s, strk) => (
-        <rect x={-s / 2} y={-s / 2} width={s} height={s} fill={strk} stroke={strk} strokeWidth={1.5} rx={0.5} />
-      ),
-    });
-  }
-
-  // 3. Carrier
-  const hasCarrier = canvasData.nodes.some((n) => n.carrier);
-  if (hasCarrier) {
-    items.push({
-      key: "carrier",
-      label: "Carrier",
-      renderIcon: (s, strk) => (
-        <>
-          <circle cx={0} cy={0} r={s / 2} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} />
-          <circle cx={0} cy={0} r={s * 0.28} fill={strk} />
-        </>
-      ),
-    });
-  }
-
-  // 4. Deceased
-  const hasDeceased = canvasData.nodes.some((n) => n.deceased && !n.stillbirth);
-  if (hasDeceased) {
-    items.push({
-      key: "deceased",
-      label: "Deceased",
-      renderIcon: (s, strk) => (
-        <>
-          <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.5} rx={0.5} />
-          <line x1={-s / 2 - 2} y1={s / 2 + 2} x2={s / 2 + 2} y2={-s / 2 - 2} stroke={strk} strokeWidth={1.5} />
-        </>
-      ),
-    });
-  }
-
-  // 5. Proband
-  const hasProband = canvasData.nodes.some((n) => n.proband);
-  if (hasProband) {
-    items.push({
-      key: "proband",
-      label: "Proband",
-      renderIcon: (s, strk) => (
-        <g>
-          <line x1={-s * 0.7} y1={s * 0.7} x2={0} y2={0} stroke={strk} strokeWidth={1.8} strokeLinecap="round" />
-          <polygon points={`0,0 ${-2},${5} ${-5},${2}`} fill={strk} />
-          <text x={-s * 0.9} y={s * 0.9} textAnchor="middle" fontSize={s * 0.75} fontWeight="bold" fill={strk} fontFamily={BODY_FONT}>
-            P
-          </text>
-        </g>
-      ),
-    });
-  }
-
-  // 6. Consanguinity
-  const hasConsang = canvasData.edges.some((e) => e.type === "consanguinity");
-  if (hasConsang) {
-    items.push({
-      key: "consanguinity",
-      label: "Consanguineous",
-      renderIcon: (s, strk) => (
-        <g>
-          <line x1={-s * 0.75} y1={-2.2} x2={s * 0.75} y2={-2.2} stroke={strk} strokeWidth={1.4} />
-          <line x1={-s * 0.75} y1={2.2} x2={s * 0.75} y2={2.2} stroke={strk} strokeWidth={1.4} />
-        </g>
-      ),
-    });
-  }
-
-  // 7. Stillbirth
-  const hasStillbirth = canvasData.nodes.some((n) => n.stillbirth || n.type === "sab");
-  if (hasStillbirth) {
-    items.push({
-      key: "stillbirth",
-      label: "Stillbirth",
-      renderIcon: (s, strk) => (
-        <>
-          <rect x={-s / 2} y={-s / 2} width={s} height={s} fill="#FFFFFF" stroke={strk} strokeWidth={1.2} />
-          <line x1={-s / 2 - 1} y1={s / 2 + 1} x2={s / 2 + 1} y2={-s / 2 - 1} stroke={strk} strokeWidth={1} />
-          <text x={s / 2 + 2} y={s / 2} fontSize={s * 0.65} fontWeight="bold" fill={strk} fontFamily={BODY_FONT}>
-            SB
-          </text>
-        </>
-      ),
-    });
-  }
-
-  return items;
-}
-
-/** The size of the legend box, and how its entries are spread over columns. */
-export function legendSize(itemCount: number, scaleFactor: number) {
-  const rows = itemCount <= 4 ? 1 : 2;
-  const columns = Math.ceil(itemCount / rows);
-  return {
-    columns,
-    width: (columns * 92 + 24) * scaleFactor,
-    height: (rows * 24 + 20) * scaleFactor,
-  };
-}
-
-interface PedigreeLegendProps {
-  items: LegendItem[];
-  size: ReturnType<typeof legendSize>;
-  x: number;
-  y: number;
-  scaleFactor: number;
-  stroke: string;
-}
-
-export function PedigreeLegend({ items, size, x, y, scaleFactor, stroke }: PedigreeLegendProps) {
-  const iconSize = 12 * scaleFactor;
+/** Explains the symbols, at the places that layoutFrame found for them. */
+export function PedigreeLegend({ places, styles }: { places: LegendPlace[]; styles?: EditorStyles }) {
   return (
-    <g transform={`translate(${x}, ${y})`} className="pedigree-publication-legend">
-      <rect
-        width={size.width}
-        height={size.height}
-        rx={6 * scaleFactor}
-        fill="#FFFFFF"
-        stroke="#E5E7EB"
-        strokeWidth={1.2 * scaleFactor}
-      />
-      {items.map((item, index) => {
-        const itemX = (12 + (index % size.columns) * 92) * scaleFactor;
-        const itemY = (22 + Math.floor(index / size.columns) * 24) * scaleFactor;
+    <g className="pedigree-publication-legend">
+      {places.map(({ lines, color, x, y }) => {
+        const label = lines.join(" ");
         return (
-          <g key={item.key} transform={`translate(${itemX}, ${itemY})`}>
-            <g transform={`translate(${iconSize / 2}, 0)`}>{item.renderIcon(iconSize, stroke)}</g>
-            <text
-              x={iconSize + 8 * scaleFactor}
-              y={0}
-              dominantBaseline="central"
-              fontSize={10.5 * scaleFactor}
-              fill="#374151"
-              fontFamily={BODY_FONT}
-              fontWeight="500"
-              style={{ userSelect: "none" }}
-            >
-              {item.label}
-            </text>
+          <g key={label} transform={`translate(${x}, ${y})`}>
+            <g transform={`translate(${HALF + 1}, 0)`}>{ENTRIES.find((entry) => entry.label === label)!.icon(color)}</g>
+            <text x={TEXT_START} y={4} fontFamily={styles?.fontFamily || BODY_FONT} fontSize={LEGEND_FONT_SIZE} fill="#374151">{label}</text>
           </g>
         );
       })}

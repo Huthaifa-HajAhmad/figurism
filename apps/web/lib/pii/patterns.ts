@@ -20,6 +20,22 @@ export const COLUMN_NAME_PATTERNS: [PiiType, RegExp][] = [
 
 const DATE = /^(?:(?:19|20)\d\d[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])[-/.](?:0?[1-9]|[12]\d|3[01])[-/.](?:19|20)\d\d)(?:[T ].*)?$/;
 
+/** "Dr. Lee" is a person in any column. */
+export const TITLED_NAME = /^(?:Dr|Prof|Mr|Mrs|Ms|Miss)\.? \p{Lu}[\p{L}.'’ -]*$/u;
+
+/** Column names that announce a date, and events that such columns are often named after. */
+export const ANNOUNCES_DATE = /\b(dates?|dod)\b/i;
+export const NAMES_DATED_EVENT = /\b(death|died|deceased|diagnosis|diagnosed|admitted|discharged)$/i;
+
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+/** Dates that are too short or too unusual to be recognised in any column: 12.3.98, 3/2019, 2019-03, 28 Feb 2019 and March 2019. */
+export const LOOSE_DATE = new RegExp(
+  `^(?:\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2}(?:\\d{2})?|(?:0?[1-9]|1[0-2])[-/.](?:19|20)\\d\\d|(?:19|20)\\d\\d[-/.](?:0?[1-9]|1[0-2])|(?:\\d{1,2}[-. ]+)?${MONTH}[-., ]+(?:\\d{1,2},? )?(?:\\d{4}|\\d{2}))$`,
+  'i'
+);
+/** Excel stores a date as the number of days since 1900. These are the years from 1954 to 2064. */
+export const EXCEL_DATE = /^[2-5]\d{4}$/;
+
 /**
  * Cell values that are personal data in any column. One matching cell is enough.
  * Plain numbers and single codes are left out on purpose: genomic positions, read counts and
@@ -33,6 +49,7 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
   ['MEDICAL_RECORD_NUMBER', /^MRN[-: ]?\d{4,10}$/i],
   ['ADDRESS', /^\d+\s+[A-Za-z\s]+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Ln|Lane)\b/i],
   ['DATE', DATE],
+  ['NAME', TITLED_NAME],
   // At least six words and 40 characters. DNA sequences are long too, but they have no spaces.
   ['FREE_TEXT', /^(?=(?:\S+\s+){5})[\s\S]{40,}$/],
 ];
@@ -41,5 +58,7 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
 export const PERSON_NAME = /^\p{Lu}[\p{L}.'’-]*(?:,? \p{Lu}[\p{L}.'’-]*)+$/u;
 
 /** Columns in which capitalized words are probably people, and not "Autosomal Dominant". */
-export const MAY_HOLD_PERSON_NAMES = /\b(name|label|patient|subject|participant|proband|relative|contact|physician|clinician)\b/i;
+export const MAY_HOLD_PERSON_NAMES = /\b(name|label|patient|subject|participant|proband|relative|contact|physician|clinician|doctor|surgeon|nurse|examiner)\b/i;
+/** Columns in which names in small letters are expected too. Any other word in the column name, as in "file name", means something else. */
+export const IS_NAME_COLUMN = /^names?$|\b(physician|clinician|doctor|surgeon|nurse|examiner)( name)?$/i;
 export const NAMES_SOMETHING_ELSE = /\b(gene|variant|disease|condition|drug|compound|pathway|species|cell|tissue|protein|sample|file)\b/i;

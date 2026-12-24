@@ -39,8 +39,12 @@ const TO_LOG2: Record<FoldChangeKind, { convert: (value: number) => number; name
 
 /** The kind that the name of a column speaks of. The logarithms come first, because "log10_ratio" holds no ratios. */
 function namedKind(column: string): FoldChangeKind | undefined {
-  // "log_10_fc" has the base as a word of its own, and "L2FC" is short for "log2 fold change".
-  const words = toWords(column.replace(/log[\W_]+(2|10)(?!\d)/i, 'log$1').replace(/(?<![a-z])l2[\W_]*(?=fc|fold)/i, 'log2_'));
+  const words = toWords(column).join(' ')
+    // "log_10_fc" has the base as a word of its own, and in "logEFC" it stands at the start of the next word.
+    .replace(/\blog (2|10|e)(?= |$|fc|fold|ratio)/, 'log$1 ')
+    // "L2FC" is short for "log2 fold change".
+    .replace(/\bl2 ?(?=fc|fold)/, 'log2 ')
+    .split(' ');
   return KIND_WORDS.find(([, pattern]) => words.some((word) => pattern.test(word)))?.[0];
 }
 

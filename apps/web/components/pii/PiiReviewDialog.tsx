@@ -11,7 +11,7 @@ import { useDataStore } from '@/stores/data-store';
 
 const ACTION_LABELS: Record<PiiType, string> = {
   NAME: 'Replace with SUBJECT_001, SUBJECT_002, …',
-  DATE_OF_BIRTH: 'Replace with the age in years',
+  DATE_OF_BIRTH: 'Replace with the age today. This is not the age at the time of the study.',
   DATE: 'Keep only the year',
   MEDICAL_RECORD_NUMBER: 'Replace with MRN_001, MRN_002, …',
   EMAIL: 'Empty the column',

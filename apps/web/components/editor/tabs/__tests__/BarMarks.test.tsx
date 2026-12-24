@@ -15,6 +15,12 @@ it('lets the user pick the kind of error bar for a bar chart only', () => {
   expect(screen.queryByLabelText('Error Bars')).toBeNull();
 });
 
+it('asks for the meaning of the errors when they come from a column', () => {
+  render(<MarksTab chartType="bar-chart" styles={{}} updateStyles={vi.fn()} errorColumn="spread" />);
+  const field = screen.getByLabelText('Meaning of "spread"') as HTMLSelectElement;
+  expect(field.options[0].text).toBe('Not stated');
+});
+
 it('offers categories and single bars for a bracket when bars are grouped', () => {
   const data = [{ dose: 'low', drug: 'A', value: 1 }, { dose: 'low', drug: 'B', value: 2 }, { dose: 'high', drug: 'A', value: 2 }];
   const { container } = render(

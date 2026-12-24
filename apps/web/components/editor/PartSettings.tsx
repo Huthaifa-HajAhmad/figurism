@@ -24,7 +24,9 @@ export function PartSettings({ editor, drafts, part, className }: PartSettingsPr
     <TabPanel name="editor" active={part} className={className}>
       {part === 'data' && <DataTab {...editor} />}
       {part === 'axes' && <AxesTab {...editor} />}
-      {part === 'marks' && <MarksTab {...editor} groupCount={chartGroups(chartType, data, mappings).length} />}
+      {part === 'marks' && (
+        <MarksTab {...editor} groupCount={chartGroups(chartType, data, mappings).length} errorColumn={mappings.yError} />
+      )}
       {part === 'annotations' && <AnnotationsTab editor={editor} drafts={drafts} />}
       {part === 'margins' && <MarginsTab {...editor} />}
     </TabPanel>

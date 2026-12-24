@@ -31,6 +31,15 @@ describe('createSharedLegend', () => {
     expect(legend.hasRepeatedColors).toBe(false);
   });
 
+  it('takes the colours of the first panel that shows groups, and never those of a heatmap', () => {
+    const heatmap = panel(0, 'heatmap', rows('a', 'b'), { x: 'arm', y: 'day', value: 'level' }, ['#0D7377', '#F7F7F7', '#E07A5F']);
+    const bars = panel(1, 'bar-chart', rows('Drug', 'Placebo'), { x: 'arm', y: 'level' }, ['#111111', '#222222']);
+    const lines = panel(2, 'line-chart', rows('Drug', 'Placebo'), { x: 'day', y: 'level', color: 'arm' }, ['#333333', '#444444']);
+    // The panels stand in the list in the order in which the user added them.
+    const legend = createSharedLegend([lines, bars, heatmap], undefined, 600)!;
+    expect(legend.items.map(({ color }) => color)).toEqual(['#111111', '#222222']);
+  });
+
   it('starts a new line when the figure is too narrow, and needs more height then', () => {
     const wide = createSharedLegend(panels, ['#111111', '#222222', '#333333'], 600)!;
     const narrow = createSharedLegend(panels, ['#111111', '#222222', '#333333'], 150)!;

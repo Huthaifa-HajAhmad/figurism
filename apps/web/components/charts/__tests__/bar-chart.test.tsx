@@ -89,3 +89,45 @@ describe('error bars', () => {
     expect(Math.max(...numbers('.error-bar line', 'y2'))).toBeLessThanOrEqual(400 - 45 - 55);
   });
 });
+
+describe('errors from a column of the table', () => {
+  const means = [{ arm: 'Control', level: 10, sd: 2 }, { arm: 'Drug', level: 20, sd: 4 }];
+  const columns = { x: 'arm', y: 'level', yError: 'sd' };
+  const drawErrors = (data: object[], styles: EditorStyles = {}, mappings: Record<string, string> = columns) => {
+    const { container } = render(<BarChart data={data} config={{ mappings }} styles={styles} width={600} height={400} />);
+    const bars = [...container.querySelectorAll('.bar')].map((bar) => Number(bar.getAttribute('height')));
+    const lengths = [...container.querySelectorAll('.error-bar')].map((mark) => {
+      const line = mark.querySelector('line')!;
+      return Math.abs(Number(line.getAttribute('y2')) - Number(line.getAttribute('y1')));
+    });
+    return { bars, lengths, notes: [...container.querySelectorAll<SVGElement>('.note')].map((note) => note.dataset.text) };
+  };
+
+  it('are drawn on both sides of the value, and the figure names the column', () => {
+    const { bars, lengths, notes } = drawErrors(means);
+    // The bar of 10 has an error of 2 on each side, so the mark is 4 long.
+    expect(lengths[0] / bars[0]).toBeCloseTo(4 / 10);
+    expect(lengths[1] / bars[1]).toBeCloseTo(8 / 20);
+    expect(notes).toEqual(['Value ± "sd"']);
+  });
+
+  it.each([['sd', 'Value ± SD, from "sd"'], ['sem', 'Value ± SEM, from "sd"'], ['ci95', 'Value with 95% CI, from "sd"']] as const)(
+    'have the meaning that the user gives them: %s', (errorBars, note) => {
+      const { lengths, notes } = drawErrors(means, { errorBars });
+      expect(lengths).toEqual(drawErrors(means).lengths);
+      expect(notes).toEqual([note]);
+    }
+  );
+
+  it('are missing where the column has no usable number, and the figure says so', () => {
+    const { lengths, notes } = drawErrors([...means, { arm: 'A', level: 5, sd: null }, { arm: 'B', level: 5, sd: -1 }]);
+    expect(lengths).toHaveLength(2);
+    expect(notes).toEqual(['Value ± "sd", 2 bars without an error']);
+  });
+
+  it('are not drawn when a bar has several rows, because the error of their mean is not known', () => {
+    const { lengths, notes } = drawErrors([...means, { arm: 'Drug', level: 30, sd: 5 }]);
+    expect(lengths).toHaveLength(0);
+    expect(notes).toEqual(['No error bars: with errors from "sd", each bar needs exactly one row']);
+  });
+});

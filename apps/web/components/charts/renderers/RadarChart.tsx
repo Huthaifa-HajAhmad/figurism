@@ -9,7 +9,7 @@ import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawMessage, drawTitles, groupColor, type Frame } from "../chart-frame";
-import { drawLegend } from "../chart-legend";
+import { drawLegend, legendRoom, placeAbove } from "../chart-legend";
 import { textWidth } from "../chart-notes";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -20,6 +20,9 @@ const MOST_RINGS = 5;
 /** The numbers of rings that are closer together than this cover each other. */
 const SMALLEST_RING_DISTANCE = 20;
 const LABEL_DISTANCE = 14;
+const SIDE_MARGIN = 8;
+/** Corners with a smaller sideways part than this are at the top or bottom. */
+const CENTRED_NAME = 0.3;
 
 /** The place of a value on one of the axes. The first axis points up, the others follow clockwise. */
 type Place = (value: number, axis: number) => [number, number];
@@ -56,7 +59,7 @@ function drawAxes(g: Frame["g"], names: string[], largest: number, place: Place,
       .append("text")
       .attr("x", x + right * LABEL_DISTANCE)
       .attr("y", y + down * LABEL_DISTANCE)
-      .attr("text-anchor", Math.abs(right) < 0.3 ? "middle" : right > 0 ? "start" : "end")
+      .attr("text-anchor", Math.abs(right) < CENTRED_NAME ? "middle" : right > 0 ? "start" : "end")
       .attr("dominant-baseline", "middle")
       .attr("font-family", styles?.fontFamily || BODY_FONT)
       .attr("font-size", fontSize)
@@ -93,6 +96,17 @@ function drawShapes(g: Frame["g"], { rows, values }: Matrix, place: Place, style
   });
 }
 
+/** The largest radius with which the web and the names at its corners fit into a plot of this size. */
+function findRadius(width: number, height: number, names: string[], fontSize: number): number {
+  const byWidth = names.map((name, axis) => {
+    const right = Math.abs(Math.sin((axis / names.length) * 2 * Math.PI));
+    // A name at the top or bottom stands centred over its corner, the others start there.
+    if (right < CENTRED_NAME) return Infinity;
+    return (width / 2 - textWidth([name], fontSize)) / right - LABEL_DISTANCE;
+  });
+  return Math.max(20, Math.min(...byWidth, height / 2 - LABEL_DISTANCE - fontSize));
+}
+
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const axisKey = pickColumn(data, mappings?.axis, ["axis", "metric"]);
@@ -111,10 +125,17 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const legend = styles?.groupColors ? [] : matrix.rows.map((label, i) => ({
     label: empty.includes(label) ? `${label} (no values)` : label, color: colorOf(label, i),
   }));
-  // There is no axis title at the left and at the bottom, so these sides need little space.
-  const margins = { marginLeft: styles?.marginLeft ?? 15, marginRight: styles?.marginRight ?? 15, marginBottom: styles?.marginBottom ?? 15 };
+  // There are no axis titles. The web is in the middle, and its names decide how much space they need at the sides.
+  const margins = { marginLeft: SIDE_MARGIN, marginRight: SIDE_MARGIN, marginBottom: styles?.marginBottom ?? 15 };
+  const fontSize = styles?.xTickFontSize || 11;
+  // The legend goes where it leaves the larger web: at the side of a wide figure, and above the web in a narrow one.
+  const plotWidth = size.width - margins.marginLeft - margins.marginRight;
+  const plotHeight = size.height - (styles?.marginTop ?? 45) - margins.marginBottom;
+  const besideWidth = Math.min(plotWidth, size.width - margins.marginLeft - legendRoom(legend, size.width, margins.marginLeft));
+  const aboveHeight = plotHeight - placeAbove(legend, size.width).height;
   const frame = createFrame(svg, size, { ...styles, ...margins }, {
     legend,
+    isLegendAbove: findRadius(plotWidth, aboveHeight, matrix.cols, fontSize) > findRadius(besideWidth, plotHeight, matrix.cols, fontSize),
     // The shared legend of a composed figure names only groups with values.
     notes: [
       matrix.isAveraged ? "Mean of repeated values" : "",
@@ -124,9 +145,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   });
   const { g, innerWidth, innerHeight } = frame;
 
-  const fontSize = styles?.xTickFontSize || 11;
-  const labelRoom = textWidth(matrix.cols, fontSize) + LABEL_DISTANCE;
-  const radius = Math.max(20, Math.min(innerWidth / 2 - labelRoom, innerHeight / 2 - LABEL_DISTANCE - fontSize));
+  const radius = findRadius(innerWidth, innerHeight, matrix.cols, fontSize);
   const ringCount = Math.max(2, Math.min(MOST_RINGS, Math.floor(radius / SMALLEST_RING_DISTANCE)));
   // Scores and rates end at 1, so their scale does the same.
   const scale = d3.scaleLinear().domain([0, Math.max(1, d3.max(numbers)!)]).nice(ringCount).range([0, radius]);

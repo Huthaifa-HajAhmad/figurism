@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { getFigureById } from "@/lib/figures/storage";
 import type { CompositePanelSlot, SavedFigure } from "@/lib/figures/types";
-import { CHART_COLORS } from "@/components/charts/chart-frame";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
 import { getPalette } from "@/lib/color/palettes";
 import { useCompositionStore } from "@/stores/composition-store";
@@ -27,8 +26,7 @@ function findVisiblePanels({ panels, layoutGrid }: Composition): CompositePanelS
 
 function findSharedLegend({ sharedLegend, harmonizePalette, sharedPaletteId }: Composition, panels: CompositePanelSlot[], width: number) {
   if (!sharedLegend) return null;
-  const palette = harmonizePalette ? getPalette(sharedPaletteId).colors : panels.find((panel) => panel.styles.colors?.length)?.styles.colors;
-  return createSharedLegend(panels, palette ?? CHART_COLORS, width);
+  return createSharedLegend(panels, harmonizePalette ? getPalette(sharedPaletteId).colors : undefined, width);
 }
 
 /** The user can have changed a figure in the editor since the page was open. A deleted figure stays as it was. */

@@ -3,7 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
-import { barName, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
+import { barName, describeColumnErrors, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { pickColumn } from "@/lib/charts/values";
@@ -111,16 +111,19 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
   const yKey = pickColumn(data, config?.mappings?.y, [columns[1]]);
   const groupKey = pickColumn(data, config?.mappings?.group, []);
+  const errorKey = pickColumn(data, config?.mappings?.yError, []);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for category and value.");
 
   // Several rows of one bar would be drawn on top of each other, so the bar shows their mean.
-  const bars = readBars(data, { x: xKey, y: yKey, group: groupKey }, styles?.errorBars);
+  const bars = readBars(data, { x: xKey, y: yKey, group: groupKey, error: errorKey }, styles?.errorBars);
   if (bars.length === 0) return drawMessage(svg, size, `Choose other columns: no row has a name and a number in "${yKey}".`);
 
   const names = [...new Set(bars.map((bar) => bar.category))];
   const groups = [...new Set(bars.map((bar) => bar.group))];
   const { color, legend } = colorBars(bars, names, groups, styles);
-  const errors = styles?.errorBars && describeErrors(bars, styles.errorBars);
+  const errors = errorKey
+    ? { text: describeColumnErrors(bars, errorKey, styles?.errorBars), showN: false }
+    : styles?.errorBars && describeErrors(bars, styles.errorBars);
   const rotation = categoryRotation(names, size.width - legendRoom(legend, size.width, styles?.marginLeft ?? 65));
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), legend,

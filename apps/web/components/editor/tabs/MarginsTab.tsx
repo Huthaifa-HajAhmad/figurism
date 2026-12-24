@@ -1,7 +1,7 @@
 import React from 'react';
 import { Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { isForest, isPedigree } from '../chart-kind';
+import { isForest, isPedigree, isRadar } from '../chart-kind';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
 import { autoFitMargins } from '../margin-presets';
@@ -34,8 +34,8 @@ export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsPro
           value={styles.marginBottom || 55}
           onChange={(marginBottom) => updateStyles({ marginBottom })}
         />
-        {/* The names of the studies decide how much space a forest plot has on the left. */}
-        {!isForest(chartType) && (
+        {/* The names of the studies decide the left side of a forest plot, and the names of the axes both sides of a radar chart. */}
+        {!isForest(chartType) && !isRadar(chartType) && (
           <SliderField
             label="Left Margin (Y axis label)"
             min={25}
@@ -44,13 +44,15 @@ export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsPro
             onChange={(marginLeft) => updateStyles({ marginLeft })}
           />
         )}
-        <SliderField
-          label="Right Margin"
-          min={15}
-          max={150}
-          value={styles.marginRight || 30}
-          onChange={(marginRight) => updateStyles({ marginRight })}
-        />
+        {!isRadar(chartType) && (
+          <SliderField
+            label="Right Margin"
+            min={15}
+            max={150}
+            value={styles.marginRight || 30}
+            onChange={(marginRight) => updateStyles({ marginRight })}
+          />
+        )}
       </Panel>
     </div>
   );

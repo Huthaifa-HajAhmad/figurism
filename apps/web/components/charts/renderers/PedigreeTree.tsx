@@ -5,6 +5,7 @@ import { ChartProps } from "./BarChart";
 import { PedigreeCanvas } from "../pedigree/PedigreeCanvas";
 import { computeAutoLayout } from "../pedigree/auto-layout";
 import { readAffectedColumn, readSex, readYesNo } from "../pedigree/clinical-values";
+import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
 import type { CanvasData, PedigreeNode, PedigreeEdge } from "../pedigree/types";
 
 /** A person without an id in the table gets one from the number of the row. */
@@ -28,7 +29,7 @@ export function PedigreeTree({
         return {
           nodes: explicitCanvas.nodes,
           edges: explicitCanvas.edges || [],
-          annotations: explicitCanvas.annotations || (annotations as any) || [],
+          annotations: explicitCanvas.annotations || [],
           settings: explicitCanvas.settings || {},
         };
       }
@@ -102,17 +103,13 @@ export function PedigreeTree({
       return {
         nodes,
         edges: rawEdges,
-        annotations: (annotations as any) || [],
+        annotations: [],
       };
     }
 
     // Run auto-layout algorithm to derive clean coordinates and lineage edges
-    const layoutResult = computeAutoLayout(nodes, rawEdges);
-    return {
-      ...layoutResult,
-      annotations: (annotations as any) || [],
-    };
-  }, [data, config, annotations]);
+    return computeAutoLayout(nodes, rawEdges);
+  }, [data, config]);
 
   const shownData = useMemo(() => {
     const idKey = config?.mappings?.individualId || "individualId";
@@ -122,24 +119,14 @@ export function PedigreeTree({
     return { ...canvasData, nodes: canvasData.nodes.map((node) => ({ ...node, ...hidden, row: rowOf.get(node.id) })) };
   }, [canvasData, data, config, styles?.showPhenotypes]);
 
+  const title = config?.title || styles?.title;
+  const treeStyles = useMemo(() => ({ ...styles, title }), [styles, title]);
+  const size = resolveChartDimensions(journalPreset, width, height, 720, 480);
+  if (shownData.nodes.length === 0) return null;
+
   return (
     <div className="w-full h-full flex items-center justify-center overflow-visible">
-      <PedigreeCanvas
-        canvasData={shownData}
-        config={{
-          edgeWidthNormal: styles?.lineWidth || 1.75,
-          nodeStrokeColor: styles?.colors?.[0] || "#111827",
-          edgeColor: styles?.colors?.[0] || "#111827",
-          ...(styles?.showGenotypes !== undefined && { showGenotypes: styles.showGenotypes }),
-        }}
-        styles={styles}
-        title={config?.title || styles?.title}
-        panelLetter={styles?.panelLetter}
-        showLegend={styles?.showLegend !== false}
-        width={width}
-        height={height}
-        journalPreset={journalPreset}
-      />
+      <PedigreeCanvas canvasData={shownData} styles={treeStyles} annotations={annotations} {...size} />
     </div>
   );
 }

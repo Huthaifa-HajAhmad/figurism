@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { render } from '@testing-library/react';
+import { DEFAULT_STYLES } from '@/components/editor/default-styles';
 import { RadarChart } from '../renderers/RadarChart';
 
 describe('RadarChart Component', () => {
@@ -153,5 +154,39 @@ describe('RadarChart Component', () => {
     const data = [...threeMetrics('A', [1, 2, 3]), ...threeMetrics('B', [3, 2, 1])];
     const container = draw(data, { groupColors: { A: '#111111', B: '#222222' } });
     expect([...container.querySelectorAll('.radar-series path')].map((path) => path.getAttribute('stroke'))).toEqual(['#111111', '#222222']);
+  });
+});
+
+describe('a radar chart in one journal column', () => {
+  const metrics = ['Accuracy', 'Sensitivity', 'Specificity', 'F1-Score', 'AUROC'];
+  const data = ['Method A', 'Method B', 'Method C'].flatMap((method, i) => metrics.map((metric) => ({ metric, method, score: 0.9 - i / 10 })));
+  const draw = (width: number, height: number) => {
+    const { container, unmount } = render(<RadarChart data={data} config={{ mappings: { axis: 'metric', series: 'method', value: 'score' } }} styles={DEFAULT_STYLES} width={width} height={height} />);
+    const spoke = container.querySelector('.axis-spokes line')!;
+    const legendTop = Number(/,([-\d.]+)\)/.exec(container.querySelector('.legend-item')!.getAttribute('transform')!)![1]);
+    const labels = [...container.querySelectorAll('.axis-spokes text')].map((text) => {
+      const length = text.textContent!.length * 11 * 0.6;
+      const start = { start: 0, middle: length / 2, end: length }[text.getAttribute('text-anchor')!]!;
+      const left = width / 2 + Number(text.getAttribute('x')) - start;
+      return [left, left + length];
+    });
+    unmount();
+    return { radius: Math.abs(Number(spoke.getAttribute('y2'))), isLegendAbove: legendTop < 0, labels };
+  };
+
+  it.each([314, 321, 336])('uses the width at %i pixels, with the legend above', (size) => {
+    const { radius, isLegendAbove, labels } = draw(size, size);
+    expect(isLegendAbove).toBe(true);
+    expect(2 * radius).toBeGreaterThan(size * 0.4);
+    for (const [left, right] of labels) {
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(size);
+    }
+  });
+
+  it('keeps the legend at the side of a wide figure, where it costs no space', () => {
+    const wide = draw(692, 461);
+    expect(wide.isLegendAbove).toBe(false);
+    expect(wide.radius).toBeGreaterThan(150);
   });
 });

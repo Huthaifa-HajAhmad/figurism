@@ -5,6 +5,7 @@ import type { ChartProps } from '../renderers/BarChart';
 import { BarChart } from '../renderers/BarChart';
 import { CompositionBreakdown } from '../renderers/CompositionBreakdown';
 import { BoxPlot } from '../renderers/BoxPlot';
+import { ForestPlot } from '../renderers/ForestPlot';
 import { KaplanMeier } from '../renderers/KaplanMeier';
 import { LineChart } from '../renderers/LineChart';
 import { ManhattanPlot } from '../renderers/ManhattanPlot';
@@ -41,6 +42,7 @@ const SUMMARY_CHARTS: Case[] = [
   ['bar', BarChart, { x: 'g', y: 'v' }, (v) => ({ g: 'a', v })],
   ['box', BoxPlot, { x: 'g', y: 'v' }, (v) => ({ g: 'a', v })],
   ['violin', ViolinPlot, { group: 'g', value: 'v' }, (v) => ({ g: 'a', v })],
+  ['forest', ForestPlot, { study: 'g', effect: 'x', ci_lower: 'lo', ci_upper: 'v' }, (v, i) => ({ g: `Study ${i}`, x: 0.1, lo: -1, v })],
   ['ROC', RocCurve, { fpr: 'x', tpr: 'v' }, (v) => ({ x: 0.5, v })],
   ['composition', CompositionBreakdown, { category: 'g', segment: 's', value: 'v' }, (v, i) => ({ g: `cohort ${i}`, s: 'A', v })],
   ['radar', RadarChart, { axis: 'g', series: 's', value: 'v' }, (v, i) => ({ g: `metric ${i}`, s: 'A', v })],

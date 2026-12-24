@@ -1,0 +1,115 @@
+import type { EditorStyles } from "@/lib/figures/types";
+import type { LegendItem } from "../chart-legend";
+import { textWidth } from "../chart-notes";
+import { layoutFrame, type FrameLayout } from "../frame-layout";
+import { makeRoomForLabels } from "./label-room";
+import { placeNotes, type PlacedNote } from "./notes";
+import { layoutLabels } from "./person-labels";
+import { isSameRow } from "./rows";
+import { describeTree, type Tree } from "./tree-geometry";
+import type { PedigreeNode, People } from "./types";
+
+/** The smallest text in the figure: 7 pixels are 5.25 pt. Nature Genetics asks for 5 pt or more. */
+const SMALLEST_TEXT = 7;
+const SIDE_MARGIN = 8;
+/** The space above the tree when the figure has no title. */
+const TOP_MARGIN = 10;
+/** How far the marks of a person go beyond the symbol: the arrow of the proband on the left, "SB" on the right. */
+const MARK_ROOM = { left: 28, right: 18, top: 6 };
+/** The space for the number of the generation, to the left of everything else. */
+const NUMBER_ROOM = 34;
+
+interface PlacedTree {
+  tree: Tree;
+  notes: PlacedNote[];
+  box: { left: number; right: number; top: number; bottom: number };
+}
+
+export interface FittedTree extends PlacedTree {
+  frame: FrameLayout;
+  /** One unit of the tree in pixels, and the place of the tree in the figure. */
+  scale: number;
+  x: number;
+  y: number;
+}
+
+function labelWidth(node: PedigreeNode, people: People): number {
+  return Math.max(0, ...layoutLabels(node, people.config).labels.map(({ text, fontSize }) => textWidth([text], fontSize)));
+}
+
+/** The space that the people take with their marks, labels and notes. */
+function findBox(tree: Tree, notes: PlacedNote[]): PlacedTree["box"] {
+  const { nodes, loops, config } = tree;
+  const { labelScale } = config;
+  const half = config.nodeSize / 2;
+  const widths = nodes.map((node) => labelWidth(node, tree) / 2);
+  const left = Math.min(...nodes.map(({ x }, i) => x - Math.max(half + MARK_ROOM.left * labelScale, widths[i])), ...notes.map(({ x }) => x));
+  return {
+    left: left - NUMBER_ROOM * labelScale,
+    right: Math.max(...nodes.map(({ x }, i) => x + Math.max(half + MARK_ROOM.right * labelScale, widths[i])), ...notes.map(({ x, width }) => x + width)),
+    top: Math.min(...nodes.map(({ y }) => y - half - MARK_ROOM.top * labelScale), ...notes.map(({ y }) => y)),
+    bottom: Math.max(
+      ...nodes.map((node) => node.y + half + layoutLabels(node, config).height + 5 * labelScale),
+      ...loops.map(({ y }) => y + 5),
+      ...notes.map(({ y, height }) => y + height)
+    ),
+  };
+}
+
+function placeTree(people: People, labelScale: number): PlacedTree {
+  const scaled = { ...people, config: { ...people.config, labelScale } };
+  const tree = describeTree({ ...scaled, nodes: makeRoomForLabels(scaled) });
+  const notes = placeNotes(tree);
+  return { tree, notes, box: findBox(tree, notes) };
+}
+
+/** How much larger the labels can get before those of two people next to each other touch. */
+function findLargestLabelScale(people: People): number {
+  const { nodes } = people;
+  const widths = nodes.map((node) => labelWidth(node, people));
+  const scales = nodes.flatMap((node, i) =>
+    nodes.flatMap((other, j) => (other.x > node.x && isSameRow(node.y, other.y) ? [(other.x - node.x) / ((widths[i] + widths[j]) / 2 + 4)] : []))
+  );
+  return Math.max(1, Math.min(...scales));
+}
+
+/** Puts the tree into the middle of the frame. It is made smaller when it does not fit, but never larger. */
+function fitInto(frame: FrameLayout, placed: PlacedTree): FittedTree {
+  const { box } = placed;
+  const [width, height] = [box.right - box.left, box.bottom - box.top];
+  const scale = Math.min(1, frame.innerWidth / width, frame.innerHeight / height);
+  return {
+    ...placed, frame, scale,
+    x: frame.margin.left + (frame.innerWidth - width * scale) / 2 - box.left * scale,
+    y: frame.margin.top + (frame.innerHeight - height * scale) / 2 - box.top * scale,
+  };
+}
+
+/** Makes the labels larger until they can be read in print. Larger labels need more room, so this takes a few rounds. */
+function enlargeLabels(people: People, frame: FrameLayout, smallestLabel: number, largestScale: number): FittedTree {
+  let labelScale = 1;
+  let fitted = fitInto(frame, placeTree(people, labelScale));
+  for (let round = 0; round < 6; round++) {
+    const wanted = Math.min(largestScale, SMALLEST_TEXT / (smallestLabel * fitted.scale));
+    if (wanted <= labelScale * 1.01) break;
+    labelScale = wanted;
+    fitted = fitInto(frame, placeTree(people, labelScale));
+  }
+  return fitted;
+}
+
+/** Finds the place and the size of a family tree in the figure. The legend goes where it leaves the larger tree. */
+export function fitTree(people: People, size: { width: number; height: number }, styles: EditorStyles, legend: LegendItem[]): FittedTree {
+  const hasTitle = Boolean(styles.title || styles.panelLetter);
+  const margins = {
+    ...styles,
+    marginTop: hasTitle ? styles.marginTop ?? 45 : TOP_MARGIN,
+    marginLeft: SIDE_MARGIN, marginRight: SIDE_MARGIN, marginBottom: SIDE_MARGIN,
+  };
+  const smallestLabel = Math.min(9, ...people.nodes.flatMap((node) => layoutLabels(node, people.config).labels.map(({ fontSize }) => fontSize)));
+  const largestScale = findLargestLabelScale(people);
+  const [beside, above] = [false, true].map((isLegendAbove) =>
+    enlargeLabels(people, layoutFrame(size, margins, { legend, isLegendAbove }), smallestLabel, largestScale)
+  );
+  return above.scale > beside.scale ? above : beside;
+}

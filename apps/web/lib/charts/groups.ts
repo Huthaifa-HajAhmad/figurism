@@ -24,7 +24,7 @@ const GROUP_SOURCES: Record<string, GroupSource> = {
   'scatter-plot': { slots: ['color'], numbers: ['x', 'y'], drawsLimits: true },
   'kaplan-meier': { slots: ['group'], numbers: ['time'], isPositive: true },
   'roc-curve': { slots: ['group'], numbers: ['fpr', 'tpr'] },
-  'radar-comparison': { slots: ['series'], numbers: ['value'] },
+  'radar-comparison': { slots: ['series'], numbers: ['value'], names: ['axis'] },
   'composition-breakdown': { slots: ['segment'], numbers: ['value'], names: ['category'], isPositive: true },
 };
 
@@ -42,6 +42,8 @@ export function chartGroups(templateId: string, data: Row[], mappings: Record<st
   const source = GROUP_SOURCES[templateId];
   const groupColumn = source?.slots.map((slot) => mappings[slot]).find(Boolean);
   if (!groupColumn) return [];
+  // Without events there is no survival curve.
+  if (templateId === 'kaplan-meier' && !mappings.event) return [];
 
   const events = mappings.event ? parseEvents(data.map((row) => row[mappings.event])) : [];
   const read = source.drawsLimits ? readMeasurement : readNumber;
