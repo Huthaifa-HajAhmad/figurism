@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FigureAnnotation } from '@/lib/figures/types';
-import { findReplacedValues, replaceInAnnotations } from '../replaced-values';
+import { findReplacedValues, replaceInAnnotations, replaceInStyles } from '../replaced-values';
 
 const pin = (featureId: string): FigureAnnotation => ({ id: 'p', type: 'callout', featureId, customLabel: featureId, dx: 1, dy: 1 });
 const bracket = (group1: string, group2: string): FigureAnnotation => ({ id: 'b', type: 'bracket', group1, group2, yElevation: 1, label: 'ns' });
@@ -31,4 +31,13 @@ describe('annotations after personal data was removed from the table', () => {
     const notes = findReplacedValues([['Control', 'Control'], ['Drug', 'see letter']], [['Control', ''], ['Drug', '']]);
     expect(replaceInAnnotations([bracket('Control', 'Drug')], notes)).toEqual([bracket('Control', 'Drug')]);
   });
+});
+
+it('group names in the order and the colours of a figure change too', () => {
+  const names = findReplacedValues([['Jane Doe'], ['Ann'], ['x@y.org']], [['SUBJECT_001'], ['SUBJECT_002'], ['']]);
+  const styles = { lineWidth: 2, nameOrder: { x: ['Ann', 'Jane Doe', 'x@y.org', 'Control'] }, ownColors: { 'Jane Doe': '#111111', 'x@y.org': '#222222' } };
+  expect(replaceInStyles(styles, names)).toEqual({
+    lineWidth: 2, nameOrder: { x: ['SUBJECT_002', 'SUBJECT_001', 'Control'] }, ownColors: { SUBJECT_001: '#111111' },
+  });
+  expect(replaceInStyles({ lineWidth: 2 }, names)).toEqual({ lineWidth: 2 });
 });

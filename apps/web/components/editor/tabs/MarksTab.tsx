@@ -3,6 +3,7 @@ import { CHART_COLORS } from '@/components/charts/chart-frame';
 import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/components/charts/pedigree/types';
 import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
+import type { NamedRole } from '@/lib/charts/groups';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
 import { hasFeaturePoints, isComparison, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
@@ -11,6 +12,7 @@ import { ChoiceField } from '../fields/ChoiceField';
 import { LineWidthField } from '../fields/LineWidthField';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
+import { GroupList } from './GroupList';
 import { HeatmapMarks } from './HeatmapMarks';
 import { SingleValuesField } from './SingleValuesField';
 import { LollipopMarks } from './LollipopMarks';
@@ -19,8 +21,8 @@ import type { StyleControlsProps } from './types';
 interface MarksTabProps extends StyleControlsProps {
   /** The drawing of a family tree file. It can bring its own settings. */
   canvasData?: CanvasData;
-  /** The number of groups that get their own colour. */
-  groupCount?: number;
+  /** The names in the figure that the user can order and colour. */
+  roles?: NamedRole[];
   /** The number of values in the smallest group, when the chart shows only a summary of each group. */
   smallestGroup?: number | null;
   /** The column with the errors of a bar chart, when the table already holds them. */
@@ -179,8 +181,9 @@ function MarkControls(props: MarksTabProps) {
   return <GeneralMarks {...props} />;
 }
 
-export function MarksTab({ groupCount = 0, ...props }: MarksTabProps) {
-  const { styles } = props;
+export function MarksTab({ roles = [], ...props }: MarksTabProps) {
+  const { styles, updateStyles } = props;
+  const groupCount = roles.find((role) => role.hasColors)?.names.length ?? 0;
   const sharesColors = groupCount > distinctColors(styles.colors?.length ? styles.colors : CHART_COLORS).length;
   return (
     <div className="space-y-5">
@@ -201,6 +204,7 @@ export function MarksTab({ groupCount = 0, ...props }: MarksTabProps) {
           </p>
         )}
       </section>
+      {roles.map((role) => <GroupList key={role.slot} role={role} styles={styles} updateStyles={updateStyles} />)}
       <section className="space-y-4 pt-3 border-t border-gray-100">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Geometry Refinement</span>
         <div className="space-y-4">

@@ -20,6 +20,11 @@ export interface EditorStyles {
    */
   groupColors?: Record<string, string>;
 
+  /** The colours that the user gave to single groups. They come before the palette. */
+  ownColors?: Record<string, string>;
+  /** The order of the names, for each role ("slot") of the chart that holds names. */
+  nameOrder?: Record<string, string[]>;
+
   /** A note about the whole table, for example that the file was cut. ChartRenderer sets it for every chart. */
   dataNote?: string;
 
@@ -49,6 +54,14 @@ export interface EditorStyles {
   yTickFormat?: 'decimal' | 'scientific' | 'percentage';
   showYAxisLine?: boolean;
   showYTicks?: boolean;
+
+  // The ends and the scale of the number axes. Without a choice, they follow the data and the scale is linear.
+  xMin?: number;
+  xMax?: number;
+  xScale?: 'log';
+  yMin?: number;
+  yMax?: number;
+  yScale?: 'log';
 
   // Geometry & Pedigree
   pointRadius?: number; // 2 to 12

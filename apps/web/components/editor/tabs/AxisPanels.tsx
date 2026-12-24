@@ -3,6 +3,7 @@ import { ColorField } from '../fields/ColorFields';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { CompactSliderField } from '../fields/SliderFields';
 import { TextField } from '../fields/TextField';
+import { AxisRange } from './AxisRange';
 import type { StyleControlsProps } from './types';
 
 type AxisPanelProps = Pick<StyleControlsProps, 'styles' | 'updateStyles'>;
@@ -60,7 +61,7 @@ function TickRotation({ value, onChange }: { value: number; onChange: (degrees: 
   );
 }
 
-export function XAxisPanel({ styles, updateStyles }: AxisPanelProps) {
+export function XAxisPanel({ chartType, styles, updateStyles }: StyleControlsProps) {
   return (
     <Panel>
       <PanelHeader title="X Axis" note="Horizontal" />
@@ -86,11 +87,12 @@ export function XAxisPanel({ styles, updateStyles }: AxisPanelProps) {
       </div>
       <TickRotation value={styles.xTickRotation ?? 0} onChange={(xTickRotation) => updateStyles({ xTickRotation })} />
       <TickFields axis="x" styles={styles} updateStyles={updateStyles} />
+      <AxisRange axis="x" chartType={chartType} styles={styles} updateStyles={updateStyles} />
     </Panel>
   );
 }
 
-export function YAxisPanel({ styles, updateStyles }: AxisPanelProps) {
+export function YAxisPanel({ chartType, styles, updateStyles }: StyleControlsProps) {
   return (
     <Panel>
       <PanelHeader title="Y Axis" note="Vertical" />
@@ -115,6 +117,7 @@ export function YAxisPanel({ styles, updateStyles }: AxisPanelProps) {
         />
       </div>
       <TickFields axis="y" styles={styles} updateStyles={updateStyles} />
+      <AxisRange axis="y" chartType={chartType} styles={styles} updateStyles={updateStyles} />
     </Panel>
   );
 }

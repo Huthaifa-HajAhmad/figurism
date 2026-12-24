@@ -656,11 +656,18 @@
     {
       "id": "FG-15",
       "title": "Set axis limits, log scale, group order and group colours",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
       "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:09:45Z",
+          "by": "claude-code",
+          "text": "Limits for number axes, log scale (scatter, line, box, violin), own order and colours of groups. Hidden values are counted in a note. Settings are cleaned when personal data is removed. 1194 tests pass; pictures checked."
+        }
+      ],
       "started": {
         "at": "2026-12-24T13:43:32Z",
         "by": "claude-code"
@@ -802,7 +809,7 @@
     {
       "id": "FG-18",
       "title": "Dashboard previews use only the first 30 rows",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T13:38:21Z",
       "by": "claude-code",

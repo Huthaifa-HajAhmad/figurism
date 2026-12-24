@@ -71,3 +71,34 @@ function countValues(templateId: string, data: Row[], { x, y, group: groupColumn
   const drawn = data.filter((row) => readLabel(row[nameColumn]) !== null && readNumber(row[valueColumn]) !== null);
   return [...group(drawn, (row) => readLabel(row[nameColumn])).values()].map((rows) => rows.length);
 }
+
+/** A role of the chart that holds names, such as the categories of a bar chart. */
+export interface NamedRole {
+  slot: string;
+  column: string;
+  names: string[];
+  /** True when each name has its own colour. */
+  hasColors: boolean;
+}
+
+/** Roles with names, besides the one with the colours. */
+const OTHER_NAMES: Record<string, string> = { 'bar-chart': 'x', 'composition-breakdown': 'category' };
+
+/** The slot whose names have the colours of the chart. */
+export function coloredSlot(templateId: string, mappings: Record<string, string>): string | undefined {
+  if (templateId === 'line-chart') return 'color';
+  return GROUP_SOURCES[templateId]?.slots.find((slot) => mappings[slot]);
+}
+
+/** The names that the user can put in order, in the order of the data. */
+export function namedRoles(templateId: string, data: Row[], mappings: Record<string, string>): NamedRole[] {
+  const colored = coloredSlot(templateId, mappings);
+  const names = chartGroups(templateId, data, mappings);
+  if (!colored || names.length === 0) return [];
+  const role = { slot: colored, column: mappings[colored], names, hasColors: true };
+  const other = OTHER_NAMES[templateId];
+  if (!other || other === colored || !mappings[other]) return [role];
+  const rows = data.filter((row) => GROUP_SOURCES[templateId].numbers.every((slot) => readNumber(row[mappings[slot]]) !== null) && names.includes(readLabel(row[mappings[colored]]) ?? ''));
+  const otherNames = [...new Set(rows.map((row) => readLabel(row[mappings[other]])).filter((name) => name !== null))];
+  return [{ slot: other, column: mappings[other], names: otherNames, hasColors: false }, role];
+}

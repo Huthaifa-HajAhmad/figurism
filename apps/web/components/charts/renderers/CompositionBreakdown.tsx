@@ -4,6 +4,7 @@ import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
+import { orderNames } from "@/lib/charts/name-order";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -104,9 +105,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (parts.length === 0) return drawMessage(svg, size, `Choose another value column: "${value}" has no usable numbers.`);
 
   const asPercent = config?.normalized !== false;
-  const segments = [...new Set(parts.map((part) => part.segment))];
+  const segments = orderNames([...new Set(parts.map((part) => part.segment))], styles?.nameOrder?.segment);
   const pieces = stackParts(parts, segments, asPercent);
-  const names = [...new Set(parts.map((part) => part.category))];
+  const names = orderNames([...new Set(parts.map((part) => part.category))], styles?.nameOrder?.category);
   const colorOf = groupColor(styles);
   const color = (name: string) => colorOf(name, segments.indexOf(name));
   const legend = styles?.groupColors ? [] : segments.map((label) => ({ label, color: color(label) }));

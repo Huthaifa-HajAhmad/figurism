@@ -7,6 +7,7 @@ import { describeLeftOut } from "@/lib/charts/left-out";
 import {
   countAtRisk, kaplanMeier, logRankTest, parseEvents, type SurvivalPoint, type SurvivalRecord,
 } from "@/lib/charts/statistics";
+import { orderNames } from "@/lib/charts/name-order";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -121,7 +122,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
 
   const colorOf = groupColor(styles);
-  const groups: Group[] = [...d3.group(patients, (patient) => patient.group)].map(([name, records], i) => ({
+  const byGroup = orderNames([...d3.group(patients, (patient) => patient.group)], styles?.nameOrder?.group, ([name]) => name);
+  const groups: Group[] = byGroup.map(([name, records], i) => ({
     name, records, color: colorOf(name, i),
   }));
   const showRiskTable = styles?.showRiskTable !== false;

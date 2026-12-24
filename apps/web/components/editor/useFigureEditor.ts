@@ -20,7 +20,8 @@ const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> 
   columnMappings: {},
   annotations: [],
   styles: {
-    ...styles, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined,
+    ...styles, xMin: undefined, xMax: undefined, xScale: undefined, yMin: undefined, yMax: undefined, yScale: undefined, nameOrder: undefined,
+    xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined,
   },
 });
 

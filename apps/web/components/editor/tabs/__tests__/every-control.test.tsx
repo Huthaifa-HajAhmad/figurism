@@ -11,6 +11,7 @@ import { AnnotationsTab } from '../AnnotationsTab';
 import { AxesTab } from '../AxesTab';
 import { MarginsTab } from '../MarginsTab';
 import { MarksTab } from '../MarksTab';
+import { namedRoles } from '@/lib/charts/groups';
 
 afterEach(cleanup);
 
@@ -49,7 +50,7 @@ function renderTabs({ templateId, data, columnMappings }: Example, record: (chan
   return render(
     <>
       <AxesTab {...editor} />
-      <MarksTab {...editor} />
+      <MarksTab {...editor} roles={namedRoles(templateId, data, columnMappings)} />
       <AnnotationsTab editor={editor} drafts={drafts} />
       <MarginsTab {...editor} />
     </>
@@ -65,6 +66,7 @@ function operate(control: Control) {
     return fireEvent.change(control, { target: { value: other.at(-1) } });
   }
   if (control.type === 'checkbox') return fireEvent.click(control);
+  if (control.getAttribute('inputmode') === 'decimal') return fireEvent.change(control, { target: { value: '2.5' } });
   const value = { range: control.max, color: '#ff0000', number: '2.5' }[control.type] ?? 'Changed';
   return fireEvent.change(control, { target: { value } });
 }

@@ -4,6 +4,7 @@ import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { negativeLog10, pickColumn } from "@/lib/charts/values";
+import { describeOutside, planAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { readGenes, type Gene } from "@/lib/charts/volcano";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
@@ -35,7 +36,7 @@ function placeLabel(gene: Gene, [cx, cy]: [number, number], right: number, place
 }
 
 /** Names the most significant genes. The user's own labels replace these. */
-function labelTopGenes({ g, innerWidth, margin }: Frame, genes: Gene[], x: d3.ScaleLinear<number, number>, y: d3.ScaleLinear<number, number>, fontFamily?: string) {
+function labelTopGenes({ g, innerWidth, margin }: Frame, genes: Gene[], x: ValueScale, y: ValueScale, fontFamily?: string) {
   const top = genes.filter((gene) => gene.label).sort((a, b) => b.y - a.y).slice(0, LABELLED_GENES);
   const placed: ReturnType<typeof placeLabel>[] = [];
   for (const gene of top) {
@@ -67,26 +68,37 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const minChange = Math.abs(styles?.thresholdX ?? 1);
   const minSignificance = styles?.thresholdY ?? negativeLog10(0.05);
-  const frame = createFrame(svg, size, styles, { notes });
-  const { g, innerWidth, innerHeight } = frame;
   const widest = Math.max(2, minChange * 1.1, d3.max(genes, (gene) => Math.abs(gene.x))!);
   const highest = Math.max(minSignificance, d3.max(genes, (gene) => gene.y)!) * 1.05;
-  const x = d3.scaleLinear().domain([-widest, widest]).nice().range([0, innerWidth]);
-  const y = d3.scaleLinear().domain([0, highest]).nice().range([innerHeight, 0]);
+  const [changes, heights] = [genes.map((gene) => gene.x), genes.map((gene) => gene.y)];
+  // Both axes already show logarithms, so only their limits can be set.
+  const limits = { ...styles, xScale: undefined, yScale: undefined };
+  const xAxis = planAxis("x", limits, { column: xKey, values: changes, domain: [-widest, widest] });
+  const yAxis = planAxis("y", limits, { column: yKey, values: heights, domain: [0, highest] });
+  const wrongLimits = xAxis.problem ?? yAxis.problem;
+  if (wrongLimits) return drawMessage(svg, size, wrongLimits);
+  const shown = genes.filter((gene) => !xAxis.isOutside(gene.x) && !yAxis.isOutside(gene.y));
+
+  const frame = createFrame(svg, size, styles, {
+    notes: [...notes, describeOutside(changes.filter(xAxis.isOutside).length, "x"), describeOutside(heights.filter(yAxis.isOutside).length, "y")],
+  });
+  const { g, innerWidth, innerHeight } = frame;
+  const x = xAxis.createScale([0, innerWidth]);
+  const y = yAxis.createScale([innerHeight, 0]);
 
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x), "log2(Fold Change)", styles);
   drawYAxis(frame, d3.axisLeft(y), yTitle, styles);
   if (styles?.showThresholds !== false) {
     const limitColor = styles?.thresholdColor || "#9C9890";
-    drawLimit(g, [0, y(minSignificance)], [innerWidth, y(minSignificance)], limitColor);
-    for (const change of [-minChange, minChange]) drawLimit(g, [x(change), 0], [x(change), innerHeight], limitColor);
+    if (!yAxis.isOutside(minSignificance)) drawLimit(g, [0, y(minSignificance)], [innerWidth, y(minSignificance)], limitColor);
+    for (const change of [-minChange, minChange].filter((value) => !xAxis.isOutside(value))) drawLimit(g, [x(change), 0], [x(change), innerHeight], limitColor);
   }
 
   const passes = (gene: Gene) => !gene.mayBeWeaker && gene.y >= minSignificance && Math.abs(gene.x) >= minChange;
   const [downColor, upColor] = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#E07A5F"];
   g.selectAll("circle")
-    .data(genes)
+    .data(shown)
     .join("circle")
     .attr("cx", (gene) => x(gene.x))
     .attr("cy", (gene) => y(gene.y))
@@ -96,10 +108,10 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   if (annotations?.length) {
     renderAnnotations(g, annotations, {
-      xScale: x, yScale: y, innerWidth, innerHeight, data: genes, xKey: "x", yKey: "y", labelKey: "label",
+      xScale: x, yScale: y, innerWidth, innerHeight, data: shown, xKey: "x", yKey: "y", labelKey: "label",
     });
   } else {
-    labelTopGenes(frame, genes.filter(passes), x, y, styles?.fontFamily);
+    labelTopGenes(frame, shown.filter(passes), x, y, styles?.fontFamily);
   }
   drawTitles(svg, frame, size.width, styles, config);
 };

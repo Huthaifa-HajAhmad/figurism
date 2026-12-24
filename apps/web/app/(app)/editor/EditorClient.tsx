@@ -13,7 +13,7 @@ import { MarksTab } from "@/components/editor/tabs/MarksTab";
 import { PiiReviewDialog } from "@/components/pii/PiiReviewDialog";
 import { TabPanel } from "@/components/ui/Tabs";
 import { useAnnotationDrafts } from "@/components/editor/useAnnotationDrafts";
-import { chartGroups, smallestGroupSize } from "@/lib/charts/groups";
+import { namedRoles, smallestGroupSize } from "@/lib/charts/groups";
 import { useFigureEditor } from "@/components/editor/useFigureEditor";
 
 export default function EditorClient({ figureId }: { figureId?: string }) {
@@ -35,7 +35,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
             {activeTab === "marks" && (
               <MarksTab
                 {...editor}
-                groupCount={chartGroups(editor.chartType, editor.data, editor.mappings).length}
+                roles={namedRoles(editor.chartType, editor.data, editor.mappings)}
                 smallestGroup={smallestGroupSize(editor.chartType, editor.data, editor.mappings)}
                 errorColumn={editor.mappings.yError}
               />

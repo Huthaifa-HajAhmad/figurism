@@ -130,3 +130,13 @@ describe('the composer page', () => {
     expect(screen.getByText(/no panel has groups/i)).toBeTruthy();
   });
 });
+
+it('createSharedLegend keeps the colours and the order that the user chose in a panel', () => {
+  const [bars, lines] = panels as [CompositePanelSlot, CompositePanelSlot];
+  const chosen: CompositePanelSlot[] = [
+    { ...bars, styles: { nameOrder: { x: ['Placebo', 'Drug'] }, ownColors: { Drug: '#ABCDEF' } } },
+    { ...lines, styles: { ownColors: { Drug: '#000000', Sham: '#FEDCBA' } } },
+  ];
+  const legend = createSharedLegend(chosen, ['#111111', '#222222', '#333333'], 600)!;
+  expect(legend.items.map(({ label, color }) => [label, color])).toEqual([['Placebo', '#111111'], ['Drug', '#ABCDEF'], ['Sham', '#FEDCBA']]);
+});

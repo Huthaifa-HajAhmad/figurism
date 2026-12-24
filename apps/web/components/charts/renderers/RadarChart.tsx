@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { readMatrix, type Matrix } from "@/lib/charts/matrix";
+import { orderNames } from "@/lib/charts/name-order";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -114,7 +115,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const valueKey = pickColumn(data, mappings?.value, ["value", "score"]);
   if (!axisKey || !seriesKey || !valueKey) return drawMessage(svg, size, "Choose the columns for metric, group and value.");
 
-  const matrix = readMatrix(data, { row: seriesKey, col: axisKey, value: valueKey });
+  const table = readMatrix(data, { row: seriesKey, col: axisKey, value: valueKey });
+  const order = orderNames(d3.range(table.rows.length), styles?.nameOrder?.series, (index) => table.rows[index]);
+  const matrix = { ...table, rows: order.map((index) => table.rows[index]), values: order.map((index) => table.values[index]) };
   const numbers = matrix.values.flat().filter((value) => value !== null);
   if (numbers.length === 0) return drawMessage(svg, size, `Choose another value column: "${valueKey}" has no numbers.`);
   if (matrix.cols.length < FEWEST_AXES) return drawMessage(svg, size, `A radar chart needs at least ${FEWEST_AXES} distinct metrics.`);

@@ -91,7 +91,7 @@ function RadarAxes(controls: AxisControlsProps) {
 }
 
 /** The y axis of a forest plot is the list of studies. */
-function ForestAxes(controls: AxisControlsProps) {
+function ForestAxes(controls: StyleControlsProps) {
   return (
     <>
       <XAxisPanel {...controls} />
@@ -108,11 +108,11 @@ function AxisControls({ chartType, ...controls }: StyleControlsProps) {
   if (isHeatmap(chartType)) return <HeatmapLabels {...controls} />;
   if (isLollipop(chartType)) return <LollipopAxis {...controls} />;
   if (isRadar(chartType)) return <RadarAxes {...controls} />;
-  if (isForest(chartType)) return <ForestAxes {...controls} />;
+  if (isForest(chartType)) return <ForestAxes chartType={chartType} {...controls} />;
   return (
     <>
-      <XAxisPanel {...controls} />
-      <YAxisPanel {...controls} />
+      <XAxisPanel chartType={chartType} {...controls} />
+      <YAxisPanel chartType={chartType} {...controls} />
     </>
   );
 }

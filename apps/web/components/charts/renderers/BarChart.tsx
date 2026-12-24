@@ -6,13 +6,16 @@ import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { barName, describeColumnErrors, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
+import { orderNames } from "@/lib/charts/name-order";
+import { planAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
   categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor,
-  xAxisHeight, type Frame,
+  plotArea, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { drawLegend, legendRoom } from "../chart-legend";
+import { textWidth } from "../chart-notes";
 import { drawSingleValues } from "../single-values";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -59,7 +62,22 @@ function yDomain(bars: Bar[], showPoints: boolean, styles?: EditorStyles): [numb
   return d3.extent(shown) as [number, number];
 }
 
-function drawBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, color: (bar: Bar) => string, styles?: EditorStyles) {
+/** A bar shows its value with its length, so it must start at 0 and has no log scale. */
+function planBarAxis(bars: Bar[], column: string, showPoints: boolean, styles?: EditorStyles) {
+  const limits = { ...styles, yMin: styles?.yMin && Math.min(0, styles.yMin), yMax: styles?.yMax && Math.max(0, styles.yMax), yScale: undefined };
+  const axis = planAxis("y", limits, { column, values: [], domain: yDomain(bars, showPoints, styles) });
+  const cut = bars.filter((bar) => barMarks(bar, showPoints).some(axis.isOutside)).length;
+  const isMoved = limits.yMin !== styles?.yMin || limits.yMax !== styles?.yMax;
+  return {
+    axis,
+    axisNotes: [
+      isMoved ? "Bars start at 0, so the y axis includes 0" : "",
+      cut > 0 ? `${cut === 1 ? "1 bar reaches" : `${cut} bars reach`} over the end of the y axis` : "",
+    ],
+  };
+}
+
+function drawBars({ g }: Frame, bars: Bar[], y: ValueScale, places: BarPlaces, color: (bar: Bar) => string, styles?: EditorStyles) {
   g.selectAll(".bar")
     .data(bars)
     .join("rect")
@@ -73,7 +91,7 @@ function drawBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, 
     .attr("opacity", styles?.pointOpacity ?? 1);
 }
 
-function drawErrorBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces) {
+function drawErrorBars({ g }: Frame, bars: Bar[], y: ValueScale, places: BarPlaces) {
   for (const bar of bars) {
     if (bar.error === null) continue;
     const center = places.left(bar) + places.width / 2;
@@ -87,13 +105,21 @@ function drawErrorBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, numb
   }
 }
 
-function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, showPoints: boolean) {
+function drawCounts({ g }: Frame, bars: Bar[], y: ValueScale, places: BarPlaces, showPoints: boolean) {
+  const center = (bar: Bar) => places.left(bar) + places.width / 2;
+  const top = (bar: Bar) => y(d3.max([0, ...barMarks(bar, showPoints)])!) - 4;
+  // The count of a cut bar stands inside the plot. A white box keeps it readable on the colour of the bar.
+  const highest = 10;
+  for (const bar of bars.filter((item) => top(item) < highest)) {
+    const width = textWidth([String(bar.n)], 9) + 4;
+    g.append("rect").attr("class", "bar-n-box").attr("x", center(bar) - width / 2).attr("y", 1).attr("width", width).attr("height", 11).attr("fill", "#FFFFFF");
+  }
   g.selectAll(".bar-n")
     .data(bars)
     .join("text")
     .attr("class", "bar-n")
-    .attr("x", (bar) => places.left(bar) + places.width / 2)
-    .attr("y", (bar) => y(d3.max([0, ...barMarks(bar, showPoints)])!) - 4)
+    .attr("x", center)
+    .attr("y", (bar) => Math.max(highest, top(bar)))
     .attr("text-anchor", "middle")
     .attr("font-family", BODY_FONT)
     .attr("font-size", 9)
@@ -123,37 +149,41 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const bars = readBars(data, { x: xKey, y: yKey, group: groupKey, error: errorKey }, styles?.errorBars);
   if (bars.length === 0) return drawMessage(svg, size, `Choose other columns: no row has a name and a number in "${yKey}".`);
 
-  const names = [...new Set(bars.map((bar) => bar.category))];
-  const groups = [...new Set(bars.map((bar) => bar.group))];
+  const names = orderNames([...new Set(bars.map((bar) => bar.category))], styles?.nameOrder?.x);
+  const groups = orderNames([...new Set(bars.map((bar) => bar.group))], styles?.nameOrder?.group);
   const { color, legend } = colorBars(bars, names, groups, styles);
   const errors = errorKey
     ? { text: describeColumnErrors(bars, errorKey, styles?.errorBars), showN: false }
     : styles?.errorBars && describeErrors(bars, styles.errorBars);
   // A bar with one value ends at this value, so a point would show nothing new.
   const showPoints = Boolean(styles?.showPoints) && bars.some((bar) => bar.n > 1);
+  const { axis, axisNotes } = planBarAxis(bars, yKey, showPoints, styles);
+  if (axis.problem) return drawMessage(svg, size, axis.problem);
   const rotation = categoryRotation(names, size.width - legendRoom(legend, size.width, styles?.marginLeft ?? 65));
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), legend,
     notes: [
       errors?.text ?? "",
       styles?.showPoints && !showPoints ? "No single values: every bar has one value" : "",
+      ...axisNotes,
       ...describeUnusedValues(data, { values: [yKey], names: groupKey ? [xKey, groupKey] : [xKey] }),
     ],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.25);
-  const y = d3.scaleLinear().domain(yDomain(bars, showPoints, styles)).nice().range([innerHeight, 0]);
+  const y = axis.createScale([innerHeight, 0]);
+  const area = { ...frame, g: plotArea(frame, axis.hasLimits) };
   const places = placeBars(x, groups);
 
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x), xKey, styles, rotation);
   drawYAxis(frame, d3.axisLeft(y), bars.some((bar) => bar.n > 1) ? `Mean ${yKey}` : yKey, styles);
-  drawBars(frame, bars, y, places, color, styles);
+  drawBars(area, bars, y, places, color, styles);
   if (y.domain()[0] < 0) {
     g.append("line").attr("x2", innerWidth).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#4B5563");
   }
-  if (showPoints) for (const bar of bars) drawSingleValues(g, bar.values, y, places.left(bar) + places.width / 2, places.width);
-  if (errors) drawErrorBars(frame, bars, y, places);
+  if (showPoints) for (const bar of bars) drawSingleValues(g, bar.values.filter((value) => !axis.isOutside(value)), y, places.left(bar) + places.width / 2, places.width);
+  if (errors) drawErrorBars(area, bars, y, places);
   if (errors?.showN) drawCounts(frame, bars, y, places, showPoints);
   drawLegend(frame, styles);
   drawUserLimits(frame, styles, { y });
