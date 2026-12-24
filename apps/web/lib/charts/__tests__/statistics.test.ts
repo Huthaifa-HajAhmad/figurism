@@ -153,3 +153,11 @@ describe('rocCurve', () => {
     expect(auc).toBeCloseTo(0.95);
   });
 });
+
+it('boxSummary measures distances between logarithms for a log scale', () => {
+  const values = [0.0001, 10, 100, 1000, 10000];
+  // On a log axis, 10000 is half a box above the box, and 0.0001 is 2.5 boxes below it.
+  expect(boxSummary(values, true)).toMatchObject({ low: 10, high: 10000, outliers: [0.0001] });
+  expect(boxSummary(values, true).median).toBeCloseTo(100);
+  expect(boxSummary(values)).toMatchObject({ low: 0.0001, high: 1000, outliers: [10000] });
+});

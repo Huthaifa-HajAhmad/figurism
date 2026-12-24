@@ -38,23 +38,28 @@ function lineGroups(data: Row[], { x, y, color }: Record<string, string>): strin
   return [...new Set(points.map(({ group }) => group))].filter((name) => name !== '');
 }
 
-/** The group names that a chart really shows, in the order of the data. */
-export function chartGroups(templateId: string, data: Row[], mappings: Record<string, string>): string[] {
-  if (templateId === 'line-chart') return lineGroups(data, mappings);
-  const source = GROUP_SOURCES[templateId];
-  const groupColumn = source?.slots.map((slot) => mappings[slot]).find(Boolean);
-  if (!groupColumn) return [];
-  // Without events there is no survival curve.
-  if (templateId === 'kaplan-meier' && !mappings.event) return [];
+/** The names of a column, in the order of the data. */
+const namesOf = (rows: Row[], column: string) => [...new Set(rows.map((row) => readLabel(row[column])).filter((name) => name !== null))];
 
+/** The rows that a chart draws. */
+function drawnRows(templateId: string, data: Row[], mappings: Record<string, string>): Row[] {
+  const source = GROUP_SOURCES[templateId];
   const events = mappings.event ? parseEvents(data.map((row) => row[mappings.event])) : [];
   const read = source.drawsLimits ? readMeasurement : readNumber;
   const isDrawn = (row: Row) =>
     source.numbers.every((slot) => read(row[mappings[slot]]) !== null) &&
     (source.names ?? []).every((slot) => readLabel(row[mappings[slot]]) !== null) &&
     !(source.isPositive && source.numbers.some((slot) => readNumber(row[mappings[slot]])! < 0));
-  const drawn = data.filter((row, i) => isDrawn(row) && events[i] !== null);
-  return [...new Set(drawn.map((row) => readLabel(row[groupColumn])).filter((name) => name !== null))];
+  return data.filter((row, i) => isDrawn(row) && events[i] !== null);
+}
+
+/** The group names that a chart really shows, in the order of the data. */
+export function chartGroups(templateId: string, data: Row[], mappings: Record<string, string>): string[] {
+  if (templateId === 'line-chart') return lineGroups(data, mappings);
+  const slot = coloredSlot(templateId, mappings);
+  // Without events there is no survival curve.
+  if (!slot || (templateId === 'kaplan-meier' && !mappings.event)) return [];
+  return namesOf(drawnRows(templateId, data, mappings), mappings[slot]);
 }
 
 /** The number of values in the smallest group of a chart that shows only a summary of each group. Null for other charts. */
@@ -93,12 +98,14 @@ export function coloredSlot(templateId: string, mappings: Record<string, string>
 /** The names that the user can put in order, in the order of the data. */
 export function namedRoles(templateId: string, data: Row[], mappings: Record<string, string>): NamedRole[] {
   const colored = coloredSlot(templateId, mappings);
-  const names = chartGroups(templateId, data, mappings);
-  if (!colored || names.length === 0) return [];
+  const groups = chartGroups(templateId, data, mappings);
+  if (!colored || groups.length === 0) return [];
+  // A radar chart keeps the place and the colour of a group without values, and says so in the legend.
+  const names = templateId === 'radar-comparison' ? namesOf(data, mappings[colored]) : groups;
   const role = { slot: colored, column: mappings[colored], names, hasColors: true };
   const other = OTHER_NAMES[templateId];
   if (!other || other === colored || !mappings[other]) return [role];
-  const rows = data.filter((row) => GROUP_SOURCES[templateId].numbers.every((slot) => readNumber(row[mappings[slot]]) !== null) && names.includes(readLabel(row[mappings[colored]]) ?? ''));
-  const otherNames = [...new Set(rows.map((row) => readLabel(row[mappings[other]])).filter((name) => name !== null))];
+  const rows = drawnRows(templateId, data, mappings).filter((row) => readLabel(row[mappings[colored]]) !== null);
+  const otherNames = namesOf(rows, mappings[other]);
   return [{ slot: other, column: mappings[other], names: otherNames, hasColors: false }, role];
 }

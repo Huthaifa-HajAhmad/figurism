@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartGroups } from '../groups';
+import { chartGroups, namedRoles } from '../groups';
 
 describe('chartGroups', () => {
   it('reads the names that a chart shows in different colours', () => {
@@ -62,5 +62,17 @@ describe('chartGroups', () => {
   it('is empty for charts without coloured groups', () => {
     expect(chartGroups('volcano-plot', [{ x: 1 }], { x: 'x' })).toEqual([]);
     expect(chartGroups('scatter-plot', [{ a: 1, b: 2 }], { x: 'a', y: 'b' })).toEqual([]);
+  });
+});
+
+describe('namedRoles', () => {
+  it('leaves out a category that the composition chart does not draw', () => {
+    const rows = [{ c: 'Negative', s: 'S1', v: -5 }, { c: 'Positive', s: 'S1', v: 10 }];
+    expect(namedRoles('composition-breakdown', rows, { category: 'c', segment: 's', value: 'v' })[0].names).toEqual(['Positive']);
+  });
+
+  it('lists a group without values where the radar chart keeps its place', () => {
+    const rows = [{ s: 'Empty', a: 'm1', v: null }, { s: 'Real', a: 'm1', v: 1 }];
+    expect(namedRoles('radar-comparison', rows, { series: 's', axis: 'a', value: 'v' })[0].names).toEqual(['Empty', 'Real']);
   });
 });

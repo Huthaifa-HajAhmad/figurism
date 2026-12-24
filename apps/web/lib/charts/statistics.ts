@@ -232,18 +232,21 @@ export interface BoxSummary {
 
 /**
  * The numbers of a Tukey box plot. The whiskers end at the last data points within
- * 1.5 times the height of the box. Points further away are outliers.
+ * 1.5 times the height of the box. Points further away are outliers. For a log scale, all distances are those
+ * between the logarithms, because these are the distances that the figure shows.
  */
-export function boxSummary(values: number[]): BoxSummary {
+export function boxSummary(values: number[], isLog = false): BoxSummary {
+  const [toScale, fromScale] = isLog ? [Math.log10, (value: number) => 10 ** value] : [Number, Number];
   const sorted = [...values].sort(ascending);
-  const quartile = (share: number) => quantileSorted(sorted, share) ?? 0;
+  const scaled = sorted.map(toScale);
+  const quartile = (share: number) => quantileSorted(scaled, share) ?? 0;
   const [q1, median, q3] = [quartile(0.25), quartile(0.5), quartile(0.75)];
   const reach = 1.5 * (q3 - q1);
-  const inside = sorted.filter((value) => value >= q1 - reach && value <= q3 + reach);
+  const inside = sorted.filter((_, i) => scaled[i] >= q1 - reach && scaled[i] <= q3 + reach);
   return {
-    q1,
-    median,
-    q3,
+    q1: fromScale(q1),
+    median: fromScale(median),
+    q3: fromScale(q3),
     low: inside[0],
     high: inside[inside.length - 1],
     outliers: sorted.filter((value) => value < inside[0] || value > inside[inside.length - 1]),

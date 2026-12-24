@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
+import { entryOf } from "@/lib/charts/name-order";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { EditorStyles } from "@/lib/figures/types";
 import { NOTE_LINE, textWidth } from "./chart-notes";
@@ -25,7 +26,7 @@ const NEUTRAL_COLOR = "#374151";
 export function groupColor(styles?: EditorStyles): (name: string, index: number) => string {
   const palette = distinctColors(styles?.colors?.length ? styles.colors : CHART_COLORS);
   const shared = styles?.groupColors;
-  return (name, index) => (shared ? shared[name] ?? NEUTRAL_COLOR : styles?.ownColors?.[name] ?? palette[index % palette.length]);
+  return (name, index) => (shared ? entryOf(shared, name) ?? NEUTRAL_COLOR : entryOf(styles?.ownColors, name) ?? palette[index % palette.length]);
 }
 
 export interface Frame extends FrameLayout {

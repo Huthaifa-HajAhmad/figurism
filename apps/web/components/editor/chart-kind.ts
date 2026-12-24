@@ -40,3 +40,6 @@ export const hasAxisLimits = (chartType: string, axis: 'x' | 'y') => LIMITED_AXE
 /** A bar shows its value with its length from 0, and a logarithm has no 0. The other charts here already show logarithms. */
 export const canUseLogScale = (chartType: string, axis: 'x' | 'y') =>
   hasAxisLimits(chartType, axis) && !['bar-chart', 'volcano-plot', 'manhattan-plot'].includes(chartType);
+
+/** The axis that shows the numbers of a slot. */
+export const axisOfSlot = (slot: string) => ({ x: 'x', y: 'y', value: 'y', pvalue: 'y' } as const)[slot];

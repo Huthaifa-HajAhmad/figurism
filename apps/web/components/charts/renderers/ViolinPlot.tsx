@@ -3,10 +3,10 @@
 import React from "react";
 import * as d3 from "d3";
 import { describeUnusedValues } from "@/lib/charts/left-out";
-import { boxSummary, densityCurve } from "@/lib/charts/statistics";
+import { boxSummary, densityCurve, type BoxSummary } from "@/lib/charts/statistics";
 import { spreadPoints } from "@/lib/charts/spread-points";
 import { orderNames } from "@/lib/charts/name-order";
-import { describeOutside, planAxis, type ValueAxis, type ValueScale } from "@/lib/charts/value-axis";
+import { describeOutside, LOG_SUMMARY_NOTE, planAxis, type ValueAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -53,8 +53,7 @@ function drawOutline(g: Frame["g"], curve: Curve, y: ValueScale, center: number,
 }
 
 /** The median and the quartiles as lines, because points would hide a narrow box. */
-function drawQuartileLines(g: Frame["g"], values: number[], y: ValueScale, center: number, width: number) {
-  const { q1, median, q3 } = boxSummary(values);
+function drawQuartileLines(g: Frame["g"], { q1, median, q3 }: BoxSummary, y: ValueScale, center: number, width: number) {
   for (const value of [q1, median, q3]) {
     g.append("line")
       .attr("class", "quartile")
@@ -66,8 +65,7 @@ function drawQuartileLines(g: Frame["g"], values: number[], y: ValueScale, cente
   }
 }
 
-function drawQuartileBox(g: Frame["g"], values: number[], y: ValueScale, center: number) {
-  const { q1, median, q3 } = boxSummary(values);
+function drawQuartileBox(g: Frame["g"], { q1, median, q3 }: BoxSummary, y: ValueScale, center: number) {
   g.append("rect")
     .attr("x", center - 3)
     .attr("y", y(q3))
@@ -101,13 +99,14 @@ interface ViolinPlace {
 function drawViolin(area: Frame["g"], g: Frame["g"], values: number[], { y, axis, center, maxWidth }: ViolinPlace, color: string, styles?: EditorStyles) {
   const opacity = styles?.pointOpacity ?? 0.8;
   const curve = findOutline(values, axis.isLog);
+  const summary = boxSummary(values, axis.isLog);
   const shown = values.filter((value) => !axis.isOutside(value));
   if (curve.length > 0) drawOutline(area, curve, y, center, maxWidth, color, opacity);
   if (styles?.showPoints) {
-    if (curve.length > 0) drawQuartileLines(area, values, y, center, maxWidth * 0.7);
+    if (curve.length > 0) drawQuartileLines(area, summary, y, center, maxWidth * 0.7);
     return drawSingleValues(g, shown, y, center, Math.min(50, maxWidth));
   }
-  if (curve.length > 0) drawQuartileBox(area, values, y, center);
+  if (curve.length > 0) drawQuartileBox(area, summary, y, center);
   else drawSmallGroup(g, shown, y, center, maxWidth, color, opacity);
 }
 
@@ -138,6 +137,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     bottom: xAxisHeight(names, rotation), 
     notes: [
       ...describeUnusedValues(data, { values: [valueKey], names: [groupKey] }),
+      axis.isLog ? LOG_SUMMARY_NOTE : "",
       describeOutside(points.filter((point) => axis.isOutside(point.y)).length, "y", true),
     ],
   });

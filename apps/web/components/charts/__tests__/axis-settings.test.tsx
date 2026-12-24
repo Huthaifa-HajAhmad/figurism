@@ -150,3 +150,18 @@ it('a cut bar chart keeps a fitting lower end and its counts inside the plot', a
   expect(all('.bar-n').map((label) => label.textContent)).toEqual(['3', '2']);
   for (const label of all('.bar-n')) expect(Number(label.getAttribute('y'))).toBeGreaterThanOrEqual(9);
 });
+
+it('a line chart refuses a log scale for a negative value that hides in a mean', async () => {
+  const values = [{ x: 1, y: -5 }, { x: 1, y: 15 }, { x: 2, y: 10 }];
+  expect((await draw('line-chart', { yScale: 'log' }, values, { x: 'x', y: 'y' })).message).toContain('"y" has 1');
+});
+
+it.each(['box-plot', 'violin-plot'])('says that the quartiles belong to the logarithms: %s', async (id) => {
+  expect((await draw(id, { yScale: 'log' })).notes).toContain('calculated from the logarithms');
+  expect((await draw(id, {})).notes).not.toContain('logarithms');
+});
+
+it('a group with the name "constructor" gets a colour of the palette', async () => {
+  const { all } = await draw('bar-chart', { ownColors: { A: '#123456' } }, [{ g: 'A', y: 1 }, { g: 'constructor', y: 2 }]);
+  expect(all('.bar').map((bar) => bar.getAttribute('fill'))).toEqual(['#123456', expect.stringMatching(/^#[0-9A-F]{6}$/i)]);
+});

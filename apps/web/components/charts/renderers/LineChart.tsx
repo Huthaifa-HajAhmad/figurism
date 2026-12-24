@@ -25,12 +25,15 @@ function toLine(points: Point[]): Point[] {
   return typeof line[0].x === "number" ? line.sort((a, b) => d3.ascending(a.x, b.x)) : line;
 }
 
-/** The y axis, and the x axis when it holds numbers. A line chart shows 0 on the y axis, except on a log scale. */
-function planAxes(kind: XKind, points: Point[], columns: { x: string; y: string }, styles?: EditorStyles) {
+/**
+ * The y axis, and the x axis when it holds numbers. "measured" are the values behind the means: a log scale needs all of them above 0.
+ * A line chart shows 0 on the y axis, except on a log scale.
+ */
+function planAxes(kind: XKind, points: Point[], measured: Point[], columns: { x: string; y: string }, styles?: EditorStyles) {
   const heights = points.map((point) => point.y);
   const domain = d3.extent(axisSettings("y", styles).isLog ? heights : [0, ...heights]) as [number, number];
-  const yAxis = planAxis("y", styles, { column: columns.y, values: heights, domain });
-  const xAxis = kind === "number" ? planAxis("x", styles, { column: columns.x, values: points.map((point) => point.x as number) }) : null;
+  const yAxis = planAxis("y", styles, { column: columns.y, values: measured.map((point) => point.y), domain });
+  const xAxis = kind === "number" ? planAxis("x", styles, { column: columns.x, values: measured.map((point) => point.x as number) }) : null;
   const { min, max, isLog } = axisSettings("x", styles);
   const isIgnored = !xAxis && (min !== undefined || max !== undefined || isLog);
   return {
@@ -68,7 +71,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const legend = styles?.groupColors ? [] : lines.filter((line) => line.label);
 
   const drawn = lines.flatMap((line) => line.points);
-  const { xAxis, yAxis, axisNotes, problem } = planAxes(kind, drawn, { x: xKey, y: yKey }, styles);
+  const { xAxis, yAxis, axisNotes, problem } = planAxes(kind, drawn, points, { x: xKey, y: yKey }, styles);
   if (problem) return drawMessage(svg, size, problem);
   const isShown = (point: Point) => !xAxis?.isOutside(point.x as number) && !yAxis.isOutside(point.y);
 

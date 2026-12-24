@@ -76,3 +76,6 @@ export function includeCutoff(axis: AxisName, values: number[], styles?: EditorS
   const isShown = styles?.showThresholds && cutoff !== undefined && !(axisSettings(axis, styles).isLog && cutoff <= 0);
   return extent(isShown ? [...values, cutoff] : values) as [number, number];
 }
+
+/** For a box or violin on a log scale. The median of an even number of values, for example, differs a little from the usual one. */
+export const LOG_SUMMARY_NOTE = 'Quartiles and whiskers are calculated from the logarithms';
