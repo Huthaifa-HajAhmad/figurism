@@ -15,6 +15,15 @@ describe('MarksTab for a family tree', () => {
   });
 });
 
+it('MarksTab says that genotypes are hidden when the family tree file hides them', () => {
+  const canvasData = { nodes: [], edges: [], settings: { config: { showGenotypes: false } } };
+  const isChecked = (styles: object) =>
+    (render(<MarksTab chartType="pedigree-tree" styles={styles} updateStyles={() => {}} canvasData={canvasData} />)
+      .container.querySelector('input[type=checkbox]') as HTMLInputElement).checked;
+  expect(isChecked({})).toBe(false);
+  expect(isChecked({ showGenotypes: true })).toBe(true);
+});
+
 describe('MarksTab for a chart with groups', () => {
   const notes = (groupCount: number) =>
     render(<MarksTab chartType="bar-chart" styles={{}} updateStyles={() => {}} groupCount={groupCount} />).queryAllByText(/share a color/);

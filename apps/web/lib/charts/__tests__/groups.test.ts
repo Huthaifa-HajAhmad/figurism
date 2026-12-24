@@ -27,6 +27,15 @@ describe('chartGroups', () => {
     expect(chartGroups('kaplan-meier', patients, { time: 't', event: 'dead', group: 'arm' })).toEqual(['Drug']);
   });
 
+  it('leaves out a method that has values only for a metric without a name', () => {
+    const rows = [{ metric: 'Speed', method: 'A', n: 1 }, { metric: '', method: 'B', n: 2 }];
+    expect(chartGroups('radar-comparison', rows, { axis: 'metric', series: 'method', value: 'n' })).toEqual(['A']);
+  });
+
+  it('has no groups for a survival curve without an event column, because nothing can be drawn', () => {
+    expect(chartGroups('kaplan-meier', [{ t: 1, arm: 'Drug' }], { time: 't', group: 'arm' })).toEqual([]);
+  });
+
   it('keeps a group with only limits when the chart draws them, and not when it calculates with them', () => {
     const rows = [{ day: 1, arm: 'Drug', level: 5 }, { day: 1, arm: 'Placebo', level: '<2' }];
     expect(chartGroups('line-chart', rows, { x: 'day', y: 'level', color: 'arm' })).toEqual(['Drug', 'Placebo']);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { CHART_COLORS } from '@/components/charts/chart-frame';
-import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
+import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/components/charts/pedigree/types';
 import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
@@ -14,6 +14,8 @@ import { HeatmapMarks } from './HeatmapMarks';
 import type { StyleControlsProps } from './types';
 
 interface MarksTabProps extends StyleControlsProps {
+  /** The drawing of a family tree file. It can bring its own settings. */
+  canvasData?: CanvasData;
   /** The number of groups that get their own colour. */
   groupCount?: number;
   /** The column with the errors of a bar chart, when the table already holds them. */
@@ -32,7 +34,7 @@ function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControls
   );
 }
 
-function PedigreeMarks({ styles, updateStyles }: StyleControlsProps) {
+function PedigreeMarks({ styles, updateStyles, canvasData }: MarksTabProps) {
   return (
     <>
       <SliderField
@@ -46,7 +48,7 @@ function PedigreeMarks({ styles, updateStyles }: StyleControlsProps) {
       <div className="space-y-2.5 pt-2 border-t border-gray-100">
         <CheckboxField
           label="Show Genotype Sub-labels"
-          checked={styles.showGenotypes !== false}
+          checked={styles.showGenotypes ?? canvasData?.settings?.config?.showGenotypes ?? true}
           onChange={(showGenotypes) => updateStyles({ showGenotypes })}
         />
         <CheckboxField

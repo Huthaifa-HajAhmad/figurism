@@ -1,3 +1,4 @@
+import { CHART_COLORS } from "@/components/charts/chart-frame";
 import { breakIntoLines, textWidth } from "@/components/charts/chart-notes";
 import { chartGroups } from "@/lib/charts/groups";
 import { distinctColors } from "@/lib/color/distinct-colors";
@@ -46,13 +47,17 @@ function fillRows(labels: string[], width: number): PlacedLabel[][] {
 /**
  * One legend for all panels. The names come from the data of the panels, and a name has the same
  * colour everywhere. Without that, one legend could not explain several charts.
+ * Without a palette, the colours of the first panel with groups are used. A heatmap has colours for numbers, not for groups.
  */
-export function createSharedLegend(panels: CompositePanelSlot[], palette: string[], width: number): SharedLegend | null {
-  const inOrder = [...panels].sort((a, b) => a.slotIndex - b.slotIndex);
-  const labels = [...new Set(inOrder.flatMap((panel) => chartGroups(panel.templateId, panel.data, panel.columnMappings)))];
+export function createSharedLegend(panels: CompositePanelSlot[], palette: string[] | undefined, width: number): SharedLegend | null {
+  const withGroups = [...panels]
+    .sort((a, b) => a.slotIndex - b.slotIndex)
+    .map(({ templateId, data, columnMappings, styles }) => ({ groups: chartGroups(templateId, data, columnMappings), colors: styles.colors }))
+    .filter(({ groups }) => groups.length > 0);
+  const labels = [...new Set(withGroups.flatMap(({ groups }) => groups))];
   if (labels.length === 0) return null;
 
-  const available = distinctColors(palette);
+  const available = distinctColors(palette ?? withGroups.find(({ colors }) => colors?.length)?.colors ?? CHART_COLORS);
   const colors = Object.fromEntries(labels.map((label, i) => [label, available[i % available.length]]));
   let top = 8;
   const items = fillRows(labels, width).flatMap((row) => {

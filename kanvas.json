@@ -395,7 +395,7 @@
     {
       "id": "NW-01",
       "title": "Give the app the calm look of the workspace",
-      "state": "review",
+      "state": "done",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
