@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 import { CustomSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { LABEL_CLASS } from '@/components/ui/field';
 import { TemplateRegistry } from '@/lib/templates/registry';
+import type { TemplateSlot } from '@/lib/templates/schema';
 import { Panel, PanelHeader } from '../fields/Panel';
 import type { FigureEditor } from '../useFigureEditor';
 
@@ -30,12 +31,22 @@ type SlotMappingProps = Pick<FigureEditor, 'template' | 'headers' | 'mappings' |
 
 /** Connects the columns of the table to the roles ("slots") of the chart, such as x or p-value. */
 function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMappingProps) {
-  const { requiredSlots = [], optionalSlots = [] } = template?.dataRequirements ?? {};
+  const { requiredSlots = [], alternativeSlots = [], optionalSlots = [] } = template?.dataRequirements ?? {};
   const columns = headers.map((header) => ({ value: header, label: header }));
   const fieldProps = (slot: string) => ({
     value: mappings[slot],
     onChange: (column: string) => setColumnMapping(slot, column),
   });
+
+  const requiredField = (slot: TemplateSlot) => (
+    <ColumnField
+      key={slot.name}
+      label={<>{slot.label} <span className="text-error font-semibold">*</span></>}
+      options={columns}
+      placeholder={`Select ${slot.label}...`}
+      {...fieldProps(slot.name)}
+    />
+  );
 
   return (
     <Panel>
@@ -43,15 +54,9 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
         <Badge>{template?.name || 'Dynamic'}</Badge>
       </PanelHeader>
 
-      {requiredSlots.map((slot) => (
-        <ColumnField
-          key={slot.name}
-          label={<>{slot.label} <span className="text-error font-semibold">*</span></>}
-          options={columns}
-          placeholder={`Select ${slot.label}...`}
-          {...fieldProps(slot.name)}
-        />
-      ))}
+      {requiredSlots.map(requiredField)}
+      {alternativeSlots.length > 0 && <p className="text-xs text-text-secondary">or, for another kind of table:</p>}
+      {alternativeSlots.map(requiredField)}
 
       {optionalSlots.map((slot) => (
         <ColumnField

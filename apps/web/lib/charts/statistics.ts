@@ -277,22 +277,3 @@ export function densityCurve(values: number[], extraBandwidths = 0): { value: nu
     return { value, density: mean(values, (v) => bell(value - v)) ?? 0 };
   });
 }
-
-export interface RocPoint {
-  fpr: number;
-  tpr: number;
-}
-
-/** Orders the points of a ROC curve, adds its two ends, and calculates the area under it (AUC). */
-export function rocCurve(input: RocPoint[]): { points: RocPoint[]; auc: number } {
-  const points = [...input].sort((a, b) => a.fpr - b.fpr || a.tpr - b.tpr);
-  if (points[0]?.fpr !== 0 || points[0].tpr !== 0) points.unshift({ fpr: 0, tpr: 0 });
-  const last = points[points.length - 1];
-  if (last.fpr !== 1 || last.tpr !== 1) points.push({ fpr: 1, tpr: 1 });
-
-  const auc = points
-    .slice(1)
-    .reduce((area, point, i) => area + ((point.fpr - points[i].fpr) * (point.tpr + points[i].tpr)) / 2, 0);
-  return { points, auc };
-}
-

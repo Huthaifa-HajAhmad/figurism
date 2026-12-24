@@ -2,6 +2,7 @@ import { group } from 'd3';
 import { readBars } from './bars';
 import { readMeasurement } from './limits';
 import { createXReader, findXKind, readLinePoints } from './line-points';
+import { hasBothResults, readScoreGroups } from './roc';
 import { parseEvents } from './statistics';
 import { readLabel, readNumber, type Row } from './values';
 
@@ -38,6 +39,10 @@ function lineGroups(data: Row[], { x, y, color }: Record<string, string>): strin
   return [...new Set(points.map(({ group }) => group))].filter((name) => name !== '');
 }
 
+/** A ROC curve that is calculated from scores needs patients with and without the event. */
+const scoredGroups = (data: Row[], { score, outcome, group: model }: Record<string, string>) =>
+  readScoreGroups(data, { score, outcome, group: model }).filter(hasBothResults).map(({ name }) => name).filter((name) => name !== '');
+
 /** The names of a column, in the order of the data. */
 const namesOf = (rows: Row[], column: string) => [...new Set(rows.map((row) => readLabel(row[column])).filter((name) => name !== null))];
 
@@ -59,6 +64,7 @@ export function chartGroups(templateId: string, data: Row[], mappings: Record<st
   const slot = coloredSlot(templateId, mappings);
   // Without events there is no survival curve.
   if (!slot || (templateId === 'kaplan-meier' && !mappings.event)) return [];
+  if (templateId === 'roc-curve' && mappings.score && mappings.outcome) return scoredGroups(data, mappings);
   return namesOf(drawnRows(templateId, data, mappings), mappings[slot]);
 }
 
@@ -92,7 +98,10 @@ const OTHER_NAMES: Record<string, string> = { 'bar-chart': 'x', 'composition-bre
 /** The slot whose names have the colours of the chart. */
 export function coloredSlot(templateId: string, mappings: Record<string, string>): string | undefined {
   if (templateId === 'line-chart') return 'color';
-  return GROUP_SOURCES[templateId]?.slots.find((slot) => mappings[slot]);
+  const colored = GROUP_SOURCES[templateId]?.slots.find((slot) => mappings[slot]);
+  const other = OTHER_NAMES[templateId];
+  // One column for both roles has one order.
+  return colored && other && mappings[other] === mappings[colored] ? other : colored;
 }
 
 /** The names that the user can put in order, in the order of the data. */

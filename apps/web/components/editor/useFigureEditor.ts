@@ -4,6 +4,7 @@ import { createFigureId, saveFigure, type SaveResult } from '@/lib/figures/stora
 import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/types';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
+import { chooseColumn } from '@/lib/templates/slots';
 import { useDataStore } from '@/stores/data-store';
 import { axisOfSlot } from './chart-kind';
 import { moveNames, type NameMove } from './name-moves';
@@ -19,6 +20,9 @@ const Y_RESET = { yMin: undefined, yMax: undefined, yScale: undefined };
 /** The limits of an axis fit only to the numbers of one column. */
 const resetAxis = (axis?: 'x' | 'y') => (axis ? { x: X_RESET, y: Y_RESET }[axis] : {});
 
+/** Whether lower scores mean the event depends on the score. */
+const resetDirection = (slot: string) => (slot === 'score' || slot === 'outcome' ? { lowerScoreIsEvent: undefined } : {});
+
 /** What a new chart type resets. "x" means something else in every chart, and annotations describe the old one. */
 const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> => ({
   chartType,
@@ -27,6 +31,7 @@ const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> 
   styles: {
     ...styles, ...X_RESET, ...Y_RESET, nameOrder: undefined,
     xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined, nameOffsets: undefined,
+    lowerScoreIsEvent: undefined,
   },
 });
 
@@ -35,9 +40,9 @@ const createActions = (change: ChangeFigure) => ({
   setFigureTitle: (title: string) => change(() => ({ title })),
   setJournalPreset: (journalPreset: string) => change(() => ({ journalPreset })),
   setColumnMapping: (slot: string, column: string) =>
-    change(({ columnMappings, styles }) => ({
-      columnMappings: { ...columnMappings, [slot]: column },
-      styles: { ...styles, ...resetAxis(axisOfSlot(slot)), nameOrder: { ...styles.nameOrder, [slot]: [] } },
+    change(({ chartType, columnMappings, styles }) => ({
+      columnMappings: chooseColumn(TemplateRegistry.getById(chartType), columnMappings, slot, column),
+      styles: { ...styles, ...resetAxis(axisOfSlot(slot)), ...resetDirection(slot), nameOrder: { ...styles.nameOrder, [slot]: [] } },
     })),
   changeChartType: (chartType: string) => change(changeType(chartType)),
   updateStyles: (changes: EditorStyles, movement?: string) =>

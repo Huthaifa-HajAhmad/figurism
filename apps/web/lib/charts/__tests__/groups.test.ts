@@ -75,4 +75,11 @@ describe('namedRoles', () => {
     const rows = [{ s: 'Empty', a: 'm1', v: null }, { s: 'Real', a: 'm1', v: 1 }];
     expect(namedRoles('radar-comparison', rows, { series: 's', axis: 'a', value: 'v' })[0].names).toEqual(['Empty', 'Real']);
   });
+
+  it('gives one list when both roles use the same column', () => {
+    const rows = [{ arm: 'Drug', v: 1 }, { arm: 'Placebo', v: 2 }];
+    const list = { column: 'arm', names: ['Drug', 'Placebo'], hasColors: true };
+    expect(namedRoles('bar-chart', rows, { x: 'arm', group: 'arm', y: 'v' })).toEqual([{ slot: 'x', ...list }]);
+    expect(namedRoles('composition-breakdown', rows, { category: 'arm', segment: 'arm', value: 'v' })).toEqual([{ slot: 'category', ...list }]);
+  });
 });

@@ -31,7 +31,7 @@ export function PartSettings({ editor, drafts, part, paperColors, className }: P
         {part === 'marks' && (
           <MarksTab
             {...editor} roles={namedRoles(chartType, data, mappings)} smallestGroup={smallestGroupSize(chartType, data, mappings)}
-            errorColumn={mappings.yError} paperColors={paperColors}
+            errorColumn={mappings.yError} hasScores={chartType === 'roc-curve' && Boolean(mappings.score && mappings.outcome)} paperColors={paperColors}
           />
         )}
         {part === 'annotations' && <AnnotationsTab editor={editor} drafts={drafts} />}

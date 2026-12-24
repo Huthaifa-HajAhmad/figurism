@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, medianSurvival, parseEvents, rocCurve, type SurvivalRecord,
+  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, medianSurvival, parseEvents, type SurvivalRecord,
 } from '../statistics';
 
 const patients = (events: number[], censored: number[]): SurvivalRecord[] => [
@@ -141,16 +141,6 @@ describe('densityCurve', () => {
 
   it('returns nothing when there is no spread', () => {
     expect(densityCurve([3, 3, 3])).toEqual([]);
-  });
-});
-
-describe('rocCurve', () => {
-  it('sorts steps with the same false positive rate and adds the end points', () => {
-    const { points, auc } = rocCurve([{ fpr: 0.5, tpr: 1 }, { fpr: 0, tpr: 0.8 }, { fpr: 0, tpr: 0.4 }]);
-    expect(points).toEqual([
-      { fpr: 0, tpr: 0 }, { fpr: 0, tpr: 0.4 }, { fpr: 0, tpr: 0.8 }, { fpr: 0.5, tpr: 1 }, { fpr: 1, tpr: 1 },
-    ]);
-    expect(auc).toBeCloseTo(0.95);
   });
 });
 

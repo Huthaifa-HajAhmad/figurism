@@ -91,6 +91,10 @@ export interface EditorStyles {
   showConfidenceBand?: boolean;
   showMedianSurvival?: boolean;
 
+  // ROC curves
+  /** True when patients with the event have lower scores than the others. */
+  lowerScoreIsEvent?: boolean;
+
   // Heatmap
   clusterRows?: boolean;
   clusterColumns?: boolean;
