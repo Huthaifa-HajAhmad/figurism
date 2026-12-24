@@ -5,7 +5,7 @@ import * as d3 from "d3";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { boxSummary, type BoxSummary } from "@/lib/charts/statistics";
 import { orderNames } from "@/lib/charts/name-order";
-import { describeOutside, includeCutoff, LOG_SUMMARY_NOTE, planAxis, type ValueScale } from "@/lib/charts/value-axis";
+import { describeLogSummary, describeOutside, includeCutoff, planAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -82,7 +82,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     bottom: xAxisHeight(names, rotation), 
     notes: [
       ...describeUnusedValues(data, { values: [yKey], names: [xKey] }),
-      axis.isLog ? LOG_SUMMARY_NOTE : "",
+      axis.isLog ? describeLogSummary("Quartiles and whiskers") : "",
       describeOutside(allValues.filter(axis.isOutside).length, "y", true),
     ],
   });

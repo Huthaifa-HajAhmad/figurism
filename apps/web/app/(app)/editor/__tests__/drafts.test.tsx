@@ -247,3 +247,17 @@ describe('the address and the time of a draft', () => {
     expect(readDraft('fig_1')?.title).toBe('Draft title');
   });
 });
+
+it('no draft comes back when the save fails after the user took the change back', async () => {
+  vi.spyOn(window, 'alert').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  let fail: (error: Error) => void = () => {};
+  storage.saveFigure.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
+  await openSaved();
+  rename('Temporary');
+  fireEvent.click(button('Save Figure'));
+  fireEvent.click(button('Undo'));
+  fail(new Error('The browser storage is full'));
+  await waitFor(() => expect(window.alert).toHaveBeenCalled());
+  expect(readDraft('fig_1')).toBeNull();
+});

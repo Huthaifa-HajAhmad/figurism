@@ -72,18 +72,24 @@ function readScores(data: Row[], columns: { score: string; outcome: string; grou
   };
 }
 
+function explainNoInterval({ auc, points }: NamedCurve): string {
+  if (auc === 0 || auc === 1) return 'the scores of the two results do not overlap';
+  // One score for all patients gives a curve with only its two ends.
+  return points.length === 2 ? 'all scores are equal' : 'it needs two patients with each result';
+}
+
 const subject = (name: string) => name || 'The curve';
 
 function describeCurves(curves: NamedCurve[], isLowerEvent: boolean): string[] {
-  const withInterval = curves.filter(({ interval }) => interval);
-  const turned = withInterval.filter(({ interval }) => interval![1] < 0.5).map(({ name }) => (name ? `${name}: the` : 'The'));
+  // Without an interval, only a complete separation in the wrong direction is clear.
+  const turned = curves.filter(({ auc, interval }) => (interval ? interval[1] < 0.5 : auc === 0)).map(({ name }) => (name ? `${name}: the` : 'The'));
   return [
-    withInterval.length > 0 ? '95% CI: method of DeLong' : '',
+    curves.some(({ interval }) => interval) ? '95% CI: method of DeLong' : '',
     isLowerEvent ? 'Lower scores count as the event' : '',
     ...turned.map((start) => `${start} AUC is below 0.5, so check whether ${isLowerEvent ? 'higher' : 'lower'} scores mean the event`),
     ...curves
       .filter(({ interval }) => !interval)
-      .map(({ name }) => `${subject(name)} has no confidence interval: too few patients, or no overlap between the two results`),
+      .map((curve) => `${subject(curve.name)} has no confidence interval: ${explainNoInterval(curve)}`),
   ];
 }
 

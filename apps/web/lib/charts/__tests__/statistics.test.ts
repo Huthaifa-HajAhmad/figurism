@@ -109,8 +109,11 @@ describe('parseEvents', () => {
     expect(parseEvents([1, 2, 2, 1])).toEqual([false, true, true, false]);
   });
 
-  it('does not guess when 0, 1 and 2 are all used', () => {
+  it('does not guess when a column has more than two codes, such as a tumour grade', () => {
     expect(parseEvents([0, 1, 2])).toEqual([null, null, null]);
+    expect(parseEvents([1, 2, 3])).toEqual([null, null, null]);
+    // 9 often stands for a missing answer.
+    expect(parseEvents([1, 2, 9])).toEqual([false, true, null]);
   });
 });
 

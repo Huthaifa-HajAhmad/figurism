@@ -26,6 +26,19 @@ describe('a chart that accepts two kinds of tables', () => {
     expect(completeMappings(roc, [...scoreTable, column('fpr', 'numerical')], chosen)).toMatchObject({ fpr: '', tpr: '' });
   });
 
+  it('keeps the kind of table of a figure that was saved without the roles of the other kind', () => {
+    const columns = [column('false_pos', 'numerical'), column('true_pos', 'numerical'), ...scoreTable];
+    const saved = { fpr: 'false_pos', tpr: 'true_pos' };
+    expect(completeMappings(roc, columns, saved)).toEqual({ ...saved, group: 'model' });
+    const both = [column('fpr', 'numerical'), column('tpr', 'numerical'), ...scoreTable];
+    expect(completeMappings(roc, both, { score: 'risk_score', outcome: 'diagnosis' })).toEqual(scores);
+  });
+
+  it('is not suggested first for a general score with labels', () => {
+    const columns = [column('label', 'categorical'), column('score', 'numerical'), column('group', 'categorical')];
+    expect(TemplateRegistry.getCompatible(columns as never)[0].template.id).not.toBe('roc-curve');
+  });
+
   it('clears nothing for a shared role or when the user removes a column', () => {
     expect(chooseColumn(roc, rates, 'group', 'x')).toEqual({ ...rates, group: 'x' });
     expect(chooseColumn(roc, rates, 'score', '')).toEqual({ ...rates, score: '' });

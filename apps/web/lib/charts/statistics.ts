@@ -161,13 +161,13 @@ const CENSORED_WORDS = /^(0|false|no|n|censored|alive|living)$/;
 /**
  * Reads an event column. It understands 1/0, true/false, words such as "died" and "alive",
  * TCGA values such as "1:DECEASED", and the 1/2 coding of the R package "survival".
- * Unknown values give null. A column with 0 and 2 gives only null: the 2 can be a competing event, so a guess
- * could turn patients with the event into censored ones.
+ * Unknown values give null. A column with 2 and also 0 or 3 gives only null: the 2 can be a competing event or a grade,
+ * so a guess could turn patients with the event into censored ones.
  */
 export function parseEvents(values: unknown[]): (boolean | null)[] {
   const codes = new Set(values.map(readNumber));
   const usesOneAndTwo = codes.has(2);
-  if (usesOneAndTwo && codes.has(0)) return values.map(() => null);
+  if (usesOneAndTwo && (codes.has(0) || codes.has(3))) return values.map(() => null);
   return values.map((value) => {
     if (usesOneAndTwo) {
       const number = readNumber(value);

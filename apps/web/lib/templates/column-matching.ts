@@ -2,7 +2,7 @@ import { isCorrectedPValue } from '../charts/values';
 import type { ColumnType } from '../parser/types';
 import { toWords } from './column-words';
 import type { TemplateConfig } from './schema';
-import { allSlots, keepOneTable } from './slots';
+import { allSlots, followChoice, keepOneTable } from './slots';
 
 export interface MatchableColumn {
   name: string;
@@ -75,10 +75,10 @@ export function completeMappings(
   chosen: Record<string, string>
 ): Record<string, string> {
   const isValid = (name?: string) => name === '' || columns.some((column) => column.name === name);
-  const kept = allSlots(template)
+  const kept = Object.fromEntries(allSlots(template)
     .filter((slot) => isValid(chosen[slot.name]))
-    .map((slot) => [slot.name, chosen[slot.name]]);
-  return { ...suggestMappings(template, columns), ...Object.fromEntries(kept) };
+    .map((slot) => [slot.name, chosen[slot.name]]));
+  return { ...followChoice(template, suggestMappings(template, columns), kept), ...kept };
 }
 
 /** Suggests a column for each role of a template. */

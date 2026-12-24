@@ -6,7 +6,7 @@ import { describeUnusedValues } from "@/lib/charts/left-out";
 import { boxSummary, densityCurve, type BoxSummary } from "@/lib/charts/statistics";
 import { spreadPoints } from "@/lib/charts/spread-points";
 import { orderNames } from "@/lib/charts/name-order";
-import { describeOutside, LOG_SUMMARY_NOTE, planAxis, type ValueAxis, type ValueScale } from "@/lib/charts/value-axis";
+import { describeLogSummary, describeOutside, planAxis, type ValueAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -137,7 +137,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     bottom: xAxisHeight(names, rotation), 
     notes: [
       ...describeUnusedValues(data, { values: [valueKey], names: [groupKey] }),
-      axis.isLog ? LOG_SUMMARY_NOTE : "",
+      axis.isLog ? describeLogSummary("Quartiles") : "",
       describeOutside(points.filter((point) => axis.isOutside(point.y)).length, "y", true),
     ],
   });

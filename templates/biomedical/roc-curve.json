@@ -45,7 +45,7 @@
       "fpr": ["fpr", "1_specificity", "false_positive_rate", "false_positives"],
       "tpr": ["tpr", "sensitivity", "true_positive_rate", "true_positives", "recall"],
       "score": ["score", "risk_score", "predicted_probability", "probability", "prediction", "biomarker", "marker"],
-      "outcome": ["outcome", "true_result", "ground_truth", "truth", "true_label", "label", "diagnosis", "disease", "disease_status", "affected"],
+      "outcome": ["outcome", "true_result", "ground_truth", "truth", "true_label", "diagnosis", "disease", "disease_status", "affected"],
       "group": ["model", "classifier", "method", "group"]
     },
     "dataShapeHints": {

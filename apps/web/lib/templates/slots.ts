@@ -26,10 +26,20 @@ export function keepOneTable({ dataRequirements }: TemplateConfig, mappings: Map
   return without(mappings, isSecond ? requiredSlots : alternativeSlots);
 }
 
+/** The roles of the other kind of table. The list is empty for a role that both kinds share. */
+function otherTable({ dataRequirements: { requiredSlots, alternativeSlots } }: TemplateConfig, slot: string): TemplateSlot[] {
+  if (isIn(alternativeSlots, slot)) return requiredSlots;
+  return isIn(requiredSlots, slot) ? alternativeSlots : [];
+}
+
+/** Removes suggestions for one kind of table when the user already chose columns for the other kind. */
+export function followChoice(template: TemplateConfig, suggested: Mappings, chosen: Mappings): Mappings {
+  return without(suggested, Object.keys(chosen).filter((slot) => chosen[slot]).flatMap((slot) => otherTable(template, slot)));
+}
+
 /** Sets the column of a role. A column for one kind of table clears the roles of the other kind. */
 export function chooseColumn(template: TemplateConfig | undefined, mappings: Mappings, slot: string, column: string): Mappings {
-  const { requiredSlots = [], alternativeSlots = [] } = template?.dataRequirements ?? {};
-  const other = isIn(alternativeSlots, slot) ? requiredSlots : isIn(requiredSlots, slot) ? alternativeSlots : [];
+  const other = template ? otherTable(template, slot) : [];
   const cleared = column ? Object.fromEntries(other.map(({ name }) => [name, ''])) : {};
   return { ...mappings, ...cleared, [slot]: column };
 }

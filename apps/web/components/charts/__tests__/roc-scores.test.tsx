@@ -63,3 +63,14 @@ it('explains a result column that it cannot read', () => {
 it('asks for either kind of table', () => {
   expect(draw([{ q: 1 }], {}, {}).text).toMatch(/positive rate, or with a score/i);
 });
+
+it('also points out the direction when every patient with the event has a lower score', () => {
+  expect(draw(rows('A', [1, 2, 3], [4, 5, 6])).text).toContain('A: the AUC is below 0.5');
+});
+
+it('gives the right reason when all scores are equal', () => {
+  const { text } = draw(rows('A', [5, 5, 5], [5, 5, 5]));
+  expect(text).toContain('A has no confidence interval: all scores are equal');
+  expect(draw(rows('A', [4, 5], [1, 2])).text).toContain('no confidence interval: the scores of the two results do not overlap');
+  expect(draw(rows('A', [2], [1, 3])).text).toContain('no confidence interval: it needs two patients with each result');
+});
