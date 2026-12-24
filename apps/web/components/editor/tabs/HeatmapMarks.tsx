@@ -1,5 +1,6 @@
 import React from 'react';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { LABEL_CLASS } from '@/components/ui/field';
 import type { ClusterDistance, ClusterLinkage } from '@/lib/charts/clustering';
 import { CheckboxField } from '../fields/CheckboxField';
 import { NumberField } from '../fields/NumberField';
@@ -21,7 +22,7 @@ function ClusterMethod({ styles, updateStyles }: Props) {
   return (
     <>
       <div>
-        <label htmlFor="cluster-distance" className="text-xs font-medium text-gray-600 block mb-1">Distance</label>
+        <label htmlFor="cluster-distance" className={LABEL_CLASS}>Distance</label>
         <CustomSelect
           id="cluster-distance"
           size="sm"
@@ -31,7 +32,7 @@ function ClusterMethod({ styles, updateStyles }: Props) {
         />
       </div>
       <div>
-        <label htmlFor="cluster-linkage" className="text-xs font-medium text-gray-600 block mb-1">Linkage</label>
+        <label htmlFor="cluster-linkage" className={LABEL_CLASS}>Linkage</label>
         <CustomSelect
           id="cluster-linkage"
           size="sm"

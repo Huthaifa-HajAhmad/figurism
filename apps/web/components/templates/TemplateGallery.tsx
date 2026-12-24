@@ -4,10 +4,11 @@ import React, { useState, useMemo } from 'react';
 import { TemplateRegistry } from '../../lib/templates/registry';
 import { TemplateCard } from './TemplateCard';
 import { Search } from 'lucide-react';
-
+import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
+import { FIELD_CLASS } from '@/components/ui/field';
 import { useDataStore } from '@/stores/data-store';
 
-const CATEGORIES = ['All', 'Universal', 'Biomedical', 'Genomics', 'Tables', 'Advanced'];
+const CATEGORIES = ['All', 'Universal', 'Biomedical', 'Genomics', 'Tables', 'Advanced'].map((name) => ({ value: name, label: name }));
 
 export function TemplateGallery() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -48,51 +49,36 @@ export function TemplateGallery() {
   }, [templates, columns]);
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-8">
+    <div className="w-full max-w-6xl mx-auto space-y-4">
       {/* Search and Filter */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map(category => (
-            <button
-              key={category}
-              aria-pressed={activeCategory === category}
-              onClick={() => setActiveCategory(category)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                activeCategory === category 
-                  ? 'bg-[#0D7377] text-white shadow-sm' 
-                  : 'bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-50'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup label="Category" options={CATEGORIES} value={activeCategory} onChange={setActiveCategory} />
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
           <input 
             type="text" 
             aria-label="Search templates"
             placeholder="Search templates..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full md:w-64 pl-10 pr-4 py-2 bg-white border border-neutral-200 rounded-lg text-sm focus:ring-2 focus:ring-[#0D7377]/20 focus:border-[#0D7377]"
+            className={`${FIELD_CLASS} h-9 pl-9 pr-3 md:w-64`}
           />
         </div>
       </div>
 
       {/* Grid */}
       {scoredTemplates.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {scoredTemplates.map(({ template, compatibility }) => (
             <TemplateCard key={template.id} template={template} compatibility={compatibility} />
           ))}
         </div>
       ) : (
-        <div className="text-center py-20 bg-white border border-neutral-200 rounded-xl">
-          <p className="text-neutral-500 font-medium">No templates found matching your criteria.</p>
+        <div className="text-center py-20 bg-surface-elevated border border-border rounded-lg">
+          <p className="text-text-secondary font-medium">No templates found matching your criteria.</p>
           <button 
             onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}
-            className="mt-4 text-[#0D7377] hover:underline font-medium text-sm"
+            className="mt-4 text-accent hover:underline font-medium text-sm"
           >
             Clear filters
           </button>

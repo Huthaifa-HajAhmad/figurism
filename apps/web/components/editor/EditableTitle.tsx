@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Pencil, Check } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 
 interface EditableTitleProps {
   title: string;
@@ -54,16 +55,12 @@ export function EditableTitle({ title, onChange, className = '' }: EditableTitle
           onChange={(e) => setTempTitle(e.target.value)}
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
-          className="font-serif text-lg font-bold text-[#0D7377] bg-white border border-[#0D7377] rounded px-2 py-0.5 shadow-sm focus:ring-2 focus:ring-[#0D7377]/20 min-w-[200px]"
+          className="h-8 min-w-[200px] rounded-md border border-border-strong bg-surface-elevated px-2 text-base font-semibold"
           placeholder="Figure Title..."
         />
-        <button 
-          onClick={handleSave} 
-          className="p-1 hover:bg-[#0D7377]/10 text-[#0D7377] rounded cursor-pointer"
-          title="Save title"
-        >
+        <IconButton label="Save title" onClick={handleSave}>
           <Check className="w-4 h-4" />
-        </button>
+        </IconButton>
       </div>
     );
   }
@@ -71,11 +68,11 @@ export function EditableTitle({ title, onChange, className = '' }: EditableTitle
   return (
     <button
       onClick={() => setIsEditing(true)}
-      className={`group flex items-center gap-2 text-left font-serif text-lg font-bold text-[#0D7377] hover:text-[#0b5a5d] px-1.5 py-0.5 rounded hover:bg-[#0D7377]/5 transition-colors cursor-pointer ${className}`}
+      className={`group flex items-center h-8 gap-2 rounded-md px-2 text-left text-base font-semibold transition-colors hover:bg-accent-light ${className}`}
       title="Click to rename figure"
     >
-      <span className="truncate max-w-[320px]">{title || 'Untitled Figure'}</span>
-      <Pencil className="w-3.5 h-3.5 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 transition-opacity text-gray-600" />
+      <span className="truncate">{title || 'Untitled Figure'}</span>
+      <Pencil className="w-3.5 h-3.5 flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity text-text-secondary" />
     </button>
   );
 }

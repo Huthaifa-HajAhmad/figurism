@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
 import { Dialog } from "@/components/ui/Dialog";
+import { IconButton } from "@/components/ui/IconButton";
+import { Notice } from "@/components/ui/Notice";
 import { TabList, TabPanel } from "@/components/ui/Tabs";
 import { getSavedFigures, type FigureList } from "@/lib/figures/storage";
 import type { SavedFigure } from "@/lib/figures/types";
@@ -25,22 +28,18 @@ export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, 
     <Dialog
       label={`Assign Slot ${slotLetter(slotIndex)}`}
       onClose={onClose}
-      className="bg-white rounded-2xl shadow-2xl border border-gray-200 max-w-xl"
+      className="max-w-xl"
     >
-      <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+      <div className="px-6 pt-5 pb-2 flex items-start justify-between">
         <div>
-          <h2 className="text-base font-bold text-gray-900">Assign Slot {slotLetter(slotIndex)}</h2>
-          <p className="text-xs text-gray-600">
+          <h2 className="text-h2 font-semibold">Assign Slot {slotLetter(slotIndex)}</h2>
+          <p className="text-sm text-text-secondary">
             Select an existing saved figure from your workspace or pick a standard template.
           </p>
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="p-1 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
-        >
+        <IconButton label="Close" onClick={onClose}>
           <X className="w-5 h-5" />
-        </button>
+        </IconButton>
       </div>
 
       <TabList
@@ -52,11 +51,11 @@ export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, 
         ]}
         active={tab}
         onChange={setTab}
-        className="px-6 gap-4 bg-white"
-        tabClassName="py-3 text-xs"
+        className="px-6 gap-5"
+        tabClassName="py-2.5 text-sm"
       />
 
-      <TabPanel name="assign" active={tab} className="p-6 max-h-96 overflow-y-auto space-y-3">
+      <TabPanel name="assign" active={tab} className="p-6 max-h-96 overflow-y-auto space-y-2">
         {tab === "saved" ? (
           <SavedFigureList saved={saved} onSelect={(figure) => onSelectFigure(slotIndex, figure)} />
         ) : (
@@ -84,13 +83,13 @@ interface SavedFigureListProps {
 }
 
 function SavedFigureList({ saved, onSelect }: SavedFigureListProps) {
-  if (!saved) return <p className="text-center py-8 text-xs text-gray-600">Loading saved figures…</p>;
+  if (!saved) return <p className="text-center py-8 text-xs text-text-secondary">Loading saved figures…</p>;
   return (
     <>
       {!saved.isComplete && (
-        <p role="status" className="p-3 text-xs bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">
+        <Notice tone="warning" role="status">
           The figures on the server could not be loaded. This list shows only the figures saved in this browser.
-        </p>
+        </Notice>
       )}
       <FigureRows figures={saved.figures} isComplete={saved.isComplete} onSelect={onSelect} />
     </>
@@ -105,9 +104,9 @@ function FigureRows({ figures, isComplete, onSelect }: FigureRowsProps) {
   if (figures.length === 0) {
     if (!isComplete) return null;
     return (
-      <div className="text-center py-8 text-gray-500">
+      <div className="text-center py-8 text-text-secondary">
         <p className="text-xs">No saved figures found in your workspace.</p>
-        <p className="text-[11px] text-gray-500 mt-1">
+        <p className="text-caption text-text-secondary mt-1">
           Choose from the Template Library tab to get started immediately.
         </p>
       </div>
@@ -115,12 +114,10 @@ function FigureRows({ figures, isComplete, onSelect }: FigureRowsProps) {
   }
 
   return figures.map((figure) => (
-    <ChoiceRow key={figure.id} title={figure.title} action="Select →" onClick={() => onSelect(figure)}>
+    <ChoiceRow key={figure.id} title={figure.title} action="Select" onClick={() => onSelect(figure)}>
       <span className="flex items-center gap-2 mt-1">
-        <span className="text-[10px] font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
-          {figure.templateId}
-        </span>
-        <span className="text-[10px] text-gray-500 font-mono">
+        <Badge>{figure.templateId}</Badge>
+        <span className="text-caption text-text-secondary">
           {new Date(figure.updatedAt).toLocaleDateString()}
         </span>
       </span>
@@ -130,8 +127,8 @@ function FigureRows({ figures, isComplete, onSelect }: FigureRowsProps) {
 
 function ExampleList({ onSelect }: { onSelect: (example: ComposerExample) => void }) {
   return COMPOSER_EXAMPLES.map((example) => (
-    <ChoiceRow key={example.templateId} title={example.title} action="Use Template →" onClick={() => onSelect(example)}>
-      <span className="text-[10px] text-gray-600 block mt-0.5">
+    <ChoiceRow key={example.templateId} title={example.title} action="Use Template" onClick={() => onSelect(example)}>
+      <span className="text-caption text-text-secondary block mt-0.5">
         Template: {example.templateId}
       </span>
     </ChoiceRow>
@@ -151,16 +148,16 @@ function ChoiceRow({ title, action, onClick, children }: ChoiceRowProps) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full text-left flex items-center justify-between p-3.5 border border-gray-200 hover:border-[#0D7377] rounded-xl hover:bg-[#0D7377]/5 transition-all group"
+      className="w-full text-left flex items-center justify-between p-3 border border-border bg-surface-elevated hover:border-accent rounded-md hover:bg-accent-subtle transition-colors group"
     >
       <span>
-        <span className="text-xs font-bold text-gray-900 group-hover:text-[#0D7377] transition-colors block">
+        <span className="text-sm font-semibold block">
           {title}
         </span>
         {children}
       </span>
-      <span className="text-xs font-semibold text-[#0D7377] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-        {action}
+      <span className="flex items-center gap-1 text-xs font-semibold text-accent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+        {action} <ArrowRight className="w-4 h-4" />
       </span>
     </button>
   );

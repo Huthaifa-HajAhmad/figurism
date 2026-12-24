@@ -13,7 +13,7 @@ import { ThresholdPanel } from './annotations/ThresholdPanel';
 export function AnnotationsTab({ editor, drafts }: { editor: FigureEditor; drafts: AnnotationDrafts }) {
   const { chartType } = editor;
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {isComparison(chartType) && (
         <BracketPanel {...editor} draft={drafts.bracket} updateDraft={drafts.updateBracket} />
       )}

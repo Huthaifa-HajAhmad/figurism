@@ -34,7 +34,7 @@ export function TabList<Id extends string>({
   };
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={move} className={`flex border-b border-gray-200 ${className}`}>
+    <div role="tablist" aria-label={label} onKeyDown={move} className={`flex border-b border-border ${className}`}>
       {tabs.map(({ id, content }) => (
         <button
           key={id}
@@ -46,7 +46,7 @@ export function TabList<Id extends string>({
           tabIndex={active === id ? 0 : -1}
           onClick={() => onChange(id)}
           className={`font-semibold border-b-2 transition-colors ${tabClassName} ${
-            active === id ? 'border-[#0D7377] text-[#0D7377]' : 'border-transparent text-gray-600 hover:text-gray-800'
+            active === id ? 'border-accent text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'
           }`}
         >
           {content}

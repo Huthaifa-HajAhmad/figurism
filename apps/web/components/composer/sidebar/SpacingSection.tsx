@@ -1,16 +1,13 @@
-import { Sliders } from "lucide-react";
+import { Panel, PanelHeader } from "@/components/editor/fields/Panel";
 import type { CompositionControlProps } from "../composition";
 import { RangeField } from "./RangeField";
-import { SectionTitle } from "./SectionTitle";
 
 export function SpacingSection({ composition, onChange }: CompositionControlProps) {
   const { gap, canvasHeight } = composition;
 
   return (
-    <section className="space-y-3 bg-gray-50/70 p-3.5 rounded-xl border border-gray-100">
-      <div className="flex items-center justify-between">
-        <SectionTitle icon={Sliders}>Dimensions & Gap</SectionTitle>
-      </div>
+    <Panel>
+      <PanelHeader title="Dimensions & Gap" />
 
       <RangeField
         label="Inter-Panel Gap"
@@ -30,6 +27,6 @@ export function SpacingSection({ composition, onChange }: CompositionControlProp
         value={canvasHeight}
         onChange={(value) => onChange({ canvasHeight: value })}
       />
-    </section>
+    </Panel>
   );
 }

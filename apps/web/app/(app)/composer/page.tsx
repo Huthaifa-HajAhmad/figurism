@@ -20,7 +20,7 @@ export default function ComposerPage() {
   const closeDialog = () => setSlotToAssign(null);
 
   return (
-    <div className="flex flex-col h-screen bg-[#F9FAFB] overflow-hidden">
+    <div className="flex flex-col h-screen overflow-hidden">
       <ComposerToolbar
         composition={composer.composition}
         onChange={composer.change}
@@ -33,7 +33,7 @@ export default function ComposerPage() {
       <div className="flex flex-1 overflow-hidden relative">
         <ComposerSidebar composer={composer} />
 
-        <div className="flex-1 flex flex-col relative overflow-hidden bg-[#F4F4F1]">
+        <div className="flex-1 flex flex-col relative overflow-hidden bg-desk">
           <CanvasInfoBar
             composer={composer}
             isCaptionOpen={isCaptionOpen}

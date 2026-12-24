@@ -56,7 +56,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
     <div
       ref={ref}
       id="figurism-composite-canvas"
-      className="m-auto shrink-0 relative bg-white shadow-2xl rounded-xl border border-gray-200/90 select-none flex flex-col"
+      className="m-auto shrink-0 relative bg-surface-elevated shadow-lg rounded-xs select-none flex flex-col"
       style={{ width: `${width}px`, height: `${height}px`, zoom: zoom / 100 }}
     >
       <div className="relative flex-1 w-full overflow-hidden">
@@ -67,7 +67,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
             <div
               key={slotIndex}
               data-slot-index={slotIndex}
-              className="absolute group overflow-hidden bg-white/60 border border-gray-100 rounded-lg transition-all"
+              className="absolute group overflow-hidden bg-surface-elevated border border-border rounded-md transition-all"
               style={{ left: `${x}px`, top: `${y}px`, width: `${slotWidth}px`, height: `${slotHeight}px` }}
             >
               {panel ? (

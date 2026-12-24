@@ -1,5 +1,7 @@
 import React, { useId, useMemo } from 'react';
-import { Pin, Zap } from 'lucide-react';
+import { Pin } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 import { pickColumn } from '@/lib/charts/values';
 import { createOutlierPins, createPin, uniqueLabels } from '../../annotation-factory';
 import { Panel, PanelHeader } from '../../fields/Panel';
@@ -29,7 +31,7 @@ function FeatureField({ features, value, onChange }: FeatureFieldProps) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={`e.g. ${features[0] ?? 'TP53'}`}
         aria-label="Manual Callout Pin"
-        className="w-full bg-white border border-gray-200 rounded px-2 py-1 text-xs text-gray-700"
+        className={INPUT_CLASS}
       />
       <datalist id={`${id}-features`}>
         {matches.slice(0, MAX_SUGGESTIONS).map((name) => (
@@ -37,7 +39,7 @@ function FeatureField({ features, value, onChange }: FeatureFieldProps) {
         ))}
       </datalist>
       {matches.length > MAX_SUGGESTIONS && (
-        <p className="text-[11px] text-gray-600 mt-1">
+        <p className="text-caption text-text-secondary mt-1">
           The list shows the first {MAX_SUGGESTIONS} of {matches.length}. Type a part of the name to find others.
         </p>
       )}
@@ -64,25 +66,18 @@ export function PinPanel({ data, headers, mappings, addAnnotations, chosenFeatur
 
   return (
     <Panel>
-      <PanelHeader title="Feature Callout Pins" note="Outliers" icon={Pin} />
-      <button
-        onClick={pinTopOutliers}
-        className="w-full py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold rounded-lg border border-amber-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-      >
-        <Zap className="w-3.5 h-3.5 text-amber-600" />
-        <span>⚡ Pin Top 3 Outliers</span>
-      </button>
-      <div className="space-y-2 pt-2 border-t border-gray-200/60">
-        <span className="text-[11px] text-gray-600 block">Manual Callout Pin</span>
+      <PanelHeader title="Feature Callout Pins">Outliers</PanelHeader>
+      <Button className="w-full" onClick={pinTopOutliers}>
+        <Pin className="w-4 h-4" />
+        Pin Top 3 Outliers
+      </Button>
+      <div>
+        <span className={LABEL_CLASS}>Manual Callout Pin</span>
         <div className="flex gap-2 items-start">
           <FeatureField features={features} value={chosenFeature} onChange={onChooseFeature} />
-          <button
-            onClick={() => feature && addAnnotations([createPin(feature)])}
-            disabled={!feature}
-            className="px-3 py-1 bg-white border border-gray-200 hover:border-[#0D7377] text-gray-700 hover:text-[#0D7377] text-xs font-semibold rounded transition-colors disabled:opacity-50"
-          >
+          <Button onClick={() => feature && addAnnotations([createPin(feature)])} disabled={!feature}>
             + Pin
-          </button>
+          </Button>
         </div>
       </div>
     </Panel>

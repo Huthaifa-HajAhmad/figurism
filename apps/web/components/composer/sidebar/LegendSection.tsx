@@ -15,11 +15,12 @@ export function LegendSection({ composer: { composition, legend, change } }: { c
     <Panel>
       <CheckboxField
         label="Shared legend"
+        textClassName="text-sm font-semibold"
         checked={composition.sharedLegend}
         onChange={(sharedLegend) => change({ sharedLegend })}
       />
       {composition.sharedLegend && (
-        <p role="status" className="text-[11px] text-gray-600"><LegendNote legend={legend} /></p>
+        <p role="status" className="text-xs text-text-secondary"><LegendNote legend={legend} /></p>
       )}
     </Panel>
   );

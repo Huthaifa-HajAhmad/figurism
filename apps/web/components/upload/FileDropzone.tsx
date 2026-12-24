@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
+import { CloudUpload } from 'lucide-react';
 import { useDataStore } from '@/stores/data-store';
 import { parseFile } from '@/lib/parser/csv-parser';
 
@@ -84,10 +85,10 @@ export function FileDropzone() {
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
-      className={`p-10 border-2 border-dashed rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer select-none ${
+      className={`p-10 border border-dashed rounded-md flex flex-col items-center justify-center transition-colors cursor-pointer select-none ${
         isDragActive
-          ? 'border-[#0D7377] bg-[#0D7377]/10 scale-[1.01]'
-          : 'border-gray-300 bg-white hover:bg-gray-50 hover:border-gray-400'
+          ? 'border-accent bg-accent-light'
+          : 'border-border-strong hover:bg-accent-subtle hover:border-accent'
       }`}
       role="button"
       tabIndex={0}
@@ -105,15 +106,11 @@ export function FileDropzone() {
         onChange={handleFileInputChange}
         className="hidden"
       />
-      <div className="text-gray-600 mb-2 pointer-events-none">
-        <svg className="w-10 h-10 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-        </svg>
-      </div>
-      <p className="text-sm text-gray-700 font-medium pointer-events-none">
-        Drag and drop your file here, or <span className="text-[#0D7377] underline">browse</span>
+      <CloudUpload className="w-8 h-8 mb-2 text-accent pointer-events-none" strokeWidth={1.5} />
+      <p className="text-sm font-medium pointer-events-none">
+        Drag and drop your file here, or <span className="text-accent underline">browse</span>
       </p>
-      <p className="text-xs text-gray-600 mt-1 pointer-events-none">
+      <p className="text-xs text-text-secondary mt-1 pointer-events-none">
         Supports .xlsx, .csv, .tsv, .txt, .ppro, .ped, .fam, .json
       </p>
     </div>

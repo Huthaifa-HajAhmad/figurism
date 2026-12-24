@@ -1,5 +1,4 @@
 import React from 'react';
-import { Maximize2, Paintbrush, Ruler, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { TabList } from '@/components/ui/Tabs';
 import { isHeatmap, isLollipop, isPedigree } from './chart-kind';
 
@@ -19,22 +18,22 @@ interface TabBarProps {
 
 export function TabBar({ chartType, activeTab, onChange }: TabBarProps) {
   const tabs = [
-    { id: 'data', name: 'Data', icon: SlidersHorizontal },
-    { id: 'axes', name: axesTabName(chartType), icon: Ruler },
-    { id: 'marks', name: isPedigree(chartType) ? 'Symbols & Lines' : 'Marks', icon: Paintbrush },
-    { id: 'annotations', name: 'Annotations', icon: Sparkles },
-    { id: 'margins', name: 'Margins', icon: Maximize2 },
+    { id: 'data', content: 'Data' },
+    { id: 'axes', content: axesTabName(chartType) },
+    { id: 'marks', content: isPedigree(chartType) ? 'Symbols & Lines' : 'Marks' },
+    { id: 'annotations', content: 'Annotations' },
+    { id: 'margins', content: 'Margins' },
   ] as const;
 
   return (
     <TabList
       name="editor"
       label="Figure settings"
-      tabs={tabs.map(({ id, name, icon: Icon }) => ({ id, content: <><Icon className="w-3.5 h-3.5" /><span>{name}</span></> }))}
+      tabs={tabs}
       active={activeTab}
       onChange={onChange}
-      className="items-center bg-gray-50/70 px-2 pt-2 gap-1 overflow-x-auto select-none"
-      tabClassName="px-3 py-2 text-xs rounded-t flex items-center gap-1.5 whitespace-nowrap aria-selected:bg-white"
+      className="flex-shrink-0 px-3 gap-0.5 overflow-x-auto"
+      tabClassName="h-10 px-2 text-xs whitespace-nowrap"
     />
   );
 }

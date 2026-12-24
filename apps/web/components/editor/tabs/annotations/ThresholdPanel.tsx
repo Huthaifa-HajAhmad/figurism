@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 import { CheckboxField } from '../../fields/CheckboxField';
 import { ColorInput } from '../../fields/ColorFields';
 import { Panel } from '../../fields/Panel';
@@ -15,7 +16,7 @@ function CutoffField({ label, value, onChange }: CutoffFieldProps) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-[11px] text-gray-600 block mb-1">{label}</label>
+      <label htmlFor={id} className={LABEL_CLASS}>{label}</label>
       <input
         id={id}
         type="number"
@@ -23,7 +24,7 @@ function CutoffField({ label, value, onChange }: CutoffFieldProps) {
         value={value ?? ''}
         placeholder="Standard for this chart"
         onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-        className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-xs"
+        className={INPUT_CLASS}
       />
     </div>
   );
@@ -37,12 +38,12 @@ export function ThresholdPanel({ chartType, styles, updateStyles }: StyleControl
     <Panel>
       <CheckboxField
         label="Cutoff & Threshold Lines"
-        textClassName="font-bold text-gray-800 uppercase tracking-wide"
+        textClassName="text-sm font-semibold"
         checked={showThresholds}
         onChange={(checked) => updateStyles({ showThresholds: checked })}
       />
       {showThresholds && (
-        <div className="space-y-3 pt-2 border-t border-gray-200/60">
+        <div className="space-y-3">
           <CutoffField
             label="Y Cutoff (on the scale of the axis, e.g. 1.3 for p = 0.05)"
             value={styles.thresholdY}
@@ -54,7 +55,7 @@ export function ThresholdPanel({ chartType, styles, updateStyles }: StyleControl
             onChange={(thresholdX) => updateStyles({ thresholdX })}
           />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-gray-600">Threshold Line Color</span>
+            <span className="text-xs font-medium">Threshold Line Color</span>
             <ColorInput
               label="Threshold Line Color"
               value={styles.thresholdColor || '#EF4444'}

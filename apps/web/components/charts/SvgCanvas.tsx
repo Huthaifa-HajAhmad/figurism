@@ -25,7 +25,7 @@ export const SvgCanvas = forwardRef<SVGSVGElement, SvgCanvasProps>(
         width={w}
         height={h}
         viewBox={`0 0 ${w} ${h}`}
-        className={`bg-white border border-gray-200/80 shadow-xs rounded-lg ${className || ""}`}
+        className={`bg-surface-elevated ${className || ""}`}
         xmlns="http://www.w3.org/2000/svg"
         {...props}
       >

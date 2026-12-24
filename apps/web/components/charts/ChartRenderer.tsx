@@ -35,7 +35,7 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
     [templateId, data, config]
   );
   if (!data || data.length === 0) {
-    return <div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-500">No data available</div>;
+    return <div className="flex items-center justify-center h-full w-full bg-canvas text-text-secondary">No data available</div>;
   }
 
   const effectiveAnnotations = annotations || styles?.annotations;
@@ -82,13 +82,13 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
       case "composition-breakdown":
         return <CompositionBreakdown data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       default:
-        return <div className="flex items-center justify-center h-full w-full text-error font-body p-8">Unsupported chart type: {templateId}</div>;
+        return <div className="flex items-center justify-center h-full w-full text-error p-8">Unsupported chart type: {templateId}</div>;
     }
   };
 
   return (
     <ChartDescription.Provider value={description}>
-      <Suspense fallback={<div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-500">Loading chart...</div>}>
+      <Suspense fallback={<div className="flex items-center justify-center h-full w-full bg-canvas text-text-secondary">Loading chart...</div>}>
         {renderChart()}
       </Suspense>
     </ChartDescription.Provider>

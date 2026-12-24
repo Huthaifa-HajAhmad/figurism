@@ -34,7 +34,7 @@ export function Dialog({ label, onClose, className = '', children }: DialogProps
       ref={ref}
       aria-label={label}
       onCancel={cancel}
-      className={`m-auto w-full p-0 overflow-hidden backdrop:bg-black/50 ${className}`}
+      className={`m-auto w-full p-0 overflow-hidden rounded-lg bg-canvas text-text-primary shadow-lg backdrop:bg-text-primary backdrop:opacity-40 ${className}`}
     >
       {children}
     </dialog>

@@ -11,7 +11,7 @@ export function ComposerSidebar({ composer }: { composer: Composer }) {
   const { composition, change } = composer;
 
   return (
-    <aside aria-label="Composer settings" className="w-80 flex-shrink-0 bg-white border-r border-gray-200 flex flex-col shadow-xs z-10 overflow-y-auto p-4 space-y-5">
+    <aside aria-label="Composer settings" className="w-80 flex-shrink-0 border-r border-border overflow-y-auto p-4 space-y-5">
       <LayoutSection composition={composition} onChange={change} />
       <GridRatioSection composition={composition} onChange={change} />
       <LetteringSection composition={composition} onChange={change} />

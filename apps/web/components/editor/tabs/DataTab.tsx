@@ -1,24 +1,26 @@
 import React, { useId } from 'react';
+import { Badge } from '@/components/ui/Badge';
 import { CustomSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { LABEL_CLASS } from '@/components/ui/field';
 import { TemplateRegistry } from '@/lib/templates/registry';
+import { Panel, PanelHeader } from '../fields/Panel';
 import type { FigureEditor } from '../useFigureEditor';
 
 const CHART_TYPES = TemplateRegistry.getAll().map(({ id, name }) => ({ value: id, label: name }));
 
 interface ColumnFieldProps {
   label: React.ReactNode;
-  labelColor?: string;
   value?: string;
   options: SelectOption[];
   placeholder: string;
   onChange: (column: string) => void;
 }
 
-function ColumnField({ label, labelColor = 'text-gray-600', value, ...select }: ColumnFieldProps) {
+function ColumnField({ label, value, ...select }: ColumnFieldProps) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className={`text-xs font-medium ${labelColor} block mb-1`}>{label}</label>
+      <label htmlFor={id} className={LABEL_CLASS}>{label}</label>
       <CustomSelect id={id} value={value || ''} size="sm" {...select} />
     </div>
   );
@@ -36,19 +38,15 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
   });
 
   return (
-    <section className="space-y-3 pt-2 border-t border-gray-100">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Slot Mapping</span>
-        <span className="text-[10px] text-[#0D7377] font-semibold bg-[#0D7377]/10 px-2 py-0.5 rounded">
-          {template?.name || 'Dynamic'}
-        </span>
-      </div>
+    <Panel>
+      <PanelHeader title="Slot Mapping">
+        <Badge>{template?.name || 'Dynamic'}</Badge>
+      </PanelHeader>
 
       {requiredSlots.map((slot) => (
         <ColumnField
           key={slot.name}
-          label={<>{slot.label} <span className="text-red-500 font-bold">*</span></>}
-          labelColor="text-gray-700"
+          label={<>{slot.label} <span className="text-error font-semibold">*</span></>}
           options={columns}
           placeholder={`Select ${slot.label}...`}
           {...fieldProps(slot.name)}
@@ -58,7 +56,7 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
       {optionalSlots.map((slot) => (
         <ColumnField
           key={slot.name}
-          label={<>{slot.label} <span className="text-gray-500 text-[10px]">(Optional)</span></>}
+          label={<>{slot.label} <span className="font-normal text-text-secondary">(Optional)</span></>}
           options={[{ value: '', label: 'None / Default' }, ...columns]}
           placeholder="None (Auto)"
           {...fieldProps(slot.name)}
@@ -71,7 +69,7 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
           <ColumnField label="Y Axis Column" options={columns} placeholder="Select Y column..." {...fieldProps('y')} />
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -81,10 +79,10 @@ export function DataTab({ chartType, changeChartType, ...slotMapping }: DataTabP
   const id = useId();
   return (
     <div className="space-y-5">
-      <section className="space-y-2">
-        <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Chart Template</label>
+      <Panel>
+        <label htmlFor={id} className="block text-sm font-semibold">Chart Template</label>
         <CustomSelect id={id} value={chartType} onChange={changeChartType} options={CHART_TYPES} />
-      </section>
+      </Panel>
       <SlotMapping {...slotMapping} />
     </div>
   );

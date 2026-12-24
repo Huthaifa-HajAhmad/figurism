@@ -1,10 +1,14 @@
 import React, { useId, useMemo } from 'react';
 import { Tag } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 import { barName, readBars } from '@/lib/charts/bars';
 import type { Row } from '@/lib/charts/values';
 import { createBracket, uniqueLabels, type BracketDraft } from '../../annotation-factory';
 import { Panel, PanelHeader } from '../../fields/Panel';
-import { PanelSliderField } from '../../fields/SliderFields';
+import { SliderField } from '../../fields/SliderFields';
 import type { FigureEditor } from '../../useFigureEditor';
 
 interface GroupSelectProps {
@@ -17,43 +21,22 @@ interface GroupSelectProps {
 function GroupSelect({ label, value, groups, onChange }: GroupSelectProps) {
   const id = useId();
   return (
-    <div>
-      <label htmlFor={id} className="text-[11px] text-gray-600 block mb-1">{label}</label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-white border border-gray-200 rounded px-2 py-1 text-xs text-gray-700"
-      >
-        {groups.map((group) => (
-          <option key={group} value={group}>{group}</option>
-        ))}
-      </select>
+    <div className="min-w-0">
+      <label htmlFor={id} className={LABEL_CLASS}>{label}</label>
+      <CustomSelect id={id} size="sm" value={value} onChange={onChange} options={groups.map((group) => ({ value: group, label: group }))} />
     </div>
   );
 }
+
+const NOTATIONS = ['***', '**', '*', 'ns'].map((notation) => ({ value: notation, label: notation }));
 
 function NotationField({ value, onChange }: { value: string; onChange: (notation: string) => void }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-[11px] text-gray-600 block mb-1">Significance Notation</label>
-      <div className="grid grid-cols-4 gap-1 mb-2">
-        {['***', '**', '*', 'ns'].map((notation) => (
-          <button
-            key={notation}
-            type="button"
-            aria-pressed={value === notation}
-            onClick={() => onChange(notation)}
-            className={`py-1 text-xs font-semibold rounded border transition-colors ${
-              value === notation
-                ? 'bg-[#0D7377] text-white border-[#0D7377]'
-                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
-            }`}
-          >
-            {notation}
-          </button>
-        ))}
+      <label htmlFor={id} className={LABEL_CLASS}>Significance Notation</label>
+      <div className="mb-2">
+        <ChoiceGroup label="Common notations" options={NOTATIONS} value={value} onChange={onChange} />
       </div>
       <input
         id={id}
@@ -61,7 +44,7 @@ function NotationField({ value, onChange }: { value: string; onChange: (notation
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="e.g. p = 0.002"
-        className="w-full bg-white border border-gray-200 rounded px-2 py-1 text-xs focus:border-[#0D7377]"
+        className={INPUT_CLASS}
       />
     </div>
   );
@@ -88,26 +71,26 @@ export function BracketPanel({ data, headers, mappings, addAnnotations, draft, u
 
   return (
     <Panel>
-      <PanelHeader title="Significance Brackets" note="P-Value" icon={Tag} />
+      <PanelHeader title="Significance Brackets" icon={Tag}>P-Value</PanelHeader>
       <div className="grid grid-cols-2 gap-2">
         <GroupSelect label="Group 1 (Left)" value={group1} groups={groups} onChange={(group) => updateDraft({ group1: group })} />
         <GroupSelect label="Group 2 (Right)" value={group2} groups={groups} onChange={(group) => updateDraft({ group2: group })} />
       </div>
       <NotationField value={draft.label} onChange={(label) => updateDraft({ label })} />
-      <PanelSliderField
+      <SliderField
         label="Elevation Above Bars"
         min={10}
         max={120}
         value={draft.elevation}
         onChange={(elevation) => updateDraft({ elevation })}
       />
-      <button
+      <Button
+        className="w-full"
         onClick={() => addAnnotations([createBracket({ ...draft, group1, group2 })])}
         disabled={!draft.label.trim() || group1 === group2}
-        className="disabled:opacity-50 w-full py-1.5 bg-[#0D7377]/10 hover:bg-[#0D7377]/20 text-[#0D7377] text-xs font-semibold rounded-lg border border-[#0D7377]/30 transition-colors flex items-center justify-center gap-1.5"
       >
-        <span>+ Add P-Value Bracket</span>
-      </button>
+        + Add P-Value Bracket
+      </Button>
     </Panel>
   );
 }

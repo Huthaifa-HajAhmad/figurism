@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { buttonClass } from '@/components/ui/Button';
 import { summarizeDataset } from '@/lib/ai/dataset-summary';
 import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
@@ -9,8 +11,8 @@ import { useTemplateStore } from '@/stores/template-store';
 function Findings({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
-    <section className="bg-surface-elevated p-5 rounded-xl border border-border">
-      <h4 className="font-display text-lg text-text-primary mb-3">{title}</h4>
+    <section className="bg-surface-elevated p-5 rounded-lg border border-border">
+      <h4 className="text-base font-semibold mb-2">{title}</h4>
       <ul className="space-y-2 text-sm text-text-secondary list-disc ml-5">
         {items.map((item) => (
           <li key={item}>{item}</li>
@@ -37,19 +39,19 @@ function SummaryContent() {
   }
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-6">
       <p className="text-sm text-text-primary">{summary.datasetSummary}</p>
       <Findings title="Data Quality" items={summary.dataQuality} />
       <Findings title="Statistics" items={summary.statistics} />
 
       {summary.suggestedFigures.length > 0 && (
-        <section className="bg-surface-elevated p-5 rounded-xl border border-border">
-          <h4 className="font-display text-lg text-text-primary mb-3">Figures You Can Make</h4>
+        <section className="bg-surface-elevated p-5 rounded-lg border border-border">
+          <h4 className="text-base font-semibold mb-2">Figures You Can Make</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {summary.suggestedFigures.map((figure) => (
-              <div key={figure.templateId} className="p-4 border border-border rounded-xl bg-canvas flex flex-col justify-between gap-3">
+              <div key={figure.templateId} className="p-4 border border-border rounded-md bg-canvas flex flex-col justify-between gap-3">
                 <div>
-                  <h5 className="font-display text-base text-text-primary">{figure.templateName}</h5>
+                  <h5 className="text-sm font-semibold">{figure.templateName}</h5>
                   <p className="text-xs text-text-secondary mt-1">
                     {Object.entries(figure.suggestedMappings).map(([slot, column]) => `${slot}: ${column}`).join(' · ')}
                   </p>
@@ -57,7 +59,7 @@ function SummaryContent() {
                 <Link
                   href="/editor"
                   onClick={() => selectTemplate({ id: figure.templateId, name: figure.templateName }, figure.suggestedMappings)}
-                  className="text-xs bg-accent text-text-inverse px-3 py-2 rounded-md hover:bg-accent-hover text-center font-medium transition-colors"
+                  className={buttonClass('primary')}
                 >
                   Create in Studio
                 </Link>
@@ -77,26 +79,27 @@ function SummaryContent() {
 
 export function DatasetSummaryPanel() {
   const [isOpen, setIsOpen] = useState(false);
+  const Chevron = isOpen ? ChevronUp : ChevronDown;
 
   return (
-    <div className="border border-border bg-surface rounded-2xl overflow-hidden shadow-sm my-8">
+    <div className="border border-border rounded-lg overflow-hidden mb-8">
       <button
         type="button"
         aria-expanded={isOpen}
-        className="w-full text-left px-6 py-4 bg-surface-elevated flex justify-between items-center hover:bg-surface/50 transition-colors"
+        className="w-full text-left px-6 py-4 bg-surface-elevated flex justify-between items-center hover:bg-surface transition-colors"
         onClick={() => setIsOpen(!isOpen)}
       >
         <span>
-          <span className="block font-display text-xl text-text-primary">Dataset Summary</span>
+          <span className="block text-h2 font-semibold">Dataset Summary</span>
           <span className="block text-xs text-text-secondary">
             Data quality, groups and correlations. Calculated in your browser; nothing is sent anywhere.
           </span>
         </span>
-        <span className="text-text-secondary text-sm font-mono">{isOpen ? '▲ Collapse' : '▼ Expand'}</span>
+        <Chevron className="w-5 h-5 text-text-secondary" />
       </button>
 
       {isOpen && (
-        <div className="p-6 border-t border-border bg-canvas">
+        <div className="p-6 border-t border-border">
           <SummaryContent />
         </div>
       )}

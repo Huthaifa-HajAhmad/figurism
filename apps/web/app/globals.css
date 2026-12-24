@@ -1,72 +1,55 @@
-/* Fonts loaded via next/font/google in layout.tsx — no @import needed */
+/* Fonts come from next/font/google in layout.tsx, so there is no @import here. */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Every colour of the interface. Figures do not use them: a figure has its own colours. */
 @layer base {
   :root {
-    --color-canvas: #FAFAF8;
-    --color-surface: #F5F4F0;
-    --color-surface-elevated: #FFFFFF;
-    --color-border: #E8E6E1;
-    --color-border-strong: #D4D1CA;
-    --color-text-primary: #1A1918;
-    --color-text-secondary: #6B6860;
-    --color-text-tertiary: #9C9890;
-    --color-text-inverse: #FAFAF8;
-    --color-accent: #0D7377;
-    --color-accent-hover: #0A5C5F;
-    --color-accent-light: #E6F4F4;
-    --color-accent-subtle: #F0F9F9;
-    --color-success: #047857;
-    --color-warning: #D97706;
-    --color-error: #DC2626;
-    --color-info: #2563EB;
+    --color-desk: #e6eaea;
+    --color-canvas: #f7f9f9;
+    --color-surface: #edf1f1;
+    --color-surface-elevated: #ffffff;
+    --color-border: #dbe1e1;
+    --color-border-strong: #bcc8c8;
+    --color-text-primary: #23292b;
+    --color-text-secondary: #586366;
+    --color-text-inverse: #ffffff;
+    --color-accent: #35696c;
+    --color-accent-hover: #2a5658;
+    --color-accent-light: #dbeae9;
+    --color-accent-subtle: #eef5f4;
+    --color-warning: #694c11;
+    --color-warning-light: #f8ecd2;
+    --color-warning-border: #e3c88e;
+    --color-error: #8f2d22;
+    --color-error-light: #fbe9e6;
+    --color-error-border: #e6bdb6;
+    --color-success: #2f6b4f;
+    --color-success-light: #e3f0e8;
+    --color-sky: #dae7f0;
+    --color-butter: #f3ebcf;
+    --color-coral: #f4dfd7;
+    --color-lilac: #e6e1ef;
   }
 
-  .dark {
-    --color-canvas: #141413;
-    --color-surface: #1E1E1C;
-    --color-surface-elevated: #282826;
-    --color-border: #3A3936;
-    --color-border-strong: #504E49;
-    --color-text-primary: #F5F4F0;
-    --color-text-secondary: #A8A49C;
-    --color-text-tertiary: #706C64;
-    --color-text-inverse: #141413;
-    --color-accent: #14B8B8;
-    --color-accent-hover: #0D9999;
-    --color-accent-light: rgba(13, 115, 119, 0.1);
-    --color-accent-subtle: rgba(13, 115, 119, 0.05);
-  }
-}
-
-@layer base {
   /* The keyboard focus must be visible on every control. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-}
 
-@layer utilities {
-  .glass-panel {
-    background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
-    @apply backdrop-blur-md border border-border shadow-sm;
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
-  .shimmer {
-    @apply relative overflow-hidden bg-surface-elevated before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent;
-  }
-  
-  .dark .shimmer {
-    @apply before:via-white/5;
-  }
-}
-
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
+  /* The browser draws these controls itself and only needs the colour. */
+  input[type='checkbox'],
+  input[type='range'] {
+    accent-color: var(--color-accent);
   }
 }

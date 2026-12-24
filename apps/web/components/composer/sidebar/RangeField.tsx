@@ -12,9 +12,9 @@ interface RangeFieldProps {
 export function RangeField({ label, display, min, max, step, value, onChange }: RangeFieldProps) {
   return (
     <div>
-      <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-        <span>{label}</span>
-        <span className="font-mono">{display}</span>
+      <div className="flex justify-between gap-2 mb-1 text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="text-text-secondary">{display}</span>
       </div>
       <input
         type="range"
@@ -25,7 +25,7 @@ export function RangeField({ label, display, min, max, step, value, onChange }: 
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#0D7377]"
+        className="block w-full"
       />
     </div>
   );

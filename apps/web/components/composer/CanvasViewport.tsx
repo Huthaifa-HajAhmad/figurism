@@ -13,13 +13,7 @@ export function CanvasViewport({ composer, canvasRef, zoom, onSlotClick }: Canva
   const { composition, canvasWidth, legend, removePanel, swapPanels } = composer;
 
   return (
-    <div
-      className="flex-1 overflow-auto flex p-8 relative"
-      style={{
-        backgroundImage: "radial-gradient(#d1d5db 1.2px, transparent 1.2px)",
-        backgroundSize: "24px 24px",
-      }}
-    >
+    <div className="flex-1 overflow-auto flex p-8 relative">
       <CompositeCanvas
         ref={canvasRef}
         layoutGrid={composition.layoutGrid}

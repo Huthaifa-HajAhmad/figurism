@@ -6,6 +6,7 @@ import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
 import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
+import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
@@ -34,18 +35,16 @@ function PedigreeMarks({ styles, updateStyles }: StyleControlsProps) {
         onChange={(symbolSize) => updateStyles({ symbolSize })}
       />
       <LineWidthField label="Line Thickness" max={4} styles={styles} updateStyles={updateStyles} />
-      <div className="space-y-2.5 pt-2 border-t border-gray-100">
-        <CheckboxField
-          label="Show Genotype Sub-labels"
-          checked={styles.showGenotypes !== false}
-          onChange={(showGenotypes) => updateStyles({ showGenotypes })}
-        />
-        <CheckboxField
-          label="Show Age & Phenotypes"
-          checked={styles.showPhenotypes !== false}
-          onChange={(showPhenotypes) => updateStyles({ showPhenotypes })}
-        />
-      </div>
+      <CheckboxField
+        label="Show Genotype Sub-labels"
+        checked={styles.showGenotypes !== false}
+        onChange={(showGenotypes) => updateStyles({ showGenotypes })}
+      />
+      <CheckboxField
+        label="Show Age & Phenotypes"
+        checked={styles.showPhenotypes !== false}
+        onChange={(showPhenotypes) => updateStyles({ showPhenotypes })}
+      />
     </>
   );
 }
@@ -188,20 +187,18 @@ function MarkControls(props: StyleControlsProps) {
 export function MarksTab(props: StyleControlsProps) {
   return (
     <div className="space-y-5">
-      <section className="space-y-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Color Palette</span>
+      <Panel>
+        <PanelHeader title="Color Palette" />
         <PalettePicker
           {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
           selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
           onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
         />
-      </section>
-      <section className="space-y-4 pt-3 border-t border-gray-100">
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Geometry Refinement</span>
-        <div className="space-y-4">
-          <MarkControls {...props} />
-        </div>
-      </section>
+      </Panel>
+      <Panel>
+        <PanelHeader title="Geometry Refinement" />
+        <MarkControls {...props} />
+      </Panel>
     </div>
   );
 }

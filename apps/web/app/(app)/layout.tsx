@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import UserMenu from '@/components/auth/UserMenu';
+import { MainNav } from '@/components/navigation/MainNav';
 
 export default function AppLayout({
   children,
@@ -8,34 +9,13 @@ export default function AppLayout({
 }) {
   return (
     <div className="min-h-screen flex">
-      {/* Sidebar Navigation */}
-      <aside aria-label="Figurism" className="w-[260px] glass-panel border-r border-border h-screen sticky top-0 flex flex-col p-4">
-        <div className="mb-8 px-4">
-          <Link href="/dashboard" className="font-display text-h2 text-accent">Figurism</Link>
-        </div>
-        
-        <nav aria-label="Main" className="flex-1 flex flex-col gap-2">
-          <Link href="/dashboard" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
-            <span aria-hidden="true">📊</span> Dashboard
-          </Link>
-          <Link href="/templates" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
-            <span aria-hidden="true">📈</span> Templates
-          </Link>
-          <Link href="/composer" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
-            <span aria-hidden="true">📐</span> Manuscript Composer
-          </Link>
-          <Link href="/upload" className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors">
-            <span aria-hidden="true">📁</span> Datasets
-          </Link>
-        </nav>
-        
-        <div className="mt-auto flex flex-col gap-2">
-          <UserMenu />
-        </div>
+      <aside aria-label="Figurism" className="w-56 flex-shrink-0 border-r border-border h-screen sticky top-0 flex flex-col px-3 py-4">
+        <Link href="/dashboard" className="mb-5 px-2.5 text-h2 font-semibold">Figurism</Link>
+        <MainNav />
+        <UserMenu />
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 min-w-0 overflow-auto bg-canvas min-h-screen">
+      <main className="flex-1 min-w-0 overflow-auto min-h-screen">
         {children}
       </main>
     </div>

@@ -1,7 +1,6 @@
-import { LayoutGrid } from "lucide-react";
+import { Panel, PanelHeader } from "@/components/editor/fields/Panel";
 import type { MultiPanelLayoutGrid } from "@/lib/figures/types";
 import type { CompositionControlProps } from "../composition";
-import { SectionTitle } from "./SectionTitle";
 
 const GRID_OPTIONS: { value: MultiPanelLayoutGrid; label: string; description: string }[] = [
   { value: "2x2", label: "2 × 2 Grid", description: "4 Quadrant Panels (A, B, C, D)" },
@@ -17,11 +16,8 @@ const GRID_OPTIONS: { value: MultiPanelLayoutGrid; label: string; description: s
 
 export function LayoutSection({ composition, onChange }: CompositionControlProps) {
   return (
-    <section className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <SectionTitle icon={LayoutGrid}>Layout Template</SectionTitle>
-        <span className="text-[10px] font-mono text-gray-500">9 Presets</span>
-      </div>
+    <Panel>
+      <PanelHeader title="Layout Template">{GRID_OPTIONS.length} Presets</PanelHeader>
 
       <div className="grid grid-cols-2 gap-1.5">
         {GRID_OPTIONS.map((opt) => (
@@ -29,19 +25,19 @@ export function LayoutSection({ composition, onChange }: CompositionControlProps
             key={opt.value}
             aria-pressed={composition.layoutGrid === opt.value}
             onClick={() => onChange({ layoutGrid: opt.value })}
-            className={`p-2 rounded-xl border text-left transition-all ${
+            className={`p-2 rounded-md border text-left transition-colors ${
               composition.layoutGrid === opt.value
-                ? "border-[#0D7377] bg-[#0D7377]/5 ring-1 ring-[#0D7377]"
-                : "border-gray-200 hover:border-gray-300 bg-white"
+                ? "border-accent bg-accent-light"
+                : "border-border hover:border-accent bg-surface-elevated"
             }`}
           >
-            <span className="text-xs font-bold text-gray-900 block">{opt.label}</span>
-            <span className="text-[10px] text-gray-600 block leading-tight mt-0.5">
+            <span className="text-xs font-semibold text-text-primary block">{opt.label}</span>
+            <span className="text-caption text-text-secondary block leading-tight mt-0.5">
               {opt.description}
             </span>
           </button>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }

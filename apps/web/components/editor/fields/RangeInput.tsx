@@ -17,7 +17,7 @@ export function RangeInput({ label, value, min, max, onChange }: RangeProps) {
       max={max}
       value={value}
       onChange={(e) => onChange(parseInt(e.target.value))}
-      className="w-full accent-[#0D7377]"
+      className="block w-full"
     />
   );
 }

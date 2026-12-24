@@ -1,8 +1,8 @@
-import { Sliders } from "lucide-react";
+import { Panel, PanelHeader } from "@/components/editor/fields/Panel";
+import { Button } from "@/components/ui/Button";
 import type { MultiPanelLayoutGrid } from "@/lib/figures/types";
 import type { CompositionControlProps } from "../composition";
 import { RangeField } from "./RangeField";
-import { SectionTitle } from "./SectionTitle";
 
 const GRIDS_WITH_ROW_SPLIT: MultiPanelLayoutGrid[] = ["1_top_2_bottom", "2_top_1_bottom", "2x1", "2x2"];
 const GRIDS_WITH_COLUMN_SPLIT: MultiPanelLayoutGrid[] = ["1x2", "2x2"];
@@ -16,16 +16,10 @@ export function GridRatioSection({ composition, onChange }: CompositionControlPr
   if (!hasRowSplit && !hasColumnSplit) return null;
 
   return (
-    <section className="space-y-2.5 bg-gray-50/70 p-3 rounded-xl border border-gray-100">
-      <div className="flex items-center justify-between">
-        <SectionTitle icon={Sliders}>Grid Split Ratios</SectionTitle>
-        <button
-          onClick={() => onChange({ splitRatioRow: 0.5, splitRatioCol: 0.5 })}
-          className="text-[10px] text-[#0D7377] hover:underline"
-        >
-          Reset 50/50
-        </button>
-      </div>
+    <Panel>
+      <PanelHeader title="Grid Split Ratios">
+        <Button variant="quiet" onClick={() => onChange({ splitRatioRow: 0.5, splitRatioCol: 0.5 })}>Reset 50/50</Button>
+      </PanelHeader>
 
       {hasRowSplit && (
         <RangeField
@@ -50,6 +44,6 @@ export function GridRatioSection({ composition, onChange }: CompositionControlPr
           onChange={(value) => onChange({ splitRatioCol: value })}
         />
       )}
-    </section>
+    </Panel>
   );
 }

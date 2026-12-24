@@ -38,8 +38,8 @@ export function AiRecommendations() {
   );
 
   return (
-    <div className="w-full my-8">
-      <h2 className="font-display text-2xl text-[#1A1918] mb-1">
+    <div className="w-full mb-8">
+      <h2 className="text-h2 font-semibold mb-1">
         {parsedData ? 'Recommended for Your Data' : 'Good Starting Points'}
       </h2>
       <p className="text-sm text-text-secondary mb-4">
@@ -49,16 +49,15 @@ export function AiRecommendations() {
       </p>
 
       {recommendations.length === 0 && (
-        <p className="p-4 border border-border rounded-xl bg-white text-sm text-text-secondary">
+        <p className="p-4 border border-border rounded-md bg-surface-elevated text-sm text-text-secondary">
           No template fits these columns automatically. Choose one below and assign the columns yourself.
         </p>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {recommendations.map((recommendation, index) => (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {recommendations.map((recommendation) => (
           <RecommendationCard
             key={recommendation.templateId}
-            rank={(index + 1) as 1 | 2 | 3}
             recommendation={recommendation}
             onPreview={() => setPreview(recommendation)}
           />

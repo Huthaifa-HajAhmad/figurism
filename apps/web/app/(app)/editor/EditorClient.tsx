@@ -23,12 +23,12 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
   const canvasRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="flex flex-col h-screen w-full bg-[#FAFAF8] text-gray-900 font-sans overflow-hidden">
+    <div className="flex flex-col h-screen w-full overflow-hidden">
       <EditorToolbar editor={editor} zoom={zoom} onZoomChange={setZoom} canvasRef={canvasRef} />
       <div className="flex flex-1 overflow-hidden relative">
-        <aside aria-label="Figure settings" className="w-84 flex-shrink-0 bg-white border-r border-gray-200 flex flex-col shadow-xs z-10">
+        <aside aria-label="Figure settings" className="w-84 flex-shrink-0 border-r border-border flex flex-col">
           <TabBar chartType={editor.chartType} activeTab={activeTab} onChange={setActiveTab} />
-          <TabPanel name="editor" active={activeTab} className="flex-1 overflow-y-auto p-5 space-y-6">
+          <TabPanel name="editor" active={activeTab} className="flex-1 overflow-y-auto p-4">
             {activeTab === "data" && <DataTab {...editor} />}
             {activeTab === "axes" && <AxesTab {...editor} />}
             {activeTab === "marks" && <MarksTab {...editor} />}
@@ -36,7 +36,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
             {activeTab === "margins" && <MarginsTab {...editor} />}
           </TabPanel>
         </aside>
-        <div className="flex-1 flex flex-col relative overflow-hidden bg-[#F4F4F1]">
+        <div className="flex-1 flex flex-col relative overflow-hidden bg-desk">
           <CanvasArea editor={editor} zoom={zoom} canvasRef={canvasRef} />
           <DataDrawer data={editor.data} headers={editor.headers} />
         </div>

@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 
 interface TextFieldProps {
   label: string;
@@ -11,14 +12,14 @@ export function TextField({ label, value, placeholder, onChange }: TextFieldProp
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">{label}</label>
+      <label htmlFor={id} className={LABEL_CLASS}>{label}</label>
       <input
         id={id}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:border-[#0D7377]"
+        className={INPUT_CLASS}
       />
     </div>
   );

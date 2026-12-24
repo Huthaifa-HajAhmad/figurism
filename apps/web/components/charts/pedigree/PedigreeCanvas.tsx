@@ -151,7 +151,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
       width={resolvedW}
       height={resolvedH}
       viewBox={`${x} ${y} ${w} ${h}`}
-      className="bg-white border border-gray-200/80 shadow-xs rounded-lg"
+      className="bg-surface-elevated"
       style={{
         width: resolvedW,
         height: resolvedH,

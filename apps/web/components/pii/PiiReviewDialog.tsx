@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { DRAWING_TEXT } from '@/lib/pii/drawing';
 import type { ReplacedValues } from '@/lib/pii/replaced-values';
@@ -64,12 +66,12 @@ function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiRevi
     setKeptColumns((kept) => (kept.includes(index) ? kept.filter((i) => i !== index) : [...kept, index]));
 
   return (
-    <Dialog label="Review Personal Data" onClose={onClose} className="bg-white rounded-lg shadow-xl max-w-2xl">
+    <Dialog label="Review Personal Data" onClose={onClose} className="max-w-2xl">
       <div className="max-h-[90vh] flex flex-col">
-        <div className="p-6 border-b">
-          <h2 className="text-xl font-bold text-gray-900">Review Personal Data</h2>
-          {reason && <p className="text-sm font-medium text-gray-900 mt-1">{reason}</p>}
-          <p className="text-sm text-gray-600 mt-1">
+        <div className="px-6 pt-6 pb-4 border-b border-border">
+          <h2 className="text-h2 font-semibold">Review Personal Data</h2>
+          {reason && <p className="text-sm font-medium mt-1">{reason}</p>}
+          <p className="text-sm text-text-secondary mt-1">
             These columns may identify a person. Clear the check mark of a column that is not personal data to keep it unchanged.
           </p>
         </div>
@@ -77,7 +79,7 @@ function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiRevi
         <div className="p-6 overflow-y-auto flex-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b text-sm text-gray-600">
+              <tr className="border-b border-border text-xs text-text-secondary">
                 <th className="py-2 w-16">Strip</th>
                 <th className="py-2">Column</th>
                 <th className="py-2">Detected Type</th>
@@ -86,7 +88,7 @@ function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiRevi
             </thead>
             <tbody>
               {piiScanResult.matches.map((col) => (
-                <tr key={col.columnIndex} className="border-b last:border-0 text-sm">
+                <tr key={col.columnIndex} className="border-b border-border last:border-0 text-sm">
                   <td className="py-3">
                     <input
                       type="checkbox"
@@ -95,30 +97,20 @@ function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiRevi
                       onChange={() => toggleColumn(col.columnIndex)}
                     />
                   </td>
-                  <td className="py-3 font-medium text-gray-900">{col.columnName}</td>
+                  <td className="py-3 font-medium">{col.columnName}</td>
                   <td className="py-3">
-                    <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded">{col.piiType.replace(/_/g, ' ')}</span>
+                    <Badge tone="error">{col.piiType.replace(/_/g, ' ')}</Badge>
                   </td>
-                  <td className="py-3 text-gray-600">{describeAction(col, isKept(col), isTableChanged)}</td>
+                  <td className="py-3 text-text-secondary">{describeAction(col, isKept(col), isTableChanged)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="p-6 border-t bg-gray-50 flex justify-end space-x-3">
-          <button
-            onClick={handleSkip}
-            className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded"
-          >
-            Skip (Keep Original)
-          </button>
-          <button
-            onClick={handleConfirm}
-            className="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700"
-          >
-            Strip Selected Columns
-          </button>
+        <div className="px-6 py-4 border-t border-border flex justify-end gap-3">
+          <Button variant="quiet" size="md" onClick={handleSkip}>Skip (Keep Original)</Button>
+          <Button variant="danger" size="md" onClick={handleConfirm}>Strip Selected Columns</Button>
         </div>
       </div>
     </Dialog>

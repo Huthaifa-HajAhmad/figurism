@@ -12,22 +12,15 @@ type AxisControlsProps = Omit<StyleControlsProps, 'chartType'>;
 function PedigreeStructure({ styles, updateStyles }: AxisControlsProps) {
   return (
     <Panel>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-gray-800 uppercase tracking-wide">Family Lineage Tiers</span>
-        <span className="text-[10px] text-[#0D7377] font-semibold bg-[#0D7377]/10 px-2 py-0.5 rounded">NSGC Standard</span>
-      </div>
-      <div className="space-y-2 pt-1 text-xs text-gray-600">
-        <p className="text-[11px] leading-relaxed">
-          Topological generational depth clusters individuals by generation (<span className="font-serif font-bold text-gray-800">I, II, III</span>) with marriage and sibling drop lines.
-        </p>
-      </div>
-      <div className="pt-2 border-t border-gray-200/60 space-y-2.5">
-        <CheckboxField
-          label="Show NSGC Symbol Legend"
-          checked={styles.showLegend !== false}
-          onChange={(showLegend) => updateStyles({ showLegend })}
-        />
-      </div>
+      <PanelHeader title="Family Lineage Tiers">NSGC Standard</PanelHeader>
+      <p className="text-xs text-text-secondary">
+        Topological generational depth clusters individuals by generation (I, II, III) with marriage and sibling drop lines.
+      </p>
+      <CheckboxField
+        label="Show NSGC Symbol Legend"
+        checked={styles.showLegend !== false}
+        onChange={(showLegend) => updateStyles({ showLegend })}
+      />
     </Panel>
   );
 }
@@ -35,8 +28,8 @@ function PedigreeStructure({ styles, updateStyles }: AxisControlsProps) {
 function HeatmapLabels({ styles, updateStyles }: AxisControlsProps) {
   return (
     <Panel>
-      <PanelHeader title="Matrix Labels" note="2D Matrix" />
-      <div className="grid grid-cols-2 gap-2">
+      <PanelHeader title="Matrix Labels">2D Matrix</PanelHeader>
+      <div className="grid grid-cols-2 gap-3">
         <CompactSliderField
           label="X Label Size"
           min={8}
@@ -59,14 +52,14 @@ function HeatmapLabels({ styles, updateStyles }: AxisControlsProps) {
 function LollipopAxis({ styles, updateStyles }: AxisControlsProps) {
   return (
     <Panel>
-      <PanelHeader title="Protein Track & Y-Axis" note="Residues" />
+      <PanelHeader title="Protein Track & Y-Axis">Residues</PanelHeader>
       <TextField
         label="Y-Axis Title"
         value={styles.yAxisTitle || ''}
         placeholder="e.g. Number of patients"
         onChange={(yAxisTitle) => updateStyles({ yAxisTitle })}
       />
-      <div className="grid grid-cols-2 gap-2 pt-1">
+      <div className="grid grid-cols-2 gap-3">
         <CompactSliderField
           label="Y Tick Size"
           min={8}
@@ -93,7 +86,7 @@ function AxisControls({ chartType, ...controls }: StyleControlsProps) {
 
 export function AxesTab(props: StyleControlsProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AxisControls {...props} />
     </div>
   );

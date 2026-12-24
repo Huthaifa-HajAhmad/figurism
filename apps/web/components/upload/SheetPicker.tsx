@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { useDataStore } from '@/stores/data-store';
 
 /** Lets the user choose a sheet of an Excel file. Every sheet that is opened is checked for personal data. */
@@ -9,17 +10,15 @@ export function SheetPicker() {
   if (sheets.length < 2) return null;
 
   return (
-    <label className="flex items-center space-x-2 text-sm text-gray-700">
+    <label className="flex items-center gap-2 text-sm font-medium">
       <span>Sheet</span>
-      <select
-        value={sheets.findIndex((sheet) => sheet.sheetName === parsedData?.sheetName)}
-        onChange={(event) => loadData(sheets[Number(event.target.value)], sheets)}
-        className="border border-gray-300 rounded px-2 py-1 bg-white"
-      >
-        {sheets.map((sheet, index) => (
-          <option key={sheet.sheetName} value={index}>{sheet.sheetName}</option>
-        ))}
-      </select>
+      <CustomSelect
+        size="sm"
+        className="max-w-48"
+        value={String(sheets.findIndex((sheet) => sheet.sheetName === parsedData?.sheetName))}
+        onChange={(index) => loadData(sheets[Number(index)], sheets)}
+        options={sheets.map((sheet, index) => ({ value: String(index), label: sheet.sheetName ?? '' }))}
+      />
     </label>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 
 interface NumberFieldProps {
   label: string;
@@ -20,7 +21,7 @@ export function NumberField({ label, value, onChange }: NumberFieldProps) {
 
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">{label}</label>
+      <label htmlFor={id} className={LABEL_CLASS}>{label}</label>
       <input
         id={id}
         type="text"
@@ -28,7 +29,7 @@ export function NumberField({ label, value, onChange }: NumberFieldProps) {
         value={shown}
         onChange={(event) => change(event.target.value)}
         onBlur={() => setText(String(value))}
-        className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:border-[#0D7377]"
+        className={INPUT_CLASS}
       />
     </div>
   );

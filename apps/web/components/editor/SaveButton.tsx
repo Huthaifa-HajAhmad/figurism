@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Check, Loader2, Save } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import type { SaveResult } from '@/lib/figures/storage';
 
-const SAVED_IN_BROWSER = { text: 'Saved in this browser', icon: Check, iconClass: 'w-3.5 h-3.5' };
+const SAVED_IN_BROWSER = { text: 'Saved in this browser', icon: Check, iconClass: 'w-4 h-4' };
 
 const STATES = {
-  ready: { text: 'Save Figure', icon: Save, iconClass: 'w-3.5 h-3.5' },
-  saving: { text: 'Saving...', icon: Loader2, iconClass: 'w-3.5 h-3.5 animate-spin' },
-  account: { text: 'Saved to your account', icon: Check, iconClass: 'w-3.5 h-3.5' },
+  ready: { text: 'Save Figure', icon: Save, iconClass: 'w-4 h-4' },
+  saving: { text: 'Saving...', icon: Loader2, iconClass: 'w-4 h-4 animate-spin' },
+  account: { text: 'Saved to your account', icon: Check, iconClass: 'w-4 h-4' },
   browser: SAVED_IN_BROWSER,
   'needs-review': SAVED_IN_BROWSER,
 };
@@ -31,18 +32,14 @@ export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveRes
   };
 
   return (
-    <button
+    <Button
       onClick={handleClick}
       disabled={isSaving || disabled}
-      className={`px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 ${
-        savedIn
-          ? 'bg-emerald-600 text-white'
-          : 'bg-[#0D7377]/10 text-[#0D7377] hover:bg-[#0D7377]/20 border border-[#0D7377]/30'
-      }`}
+      className={savedIn ? 'border-success text-success' : ''}
       title="Save figure to workspace"
     >
       <Icon className={iconClass} />
-      <span>{text}</span>
-    </button>
+      {text}
+    </Button>
   );
 }

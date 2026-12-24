@@ -1,5 +1,6 @@
 import React from 'react';
 import { CustomSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { LABEL_CLASS } from '@/components/ui/field';
 
 interface ChoiceFieldProps {
   id: string;
@@ -16,9 +17,9 @@ interface ChoiceFieldProps {
 export function ChoiceField({ id, label, value = '', options, hint, onChange }: ChoiceFieldProps) {
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">{label}</label>
+      <label htmlFor={id} className={LABEL_CLASS}>{label}</label>
       <CustomSelect id={id} size="sm" value={value} options={options} onChange={(chosen) => onChange(chosen || undefined)} />
-      <p className="text-[11px] text-gray-600 mt-1">{hint}</p>
+      <p className="text-caption text-text-secondary mt-1">{hint}</p>
     </div>
   );
 }

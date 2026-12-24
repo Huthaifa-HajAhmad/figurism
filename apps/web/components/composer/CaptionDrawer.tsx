@@ -1,5 +1,9 @@
 import { useEffect, useId, useState } from "react";
-import { AlignLeft, Check, Copy, X } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { FIELD_CLASS, INPUT_CLASS, LABEL_CLASS } from "@/components/ui/field";
+import { IconButton } from "@/components/ui/IconButton";
+import { Notice } from "@/components/ui/Notice";
 import { toFileName } from "@/lib/export/svg-file";
 import { captionToLatex, captionToMarkdown } from "@/lib/figures/caption";
 import { slotLetter } from "./composition";
@@ -45,15 +49,10 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
   const isCopied = (format: CaptionFormat) => lastCopy?.format === format && lastCopy.isDone;
 
   return (
-    <div className="bg-white border-t border-gray-200 shadow-xl p-4 max-h-72 overflow-y-auto flex-shrink-0 z-20">
+    <div className="bg-canvas border-t border-border p-4 max-h-72 overflow-y-auto flex-shrink-0 z-20">
       <div className="max-w-4xl mx-auto space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlignLeft className="w-4 h-4 text-[#0D7377]" />
-            <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wide">
-              Publication Manuscript Caption Builder
-            </h2>
-          </div>
+          <h2 className="text-sm font-semibold">Publication Manuscript Caption Builder</h2>
           <div className="flex items-center gap-2">
             <CopyButton
               label="Markdown"
@@ -67,24 +66,20 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
               isCopied={isCopied("latex")}
               onClick={() => copyCaption("latex")}
             />
-            <button
-              onClick={onClose}
-              aria-label="Close caption"
-              className="p-1 text-gray-500 hover:text-gray-700 rounded"
-            >
+            <IconButton label="Close caption" onClick={onClose}>
               <X className="w-4 h-4" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
         {lastCopy && !lastCopy.isDone && (
-          <p role="alert" className="p-2 text-xs bg-red-50 border border-red-200 text-red-800 rounded-lg">
+          <Notice tone="error" role="alert">
             The caption could not be copied. Please allow this page to use the clipboard and try again.
-          </p>
+          </Notice>
         )}
 
         <div>
-          <label htmlFor={introductionId} className="text-[11px] font-semibold text-gray-600 block mb-1">
+          <label htmlFor={introductionId} className={LABEL_CLASS}>
             Figure Overview & Context
           </label>
           <textarea
@@ -92,7 +87,7 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
             value={composition.captionIntroduction}
             onChange={(e) => change({ captionIntroduction: e.target.value })}
             rows={2}
-            className="w-full text-xs p-2 border border-gray-200 rounded-lg focus:border-[#0D7377] resize-none"
+            className={`${FIELD_CLASS} p-2 resize-none`}
             placeholder="Enter main figure overview description..."
           />
         </div>
@@ -112,27 +107,21 @@ interface CopyButtonProps {
 
 function CopyButton({ label, title, isCopied, onClick }: CopyButtonProps) {
   return (
-    <button
-      onClick={onClick}
-      className="px-2.5 py-1 text-xs font-medium text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors flex items-center gap-1"
-      title={title}
-    >
-      {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-      <span>{isCopied ? "Copied" : label}</span>
-    </button>
+    <Button onClick={onClick} title={title}>
+      {isCopied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+      {isCopied ? "Copied" : label}
+    </Button>
   );
 }
 
 function PanelNotes({ composer: { composition, visiblePanels, setCaptionNote } }: { composer: Composer }) {
   return (
-    <div className="space-y-2 pt-1">
-      <span className="text-[11px] font-semibold text-gray-600 block">
-        Sub-panel Notes
-      </span>
+    <div className="pt-1">
+      <span className={LABEL_CLASS}>Sub-panel Notes</span>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {visiblePanels.map((p) => (
-          <div key={p.id} className="flex items-start gap-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
-            <span className="font-bold text-xs font-serif text-[#0D7377] pt-1">
+          <div key={p.id} className="flex items-center gap-2">
+            <span className="font-semibold text-xs">
               {formatPanelLetter(p.letter || slotLetter(p.slotIndex), composition.panelLetterFormat)}
             </span>
             <input
@@ -140,7 +129,7 @@ function PanelNotes({ composer: { composition, visiblePanels, setCaptionNote } }
               aria-label={`Note for panel ${p.letter || slotLetter(p.slotIndex)}`}
               value={p.captionNote || ""}
               onChange={(e) => setCaptionNote(p.id, e.target.value)}
-              className="flex-1 text-xs bg-white border border-gray-200 rounded px-2 py-1 focus:border-[#0D7377]"
+              className={INPUT_CLASS}
               placeholder={`Describe Panel ${p.letter}...`}
             />
           </div>

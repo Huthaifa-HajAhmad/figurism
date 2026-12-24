@@ -33,8 +33,7 @@ export function CustomSelect({
   className = '',
   size = 'md',
 }: CustomSelectProps) {
-  const pyClass = size === 'sm' ? 'py-1.5' : 'py-2';
-  const textClass = size === 'sm' ? 'text-xs' : 'text-sm';
+  const sizeClass = size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm';
 
   return (
     <div className={`relative inline-block w-full ${className}`}>
@@ -44,10 +43,10 @@ export function CustomSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className={`w-full appearance-none bg-white border border-gray-200 hover:border-gray-300 rounded-lg pl-3 pr-9 ${pyClass} ${textClass} text-gray-800 font-sans shadow-sm transition-all focus:ring-2 focus:ring-[#0D7377]/20 focus:border-[#0D7377] disabled:opacity-50 disabled:bg-gray-50 disabled:cursor-not-allowed cursor-pointer`}
+        className={`w-full appearance-none truncate rounded-md border border-border-strong bg-surface-elevated pl-2.5 pr-8 ${sizeClass} text-text-primary transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer`}
       >
         {placeholder && (
-          <option value="" disabled className="text-gray-500">
+          <option value="" disabled className="text-text-secondary">
             {placeholder}
           </option>
         )}
@@ -57,8 +56,8 @@ export function CustomSelect({
           </option>
         ))}
       </select>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-500">
-        <ChevronDown className="w-4 h-4 text-gray-600 transition-transform" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-text-secondary">
+        <ChevronDown className="w-4 h-4" />
       </div>
     </div>
   );
