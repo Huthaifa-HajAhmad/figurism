@@ -13,6 +13,9 @@ export const JOURNALS: { value: Journal; label: string }[] = [
   { value: 'nature_genetics', label: 'Nature Genetics' },
   { value: 'ajhg', label: 'AJHG' },
   { value: 'gim', label: 'Genetics in Medicine' },
+  { value: 'ajmg', label: 'AJMG' },
+  { value: 'bmc', label: 'Genome Medicine and other BMC journals' },
+  { value: 'plos', label: 'PLOS Genetics and other PLOS journals' },
 ];
 
 export const journalName = (journal: Journal) => JOURNALS.find(({ value }) => value === journal)!.label;

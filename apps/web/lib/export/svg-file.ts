@@ -19,6 +19,10 @@ export function toSvgFile(svg: SVGSVGElement): string {
   file.removeAttribute('style');
   file.setAttribute('width', `${pxToMm(width)}mm`);
   file.setAttribute('height', `${pxToMm(height)}mm`);
+  // The axes use "currentColor", which means black in a file. PowerPoint leaves out lines with this name.
+  for (const name of ['stroke', 'fill']) {
+    for (const shape of file.querySelectorAll(`[${name}="currentColor"]`)) shape.setAttribute(name, '#000000');
+  }
   return new XMLSerializer().serializeToString(file);
 }
 

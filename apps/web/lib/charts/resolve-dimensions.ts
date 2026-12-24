@@ -5,6 +5,8 @@ const JOURNAL_SIZES_MM: Record<string, [width: number, height: number]> = {
   ajhg_2col: [174, 118],
   gim_2col: [178, 117],
   ajmg_2col: [170, 116],
+  bmc_2col: [170, 118],
+  plos_2col: [190, 127],
 
   // One and a half columns
   nature_genetics_1_5col: [120, 96],
@@ -18,6 +20,9 @@ const JOURNAL_SIZES_MM: Record<string, [width: number, height: number]> = {
   ajhg: [85, 85],
   gim: [86, 86],
   ajmg: [83, 83],
+  bmc: [85, 85],
+  // PLOS allows every width up to 190 mm, and its text column is 132 mm wide.
+  plos: [132, 99],
 };
 
 /** Browsers and SVG files count 96 pixels for each inch (25.4 mm). */
