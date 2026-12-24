@@ -2,6 +2,7 @@ import React from 'react';
 import * as d3 from 'd3';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { getPalette } from '@/lib/color/palettes';
 import type { EditorStyles } from '@/lib/figures/types';
 import { Heatmap } from '../renderers/Heatmap';
 
@@ -65,11 +66,18 @@ describe('grouping of similar rows and columns', () => {
 
 describe('colours', () => {
   const colorOf = (container: HTMLElement, index: number) => d3.color(container.querySelectorAll('.cell')[index].getAttribute('fill')!)!.formatHex();
-  const styles = { colors: ['#0000ff', '#ff0000'] };
+  const styles = { paletteId: 'blue_red' };
+  const [blue, red] = [getPalette('blue_red').colors[0], getPalette('blue_red').colors.at(-1)!].map((color) => color.toLowerCase());
+
+  it('go through the whole palette', () => {
+    const { colors } = getPalette('viridis');
+    const { container } = draw(records({ G1: colors.map((_, i) => i) }), { paletteId: 'viridis' });
+    expect(colors.map((_, i) => colorOf(container, i))).toEqual(colors.map((color) => color.toLowerCase()));
+  });
 
   it('have a light middle at the chosen point, and the same strength on both sides', () => {
     const { container, text } = draw(records({ G1: [-4, 0, 4, 2] }), { ...styles, colorMidpoint: 0 });
-    expect([0, 1, 2].map((i) => colorOf(container, i))).toEqual(['#0000ff', '#f7f7f7', '#ff0000']);
+    expect([0, 1, 2].map((i) => colorOf(container, i))).toEqual([blue, '#f7f7f7', red]);
     expect(text).toContain('z');
   });
 
@@ -77,7 +85,7 @@ describe('colours', () => {
     const { container } = draw(records({ G1: [-1, 0, 10] }), { ...styles, colorMidpoint: 0 });
     // The scale goes from -10 to 10, so -1 is still very light.
     expect(d3.lab(colorOf(container, 0)).l).toBeGreaterThan(85);
-    expect(colorOf(container, 2)).toBe('#ff0000');
+    expect(colorOf(container, 2)).toBe(red);
   });
 
   it('mark cells without a value, so that they are not taken for a measurement', () => {

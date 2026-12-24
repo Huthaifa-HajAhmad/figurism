@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
 import type { CompositePanelSlot } from '@/lib/figures/types';
@@ -38,6 +38,20 @@ describe('exporting a figure with several panels', () => {
     const onScreen = container.querySelectorAll('svg[data-figure]')[1];
     expect(first.getAttribute('width')).toBe(String(slots[0].width));
     expect(second.getAttribute('viewBox')).toBe(onScreen.getAttribute('viewBox'));
+  });
+
+  it('keeps the palette of a heatmap when the shared one is made for separate groups', async () => {
+    const heatmap: CompositePanelSlot = {
+      id: 'h', slotIndex: 0, letter: 'A', templateId: 'heatmap', styles: { paletteId: 'viridis' },
+      data: [{ gene: 'A', sample: 's1', value: 0 }, { gene: 'A', sample: 's2', value: 1 }], columnMappings: {},
+    };
+    const firstCell = async (sharedPaletteId: string) => {
+      const container = await renderCanvas({ panels: [heatmap, panels[1]], harmonizePalette: true, sharedPaletteId });
+      return container.querySelector('.cell')!.getAttribute('fill');
+    };
+    expect(await firstCell('okabe_ito')).toBe('rgb(68, 1, 84)');
+    cleanup();
+    expect(await firstCell('sequential_teal')).toBe('rgb(230, 244, 241)');
   });
 
   it('gives all panels the shared palette', async () => {

@@ -1,20 +1,22 @@
 'use client';
 
 import React from 'react';
-import { COLOR_PALETTES } from '@/lib/color/palettes';
+import { COLOR_PALETTES, type ColorPalette } from '@/lib/color/palettes';
 
 interface PalettePickerProps {
+  /** The palettes to choose from. Without them, all are offered. */
+  palettes?: ColorPalette[];
   selectedId?: string;
   onSelect: (paletteId: string, colors: string[]) => void;
 }
 
-export function PalettePicker({ selectedId = 'scholarly', onSelect }: PalettePickerProps) {
+export function PalettePicker({ palettes = COLOR_PALETTES, selectedId = 'scholarly', onSelect }: PalettePickerProps) {
   const normSelected = selectedId.replace(/-/g, '_');
 
   return (
     <div className="flex flex-col gap-2.5 font-sans">
       <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1">
-        {COLOR_PALETTES.map((palette) => {
+        {palettes.map((palette) => {
           const isSelected = palette.id === selectedId || palette.id === normSelected;
           return (
             <button

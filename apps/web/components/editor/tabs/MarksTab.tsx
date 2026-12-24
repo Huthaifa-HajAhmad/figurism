@@ -1,6 +1,7 @@
 import React from 'react';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind } from '@/lib/figures/types';
 import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
@@ -180,7 +181,8 @@ export function MarksTab(props: StyleControlsProps) {
       <section className="space-y-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Color Palette</span>
         <PalettePicker
-          selectedId={props.styles.paletteId}
+          {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
+          selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
           onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
         />
       </section>

@@ -64,6 +64,27 @@ export const COLOR_PALETTES: ColorPalette[] = [
     description: 'High-contrast palette for Cell Genomics & AJHG multi-track figures',
   },
   {
+    id: 'teal_coral',
+    name: 'Diverging Teal to Coral',
+    category: 'diverging',
+    colors: ['#0D7377', '#F7F7F7', '#E07A5F'],
+    description: 'Low values teal, high values coral',
+  },
+  {
+    id: 'blue_red',
+    name: 'Diverging Blue to Red',
+    category: 'diverging',
+    colors: ['#2B5C8F', '#93B5D3', '#F7F7F7', '#E8A196', '#B23A2E'],
+    description: 'Low values blue, high values red',
+  },
+  {
+    id: 'purple_green',
+    name: 'Diverging Purple to Green',
+    category: 'diverging',
+    colors: ['#6B3F87', '#BBA1CB', '#F7F7F7', '#A3CDA4', '#2E7A46'],
+    description: 'Low values purple, high values green',
+  },
+  {
     id: 'diverging_coral_teal',
     name: 'Diverging Coral to Teal',
     category: 'diverging',

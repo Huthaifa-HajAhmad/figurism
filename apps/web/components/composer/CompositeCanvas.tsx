@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import { isHeatmap } from "@/components/editor/chart-kind";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
 import { getPalette } from "@/lib/color/palettes";
+import { scalePalettes } from "@/lib/color/scale-palettes";
 import type { CompositePanelSlot, EditorStyles, MultiPanelLayoutGrid, PanelLetterFormat } from "@/lib/figures/types";
 import { CompositePanel, EmptySlot } from "./CompositePanel";
 import { computeCompositeLayout, formatPanelLetter } from "./layout-math";
@@ -38,11 +40,16 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
   } = props;
   const slots = computeCompositeLayout(layoutGrid, width, height - (legend?.height ?? 0), gap, { splitRatioRow, splitRatioCol });
   const letterFont = panelLetterFontFamily === "serif" ? TITLE_FONT : BODY_FONT;
-  const sharedStyles: EditorStyles = {
-    ...(harmonizePalette && { paletteId: sharedPaletteId, colors: getPalette(sharedPaletteId).colors }),
-    ...(legend && { groupColors: legend.colors }),
-    // The canvas writes the letter itself, so the chart must not write it again.
-    panelLetter: "",
+  const stylesOf = ({ templateId, styles }: CompositePanelSlot): EditorStyles => {
+    // Colours for separate groups cannot show the values of a heatmap, so it then keeps its own palette.
+    const fits = !isHeatmap(templateId) || scalePalettes(styles).some(({ id }) => id === sharedPaletteId);
+    return {
+      ...styles,
+      ...(harmonizePalette && fits && { paletteId: sharedPaletteId, colors: getPalette(sharedPaletteId).colors }),
+      ...(legend && { groupColors: legend.colors }),
+      // The canvas writes the letter itself, so the chart must not write it again.
+      panelLetter: "",
+    };
   };
 
   return (
@@ -69,7 +76,7 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
                   letter={letter}
                   letterFontSize={panelLetterFontSize}
                   letterFont={letterFont}
-                  styles={{ ...panel.styles, ...sharedStyles }}
+                  styles={stylesOf(panel)}
                   width={slotWidth}
                   height={slotHeight}
                   onSwap={onSwapSlots && slots.length > 1 ? () => onSwapSlots(slotIndex, (slotIndex + 1) % slots.length) : undefined}

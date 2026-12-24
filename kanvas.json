@@ -237,11 +237,27 @@
     {
       "id": "FG-06",
       "title": "Use the whole palette in heatmaps",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. A heatmap uses only the first two colours of a palette. Viridis then runs from dark purple to dark blue, and Sequential Teal from one pale teal to another, so differences are hard to see.\n\nFinished: heatmaps use every colour of sequential and diverging palettes, and do not offer palettes made for separate groups."
+      "desc": "Bug. A heatmap uses only the first two colours of a palette. Viridis then runs from dark purple to dark blue, and Sequential Teal from one pale teal to another, so differences are hard to see.\n\nFinished: heatmaps use every colour of sequential and diverging palettes, and do not offer palettes made for separate groups.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:40:12Z",
+          "by": "claude-code",
+          "text": "Plan: a heatmap uses all colours of its palette. Without a middle point the editor offers palettes that go from light to dark, and with a middle point palettes with two directions. Palettes for separate groups are no longer offered for heatmaps. A shared palette in a composed figure changes a heatmap only when it fits."
+        },
+        {
+          "at": "2026-12-24T11:42:20Z",
+          "by": "claude-code",
+          "text": "A heatmap now uses every colour of its palette: Viridis runs from purple to yellow, not from purple to blue.\n- The editor offers only palettes that fit. Without a middle point: Sequential Teal and Viridis. With a middle point: four palettes with two directions, three of them new\n- Palettes for separate groups are no longer offered for heatmaps. A shared palette in a composed figure changes a heatmap only when it fits\n\nPlease check: heatmaps without a chosen palette look different now. They go from light to dark teal, and no longer from teal to coral. A saved heatmap with a palette for groups also gets this new standard.\nAll 711 tests, types and lint pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:40:12Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-07",
@@ -307,16 +323,27 @@
     {
       "id": "NW-01",
       "title": "Give the app the calm look of the workspace",
-      "state": "proposed",
+      "state": "doing",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "First step to the new design. All pages get the light colours, the one interface font, plain line icons instead of emoji, and shared buttons, fields and tabs. Nothing moves to a new place yet.\n\nFinished: every page uses the shared colours and controls, exported figures look exactly the same as before, and the accessibility tests pass."
+      "desc": "First step to the new design. All pages get the light colours, the one interface font, plain line icons instead of emoji, and shared buttons, fields and tabs. Nothing moves to a new place yet.\n\nFinished: every page uses the shared colours and controls, exported figures look exactly the same as before, and the accessibility tests pass.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:41:35Z",
+          "by": "claude-code",
+          "text": "Plan: put colours, font and shared controls in one place, then move every page to them. Exported figures are compared before and after. Work happens on the branch design/calm-look."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:41:35Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-02",
       "title": "Group figures into papers",
-      "state": "proposed",
+      "state": "todo",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
@@ -325,7 +352,7 @@
     {
       "id": "NW-03",
       "title": "Build the workspace frame with the tool bar",
-      "state": "proposed",
+      "state": "todo",
       "group": "NW",
       "deps": ["NW-01"],
       "at": "2026-12-24T11:33:34Z",
@@ -335,7 +362,7 @@
     {
       "id": "NW-04",
       "title": "Show the table next to the figure",
-      "state": "proposed",
+      "state": "todo",
       "group": "NW",
       "deps": ["NW-03"],
       "at": "2026-12-24T11:33:34Z",
@@ -345,7 +372,7 @@
     {
       "id": "NW-05",
       "title": "Check a figure and list what to fix",
-      "state": "proposed",
+      "state": "todo",
       "group": "NW",
       "deps": ["NW-03", "FG-05"],
       "at": "2026-12-24T11:33:34Z",
@@ -355,7 +382,7 @@
     {
       "id": "NW-06",
       "title": "Edit panels on the journal page",
-      "state": "proposed",
+      "state": "todo",
       "group": "NW",
       "deps": ["NW-02", "NW-03"],
       "at": "2026-12-24T11:33:34Z",

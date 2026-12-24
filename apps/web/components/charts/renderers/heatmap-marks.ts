@@ -2,10 +2,10 @@ import * as d3 from "d3";
 import type { ClusterNode } from "@/lib/charts/clustering";
 import { treeSegments } from "@/lib/charts/clustering";
 import { BODY_FONT } from "@/lib/charts/fonts";
+import { scalePalette } from "@/lib/color/scale-palettes";
 import type { EditorStyles } from "@/lib/figures/types";
 import type { Frame } from "../chart-frame";
 
-const MIDDLE_COLOR = "#F7F7F7";
 export const MISSING_COLOR = "#C4C8CE";
 
 export interface ColorScale {
@@ -15,19 +15,17 @@ export interface ColorScale {
 }
 
 /**
- * Without a middle point, the colours go from the smallest to the largest value.
+ * Without a middle point, the colours of the palette go from the smallest to the largest value.
  * With a middle point, both sides have the same length. Otherwise -1 could look as strong as +10.
  */
-export function createColorScale(values: number[], styles?: EditorStyles): ColorScale {
+export function createColorScale(values: number[], styles: EditorStyles = {}): ColorScale {
   const [low, high] = d3.extent(values) as [number, number];
-  const lowColor = styles?.colors?.[0] || "#0D7377";
-  const highColor = styles?.colors?.[1] || "#E07A5F";
-  const middle = styles?.colorMidpoint;
+  const colors = d3.piecewise(d3.interpolateLab, scalePalette(styles).colors);
+  const middle = styles.colorMidpoint;
   if (middle === undefined) {
-    return { color: d3.scaleSequential(d3.interpolateRgb(lowColor, highColor)).domain([low, high]), range: [low, high] };
+    return { color: d3.scaleSequential(colors).domain([low, high]), range: [low, high] };
   }
   const reach = Math.max(Math.abs(high - middle), Math.abs(low - middle)) || 1;
-  const colors = d3.piecewise(d3.interpolateLab, [lowColor, MIDDLE_COLOR, highColor]);
   return {
     color: d3.scaleDiverging(colors).domain([middle - reach, middle, middle + reach]),
     range: [middle - reach, middle + reach],
