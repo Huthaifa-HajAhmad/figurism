@@ -3,7 +3,7 @@ import type { FoldChangeKind } from '@/lib/figures/types';
 import { toWords } from '../templates/column-words';
 import { describeLimits, describeUnusableRows } from './left-out';
 import { readMeasurement } from './limits';
-import { isPValueColumn, negativeLog10, readLabel, type Row } from './values';
+import { isPValueColumn, negativeLog10, pickColumn, readLabel, type Row } from './values';
 
 export interface Gene {
   label: string;
@@ -19,6 +19,13 @@ interface VolcanoColumns {
   y: string;
   label?: string;
 }
+
+/** The columns of a volcano plot: the choices of the user, or else the usual names. */
+export const findVolcanoColumns = (data: Row[], chosen: Record<string, string | undefined> = {}) => ({
+  x: pickColumn(data, chosen.x, ['x', 'log2FoldChange', 'log2fc', 'log2_fold_change']),
+  y: pickColumn(data, chosen.y, ['y', 'padj', 'pvalue', 'pval', 'p_value']),
+  label: pickColumn(data, chosen.label, ['label', 'gene_symbol', 'gene_name', 'gene', 'symbol']),
+});
 
 /** Whole words only: "log" is also a part of "biological", and "ratio" a part of "concentration". */
 const KIND_WORDS: [FoldChangeKind, RegExp][] = [
@@ -90,6 +97,8 @@ export function readGenes(data: Row[], { x: xKey, y: yKey, label: labelKey }: Vo
   });
   return {
     genes,
+    /** True when the vertical axis shows -log10 of the column. */
+    isPValue,
     /** The table row of each gene. */
     rows,
     yTitle: isPValue ? `-log10(${yKey})` : yKey,

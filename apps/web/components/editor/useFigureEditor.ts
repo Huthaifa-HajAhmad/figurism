@@ -52,6 +52,13 @@ async function saveInPlaceOfDraft(snapshot: SavedFigure): Promise<SaveResult> {
   });
 }
 
+/** The columns for the roles of the chart: the choices of the user, completed with suggestions. */
+function useMappings(chartType: string, columns: ReturnType<typeof useChartData>['columns'], chosen: Figure['columnMappings']) {
+  const template = TemplateRegistry.getById(chartType);
+  const mappings = useMemo(() => (template ? completeMappings(template, columns, chosen) : chosen), [template, columns, chosen]);
+  return { template, mappings };
+}
+
 export type FigureEditor = ReturnType<typeof useFigureEditor>;
 
 /**
@@ -74,11 +81,7 @@ export function useFigureEditor(openedId?: string) {
   // Also a table that was never saved would be lost.
   const isUnsaved = isChanged || (!figureId && !isExample);
   useCloseWarning(isUnsaved);
-  const template = TemplateRegistry.getById(chartType);
-  const mappings = useMemo(
-    () => (template ? completeMappings(template, columns, columnMappings) : columnMappings),
-    [template, columns, columnMappings]
-  );
+  const { template, mappings } = useMappings(chartType, columns, columnMappings);
   const actions = useMemo(() => createActions(change), [change]);
 
   const createSnapshot = (zoom = 100): SavedFigure => {

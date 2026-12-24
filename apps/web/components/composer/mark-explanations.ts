@@ -1,4 +1,5 @@
-import { holdsLogarithms } from "@/lib/charts/values";
+import { hasXCutoff } from "@/components/editor/chart-kind";
+import { findVolcanoColumns, readGenes } from "@/lib/charts/volcano";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 
 /** A kind of mark that a reader cannot understand without an explanation. */
@@ -15,11 +16,13 @@ interface MarkKind {
 
 const rounded = (value: number) => String(Number(value.toPrecision(2)));
 
-function explainVolcanoLimits({ styles, columnMappings }: CompositePanelSlot): string {
+function explainVolcanoLimits({ data, styles, columnMappings }: CompositePanelSlot): string {
   const change = rounded(Math.abs(styles.thresholdX ?? 1));
   const height = styles.thresholdY ?? -Math.log10(0.05);
-  const column = columnMappings.y;
-  const significance = column && !holdsLogarithms(column) ? `${column} = ${rounded(10 ** -height)}` : `${rounded(height)} on the vertical axis`;
+  // The chart decides with the same functions what its vertical axis shows.
+  const { x, y, label } = findVolcanoColumns(data, columnMappings);
+  const genes = x && y ? readGenes(data, { x, y, label }, styles.foldChangeKind) : undefined;
+  const significance = genes?.isPValue ? `${y} = ${rounded(10 ** -height)}` : `${rounded(height)} on the vertical axis`;
   return `Dashed lines: log2 fold changes of −${change} and ${change}, and ${significance}. Colored points lie beyond both limits.`;
 }
 
@@ -29,7 +32,7 @@ function explainLimits(panel: CompositePanelSlot): string {
   if (templateId === "manhattan-plot") return thresholdY ? `Line: p = ${rounded(10 ** -thresholdY)}.` : "Lines: p = 1e-5 and p = 5e-8.";
   const places = [
     ...(thresholdY === undefined ? [] : [`${rounded(thresholdY)} on the vertical axis`]),
-    ...(thresholdX === undefined ? [] : [`${rounded(thresholdX)} on the horizontal axis`]),
+    ...(thresholdX === undefined || !hasXCutoff(templateId) ? [] : [`${rounded(thresholdX)} on the horizontal axis`]),
   ];
   return `${places.length > 1 ? "Lines" : "Line"}: ${places.join(" and ")}.`;
 }
@@ -42,12 +45,15 @@ const MARK_KINDS: MarkKind[] = [
   { selector: ".outlier", name: "the circles", words: /outlier|circle|beyond the whisker/i, explain: () => "Circles are values beyond the whiskers." },
   {
     selector: ".violin", name: "the shapes", words: /median/i,
-    explain: () => "Shapes show the distribution of the values, the white dot is the median, and the black bar reaches from the first to the third quartile.",
+    explain: ({ styles }) => `Shapes show the distribution of the values, ${styles.showPoints
+      ? "the thick line is the median, and the dashed lines are the first and the third quartile"
+      : "the white dot is the median, and the black bar reaches from the first to the third quartile"}.`,
   },
   {
     selector: ".small-group-point", name: "the single points", words: /fewer than|single (point|value)|each point/i,
-    explain: () => "Groups with fewer than three values are drawn as single points.",
+    explain: () => "Groups with fewer than three values, or with equal values only, are drawn as single points.",
   },
+  { selector: ".single-value", name: "the small circles", words: /(one|single|each|every|individual) (point|value|circle)/i, explain: () => "Every small circle is one value." },
   { selector: ".censored", name: "the + marks", words: /censor/i, explain: () => "Plus signs mark censored patients." },
   { selector: ".interval", name: "the squares and lines", words: /interval|limits?\b/i, explain: () => "Squares show the effect, and lines reach from its lower to its upper limit." },
   { selector: ".no-effect", name: "the dashed line", words: /no effect|dashed/i, explain: () => "The dashed line marks no effect." },

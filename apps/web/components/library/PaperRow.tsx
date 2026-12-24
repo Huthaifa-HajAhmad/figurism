@@ -18,9 +18,10 @@ interface FigureThumbnailProps {
   number: number;
   charts: SavedFigure[];
   onCount: (figureId: string, openFixes: number) => void;
+  rowRef: React.RefObject<HTMLOListElement | null>;
 }
 
-function FigureThumbnail({ paper, figure, number, charts, onCount }: FigureThumbnailProps) {
+function FigureThumbnail({ paper, figure, number, charts, onCount, rowRef }: FigureThumbnailProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => layOutFigure(paper, figure, charts), [paper, figure, charts]);
   return (
@@ -29,6 +30,7 @@ function FigureThumbnail({ paper, figure, number, charts, onCount }: FigureThumb
         size={{ width: layout.canvasWidth, height: figure.canvasHeight }}
         address={figureAddress(paper, figure)}
         label={`Open figure ${number} of ${paperName(paper)}`}
+        area={rowRef}
       >
         <CompositeCanvas ref={canvasRef} layout={layout} figure={figure} paletteId={paper.paletteId} />
         <FixCounter layout={layout} figure={figure} canvasRef={canvasRef} onCount={onCount} />
@@ -73,6 +75,8 @@ export const STRIP_CLASS = 'flex items-end gap-[26px] overflow-x-auto p-1';
 export function PaperRow({ paper, charts, onDelete }: { paper: Paper; charts: SavedFigure[]; onDelete: () => void }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const onCount = useCallback((figureId: string, count: number) => setCounts((known) => ({ ...known, [figureId]: count })), []);
+  // The number of fixes belongs to all figures, also to those that the user must scroll to.
+  const rowRef = useRef<HTMLOListElement>(null);
   const isCounted = paper.figures.every(({ id }) => id in counts);
 
   return (
@@ -91,9 +95,9 @@ export function PaperRow({ paper, charts, onDelete }: { paper: Paper; charts: Sa
         </>
       }
     >
-      <ol className={STRIP_CLASS}>
+      <ol ref={rowRef} className={STRIP_CLASS}>
         {paper.figures.map((figure, index) => (
-          <FigureThumbnail key={figure.id} paper={paper} figure={figure} number={index + 1} charts={charts} onCount={onCount} />
+          <FigureThumbnail key={figure.id} paper={paper} figure={figure} number={index + 1} charts={charts} onCount={onCount} rowRef={rowRef} />
         ))}
       </ol>
     </LibraryRow>

@@ -61,10 +61,11 @@ function Slot({ layout, figure, paletteId, actions, slot }: SlotProps) {
   );
 }
 
+/** "isolate" keeps the layers of the panels together, so that the numbers of the fixes lie above all of them. */
 export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasProps>(function CompositeCanvas(props, ref) {
   const { slots, legend, canvasWidth } = props.layout;
   return (
-    <div ref={ref} className="relative flex select-none flex-col bg-surface-elevated" style={{ width: canvasWidth, height: props.figure.canvasHeight }}>
+    <div ref={ref} className="relative isolate flex select-none flex-col bg-surface-elevated" style={{ width: canvasWidth, height: props.figure.canvasHeight }}>
       <div className="relative w-full flex-1">
         {slots.map((slot) => <Slot key={slot.slotIndex} {...props} slot={slot} />)}
       </div>

@@ -1,0 +1,68 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Paper } from '@/lib/papers/paper';
+import { isWaitingForUpload, savePaper } from '@/lib/papers/storage';
+import type { SavePlace } from '@/lib/storage/synced-list';
+
+/** After the last change, the paper waits this long before it is saved, so that typing does not save every letter. In milliseconds. */
+const SAVE_PAUSE = 500;
+
+export type SaveState = 'saving' | 'failed' | SavePlace | null;
+
+/** The page can close, or show another part of the app, before the pause is over. */
+function useBeforeLeaving(store: () => void) {
+  useEffect(() => {
+    window.addEventListener('pagehide', store);
+    return () => {
+      window.removeEventListener('pagehide', store);
+      store();
+    };
+  }, [store]);
+}
+
+/** Saves the paper after every change. */
+export function useAutosave(paper: Paper | null) {
+  const [state, setState] = useState<SaveState>(null);
+  const newest = useRef<Paper | null>(null);
+  const stored = useRef<Paper | null>(null);
+  /** The paper of the last attempt. When it failed, only a new change or leaving the page tries again. */
+  const tried = useRef<Paper | null>(null);
+  /** The time of the stored version. Another time in the storage means that somebody else wrote it. */
+  const version = useRef<string | undefined>(undefined);
+  useEffect(() => { newest.current = paper; }, [paper]);
+
+  const store = useCallback(async () => {
+    const next = newest.current;
+    if (!next || next === stored.current) return;
+    stored.current = tried.current = next;
+    setState('saving');
+    const result = await savePaper(next).catch(() => null);
+    if (result) version.current = result.item.updatedAt;
+    else if (stored.current === next) stored.current = null;
+    setState(result?.place ?? 'failed');
+  }, []);
+
+  const isSaving = state === 'saving';
+  useEffect(() => {
+    if (isSaving || paper === stored.current || paper === tried.current) return;
+    const timer = setTimeout(store, SAVE_PAUSE);
+    return () => clearTimeout(timer);
+  }, [paper, isSaving, store]);
+
+  useBeforeLeaving(store);
+
+  return {
+    state,
+    /** Call it with every paper that comes from the storage. One that the server never got is sent now. */
+    start: useCallback((opened: Paper | null) => {
+      store();
+      newest.current = opened;
+      stored.current = opened && isWaitingForUpload(opened) ? null : opened;
+      version.current = opened?.updatedAt;
+    }, [store]),
+    /** True for a version that somebody else stored, while nothing here waits to be saved. */
+    isFromElsewhere: useCallback((other: Paper) => {
+      const isAtRest = newest.current === stored.current && !isSaving;
+      return isAtRest && other.updatedAt !== version.current;
+    }, [isSaving]),
+  };
+}

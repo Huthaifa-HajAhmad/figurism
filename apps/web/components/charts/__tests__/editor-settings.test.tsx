@@ -53,3 +53,11 @@ it('a family tree can hide the genotypes, and the ages and diagnoses', () => {
   expect(withoutDetails).not.toMatch(/52|Epilepsy/);
   expect(withoutDetails).toContain('c.1A>G');
 });
+
+it('a mutation without a name gets no empty text', () => {
+  const countEmptyTexts = (names: object) => {
+    const svg = draw(MutationLollipop, [{ pos: 5, count: 3, ...names }, { pos: 9, count: 3, ...names }]);
+    return [...svg.querySelectorAll('text')].filter((text) => text.textContent === '').length;
+  };
+  expect(countEmptyTexts({})).toBe(countEmptyTexts({ hgvsp: 'R5H' }));
+});

@@ -4,7 +4,7 @@ import { pxToMm } from "@/lib/charts/resolve-dimensions";
 import { findChartSvg } from "@/lib/export/svg-file";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 import type { PaperFigure } from "@/lib/papers/paper";
-import type { FigureLayout } from "./composition";
+import { LOST_CHART, type FigureLayout } from "./composition";
 import type { SlotLayoutBox } from "./layout-math";
 import { findUnexplainedMarks } from "./mark-explanations";
 
@@ -104,7 +104,7 @@ function checkSlots({ slots, visiblePanels, lostSlots }: FigureLayout, { assign 
   const filled = new Set(visiblePanels.map(({ slotIndex }) => slotIndex));
   return slots.filter(({ slotIndex }) => !filled.has(slotIndex)).map((slot) => ({
     id: `slot ${slot.slotIndex}`, name: `Panel ${slot.defaultLetter}: choose a chart`, isOk: false,
-    text: lostSlots.includes(slot.slotIndex) ? "The chart that was here cannot be found. It may have been deleted." : "This place is empty.",
+    text: lostSlots.includes(slot.slotIndex) ? LOST_CHART : "This place is empty.",
     spot: { x: slot.x + slot.width / 2, y: slot.y + 30, side: "above" },
     actions: [{ label: "Choose a chart", run: () => assign(slot.slotIndex) }],
   }));

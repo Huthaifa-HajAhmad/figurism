@@ -50,7 +50,7 @@ describe('saving', () => {
 
 it('undo takes back a change of the figure', async () => {
   await openPaper(paperWith());
-  fireEvent.click(screen.getAllByRole('button', { name: 'Remove panel' })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: /^Remove panel/ })[0]);
   expect(screen.getByText('Choose panel A')).toBeTruthy();
   fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
   expect(screen.queryByText('Choose panel A')).toBeNull();
@@ -88,14 +88,14 @@ it('one choice gives every chart of the paper the same colors, and the charts ke
 it('panels that are dropped on each other change places', async () => {
   await openPaper(twoCharts(), charts);
   const list = () => outline().getAllByRole('link', { name: /Chart/ }).map((link) => link.textContent);
-  expect(list()).toEqual(['aChart a', 'bChart b']);
+  expect(list()).toEqual(['a Chart a', 'b Chart b']);
   fireEvent.drop(screen.getByRole('button', { name: 'Edit panel a' }), { dataTransfer: { getData: () => '1' } });
-  expect(list()).toEqual(['aChart b', 'bChart a']);
+  expect(list()).toEqual(['a Chart b', 'b Chart a']);
 });
 
 it('says so when a chart of the figure was deleted, or when there is no such paper', async () => {
   const { unmount } = await openPaper(twoCharts(), [charts[0]]);
-  expect(screen.getByRole('button', { name: /Choose panel B.*cannot be found/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Choose panel B.*could not be loaded/ })).toBeTruthy();
   unmount();
   render(<PaperPage paperId="none" figureId="none" />);
   expect(await screen.findByText(/This paper could not be found/)).toBeTruthy();
@@ -132,4 +132,128 @@ describe('a chart of a paper in the editor', () => {
     act(() => { fireEvent.change(screen.getByLabelText('Journal'), { target: { value: 'gim' } }); });
     await waitFor(() => expect(storedPapers()[0].journal).toBe('gim'));
   });
+});
+
+describe('work in more than one place', () => {
+  const titleField = () => screen.getByLabelText('Title of the paper') as HTMLTextAreaElement;
+  /** Another tab wrote this into the storage that all tabs of the browser share. */
+  const writeInOtherTab = (changes: object) => {
+    localStorage.setItem('figurism_papers_v1', JSON.stringify([{ ...storedPapers()[0], updatedAt: '2098-01-01T00:00:00.000Z', ...changes }]));
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'figurism_papers_v1' })); });
+  };
+
+  it('shows a change from another tab, so that the next change here does not remove it', async () => {
+    const paper = paperWith();
+    await openPaper(paper);
+    writeInOtherTab({ title: 'Changed in the other tab', journal: 'gim' });
+    expect(titleField().value).toBe('Changed in the other tab');
+    fireEvent.change(titleField(), { target: { value: 'Then here' } });
+    await waitFor(() => expect(storedPapers()[0]).toMatchObject({ title: 'Then here', journal: 'gim' }));
+  });
+
+  it('keeps a change that is not saved yet', async () => {
+    await openPaper(paperWith());
+    fireEvent.change(titleField(), { target: { value: 'Typing here' } });
+    writeInOtherTab({ title: 'Other tab' });
+    expect(titleField().value).toBe('Typing here');
+  });
+
+  it('keeps the undo steps when the only new version is its own', async () => {
+    await openPaper(paperWith());
+    fireEvent.change(titleField(), { target: { value: 'New title' } });
+    await screen.findByText('Saved in this browser');
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'figurism_papers_v1' })); });
+    fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(titleField().value).toBe('My paper');
+  });
+
+  it('looks for a change from another computer when the user comes back to the tab', async () => {
+    const paper = paperWith();
+    await openPaper(paper);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ paper: { ...paper, title: 'From the laptop', updatedAt: '2098-01-01T00:00:00.000Z' } }))));
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await waitFor(() => expect(titleField().value).toBe('From the laptop'));
+  });
+
+  it('sends a paper that the server never got, as soon as it is opened', async () => {
+    const paper = paperWith();
+    const sent: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (address: string, options: RequestInit = {}) => {
+      if (address === '/api/auth/session') return new Response(JSON.stringify({ user: { id: 'ann' } }));
+      if (options.method !== 'POST') return new Response('{}', { status: 404 });
+      sent.push(address);
+      return new Response(JSON.stringify({ paper, persisted: true }));
+    }));
+    await openPaper({ ...paper, owner: 'ann', isUploaded: false } as never);
+    expect(await screen.findByText('Saved to your account')).toBeTruthy();
+    expect(sent).toEqual(['/api/papers']);
+  });
+
+  it('tries a failed save again when the user leaves', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { unmount } = await openPaper(paperWith());
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    fireEvent.change(titleField(), { target: { value: 'Must not get lost' } });
+    expect(await screen.findByText(/Not saved/)).toBeTruthy();
+    full.mockRestore();
+    unmount();
+    expect(storedPapers()[0].title).toBe('Must not get lost');
+  });
+});
+
+describe('undo with more than one figure', () => {
+  const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
+  const undo = () => fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+
+  it('goes to the figure that it changes', async () => {
+    const paper = paperWith();
+    await openPaper({ ...paper, figures: [...paper.figures, createPaperFigure()] });
+    fireEvent.click(screen.getByText('Two stacked'));
+    fireEvent.click(outline().getByRole('link', { name: 'Figure 2' }));
+    undo();
+    expect(heading()).toBe('Figure 1 of My paper');
+    expect(window.location.pathname).toContain(paper.figures[0].id);
+  });
+
+  it('goes back to an existing address after it removed the open figure', async () => {
+    const paper = paperWith();
+    await openPaper(paper);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a figure' }));
+    undo();
+    expect(heading()).toBe('Figure 1 of My paper');
+    expect(window.location.pathname).toContain(paper.figures[0].id);
+  });
+});
+
+it('ignores something that is not a panel when it is dropped on a panel', async () => {
+  await openPaper(twoCharts(), charts);
+  fireEvent.drop(screen.getByRole('button', { name: 'Edit panel b' }), { dataTransfer: { getData: () => '' } });
+  expect(outline().getAllByRole('link', { name: /Chart/ }).map((link) => link.textContent)).toEqual(['a Chart a', 'b Chart b']);
+});
+
+it('Escape closes the caption also from a text field, and the keyboard goes back', async () => {
+  await openPaper(paperWith());
+  const button = screen.getByRole('button', { name: /^Caption/ });
+  button.focus();
+  fireEvent.click(button);
+  const drawer = screen.getByRole('region', { name: 'Caption of Figure 1' });
+  expect(drawer.contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(screen.getByLabelText('Note for panel A'), { key: 'Escape' });
+  expect(screen.queryByRole('region', { name: 'Caption of Figure 1' })).toBeNull();
+  expect(document.activeElement).toBe(button);
+});
+
+it('does not add a figure to the paper when the user decides to stay in the editor', async () => {
+  storeInBrowser([twoCharts()], charts);
+  render(<EditorClient figureId="a" />);
+  await screen.findByRole('navigation', { name: 'This paper' });
+  fireEvent.click(screen.getByTitle('Click to rename figure'));
+  fireEvent.change(screen.getByPlaceholderText('Figure Title...'), { target: { value: 'Changed' } });
+  fireEvent.keyDown(screen.getByPlaceholderText('Figure Title...'), { key: 'Enter' });
+  fireEvent.click(outline().getByRole('button', { name: 'Add a figure' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stay here' }));
+  expect(outline().getAllByRole('link', { name: /^Figure/ })).toHaveLength(1);
+  fireEvent.click(outline().getByRole('button', { name: 'Add a figure' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+  expect(outline().getAllByRole('link', { name: /^Figure/ })).toHaveLength(2);
 });

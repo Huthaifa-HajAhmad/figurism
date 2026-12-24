@@ -66,12 +66,11 @@ export function Popover({ label, place, sheetRef, onClose, children }: PopoverPr
     return () => observer.disconnect();
   }, [place, sheetRef]);
 
-  // The keyboard goes into the window and back again. In a list of tabs it stays there, because the arrow keys move between the tabs.
+  // The keyboard goes into the window and back again. In a list of tabs it stays there at first, because the arrow keys move between the tabs.
   useLayoutEffect(() => {
     const window = ref.current!;
     const before = document.activeElement;
-    if (before?.matches('[role=tab]')) return;
-    window.focus({ preventScroll: true });
+    if (!before?.matches('[role=tab]')) window.focus({ preventScroll: true });
     return () => {
       if (window.contains(document.activeElement) && before instanceof HTMLElement) before.focus({ preventScroll: true });
     };

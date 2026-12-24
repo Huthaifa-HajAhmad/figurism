@@ -1,73 +1,52 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { record, redo, startHistory, undo, type History } from '@/components/editor/figure-history';
 import type { Paper } from '@/lib/papers/paper';
-import { getPaper, savePaper } from '@/lib/papers/storage';
-import type { SavePlace } from '@/lib/storage/synced-list';
-
-/** After the last change, the paper waits this long before it is saved, so that typing does not save every letter. In milliseconds. */
-export const SAVE_PAUSE = 500;
-
-export type SaveState = 'saving' | 'failed' | SavePlace | null;
-
-/** Saves the paper after every change. */
-function useAutosave(paper: Paper | null, loaded: Paper | null) {
-  const [state, setState] = useState<SaveState>(null);
-  const stored = useRef<Paper | null>(null);
-  const newest = useRef<Paper | null>(null);
-  // The effects run in this order: first the newest paper is known, then the page can be left.
-  useEffect(() => { stored.current = loaded; }, [loaded]);
-  useEffect(() => { newest.current = paper; }, [paper]);
-
-  const store = useCallback(async () => {
-    const next = newest.current;
-    if (!next || next === stored.current) return;
-    stored.current = next;
-    setState('saving');
-    setState(await savePaper(next).then(({ place }) => place, () => 'failed' as const));
-  }, []);
-
-  const isSaving = state === 'saving';
-  useEffect(() => {
-    // One save after the other: an older version must not reach the server after a newer one.
-    if (isSaving || paper === stored.current) return;
-    const timer = setTimeout(store, SAVE_PAUSE);
-    return () => clearTimeout(timer);
-  }, [paper, isSaving, store]);
-
-  // The page can close, or show another part of the app, before the pause is over.
-  useEffect(() => {
-    window.addEventListener('pagehide', store);
-    return () => {
-      window.removeEventListener('pagehide', store);
-      store();
-    };
-  }, [store]);
-
-  return state;
-}
+import { getPaper, paperCopies } from '@/lib/papers/storage';
+import { useAutosave } from './useAutosave';
 
 export type ChangePaper = (edit: (paper: Paper) => Partial<Paper>, group?: string) => void;
+
+/** Looks for changes from another tab at once, and for changes from another computer when the user comes back to this tab. */
+function useChangesElsewhere(paperId: string | undefined, onFound: (paper: Paper | null) => void) {
+  useEffect(() => {
+    if (!paperId) return;
+    const readTab = ({ key }: StorageEvent) => { if (key === paperCopies.key) onFound(paperCopies.find(paperId)); };
+    const readServer = () => { if (document.visibilityState === 'visible') getPaper(paperId).then(onFound); };
+    window.addEventListener('storage', readTab);
+    document.addEventListener('visibilitychange', readServer);
+    return () => {
+      window.removeEventListener('storage', readTab);
+      document.removeEventListener('visibilitychange', readServer);
+    };
+  }, [paperId, onFound]);
+}
 
 /** One paper with its undo steps. It saves itself. Without an id, there is no paper. */
 export function usePaper(paperId: string | undefined) {
   const [history, setHistory] = useState<History<Paper> | null>(null);
-  const [loaded, setLoaded] = useState<Paper | null>(null);
   const [isMissing, setIsMissing] = useState(false);
+  const paper = history?.present ?? null;
+  const { state, start, isFromElsewhere } = useAutosave(paper);
+
+  const show = useCallback((stored: Paper | null) => {
+    start(stored);
+    setHistory(stored && startHistory(stored));
+  }, [start]);
 
   useEffect(() => {
     if (!paperId) return;
     let isCurrent = true;
-    getPaper(paperId).then((paper) => {
+    getPaper(paperId).then((stored) => {
       if (!isCurrent) return;
-      setIsMissing(!paper);
-      setLoaded(paper);
-      setHistory(paper && startHistory(paper));
+      setIsMissing(!stored);
+      show(stored);
     });
     return () => { isCurrent = false; };
-  }, [paperId]);
+  }, [paperId, show]);
 
-  const paper = history?.present ?? null;
-  const saveState = useAutosave(paper, loaded);
+  useChangesElsewhere(paperId, useCallback((other) => {
+    if (other && isFromElsewhere(other)) show(other);
+  }, [isFromElsewhere, show]));
 
   /** "group" names the setting that changes, so that one movement of a slider is one step. */
   const change: ChangePaper = useCallback((edit, group) => {
@@ -75,13 +54,20 @@ export function usePaper(paperId: string | undefined) {
     setHistory((current) => current && record(current, edit(current.present), { time, group }));
   }, []);
 
+  /** Goes one step through the history, and returns the paper of that step. */
+  const go = (step: typeof undo) => {
+    const next = history && step(history);
+    setHistory(next);
+    return next?.present ?? null;
+  };
+
   return {
     paper: paper?.id === paperId ? paper : null,
     isMissing,
-    saveState,
+    saveState: state,
     change,
-    undo: useCallback(() => setHistory((current) => current && undo(current)), []),
-    redo: useCallback(() => setHistory((current) => current && redo(current)), []),
+    undo: () => go(undo),
+    redo: () => go(redo),
     canUndo: Boolean(history?.past.length),
     canRedo: Boolean(history?.future.length),
   };

@@ -6,16 +6,19 @@ import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 import { JOURNALS, type Journal } from '@/lib/papers/paper';
 
 interface NewPaperDialogProps {
-  onCreate: (title: string, journal: Journal) => void;
+  onCreate: (title: string, journal: Journal) => Promise<void>;
   onClose: () => void;
 }
 
 export function NewPaperDialog({ onCreate, onClose }: NewPaperDialogProps) {
   const [title, setTitle] = useState('');
   const [journal, setJournal] = useState<Journal>('nature_genetics');
-  const create = (event: React.FormEvent) => {
+  const [isCreating, setIsCreating] = useState(false);
+  const create = async (event: React.FormEvent) => {
     event.preventDefault();
-    onCreate(title.trim(), journal);
+    setIsCreating(true);
+    await onCreate(title.trim(), journal);
+    setIsCreating(false);
   };
   return (
     <Dialog label="New paper" onClose={onClose} className="max-w-md">
@@ -32,7 +35,7 @@ export function NewPaperDialog({ onCreate, onClose }: NewPaperDialogProps) {
         </div>
         <div className="flex justify-end gap-2">
           <Button size="md" onClick={onClose}>Cancel</Button>
-          <Button size="md" type="submit" variant="primary">Create the paper</Button>
+          <Button size="md" type="submit" variant="primary" disabled={isCreating}>Create the paper</Button>
         </div>
       </form>
     </Dialog>

@@ -42,8 +42,21 @@ function useChartElement({ chartType, data, canvasData, isCut, figureTitle, mapp
   ), [chartType, data, figureTitle, mappings, canvasData, isCut, styles, annotations, width, height]);
 }
 
+function StageNotices({ openedDraft, discardDraft, isExample }: FigureEditor) {
+  return (
+    <>
+      {openedDraft && <DraftNotice draft={openedDraft} onDiscard={discardDraft} />}
+      {isExample && (
+        <p role="status" className="mb-4 rounded-md bg-warning-light px-3 py-2 text-sm text-warning">
+          This figure shows example data, not your own. <Link href="/upload" className="font-semibold underline">Upload your data</Link>
+        </p>
+      )}
+    </>
+  );
+}
+
 export function FigureStage({ editor, drawn, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
-  const { status, openedDraft, discardDraft, isExample } = editor;
+  const { status } = editor;
   const chart = useChartElement(editor, drawn);
   const drag = useFigureDrag(canvasRef, editor);
   if (status !== 'ready') {
@@ -68,16 +81,7 @@ export function FigureStage({ editor, drawn, zoom, onZoomChange, canvasRef, onPr
       size={describeSize(drawn.size)}
       zoom={zoom}
       onZoomChange={onZoomChange}
-      notice={
-        <>
-          {openedDraft && <DraftNotice draft={openedDraft} onDiscard={discardDraft} />}
-          {isExample && (
-            <p role="status" className="mb-4 rounded-md bg-warning-light px-3 py-2 text-sm text-warning">
-              This figure shows example data, not your own. <Link href="/upload" className="font-semibold underline">Upload your data</Link>
-            </p>
-          )}
-        </>
-      }
+      notice={<StageNotices {...editor} />}
     >
       {/* The mouse has this short way. The keyboard opens the same settings with the list of parts. */}
       <div className="relative">

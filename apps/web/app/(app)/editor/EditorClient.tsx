@@ -45,7 +45,7 @@ function EditorOutline({ editor, drawn: { place, library }, guard }: Pick<Editor
   return (
     <PaperOutline
       paper={paper} onChange={change} figure={figure} layout={layout} chartId={editor.figureId}
-      onAddFigure={() => guard.open(addFigure())}
+      onAddFigure={() => guard.open(addFigure)}
     />
   );
 }

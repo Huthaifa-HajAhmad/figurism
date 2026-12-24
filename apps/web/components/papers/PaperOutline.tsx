@@ -37,7 +37,7 @@ function PanelList({ figure, layout: { visiblePanels, hiddenCount }, chartId }: 
     <>
       <ol className="pb-1.5 pl-3">
         {visiblePanels.map(({ id, letter, title, figureId }) => {
-          const content = <><b className="flex-none font-semibold">{formatPanelLetter(letter, figure.panelLetterFormat)}</b><span className="truncate">{title}</span></>;
+          const content = <><b className="flex-none font-semibold">{formatPanelLetter(letter, figure.panelLetterFormat)}</b>{' '}<span className="truncate">{title}</span></>;
           return (
             <li key={id}>
               {figureId

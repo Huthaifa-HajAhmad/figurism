@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, Copy, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { INPUT_CLASS, LABEL_CLASS } from "@/components/ui/field";
@@ -42,6 +42,22 @@ function useCaptionCopy({ title, composition, visiblePanels }: Composer) {
   };
 }
 
+/** Moves the keyboard into the drawer when it opens, and back again when it closes. */
+function useKeyboardFocus(isOpen: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const drawer = ref.current;
+    if (!isOpen || !drawer) return;
+    const before = document.activeElement;
+    drawer.focus({ preventScroll: true });
+    // React has already removed the drawer when this runs, and the keyboard is then on nothing.
+    return () => {
+      if (document.activeElement === document.body && before instanceof HTMLElement) before.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+  return ref;
+}
+
 interface CaptionDrawerProps {
   composer: Composer;
   isOpen: boolean;
@@ -50,10 +66,23 @@ interface CaptionDrawerProps {
 
 export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps) {
   const { copy, isCopied, hasFailed } = useCaptionCopy(composer);
+  const ref = useKeyboardFocus(isOpen);
   if (!isOpen) return null;
+  // The keys of the page do not work inside a text field, but Escape should close the caption from there too.
+  const closeWithEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    onClose();
+  };
 
   return (
-    <div className="max-h-72 w-full max-w-4xl space-y-3 overflow-y-auto rounded-[13px] bg-surface-elevated p-4 shadow-float">
+    <section
+      ref={ref}
+      aria-label={`Caption of ${composer.title}`}
+      tabIndex={-1}
+      onKeyDown={closeWithEscape}
+      className="max-h-72 w-full max-w-4xl space-y-3 overflow-y-auto rounded-[13px] bg-surface-elevated p-4 shadow-float"
+    >
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Caption of {composer.title}</h2>
         <div className="flex items-center gap-2">
@@ -71,7 +100,7 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
 
       <CaptionIntroduction composition={composer.composition} onChange={composer.change} />
       <PanelNotes composer={composer} />
-    </div>
+    </section>
   );
 }
 

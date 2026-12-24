@@ -166,7 +166,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("stroke", "#FFFFFF")
       .attr("stroke-width", 1.5);
     // Only the frequent mutations get a name. All names together would overlap.
-    if (variant.count >= maxCount * 0.45) {
+    if (variant.name && variant.count >= maxCount * 0.45) {
       drawName(frame, variant.name, [cx, cy], r, styles);
     }
   }

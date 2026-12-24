@@ -13,6 +13,9 @@ export interface CompositionControlProps {
   onChange: (changes: Partial<PaperFigure>) => void;
 }
 
+/** The app cannot always know the reason: without the server, a chart of the account is not there either. */
+export const LOST_CHART = "The chart that was here could not be loaded. It may have been deleted, or the server does not answer.";
+
 /** Slot 0 is "A", slot 1 is "B" and so on. */
 export const slotLetter = (slotIndex: number) => String.fromCharCode(65 + slotIndex);
 

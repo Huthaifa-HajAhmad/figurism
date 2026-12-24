@@ -17,27 +17,42 @@ function useOpenFigure(openedId: string) {
     return () => window.removeEventListener('popstate', follow);
   }, []);
 
-  const open = (paper: Paper, id: string) => {
+  /** With "replaceState", the button "back" does not lead to the address before. */
+  const open = (paper: Paper, id: string, method: 'pushState' | 'replaceState' = 'pushState') => {
     if (id === figureId) return;
-    window.history.pushState(null, '', figureAddress(paper, { id }));
+    window.history[method](null, '', figureAddress(paper, { id }));
     setFigureId(id);
   };
   return [figureId, open] as const;
 }
 
+/** The figure that shows what a step of the history did: the open one, the one that changed, or a neighbour of a removed one. */
+function findFigureOfStep(before: Paper, after: Paper, open: PaperFigure): PaperFigure {
+  if (after.figures.includes(open)) return after.figures.find((figure) => !before.figures.includes(figure)) ?? open;
+  const place = before.figures.indexOf(open);
+  return after.figures.find(({ id }) => id === open.id) ?? after.figures[Math.min(place, after.figures.length - 1)];
+}
+
 /** A paper, the figure of it that is open, and the ways to change the list of figures. */
 export function usePaperPage(paperId: string, openedId: string) {
-  const editor = usePaper(paperId);
+  const { undo, redo, ...editor } = usePaper(paperId);
   const { charts, isLoaded, isComplete } = useLibrary();
   const [figureId, open] = useOpenFigure(openedId);
-  const { paper, change, undo, redo } = editor;
-  useUndoKeys(undo, redo);
+  const { paper, change } = editor;
 
-  // Undo can take back a figure that was just added. The first figure is always there.
+  // The figure of an old address can be gone. The first figure is always there.
   const figure = paper?.figures.find(({ id }) => id === figureId) ?? paper?.figures[0];
 
+  /** Shows the figure that a step changed. Without that, undo could change figures that nobody sees. */
+  const follow = (step: () => Paper | null) => () => {
+    const after = step();
+    if (paper && figure && after) open(after, findFigureOfStep(paper, after, figure).id, 'replaceState');
+  };
+  const steps = { undo: follow(undo), redo: follow(redo) };
+  useUndoKeys(steps.undo, steps.redo);
+
   return {
-    editor, figure, charts,
+    editor: { ...editor, ...steps }, figure, charts,
     isReady: isLoaded, isComplete,
     openFigure: (id: string) => open(paper!, id),
     addFigure: () => {

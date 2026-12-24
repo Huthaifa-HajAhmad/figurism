@@ -25,10 +25,13 @@ export function useRowLink(
 
   // A row that was chosen in the figure or with "Go to" must be visible. A later filter can still hide it.
   const chosenRow = view.row === null ? undefined : data[view.row];
-  useEffect(() => {
-    if (!chosenRow || filterRows([chosenRow], { marks, filter, search }).length > 0) return;
+  const makeVisible = (row: Row) => {
+    if (filterRows([row], { marks, filter, search }).length > 0) return;
     setFilter('all');
     setSearch('');
+  };
+  useEffect(() => {
+    if (chosenRow) makeVisible(chosenRow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosenRow]);
 
@@ -40,7 +43,7 @@ export function useRowLink(
     table: { marks, filter, onFilter: setFilter, search, onSearch: setSearch, chosen: view.row, pointed, onChoose: chooseRow, onPoint: setPointed },
     figure: {
       onPointRow: (row: Row | null) => setPointed(row && (numberOf.get(row) ?? null)),
-      onPressRow: view.isTableOpen ? (row: Row) => showRow(numberOf.get(row)!) : undefined,
+      onPressRow: view.isTableOpen ? (row: Row) => { makeVisible(row); showRow(numberOf.get(row)!); } : undefined,
     },
     showLeftOut: () => {
       setFilter('left-out');

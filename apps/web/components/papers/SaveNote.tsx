@@ -1,5 +1,5 @@
 import React from 'react';
-import type { SaveState } from './usePaper';
+import type { SaveState } from './useAutosave';
 
 const TEXTS = {
   saving: 'Saving…',

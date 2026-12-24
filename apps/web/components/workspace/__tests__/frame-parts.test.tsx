@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Divider } from '../Divider';
 import { GoTo } from '../GoTo';
 import { findDestinations } from '../goto-search';
-import { placeBeside } from '../Popover';
+import { placeBeside, Popover } from '../Popover';
 import { fitScale } from '../useStageFit';
 
 afterEach(cleanup);
@@ -85,4 +85,21 @@ it('the line beside the table moves with the arrow keys and stops at its limits'
   expect(onChange).toHaveBeenLastCalledWith(64);
   fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' });
   expect(onChange).toHaveBeenLastCalledWith(60);
+});
+
+it('a window that opens from a tab gives the keyboard back to this tab', () => {
+  const parts = (isOpen: boolean) => (
+    <div>
+      <button role="tab">Marks</button>
+      {isOpen && <Popover label="Settings" place={null} sheetRef={{ current: null }} onClose={() => {}}><input aria-label="Size" /></Popover>}
+    </div>
+  );
+  const { rerender } = render(parts(false));
+  const tab = screen.getByRole('tab');
+  tab.focus();
+  rerender(parts(true));
+  expect(document.activeElement).toBe(tab);
+  screen.getByLabelText('Size').focus();
+  rerender(parts(false));
+  expect(document.activeElement).toBe(tab);
 });

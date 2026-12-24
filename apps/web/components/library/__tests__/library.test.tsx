@@ -76,3 +76,34 @@ it('says that there is nothing only when that is known', async () => {
   render(<DashboardPage />);
   expect(await screen.findByText('Nothing here yet')).toBeTruthy();
 });
+
+it('puts two charts into the same paper when the user is faster than the server', async () => {
+  storeInBrowser([paperWith()], [savedChart('a'), savedChart('b')]);
+  render(<DashboardPage />);
+  const unsorted = await row('Unsorted');
+  const { id } = storedPapers()[0];
+  for (const name of ['Chart a', 'Chart b']) fireEvent.change(unsorted.getByLabelText(`Put ${name} into a paper`), { target: { value: id } });
+  await waitFor(() => expect(storedPapers()[0].figures.slice(1).map(({ panels }) => panels[0].chartId)).toEqual(['a', 'b']));
+});
+
+it('makes only one paper when the button is pressed twice', async () => {
+  render(<DashboardPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'New paper' }));
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Growth' } });
+  const create = screen.getByRole('button', { name: 'Create the paper' });
+  fireEvent.click(create);
+  fireEvent.click(create);
+  await waitFor(() => expect(storedPapers()).toHaveLength(1));
+});
+
+it('counts also the figures that are outside of the visible part of the row', async () => {
+  /** Reports only what the test calls visible, like the browser does for a row that can be scrolled. */
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(private report: (entries: object[]) => void) {}
+    observe(element: Element) { this.report([{ isIntersecting: element.tagName === 'OL' }]); }
+    disconnect() {}
+  });
+  storeInBrowser([paperWith()]);
+  render(<DashboardPage />);
+  expect(await (await row('My paper')).findByText('2 things to fix')).toBeTruthy();
+});

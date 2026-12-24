@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLibrary } from '@/components/papers/useLibrary';
 import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
@@ -6,7 +6,7 @@ import { deleteFigure, duplicateFigure } from '@/lib/figures/storage';
 import { removeDraft, type Draft } from '@/lib/figures/drafts';
 import type { SavedFigure } from '@/lib/figures/types';
 import { addFigure, createFigureOfChart, createPaper, figureAddress, paperName, type Journal, type Paper } from '@/lib/papers/paper';
-import { deletePaper, savePaper } from '@/lib/papers/storage';
+import { deletePaper, getPaper, savePaper } from '@/lib/papers/storage';
 
 const withChart = (paper: Paper, chart: SavedFigure) =>
   addFigure(paper, createFigureOfChart(chart, resolveChartDimensions(chart.journalPreset).height));
@@ -18,10 +18,12 @@ export function useLibraryActions() {
   /** The window for a new paper. With a chart, the paper starts with it. */
   const [newPaper, setNewPaper] = useState<{ chart?: SavedFigure } | null>(null);
 
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+
   /** Runs a change and shows the new list, or says why the change was not possible. */
-  const run = async (change: Promise<unknown>) => {
-    await change.catch((err: Error) => alert(err.message));
-    await library.reload();
+  const run = (change: () => Promise<unknown>) => {
+    // One change after the other: two charts can go into the same paper before the first one is saved.
+    last.current = last.current.then(change).catch((err: Error) => alert(err.message)).then(library.reload);
   };
 
   return {
@@ -29,10 +31,10 @@ export function useLibraryActions() {
     createPaper: (title: string, journal: Journal) => {
       const empty = createPaper(title, journal);
       const paper = newPaper?.chart ? withChart(empty, newPaper.chart) : empty;
-      savePaper(paper).then(() => router.push(figureAddress(paper, paper.figures[0])), (err: Error) => alert(err.message));
+      return savePaper(paper).then(() => router.push(figureAddress(paper, paper.figures[0])), (err: Error) => alert(err.message));
     },
     deletePaper: (paper: Paper) => {
-      if (confirm(`Delete the paper "${paperName(paper)}" with its layouts and captions? Its charts stay in "Unsorted".`)) run(deletePaper(paper.id));
+      if (confirm(`Delete the paper "${paperName(paper)}" with its layouts and captions? Its charts stay in "Unsorted".`)) run(() => deletePaper(paper.id));
     },
     discardDraft: ({ id, title }: Draft) => {
       if (!confirm(`Discard the unsaved changes of "${title}"? This cannot be undone.`)) return;
@@ -41,12 +43,12 @@ export function useLibraryActions() {
     },
     charts: {
       onPutInto: (chart: SavedFigure, paper: Paper | undefined) => {
-        if (paper) run(savePaper(withChart(paper, chart)));
+        if (paper) run(async () => savePaper(withChart((await getPaper(paper.id)) ?? paper, chart)));
         else setNewPaper({ chart });
       },
-      onDuplicate: ({ id }: SavedFigure) => { run(duplicateFigure(id)); },
+      onDuplicate: ({ id }: SavedFigure) => run(() => duplicateFigure(id)),
       onDelete: ({ id, title }: SavedFigure) => {
-        if (confirm(`Are you sure you want to delete "${title}"?`)) run(deleteFigure(id));
+        if (confirm(`Are you sure you want to delete "${title}"?`)) run(() => deleteFigure(id));
       },
     },
   };

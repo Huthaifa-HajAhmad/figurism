@@ -3,8 +3,8 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { negativeLog10, pickColumn } from "@/lib/charts/values";
-import { readGenes, type Gene } from "@/lib/charts/volcano";
+import { negativeLog10 } from "@/lib/charts/values";
+import { findVolcanoColumns, readGenes, type Gene } from "@/lib/charts/volcano";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, QUIET_COLOR, type Frame } from "../chart-frame";
@@ -83,10 +83,7 @@ function drawCutOffs(
 }
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
-  const mappings = config?.mappings;
-  const xKey = pickColumn(data, mappings?.x, ["x", "log2FoldChange", "log2fc", "log2_fold_change"]);
-  const yKey = pickColumn(data, mappings?.y, ["y", "padj", "pvalue", "pval", "p_value"]);
-  const labelKey = pickColumn(data, mappings?.label, ["label", "gene_symbol", "gene_name", "gene", "symbol"]);
+  const { x: xKey, y: yKey, label: labelKey } = findVolcanoColumns(data, config?.mappings);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for fold change and p-value.");
 
   const { genes, rows, yTitle, notes, problem } = readGenes(data, { x: xKey, y: yKey, label: labelKey }, styles?.foldChangeKind);

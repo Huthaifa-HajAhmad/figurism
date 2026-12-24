@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 import type { CanvasActions } from "./CompositeCanvas";
+import { LOST_CHART } from "./composition";
+
+/** Marks what is dragged, so that a text or a file from elsewhere is not taken for a panel. */
+const PANEL_TYPE = "application/x-figurism-panel";
 
 interface PanelButtonsProps {
   panel: CompositePanelSlot;
@@ -21,13 +25,14 @@ function OpenPanel({ panel, letter, actions }: Omit<PanelButtonsProps, "slotCoun
       aria-label={panel.figureId ? `Edit panel ${letter}` : `Choose your own chart for panel ${letter}`}
       draggable
       onClick={(event) => actions.onOpenPanel(panel, event.currentTarget.parentElement!)}
-      onDragStart={(event) => event.dataTransfer.setData("text/plain", String(panel.slotIndex))}
+      onDragStart={(event) => event.dataTransfer.setData(PANEL_TYPE, String(panel.slotIndex))}
       onDragOver={(event) => { event.preventDefault(); setIsOver(true); }}
       onDragLeave={() => setIsOver(false)}
       onDrop={(event) => {
         event.preventDefault();
         setIsOver(false);
-        actions.onSwapPanels(Number(event.dataTransfer.getData("text/plain")), panel.slotIndex);
+        const dragged = event.dataTransfer.getData(PANEL_TYPE);
+        if (dragged) actions.onSwapPanels(Number(dragged), panel.slotIndex);
       }}
       className={`absolute inset-0 z-10 rounded-sm transition-shadow group-hover:shadow-[0_0_0_4px_#fff,0_0_0_5.5px_var(--color-border-strong)] ${isOver ? "shadow-[0_0_0_4px_#fff,0_0_0_6.5px_var(--color-accent)]" : ""}`}
     >
@@ -47,16 +52,16 @@ export function PanelButtons({ panel, letter, slotCount, actions }: PanelButtons
       <OpenPanel panel={panel} letter={letter} actions={actions} />
       <div className="absolute right-2 top-2 z-30 flex items-center gap-0.5 rounded-md bg-surface-elevated p-0.5 opacity-0 shadow-md transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         {slotCount > 1 && (
-          <Button variant="quiet" onClick={() => actions.onSwapPanels(slotIndex, (slotIndex + 1) % slotCount)} title="Swap with the next panel">
+          <Button variant="quiet" onClick={() => actions.onSwapPanels(slotIndex, (slotIndex + 1) % slotCount)} title="Swap with the next panel" aria-label={`Swap panel ${letter} with the next panel`}>
             <ArrowLeftRight className="h-4 w-4" />
             Swap
           </Button>
         )}
-        <Button variant="quiet" onClick={() => actions.onAssign(slotIndex)} title="Choose another chart for this panel">
+        <Button variant="quiet" onClick={() => actions.onAssign(slotIndex)} title="Choose another chart for this panel" aria-label={`Replace panel ${letter}`}>
           <RefreshCw className="h-4 w-4" />
           Replace
         </Button>
-        <IconButton label="Remove panel" isDanger onClick={() => actions.onRemovePanel(slotIndex)}>
+        <IconButton label={`Remove panel ${letter}`} tooltip="Remove panel" isDanger onClick={() => actions.onRemovePanel(slotIndex)}>
           <X className="h-4 w-4" />
         </IconButton>
       </div>
@@ -86,7 +91,7 @@ export function EmptySlot({ letter, slotName, letterFont, isLost, onClick }: Emp
         Choose panel {slotName}
       </span>
       <span className="block text-caption text-text-secondary">
-        {isLost ? "The chart that was here cannot be found. It may have been deleted." : "One of your charts, or an example"}
+        {isLost ? LOST_CHART : "One of your charts, or an example"}
       </span>
     </button>
   );

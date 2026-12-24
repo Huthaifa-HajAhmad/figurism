@@ -7,8 +7,8 @@ const drawing = (...classes: string[]) => {
   svg.innerHTML = classes.map((name) => `<i class="${name}"></i>`).join('');
   return svg;
 };
-const panel = (templateId: string, styles: EditorStyles = {}, y = 'padj'): CompositePanelSlot => ({
-  id: 'p', slotIndex: 0, letter: 'A', templateId, data: [], columnMappings: { y }, styles,
+const panel = (templateId: string, styles: EditorStyles = {}, y = 'padj', values = [0.01, 0.2]): CompositePanelSlot => ({
+  id: 'p', slotIndex: 0, letter: 'A', templateId, data: values.map((value) => ({ log2fc: 1, [y]: value })), columnMappings: { y }, styles,
 });
 const sentences = (...args: Parameters<typeof findUnexplainedMarks>) => findUnexplainedMarks(...args).map(({ sentence }) => sentence);
 
@@ -20,23 +20,42 @@ it('names the limits that a volcano plot really draws', () => {
   expect(sentences(lines, panel('volcano-plot', { thresholdX: 2, thresholdY: 3 }), '')[0]).toContain('−2 and 2, and padj = 0.001');
   // This column already holds -log10 values, so 0.05 stands nowhere in the data.
   expect(sentences(lines, panel('volcano-plot', {}, 'neg_log10_p'), '')[0]).toContain('and 1.3 on the vertical axis');
+  // The same is true for a column with another name, and for p-value names with values above 1.
+  expect(sentences(lines, panel('volcano-plot', {}, 'score'), '')[0]).toContain('and 1.3 on the vertical axis');
+  expect(sentences(lines, panel('volcano-plot', {}, 'padj', [0.2, 6]), '')[0]).toContain('and 1.3 on the vertical axis');
+  // Without a choice of the user, the chart finds the column itself.
+  expect(sentences(lines, { ...panel('volcano-plot'), columnMappings: {} }, '')[0]).toContain('padj = 0.05');
 });
 
 it('names the limits of the other charts', () => {
   expect(sentences(drawing('threshold'), panel('manhattan-plot'), '')).toEqual(['Lines: p = 1e-5 and p = 5e-8.']);
   expect(sentences(drawing('threshold'), panel('bar-chart', { thresholdY: 12 }), '')).toEqual(['Line: 12 on the vertical axis.']);
+  // A bar chart has no line for the horizontal axis, also when an older setting is still there.
+  expect(sentences(drawing('threshold'), panel('bar-chart', { thresholdX: 3, thresholdY: 12 }), '')).toEqual(['Line: 12 on the vertical axis.']);
 });
 
 it('never calls the interval of a forest plot a 95% interval, because the table does not say so', () => {
   expect(sentences(drawing('interval', 'no-effect'), panel('forest-plot'), 'Risk.').join(' ')).not.toMatch(/95|confidence/);
 });
 
+it('says what stands for the median and the quartiles of a violin', () => {
+  expect(sentences(drawing('violin'), panel('violin-plot'), '')[0]).toContain('white dot is the median');
+  expect(sentences(drawing('violin', 'single-value'), panel('violin-plot', { showPoints: true }), '')).toEqual([
+    'Shapes show the distribution of the values, the thick line is the median, and the dashed lines are the first and the third quartile.',
+    'Every small circle is one value.',
+  ]);
+});
+
+it('is right also for a group that has no outline because all its values are equal', () => {
+  expect(sentences(drawing('small-group-point'), panel('violin-plot'), '')).toEqual(['Groups with fewer than three values, or with equal values only, are drawn as single points.']);
+});
+
 it('is content after its own sentence was added', () => {
-  const svg = drawing('box', 'outlier', 'violin', 'small-group-point', 'censored', 'interval', 'no-effect', 'chance-line', 'threshold');
+  const svg = drawing('box', 'outlier', 'violin', 'small-group-point', 'single-value', 'censored', 'interval', 'no-effect', 'chance-line', 'threshold');
   for (const type of ['volcano-plot', 'manhattan-plot', 'bar-chart']) {
     const chart = panel(type, { thresholdY: 2 });
     const added = sentences(svg, chart, 'A title.');
-    expect(added).toHaveLength(9);
+    expect(added).toHaveLength(10);
     expect(sentences(svg, chart, added.join(' '))).toEqual([]);
   }
 });
