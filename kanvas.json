@@ -774,7 +774,7 @@
     {
       "id": "FG-17",
       "title": "Offer more kinds of figures",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -784,6 +784,11 @@
           "at": "2026-12-24T17:42:37Z",
           "by": "claude-code",
           "text": "Plan: build the PCA/UMAP plot and the dot plot for enriched pathways. Oncoprint, UpSet and Table 1 become separate proposals."
+        },
+        {
+          "at": "2026-12-24T18:42:17Z",
+          "by": "claude-code",
+          "text": "Two new kinds of figures: a PCA/UMAP plot, and a dot plot for enriched pathways. Both are on `development`.\n- PCA/UMAP: draws the coordinates that are in the table and calculates none. The explained variance appears only when the table has a column for it.\n- Enriched pathways: reads ratios such as \"12/345\". It shows the 15 most significant pathways, and says how many are left out. You can change this number.\n- Please check: open both from the template gallery, once with a narrow journal (AJHG) and once with a wide one.\n- Known limits: 15 sample names in a narrow PCA plot can overlap (they are off at first, and can be dragged). Long pathway names are shortened in a narrow column, and a note says so.\nChecked with tests and pictures, and reviewed by Gemini 4 Neon. Oncoprint, UpSet and Table 1 are separate tasks: FG-20 to FG-22."
         }
       ],
       "started": {
@@ -834,7 +839,7 @@
     {
       "id": "ST-01",
       "title": "Compare groups with a statistical test",
-      "state": "doing",
+      "state": "review",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -844,6 +849,11 @@
           "at": "2026-12-24T17:54:44Z",
           "by": "claude-code",
           "text": "Plan: the user chooses one test for the figure and adds brackets. The app calculates the p values from the table, suggests no test, and says why when it cannot calculate. Labels typed by hand stay possible and are marked."
+        },
+        {
+          "at": "2026-12-24T18:42:17Z",
+          "by": "claude-code",
+          "text": "Brackets on bar, box and violin charts can now have a calculated p-value. It is on `development`.\n- Tests: Welch's t-test, Mann-Whitney, and one-way ANOVA with Tukey's test for the pairs. The figure names the test, the number of values and the p-value.\n- Several brackets are corrected with the method of Holm at first. You can choose Bonferroni, Benjamini-Hochberg or none.\n- When a test is not possible, the figure shows \"n/a\" and the reason. Labels typed by hand stay possible, and a note marks them.\n- Please check: add two brackets in the editor and choose a test. Is it fine for you that the note \"Typed by hand, not calculated\" also stands in the exported figure?\n- Not included: tests for paired values, and two-way ANOVA for bars with two group columns.\nThe results match reference values from R, and Gemini 4 Neon reviewed the work. The suggestion of a test is SS-01, which builds on this."
         }
       ],
       "started": {
@@ -1079,11 +1089,22 @@
     {
       "id": "SS-02",
       "title": "Suggest figures from the values and not only from the names",
-      "state": "todo",
+      "state": "doing",
       "group": "SS",
       "at": "2026-12-24T18:22:35Z",
       "by": "claude-code",
-      "desc": "Today the suggestions use only column names and types, and some are wrong. For a table with \"treatment\" and \"tumor_volume\", the first suggestion is a survival curve. For patients before and after a treatment, it is a family tree.\n\nFinished: the app also looks at group sizes, repeated subjects and values that must be 0 or 1. Each suggestion names its own reason with facts from the table. Specialized figures appear only when their key columns are really there. A set of example tables shows how often the first suggestion is right, before and after."
+      "desc": "Today the suggestions use only column names and types, and some are wrong. For a table with \"treatment\" and \"tumor_volume\", the first suggestion is a survival curve. For patients before and after a treatment, it is a family tree.\n\nFinished: the app also looks at group sizes, repeated subjects and values that must be 0 or 1. Each suggestion names its own reason with facts from the table. Specialized figures appear only when their key columns are really there. A set of example tables shows how often the first suggestion is right, before and after.",
+      "notes": [
+        {
+          "at": "2026-12-24T18:39:28Z",
+          "by": "claude-code",
+          "text": "Plan: first a set of example tables with the right figure for each, to measure the suggestions before and after. Then rules that read the values: repeated subjects, 0 or 1 columns, sizes of groups. SS-01 waits only for ST-01 at the moment; its rules are written and tested."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T18:39:28Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SS-03",
@@ -1114,6 +1135,15 @@
       "at": "2026-12-24T18:22:35Z",
       "by": "claude-code",
       "desc": "When the user corrects a column once, for example \"TV_d21\" is the tumor volume, the app recognizes it in the next table. Only the column name and its role are kept, never a value.\n\nTo decide: keep this only in the browser, or also in the account? I suggest only the browser at first."
+    },
+    {
+      "id": "MN-02",
+      "title": "Make a slow test reliable",
+      "state": "proposed",
+      "group": "MN",
+      "at": "2026-12-24T18:42:28Z",
+      "by": "claude-code",
+      "desc": "The test \"lists the rows that the figure leaves out\" (table-link.test.tsx) failed once when the computer was busy, and passed in every later run. A test that fails by chance hides real problems.\nFinished means: the test waits for the result and not for a fixed time, and passes also on a busy computer."
     }
   ]
 }
