@@ -19,6 +19,8 @@ interface TemplateCardProps {
 const ICONS: Record<string, React.ReactNode> = {
   'bar-chart': <BarChart className="w-5 h-5" />,
   'scatter-plot': <ScatterChart className="w-5 h-5" />,
+  'embedding-plot': <ScatterChart className="w-5 h-5" />,
+  'enrichment-dot-plot': <ScatterChart className="w-5 h-5" />,
   'line-chart': <LineChart className="w-5 h-5" />,
   'box-plot': <AreaChart className="w-5 h-5" />,
   'heatmap': <Table className="w-5 h-5" />,

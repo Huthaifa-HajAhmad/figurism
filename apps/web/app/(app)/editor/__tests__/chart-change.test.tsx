@@ -47,6 +47,6 @@ describe('changing the chart type', () => {
     openTab('Annotations');
     fireEvent.click(screen.getByText('**'));
     fireEvent.click(screen.getByText('+ Add P-Value Bracket'));
-    expect(screen.getByText('Control vs Treated (**)')).toBeTruthy();
+    expect(screen.getByText('Control vs Treated (**, typed by hand)')).toBeTruthy();
   });
 });

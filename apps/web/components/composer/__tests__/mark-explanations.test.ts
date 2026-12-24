@@ -63,3 +63,9 @@ it('is content after its own sentence was added', () => {
     expect(sentences(svg, chart, added.join(' '))).toEqual([]);
   }
 });
+
+it('explains the color of a pathway only when the drawing has a color scale', () => {
+  const chart = { ...panel('enrichment-dot-plot'), columnMappings: { size: 'Count', significance: 'padj' } };
+  expect(sentences(drawing('enrichment-dot', 'color-legend'), chart, '')).toEqual(['Each dot is one pathway; the size of a dot shows "Count", and the color of a dot shows "padj".']);
+  expect(sentences(drawing('enrichment-dot'), chart, '')).toEqual(['Each dot is one pathway; the size of a dot shows "Count".']);
+});

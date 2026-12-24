@@ -24,7 +24,7 @@ async function draw(templateId: string, data = getTemplateDefaultData(templateId
 }
 
 describe('charts with one mark for each row', () => {
-  it.each(['volcano-plot', 'scatter-plot', 'manhattan-plot', 'forest-plot', 'mutation-lollipop', 'pedigree-tree'])('%s knows the row of every mark', async (id) => {
+  it.each(['volcano-plot', 'scatter-plot', 'manhattan-plot', 'forest-plot', 'mutation-lollipop', 'pedigree-tree', 'embedding-plot', 'enrichment-dot-plot'])('%s knows the row of every mark', async (id) => {
     const { data, svg } = await draw(id);
     const marks = findMarks(svg);
     expect([...marks.keys()].sort((a, b) => data.indexOf(a) - data.indexOf(b))).toEqual(data);

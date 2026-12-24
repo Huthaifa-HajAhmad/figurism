@@ -7,7 +7,7 @@ const good: DrawingFacts = {
   message: null, notes: [], axisTitles: [{ axis: 'x', text: 'Age (years)', spot }], markCount: 4, hasNames: true, covering: [],
   smallestText: { points: 7.5, spot }, cutOff: [],
 };
-const context: FigureContext = { isExample: false, headers: ['age', 'dose_mg'], rowCount: 4, width: 89 };
+const context: FigureContext = { isExample: false, headers: ['age', 'dose_mg'], rowCount: 4, width: 89, journalPreset: 'nature_genetics' };
 const tools = { showPart: vi.fn(), writeAxisTitle: vi.fn(), showLeftOut: vi.fn(), moveNames: vi.fn(), uploadData: vi.fn() };
 
 const check = (facts: Partial<DrawingFacts> = {}, more: Partial<FigureContext> = {}) => checkFigure({ ...good, ...facts }, { ...context, ...more }, tools);
@@ -64,7 +64,17 @@ describe('the checks of a figure', () => {
   it('reports small texts and texts outside the page', () => {
     expect(open({ smallestText: { points: 4.96, spot }, cutOff: [{ text: 'Control', spot }, { text: 'Drug', spot }] }).map(({ text }) => text)).toEqual([
       '"Control" and 1 more are cut off at the edge.',
-      'The smallest text is 4.9 pt. It needs 5 pt or more to be readable in print.',
+      'The smallest text is 4.9 pt. The limit of Nature journals is 5 pt.',
     ]);
+  });
+
+  it('compares the smallest text with the limit of the chosen journal', () => {
+    const textSize = (points: number, journalPreset: string) => check({ smallestText: { points, spot } }, { journalPreset }).find(({ id }) => id === 'text-size')!;
+    expect(textSize(6.4, 'ajhg_2col')).toMatchObject({ isOk: false, text: 'The smallest text is 6.4 pt. The limit of AJHG is 8 pt.' });
+    expect(textSize(6.4, 'gim').isOk).toBe(false);
+    expect(textSize(6.4, 'nature_genetics')).toMatchObject({ isOk: true, text: 'The smallest text is 6.4 pt. The limit of Nature journals is 5 pt.' });
+    // A browser rounds the width of a drawing, so a text of 8 pt is measured a little smaller.
+    expect(textSize(7.997, 'bmc')).toMatchObject({ isOk: true, text: 'The smallest text is 8.0 pt. The limit of BMC journals is 8 pt.' });
+    expect(textSize(7.96, 'bmc').isOk).toBe(false);
   });
 });

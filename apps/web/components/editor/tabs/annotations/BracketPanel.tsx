@@ -9,6 +9,7 @@ import { createBracket, uniqueLabels, type BracketDraft } from '../../annotation
 import { Panel, PanelHeader } from '../../fields/Panel';
 import { SliderField } from '../../fields/SliderFields';
 import type { FigureEditor } from '../../useFigureEditor';
+import { TestFields } from './TestFields';
 
 interface GroupSelectProps {
   label: string;
@@ -49,20 +50,27 @@ function NotationField({ value, onChange }: { value: string; onChange: (notation
   );
 }
 
-/** The names that a bracket can connect: the categories, and the single bars of a grouped bar chart. */
-function bracketTargets(data: Row[], headers: string[], { x, y, group }: Record<string, string>): string[] {
+const LABEL_SOURCES = [{ value: 'calculated', label: 'Calculated' }, { value: 'typed', label: 'Typed by hand' }];
+
+/**
+ * The names that a bracket can connect: the categories, and the single bars of a grouped bar chart.
+ * A test compares only single bars, because a category there holds several groups.
+ */
+function bracketTargets(data: Row[], headers: string[], { x, y, group }: Record<string, string>, isTest: boolean): string[] {
   const categories = uniqueLabels(data, x || group || headers[0]);
   if (!x || !y || !group) return categories;
-  return [...categories, ...readBars(data, { x, y, group }).map((bar) => barName(bar.category, bar.group))];
+  const bars = readBars(data, { x, y, group }).map((bar) => barName(bar.category, bar.group));
+  return isTest ? bars : [...categories, ...bars];
 }
 
-interface BracketPanelProps extends Pick<FigureEditor, 'data' | 'headers' | 'mappings' | 'addAnnotations'> {
+interface BracketPanelProps extends Pick<FigureEditor, 'data' | 'headers' | 'mappings' | 'addAnnotations' | 'styles' | 'updateStyles'> {
   draft: BracketDraft;
   updateDraft: (changes: Partial<BracketDraft>) => void;
 }
 
-export function BracketPanel({ data, headers, mappings, addAnnotations, draft, updateDraft }: BracketPanelProps) {
-  const groups = useMemo(() => bracketTargets(data, headers, mappings), [data, headers, mappings]);
+export function BracketPanel({ data, headers, mappings, addAnnotations, styles, updateStyles, draft, updateDraft }: BracketPanelProps) {
+  const isCalculated = Boolean(styles.groupTest) && !draft.isTyped;
+  const groups = useMemo(() => bracketTargets(data, headers, mappings, isCalculated), [data, headers, mappings, isCalculated]);
   // The draft can hold groups of an earlier chart or table.
   const chosenOr = (chosen: string, other: string) => (groups.includes(chosen) ? chosen : other);
   const group1 = chosenOr(draft.group1, groups[0]);
@@ -71,11 +79,20 @@ export function BracketPanel({ data, headers, mappings, addAnnotations, draft, u
   return (
     <Panel>
       <PanelHeader title="Significance Brackets">P-Value</PanelHeader>
+      <TestFields styles={styles} updateStyles={updateStyles} />
+      {styles.groupTest && (
+        <ChoiceGroup
+          label="Label of the bracket"
+          options={LABEL_SOURCES}
+          value={isCalculated ? 'calculated' : 'typed'}
+          onChange={(source) => updateDraft({ isTyped: source === 'typed' })}
+        />
+      )}
       <div className="grid grid-cols-2 gap-2">
         <GroupSelect label="Group 1 (Left)" value={group1} groups={groups} onChange={(group) => updateDraft({ group1: group })} />
         <GroupSelect label="Group 2 (Right)" value={group2} groups={groups} onChange={(group) => updateDraft({ group2: group })} />
       </div>
-      <NotationField value={draft.label} onChange={(label) => updateDraft({ label })} />
+      {!isCalculated && <NotationField value={draft.label} onChange={(label) => updateDraft({ label })} />}
       <SliderField
         label="Elevation Above Bars"
         min={10}
@@ -85,8 +102,8 @@ export function BracketPanel({ data, headers, mappings, addAnnotations, draft, u
       />
       <Button
         className="w-full"
-        onClick={() => addAnnotations([createBracket({ ...draft, group1, group2 })])}
-        disabled={!draft.label.trim() || group1 === group2}
+        onClick={() => addAnnotations([createBracket({ ...draft, group1, group2 }, isCalculated)])}
+        disabled={(!isCalculated && !draft.label.trim()) || group1 === group2}
       >
         + Add P-Value Bracket
       </Button>

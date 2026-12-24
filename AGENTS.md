@@ -50,7 +50,9 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
   A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
 - `lib/parser/cell-values.ts` reads the cells of text files. "007" stays text, and a number such as "1,234" is not changed until the decimal sign is clear or the user chooses it.
 - `lib/parser/wide-table.ts` turns a table with one column for each group into one row for each value. The app offers it, and only the user does it.
-- Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`), with a test against known values. Renderers only draw.
+- Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`, tests between groups in `group-tests.ts`), with a test against known values. Renderers only draw.
+- The user decides which statistical test a figure uses. A bracket stores only that it is calculated, never its p-value:
+  `lib/charts/bracket-tests.ts` calculates it from the drawn values, and writes the test and the number of values as notes. Labels typed by hand are marked in the figure.
 - Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. The upload page looks for personal data (`lib/pii`) and offers to remove it. A guest can continue without a decision, but a figure goes to an account only after one (`isPersonalDataReviewed`).
   A family drawing keeps only the parts that a figure shows (`lib/parser/ppro-drawing.ts`).
 
@@ -60,6 +62,9 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - `lib/templates/column-matching.ts` connects columns to slots. The result reaches a renderer as `config.mappings`.
 - A renderer is a `draw` function that `useChart` calls. Margins, axes and titles come from `chart-frame.ts`, and legends from `chart-legend.ts`.
   Give the legend, and notes such as "2 values are left out", to `createFrame`, which makes room for them.
+- Scatter plots and PCA/UMAP plots share `components/charts/point-cloud.ts`. A PCA plot draws coordinates that are in the table and calculates none.
+  It shows the explained variance only from a column (`lib/charts/explained-variance.ts`).
+- `lib/charts/enrichment.ts` reads the rows of a pathway enrichment, and also ratios such as "12/345". `side-names.ts` fits long names beside the rows.
 - The family tree is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
   and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at the smallest size of the journal where the names leave room.
 - Figures use only the two fonts in `lib/charts/fonts.ts`, because journals ask for them. An SVG file names its fonts and does not contain them.

@@ -59,18 +59,18 @@ export function PinPanel({ data, headers, mappings, addAnnotations, chosenFeatur
   const typed = chosenFeature.trim();
   const feature = features.find((name) => name === typed) ?? features.find((name) => name.toLowerCase() === typed.toLowerCase());
 
-  const pinTopOutliers = () => {
-    const valueColumn = mappings.pvalue || mappings.count || mappings.y;
-    if (valueColumn) addAnnotations(createOutlierPins(data, valueColumn, labelColumn));
-  };
+  // Coordinates of a PCA or UMAP have no such column: a high value there is not striking.
+  const valueColumn = mappings.pvalue || mappings.count || mappings.y;
 
   return (
     <Panel>
       <PanelHeader title="Feature Callout Pins">Outliers</PanelHeader>
-      <Button className="w-full" onClick={pinTopOutliers}>
-        <Pin className="w-4 h-4" />
-        Pin Top 3 Outliers
-      </Button>
+      {valueColumn && (
+        <Button className="w-full" onClick={() => addAnnotations(createOutlierPins(data, valueColumn, labelColumn))}>
+          <Pin className="w-4 h-4" />
+          Pin Top 3 Outliers
+        </Button>
+      )}
       <div>
         <span className={LABEL_CLASS}>Manual Callout Pin</span>
         <div className="flex gap-2 items-start">

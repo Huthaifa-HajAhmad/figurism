@@ -49,6 +49,11 @@ it('mentions rows and models that are not in the figure', () => {
   expect(chartGroups('roc-curve', data, mappings)).toEqual(['A']);
 });
 
+it('says which patients a note means when the model of some rows is empty', () => {
+  const { text } = draw([...rows('A', [4, 5, 2], [1, 2, 3]), ...rows('', [4], [])]);
+  expect(text).toContain('The rows without a model name have no curve: they need patients with and without the event');
+});
+
 it('shows no interval when it cannot be calculated', () => {
   const { text } = draw(rows('A', [4, 5], [1, 2]));
   expect(text).toContain('A (AUC = 1.00)');

@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { testBrackets } from "@/lib/charts/bracket-tests";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { boxSummary, type BoxSummary } from "@/lib/charts/statistics";
 import { orderNames } from "@/lib/charts/name-order";
@@ -78,12 +79,14 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const axis = planAxis("y", styles, { column: yKey, values: allValues, domain: includeCutoff("y", allValues, styles) });
   if (axis.problem) return drawMessage(svg, size, axis.problem);
   const rotation = categoryRotation(names, size.width);
+  const tested = testBrackets(annotations, groups.map(([name, list]) => ({ name, values: list.map((point) => point.y) })), styles);
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), 
     notes: [
       ...describeUnusedValues(data, { values: [yKey], names: [xKey] }),
       axis.isLog ? describeLogSummary("Quartiles and whiskers") : "",
       describeOutside(allValues.filter(axis.isOutside).length, "y", true),
+      ...tested.notes,
     ],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -107,7 +110,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   });
 
   drawUserLimits(frame, styles, { y });
-  renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });
+  renderAnnotations(g, tested.annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });
   drawTitles(svg, frame, size.width, styles, config);
 };
 

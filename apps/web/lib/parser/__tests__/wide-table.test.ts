@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { parseText } from '../csv-parser';
 import type { ParsedData } from '../types';
-import { countDroppedCells, findWideColumns, startReshape, stemsOf, toLongTable } from '../wide-table';
+import { countDroppedCells, findReshapeProblem, findWideColumns, firstRows, startReshape, stemsOf, toLongTable } from '../wide-table';
 
 const names = (table: ParsedData) => findWideColumns(table).map((index) => table.headers[index]);
 const groups = parseText('Control,Drug A,Drug B\n1,4,7\n2,5,8\n3,,9');
@@ -13,6 +13,18 @@ describe('findWideColumns', () => {
     expect(names(groups)).toEqual(['Control', 'Drug A', 'Drug B']);
     expect(names(genes)).toEqual(['Control_1', 'Control_2', 'Drug_1', 'Drug_2']);
     expect(names(parseText('0,24,48\n1,2,3\n2,3,4'))).toEqual(['0', '24', '48']);
+  });
+
+  it.each([
+    ['gene,Score_A,Score_B\nx,1,2\ny,3,4', ['Score_A', 'Score_B']],
+    ['gene,Year 2020,Year 2021\nx,1,2\ny,3,4', ['Year 2020', 'Year 2021']],
+    ['gene,Control_n,Drug_n\nx,1,2\ny,3,4', ['Control_n', 'Drug_n']],
+  ])('knows that a word in several names is the shared measurement: %s', (text, expected) => {
+    expect(names(parseText(text))).toEqual(expected);
+  });
+
+  it.each(['patient', 'day'])('does not take the column "%s" for a group, because it says what a row is', (first) => {
+    expect(names(parseText(`${first},Control,Drug\n1,4,7\n2,5,8`))).toEqual(['Control', 'Drug']);
   });
 
   it.each([
@@ -56,12 +68,38 @@ describe('toLongTable', () => {
     expect(stemsOf(['BRCA1', 'BRCA2', 'TP53'])).toEqual([]);
     expect(stemsOf(['Day 1', 'Day 2'])).toEqual([]);
     expect(stemsOf(['Control', 'Drug'])).toEqual([]);
+    // "0.1" and "0.5" are doses. A group "Dose_0" is not in the table.
+    expect(stemsOf(['Dose_0.1', 'Dose_0.5', 'Dose_1.0', 'Dose_2.0'])).toEqual([]);
+    expect(stemsOf(['Control.1', 'Control.2', 'Drug.1'])).toEqual(['Control', 'Drug']);
+    expect(stemsOf(['Drug2_1', 'Drug2_2', 'Drug3_1'])).toEqual(['Drug2', 'Drug3']);
   });
 
   it('chooses names that the table does not have yet', () => {
     const table = parseText('sample,value,Aa,Bb,Cc,Dd\ns,x,1,2,3,4\nt,y,2,3,4,5');
     const choice = startReshape(table);
     expect(new Set([...table.headers, choice.nameColumn, choice.valueColumn]).size).toBe(8);
+  });
+
+  it('says what is wrong with the choice', () => {
+    const choice = startReshape(groups);
+    const problem = (table: ParsedData, changes = {}) => findReshapeProblem(table, { ...choice, ...changes });
+    expect(problem(groups)).toBe('');
+    expect(problem(groups, { nameColumn: ' value' })).toBe('Every column needs a different name.');
+    expect(problem(groups, { nameColumn: ' ' })).toBe('Both new columns need a name.');
+    const unnamed = { ...groups, headers: [' ', 'A', 'B'] };
+    expect(problem(unnamed, { selected: [1, 2] })).toBe('');
+    expect(problem({ ...groups, rows: [[null, '', null]] })).toBe('The chosen columns are empty.');
+  });
+
+  it('gives no row to a cell with only spaces', () => {
+    const spaces = { ...groups, rows: [[1, ' ', 7]] };
+    expect(toLongTable(spaces, startReshape(spaces)).rows).toEqual([['Control', 1], ['Drug B', 7]]);
+    expect(countDroppedCells(spaces, startReshape(spaces))).toBe(1);
+  });
+
+  it('shows the first rows that have a value', () => {
+    const late = { ...groups, rows: [...Array(10).fill([null, null, null]), [1, 2, 3]] };
+    expect(firstRows(late, startReshape(late), 2)).toEqual([['Control', 1], ['Drug A', 2]]);
   });
 
   it('gives a table for which fitting charts are recommended', () => {

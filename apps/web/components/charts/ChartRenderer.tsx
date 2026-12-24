@@ -16,6 +16,8 @@ const ViolinPlot = React.lazy(() => import("./renderers/ViolinPlot").then(m => (
 const PedigreeTree = React.lazy(() => import("./renderers/PedigreeTree").then(m => ({ default: m.PedigreeTree })));
 const MutationLollipop = React.lazy(() => import("./renderers/MutationLollipop").then(m => ({ default: m.MutationLollipop })));
 const RadarChart = React.lazy(() => import("./renderers/RadarChart").then(m => ({ default: m.RadarChart })));
+const EmbeddingPlot = React.lazy(() => import("./renderers/EmbeddingPlot").then(m => ({ default: m.EmbeddingPlot })));
+const EnrichmentDotPlot = React.lazy(() => import("./renderers/EnrichmentDotPlot").then(m => ({ default: m.EnrichmentDotPlot })));
 const CompositionBreakdown = React.lazy(() => import("./renderers/CompositionBreakdown").then(m => ({ default: m.CompositionBreakdown })));
 
 export interface ChartRendererProps {
@@ -87,6 +89,10 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
       case "composition":
       case "composition-breakdown":
         return <CompositionBreakdown data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+      case "embedding-plot":
+        return <EmbeddingPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+      case "enrichment-dot-plot":
+        return <EnrichmentDotPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       default:
         return <div className="flex items-center justify-center h-full w-full text-error p-8">Unsupported chart type: {templateId}</div>;
     }

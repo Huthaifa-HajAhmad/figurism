@@ -13,6 +13,8 @@ import manhattanPlot from '../../../../templates/genomics/manhattan-plot.json';
 import violinPlot from '../../../../templates/universal/violin-plot.json';
 import pedigreeTree from '../../../../templates/genomics/pedigree-tree.json';
 import mutationLollipop from '../../../../templates/genomics/mutation-lollipop.json';
+import embeddingPlot from '../../../../templates/genomics/embedding-plot.json';
+import enrichmentDotPlot from '../../../../templates/genomics/enrichment-dot-plot.json';
 import radarComparison from '../../../../templates/universal/radar-comparison.json';
 import compositionBreakdown from '../../../../templates/universal/composition-breakdown.json';
 
@@ -20,7 +22,8 @@ import compositionBreakdown from '../../../../templates/universal/composition-br
 const rawTemplates = [
   barChart, scatterPlot, lineChart, boxPlot, heatmap,
   volcanoPlot, kaplanMeier, forestPlot, rocCurve, manhattanPlot, violinPlot,
-  pedigreeTree, mutationLollipop, radarComparison, compositionBreakdown
+  pedigreeTree, mutationLollipop, radarComparison, compositionBreakdown,
+  embeddingPlot, enrichmentDotPlot
 ];
 
 export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchema.parse(t));

@@ -1,5 +1,6 @@
 import type { CanvasData } from '@/components/charts/pedigree/types';
 import type { ClusterDistance, ClusterLinkage } from '@/lib/charts/clustering';
+import type { PCorrection } from '@/lib/charts/group-tests';
 import type { ErrorKind } from '@/lib/charts/statistics';
 
 /** "No effect" is 1 for a ratio (odds, hazard, risk) and 0 for a difference (such as beta). */
@@ -7,6 +8,9 @@ export type EffectKind = 'ratio' | 'difference';
 
 /** A ratio of 2 and a log2 value of 1 both mean "doubled". */
 export type FoldChangeKind = 'ratio' | 'log2' | 'log10' | 'ln';
+
+/** The tests that can calculate the brackets of a figure. The app never chooses one itself. */
+export type GroupTest = 'welch' | 'mann-whitney' | 'anova';
 
 export interface EditorStyles {
   // Global & Typography
@@ -74,8 +78,17 @@ export interface EditorStyles {
   /** What the fold changes of a volcano plot are. Without a choice, the chart decides from the column and says so. */
   foldChangeKind?: FoldChangeKind;
 
+  /** The statistical test of the user. Without a choice, nothing is calculated. */
+  groupTest?: GroupTest;
+  /** How the p-values of several brackets are corrected. Without a choice, with the method of Holm. */
+  pCorrection?: PCorrection;
   /** One point for every value on a bar, box or violin chart. */
   showPoints?: boolean;
+
+  /** The name of every sample beside its point in a PCA or UMAP plot. */
+  showNames?: boolean;
+  /** How many pathways an enrichment plot shows at most. */
+  maxPathways?: number;
 
   // Lollipop
   /** The number of amino acids. Without it, the table can give the length. */
@@ -148,6 +161,8 @@ export interface SignificanceBracketAnnotation extends BaseAnnotation {
   group2: string; // Right categorical group or X value
   yElevation: number; // Pixels above top bar or Y value offset
   label: string; // "***", "**", "*", "ns", "p = 0.003"
+  /** True when the app writes the p-value of the chosen test. Otherwise the user typed the label. */
+  isCalculated?: boolean;
   color?: string;
   fontSize?: number;
 }

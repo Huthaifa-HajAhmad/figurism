@@ -1,15 +1,17 @@
 import React from 'react';
 import Link from 'next/link';
 import { CHART_COLORS } from '@/components/charts/chart-frame';
+import { USUAL_PATHWAYS } from '@/lib/charts/enrichment';
 import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/components/charts/pedigree/types';
 import { distinctColors } from '@/lib/color/distinct-colors';
-import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
+import { scalePalette, scalePalettes, scaleSettings } from '@/lib/color/scale-palettes';
 import type { NamedRole } from '@/lib/charts/groups';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
-import { hasFeaturePoints, isComparison, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
+import { hasColorScale, hasFeaturePoints, isComparison, isEmbedding, isEnrichment, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
+import { NumberField } from '../fields/NumberField';
 import { LineWidthField } from '../fields/LineWidthField';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
@@ -190,6 +192,12 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGr
       )}
       {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} errorColumn={errorColumn} />}
       {isComparison(chartType) && <SingleValuesField styles={styles} updateStyles={updateStyles} smallestGroup={smallestGroup} />}
+      {isEmbedding(chartType) && (
+        <CheckboxField label="Sample names" checked={Boolean(styles.showNames)} onChange={(showNames) => updateStyles({ showNames })} />
+      )}
+      {isEnrichment(chartType) && (
+        <NumberField label="Pathways at most" value={styles.maxPathways ?? USUAL_PATHWAYS} onChange={(maxPathways) => updateStyles({ maxPathways })} />
+      )}
       {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'kaplan-meier' && <SurvivalMarks styles={styles} updateStyles={updateStyles} />}
@@ -226,10 +234,11 @@ function PaletteChoice({ chartType, styles, updateStyles, paperColors }: MarksTa
       </p>
     );
   }
+  const scale = hasColorScale(chartType) && scaleSettings(chartType, styles);
   return (
     <PalettePicker
-      {...(isHeatmap(chartType) && { palettes: scalePalettes(styles) })}
-      selectedId={isHeatmap(chartType) ? scalePalette(styles).id : styles.paletteId}
+      {...(scale && { palettes: scalePalettes(scale) })}
+      selectedId={scale ? scalePalette(scale).id : styles.paletteId}
       onSelect={(paletteId, colors) => updateStyles({ paletteId, colors })}
     />
   );

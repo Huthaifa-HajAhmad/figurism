@@ -75,10 +75,10 @@ function checkCaption({ panel, slot, unexplained }: PanelReading, { setCaptionNo
 }
 
 /** The checks of one panel. An example has to be replaced, so its other checks would only be in the way. */
-function checkPanel(reading: PanelReading, tools: PageTools): Check[] {
+function checkPanel(reading: PanelReading, journalPreset: string, tools: PageTools): Check[] {
   const { panel, slot, facts } = reading;
   const { id, letter, slotIndex, isExample = false, data } = panel;
-  const checks = checkFigure(facts, { isExample, headers: Object.keys(data[0]), rowCount: data.length, width: Math.round(pxToMm(slot.width)) }, NO_TOOLS)
+  const checks = checkFigure(facts, { isExample, headers: Object.keys(data[0]), rowCount: data.length, width: Math.round(pxToMm(slot.width)), journalPreset }, NO_TOOLS)
     .filter((check) => check.id !== "width" && (!isExample || check.id === "example"));
   const actions: FixAction[] = isExample
     ? [{ label: "Choose your own chart", run: () => tools.assign(slotIndex) }]
@@ -124,7 +124,7 @@ function checkRows({ slots, visiblePanels }: FigureLayout, { openPanel }: PageTo
 
 /** Checks a whole figure of a paper: its empty places, every panel, and the caption. */
 export function checkPage(readings: PanelReading[], layout: FigureLayout, tools: PageTools): Check[] {
-  const checks = readings.flatMap((reading) => checkPanel(reading, tools).map((check) => ({ letter: reading.panel.letter, check })));
+  const checks = readings.flatMap((reading) => checkPanel(reading, layout.journalPreset, tools).map((check) => ({ letter: reading.panel.letter, check })));
   const width = Math.round(pxToMm(layout.canvasWidth));
   return [
     ...checkSlots(layout, tools),

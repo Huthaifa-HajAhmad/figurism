@@ -21,13 +21,15 @@ export async function rasterize(svg: SVGSVGElement, dpi: number): Promise<Canvas
   const context = canvas.getContext('2d');
   if (!context) throw new Error('The browser has no memory left for a picture of this size.');
 
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  // Some browsers, such as Safari, draw nothing on a canvas that is too large, and would save an empty picture.
+  if (context.getImageData(0, 0, 1, 1).data[3] === 0) throw new Error('The picture is too large for this browser.');
+
   const source = new XMLSerializer().serializeToString(svg);
   const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }));
   try {
-    const image = await loadImage(url);
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.drawImage(await loadImage(url), 0, 0, canvas.width, canvas.height);
   } finally {
     URL.revokeObjectURL(url);
   }

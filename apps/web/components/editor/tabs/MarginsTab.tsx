@@ -1,7 +1,7 @@
 import React from 'react';
 import { Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { isForest, isPedigree, isRadar } from '../chart-kind';
+import { isEnrichment, isForest, isPedigree, isRadar } from '../chart-kind';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
 import { autoFitMargins } from '../margin-presets';
@@ -34,8 +34,8 @@ export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsPro
           value={styles.marginBottom || 55}
           onChange={(marginBottom) => updateStyles({ marginBottom })}
         />
-        {/* The names of the studies decide the left side of a forest plot, and the names of the axes both sides of a radar chart. */}
-        {!isForest(chartType) && !isRadar(chartType) && (
+        {/* The names of the studies or pathways decide the left side of their charts, and the names of the axes both sides of a radar chart. */}
+        {!isForest(chartType) && !isEnrichment(chartType) && !isRadar(chartType) && (
           <SliderField
             label="Left Margin (Y axis label)"
             min={25}

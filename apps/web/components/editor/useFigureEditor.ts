@@ -31,6 +31,7 @@ const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> 
   styles: {
     ...styles, ...X_RESET, ...Y_RESET, nameOrder: undefined,
     xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined, nameOffsets: undefined,
+    groupTest: undefined, pCorrection: undefined,
     lowerScoreIsEvent: undefined,
   },
 });

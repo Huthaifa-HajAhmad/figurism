@@ -1,6 +1,6 @@
 /**
  * Template-Aware Default Sample Datasets
- * Provides rich, zero-empty-state default data for all 15 scientific templates.
+ * Provides rich, zero-empty-state default data for all scientific templates.
  */
 
 export function getTemplateDefaultData(templateId: string): Record<string, unknown>[] {
@@ -204,6 +204,22 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
         { x: 4.5, y: 35.2, label: 'Sample 4' },
         { x: 5.2, y: 44.0, label: 'Sample 5' },
       ];
+
+    case 'embedding-plot':
+      // Invented coordinates, as a PCA program would write them. The variance of an axis is the same in every row.
+      return [
+        ['Tissue A', -8.2, 2.1], ['Tissue A', -7.1, 3.4], ['Tissue A', -9.0, 1.2], ['Tissue A', -6.6, 1.7], ['Tissue A', -7.8, 4.3],
+        ['Tissue B', 5.9, 6.2], ['Tissue B', 7.3, 5.1], ['Tissue B', 6.4, 7.8], ['Tissue B', 8.1, 6.9], ['Tissue B', 5.2, 4.6],
+        ['Tissue C', 2.4, -7.5], ['Tissue C', 0.9, -8.8], ['Tissue C', 3.3, -6.1], ['Tissue C', 1.6, -5.9], ['Tissue C', 0.2, -7.0],
+      ].map(([tissue, PC1, PC2], i) => ({ sample: `Sample ${i + 1}`, PC1, PC2, tissue, PC1_variance_percent: 41.5, PC2_variance_percent: 23.8 }));
+
+    case 'enrichment-dot-plot':
+      // Invented results in the format of clusterProfiler.
+      return [
+        ['Cell cycle checkpoint signaling', 34, 0.0000021], ['DNA replication', 28, 0.0000094], ['Chromosome segregation', 31, 0.00018],
+        ['Response to oxidative stress', 22, 0.0013], ['Regulation of apoptotic process', 26, 0.0042], ['Mitochondrial translation', 14, 0.011],
+        ['Extracellular matrix organization', 17, 0.019], ['Lipid catabolic process', 9, 0.036],
+      ].map(([Description, Count, padj]) => ({ Description, GeneRatio: `${Count}/310`, Count, padj }));
 
     case 'line':
     case 'line-chart':

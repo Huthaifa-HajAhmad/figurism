@@ -53,7 +53,7 @@ export function JournalPage({ composer, onCaptionPress, children }: JournalPageP
         <span>Article</span>
         <span>{journalName(composer.paper.journal)}</span>
       </p>
-      <div className={isNarrow ? "grid grid-cols-2 gap-[5mm]" : ""}>
+      <div className={isNarrow ? "grid gap-[5mm]" : ""} style={isNarrow ? { gridTemplateColumns: `${composer.canvasWidth}px minmax(0, 1fr)` } : undefined}>
         <div style={{ width: composer.canvasWidth }}>
           {children}
           <PageCaption composer={composer} onPress={onCaptionPress} />
