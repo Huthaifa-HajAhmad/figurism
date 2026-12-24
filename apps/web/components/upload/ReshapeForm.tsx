@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 import type { ParsedData } from '@/lib/parser/types';
-import { countDroppedCells, findReshapeProblem, startReshape, stemsOf, toLongTable, type Reshape } from '@/lib/parser/wide-table';
+import { countDroppedCells, findReshapeProblem, firstRows, startReshape, stemsOf, toLongTable, type Reshape } from '@/lib/parser/wide-table';
 
 /** The preview shows this many values. */
 const PREVIEW_ROWS = 6;
@@ -44,16 +44,16 @@ function ColumnChoice({ data, selected, onChange }: { data: ParsedData; selected
 }
 
 function ResultPreview({ data, reshape }: { data: ParsedData; reshape: Reshape }) {
-  const table = toLongTable({ ...data, rows: data.rows.slice(0, PREVIEW_ROWS) }, reshape);
+  const { headers } = toLongTable({ ...data, rows: [] }, reshape);
   return (
     <div className="overflow-x-auto rounded-md border border-border">
       <table className="w-full text-left text-xs">
         <caption className="p-2 text-left text-text-secondary">The first rows of the new table</caption>
         <thead className="bg-surface">
-          <tr>{table.headers.map((header) => <th key={header} scope="col" className="px-3 py-1.5 font-mono font-medium">{header}</th>)}</tr>
+          <tr>{headers.map((header) => <th key={header} scope="col" className="px-3 py-1.5 font-mono font-medium">{header}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border font-mono">
-          {table.rows.slice(0, PREVIEW_ROWS).map((row, index) => (
+          {firstRows(data, reshape, PREVIEW_ROWS).map((row, index) => (
             <tr key={index}>{row.map((cell, column) => <td key={column} className="px-3 py-1.5">{String(cell ?? '')}</td>)}</tr>
           ))}
         </tbody>

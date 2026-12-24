@@ -65,7 +65,7 @@ function readScores(data: Row[], columns: { score: string; outcome: string; grou
     curves,
     notes: [
       ...describeCurves(curves, isLowerEvent),
-      ...groups.filter((item) => !hasBothResults(item)).map(({ name }) => `${subject(name)} has no curve: it needs patients with and without the event`),
+      ...groups.filter((item) => !hasBothResults(item)).map(({ name }) => `${name ? `${name} has` : 'The rows without a model name have'} no curve: ${name ? 'it needs' : 'they need'} patients with and without the event`),
       ...describeUnusedValues(data, { values: [columns.score], names: [] }),
       unclear > 0 ? describeLeftOut(unclear, ['row', 'rows'], `a clear result in "${columns.outcome}"`) : '',
     ],
