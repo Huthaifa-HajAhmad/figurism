@@ -10,6 +10,8 @@ import { Panel, PanelHeader } from '../../fields/Panel';
 import { SliderField } from '../../fields/SliderFields';
 import type { FigureEditor } from '../../useFigureEditor';
 import { TestFields } from './TestFields';
+import { TestSuggestionBox } from './TestSuggestionBox';
+import { useTestSuggestion } from './useTestSuggestion';
 
 interface GroupSelectProps {
   label: string;
@@ -63,12 +65,14 @@ function bracketTargets(data: Row[], headers: string[], { x, y, group }: Record<
   return isTest ? bars : [...categories, ...bars];
 }
 
-interface BracketPanelProps extends Pick<FigureEditor, 'data' | 'headers' | 'mappings' | 'addAnnotations' | 'styles' | 'updateStyles'> {
+interface BracketPanelProps extends Pick<FigureEditor, 'chartType' | 'data' | 'headers' | 'mappings' | 'annotations' | 'addAnnotations' | 'acceptTest' | 'styles' | 'updateStyles'> {
   draft: BracketDraft;
   updateDraft: (changes: Partial<BracketDraft>) => void;
 }
 
-export function BracketPanel({ data, headers, mappings, addAnnotations, styles, updateStyles, draft, updateDraft }: BracketPanelProps) {
+export function BracketPanel({ draft, updateDraft, ...editor }: BracketPanelProps) {
+  const { data, headers, mappings, annotations, addAnnotations, styles, updateStyles } = editor;
+  const { suggestion, foundSubject, accept } = useTestSuggestion(editor, draft.elevation);
   const isCalculated = Boolean(styles.groupTest) && !draft.isTyped;
   const groups = useMemo(() => bracketTargets(data, headers, mappings, isCalculated), [data, headers, mappings, isCalculated]);
   // The draft can hold groups of an earlier chart or table.
@@ -79,7 +83,14 @@ export function BracketPanel({ data, headers, mappings, addAnnotations, styles, 
   return (
     <Panel>
       <PanelHeader title="Significance Brackets">P-Value</PanelHeader>
-      <TestFields styles={styles} updateStyles={updateStyles} />
+      {suggestion && <TestSuggestionBox suggestion={suggestion} isWarning={Boolean(styles.groupTest)} onAccept={accept} />}
+      <TestFields
+        styles={styles} updateStyles={updateStyles} foundSubject={foundSubject}
+        subjectColumns={headers.filter((header) => !Object.values(mappings).includes(header))}
+      />
+      {isCalculated && styles.groupTest !== 'anova' && !annotations.some((annotation) => annotation.type === 'bracket' && annotation.isCalculated) && (
+        <p role="status" className="text-xs">Add a bracket for each pair of groups that you want to compare. The figure then shows its p value.</p>
+      )}
       {styles.groupTest && (
         <ChoiceGroup
           label="Label of the bracket"

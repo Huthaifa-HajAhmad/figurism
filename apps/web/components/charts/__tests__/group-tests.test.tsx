@@ -42,3 +42,14 @@ it('tests no means as if they were single values', async () => {
   expect(label).toBe('n/a');
   expect(notes).toContain("No Welch's t-test: the table holds means, not single values");
 });
+
+describe.each([['bar-chart', { x: 'g', y: 'v' }], ['box-plot', { x: 'g', y: 'v' }], ['violin-plot', { group: 'g', value: 'v' }]])('a paired test in a %s', (id, mappings) => {
+  it('connects the values of the same patient, in any order of the rows', async () => {
+    // R: t.test(c(5.1, 4.9, 6.2, 5.8, 6.0), c(7.1, 6.8, 7.9, 8.4, 6.5), paired = TRUE)
+    const values = { A: [5.1, 4.9, 6.2, 5.8, 6.0], B: [7.1, 6.8, 7.9, 8.4, 6.5] };
+    const rows = Object.entries(values).flatMap(([g, list]) => list.map((v, i) => ({ g, v, patient: `P${i}` })));
+    const { label, notes } = await draw(id, mappings, { groupTest: 'paired-t', testSubject: 'patient' }, [...rows.slice(3), ...rows.slice(0, 3)]);
+    expect(label).toBe('p = 0.00722');
+    expect(notes).toContain('n = 5 pairs, matched by "patient"');
+  });
+});

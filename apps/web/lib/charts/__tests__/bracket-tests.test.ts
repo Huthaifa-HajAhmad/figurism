@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
-import { testBrackets, type ComparedGroup } from '../bracket-tests';
+import { testBrackets } from '../bracket-tests';
+import type { ComparedGroup } from '../compared-groups';
 
 const GROUPS: ComparedGroup[] = [
   { name: 'A', values: [5.1, 4.9, 6.2, 5.8, 6.0] }, { name: 'B', values: [7.1, 6.8, 7.9, 8.4, 6.5, 7.7] }, { name: 'C', values: [5.5, 6.1, 5.9, 6.6] },

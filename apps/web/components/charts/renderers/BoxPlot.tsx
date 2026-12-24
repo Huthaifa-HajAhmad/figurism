@@ -3,6 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import { testBrackets } from "@/lib/charts/bracket-tests";
+import { comparedInOrder } from "@/lib/charts/compared-groups";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { boxSummary, type BoxSummary } from "@/lib/charts/statistics";
 import { orderNames } from "@/lib/charts/name-order";
@@ -79,7 +80,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const axis = planAxis("y", styles, { column: yKey, values: allValues, domain: includeCutoff("y", allValues, styles) });
   if (axis.problem) return drawMessage(svg, size, axis.problem);
   const rotation = categoryRotation(names, size.width);
-  const tested = testBrackets(annotations, groups.map(([name, list]) => ({ name, values: list.map((point) => point.y) })), styles);
+  const tested = testBrackets(annotations, comparedInOrder(names, data, { names: [xKey], value: yKey }, styles?.testSubject), styles);
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), 
     notes: [

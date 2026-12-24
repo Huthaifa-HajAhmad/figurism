@@ -10,7 +10,7 @@ export type EffectKind = 'ratio' | 'difference';
 export type FoldChangeKind = 'ratio' | 'log2' | 'log10' | 'ln';
 
 /** The tests that can calculate the brackets of a figure. The app never chooses one itself. */
-export type GroupTest = 'welch' | 'mann-whitney' | 'anova';
+export type GroupTest = 'welch' | 'mann-whitney' | 'anova' | 'paired-t' | 'wilcoxon';
 
 export interface EditorStyles {
   // Global & Typography
@@ -80,6 +80,8 @@ export interface EditorStyles {
 
   /** The statistical test of the user. Without a choice, nothing is calculated. */
   groupTest?: GroupTest;
+  /** The column with the subjects, such as patients. A paired test connects their values with it. */
+  testSubject?: string;
   /** How the p-values of several brackets are corrected. Without a choice, with the method of Holm. */
   pCorrection?: PCorrection;
   /** One point for every value on a bar, box or violin chart. */

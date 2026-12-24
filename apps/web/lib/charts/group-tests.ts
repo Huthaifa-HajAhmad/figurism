@@ -9,13 +9,13 @@ export interface TestProblem {
 }
 
 /** The mean and the sum of the squared distances from it. */
-function describeSpread(values: number[]): { average: number; squares: number } {
+export function describeSpread(values: number[]): { average: number; squares: number } {
   const average = mean(values)!;
   return { average, squares: sum(values, (value) => (value - average) ** 2) };
 }
 
 /** Rounding in the computer gives equal values a tiny spread. R uses the same limit in t.test. */
-const isConstant = (standardError: number, averages: number[]) => standardError < 10 * Number.EPSILON * Math.max(...averages.map(Math.abs)) || standardError === 0;
+export const isConstant = (standardError: number, averages: number[]) => standardError < 10 * Number.EPSILON * Math.max(...averages.map(Math.abs)) || standardError === 0;
 
 const TOO_FEW: TestProblem = { problem: 'a group has fewer than 2 values' };
 /** The tests square the values, and a computer cannot hold numbers above about 1e308. */
@@ -38,7 +38,7 @@ export function welchTest(a: number[], b: number[]): { t: number; degrees: numbe
 }
 
 /** The place of each value in the order of all values. Equal values share the mean of their places. */
-function rankValues(values: number[]): { ranks: number[]; ties: number[] } {
+export function rankValues(values: number[]): { ranks: number[]; ties: number[] } {
   const rankOf = new Map<number, number>();
   const ties: number[] = [];
   let before = 0;
@@ -72,7 +72,7 @@ function exactRankP(ranks: number[], chosenCount: number): number {
 }
 
 /** From this size on, R uses the normal distribution instead of counting all possibilities. */
-const LARGE_GROUP = 50;
+export const LARGE_GROUP = 50;
 
 /** Compares two groups by the order of their values, without assuming a normal distribution. */
 export function mannWhitneyTest(a: number[], b: number[]): { u: number; p: number; isExact: boolean } | TestProblem {

@@ -1,10 +1,9 @@
+import type { GroupTest } from '@/lib/figures/types';
 import type { GroupFacts } from './group-facts';
 import type { SubjectFacts } from './subjects';
 
-export type SuggestedTest = 'welch' | 'mann-whitney' | 'anova' | 'paired-t' | 'wilcoxon';
-
 export interface TestChoice {
-  test: SuggestedTest;
+  test: GroupTest;
   /** The column that says which values belong together. */
   subjectColumn?: string;
   /** What the user says about the study with this choice. Only for a question. */
@@ -167,7 +166,7 @@ function suggestNew(facts: GroupFacts): TestSuggestion {
  * a test with another test changes how often a false result appears, and with few values it finds nothing.
  * A chosen test is left alone, unless it takes the values of one subject for values of several.
  */
-export function suggestTest(facts: GroupFacts, chosen?: SuggestedTest): TestSuggestion | null {
+export function suggestTest(facts: GroupFacts, chosen?: GroupTest): TestSuggestion | null {
   if (facts.groups.length < 2) return null;
   const isPaired = chosen === 'paired-t' || chosen === 'wilcoxon';
   if (chosen && (isPaired || !facts.subjects?.isCertain)) return null;

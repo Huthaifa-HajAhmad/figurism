@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { barName, describeColumnErrors, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
 import { testBrackets } from "@/lib/charts/bracket-tests";
+import { comparedInOrder } from "@/lib/charts/compared-groups";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { orderNames } from "@/lib/charts/name-order";
@@ -162,7 +163,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const showPoints = Boolean(styles?.showPoints) && bars.some((bar) => bar.n > 1);
   const { axis, axisNotes } = planBarAxis(bars, yKey, showPoints, styles);
   if (axis.problem) return drawMessage(svg, size, axis.problem);
-  const tested = testBrackets(annotations, bars.map((bar) => ({ name: barName(bar.category, bar.group), values: bar.values })), styles, {
+  const barNames = bars.map((bar) => barName(bar.category, bar.group));
+  const tested = testBrackets(annotations, comparedInOrder(barNames, data, { names: groupKey ? [xKey, groupKey] : [xKey], value: yKey }, styles?.testSubject), styles, {
     problem: errorKey && "the table holds means, not single values",
     categories: groupKey ? names : [],
   });

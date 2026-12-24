@@ -13,7 +13,7 @@ function open(styles: EditorStyles, mappings: Record<string, string>, draft: Par
   const [addAnnotations, updateStyles, updateDraft] = [vi.fn(), vi.fn(), vi.fn()];
   render(
     <BracketPanel
-      data={DATA} headers={['day', 'type', 'value']} mappings={mappings} styles={styles} addAnnotations={addAnnotations} updateStyles={updateStyles}
+      chartType="bar-chart" annotations={[]} acceptTest={vi.fn()} data={DATA} headers={['day', 'type', 'value']} mappings={mappings} styles={styles} addAnnotations={addAnnotations} updateStyles={updateStyles}
       draft={{ group1: '', group2: '', label: '', elevation: 30, ...draft }} updateDraft={updateDraft}
     />
   );

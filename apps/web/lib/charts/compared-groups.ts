@@ -46,6 +46,12 @@ export function readComparedGroups(data: Row[], { names, value }: ComparisonColu
   }));
 }
 
+/** The same groups in the order of the chart, so that its notes name them in this order. */
+export function comparedInOrder(names: string[], data: Row[], columns: ComparisonColumns, subjectColumn?: string): ComparedGroup[] {
+  const byName = new Map(readComparedGroups(data, columns, subjectColumn).map((found) => [found.name, found]));
+  return names.map((name) => byName.get(name)!);
+}
+
 export interface PairedValues {
   /** The values of the same subject have the same place. */
   first: number[];

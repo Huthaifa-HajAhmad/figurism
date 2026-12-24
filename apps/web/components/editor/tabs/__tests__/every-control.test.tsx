@@ -2,6 +2,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { ChartRenderer } from '@/components/charts/ChartRenderer';
+import type { TestChoice } from '@/lib/charts/suggest-test';
 import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
 import { COMPOSER_EXAMPLES } from '@/lib/sample-data/composer-examples';
 import { DEFAULT_STYLES } from '../../default-styles';
@@ -40,6 +41,9 @@ function renderTabs({ templateId, data, columnMappings }: Example, record: (chan
     chartType: templateId, styles: START, annotations: [], data, headers: Object.keys(data[0]), mappings: columnMappings,
     updateStyles: (styles: EditorStyles) => record({ styles }),
     addAnnotations: (annotations: FigureAnnotation[]) => record({ annotations }),
+    // With several groups, the user still has to mark the pairs. Only the panel changes until then.
+    acceptTest: ({ test, subjectColumn }: TestChoice, annotations: FigureAnnotation[]) =>
+      record(annotations.length > 0 || test === 'anova' ? { styles: { groupTest: test, testSubject: subjectColumn }, annotations } : 'draft'),
   } as unknown as FigureEditor;
   const toDraft = () => record('draft');
   const drafts: AnnotationDrafts = {

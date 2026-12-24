@@ -41,6 +41,10 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - Never change data, or what a figure claims, without the user. When the facts do not fit one answer, ask or stay silent.
 - Suggest a statistical test before any p-value is shown, and never because of a p-value.
 - Suggestions are fixed rules in the browser, with tests on example tables. They do not call an AI service.
+- `lib/charts/group-facts.ts` reads what a table says about groups: sizes, values far from the others, limits, and repeated subjects (`subjects.ts`).
+  `lib/charts/suggest-test.ts` makes one suggestion or one question from these facts. It never sees a p-value. Where a fact only raises a doubt,
+  it asks the user, because choosing a test with another test changes how often false results appear.
+- `lib/charts/compared-groups.ts` reads the groups for the facts, for the tests and for the charts, so all three use the same values.
 
 ## Rules that protect the science
 

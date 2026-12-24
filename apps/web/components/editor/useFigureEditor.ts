@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { TestChoice } from '@/lib/charts/suggest-test';
 import { readDraft, removeDraft, writeDraft } from '@/lib/figures/drafts';
 import { createFigureId, saveFigure, type SaveResult } from '@/lib/figures/storage';
 import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/types';
@@ -31,7 +32,7 @@ const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> 
   styles: {
     ...styles, ...X_RESET, ...Y_RESET, nameOrder: undefined,
     xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined, nameOffsets: undefined,
-    groupTest: undefined, pCorrection: undefined,
+    groupTest: undefined, testSubject: undefined, pCorrection: undefined,
     lowerScoreIsEvent: undefined,
   },
 });
@@ -53,6 +54,9 @@ const createActions = (change: ChangeFigure) => ({
     }, `styles: ${Object.keys(changes)}`, movement),
   moveNames: (moves: NameMove[], movement?: string) => change((figure) => moveNames(figure, moves), movement && 'names', movement),
   addAnnotations: (added: FigureAnnotation[]) => change(({ annotations }) => ({ annotations: [...annotations, ...added] })),
+  /** The test and its bracket are one step, so that one undo takes both back. */
+  acceptTest: ({ test, subjectColumn }: TestChoice, added: FigureAnnotation[]) =>
+    change(({ styles, annotations }) => ({ styles: { ...styles, groupTest: test, testSubject: subjectColumn }, annotations: [...annotations, ...added] })),
   removeAnnotation: (id: string) =>
     change(({ annotations }) => ({ annotations: annotations.filter((item) => item.id !== id) })),
   clearAnnotations: () => change(() => ({ annotations: [] })),

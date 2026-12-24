@@ -24,7 +24,7 @@ it('asks for the meaning of the errors when they come from a column', () => {
 it('offers categories and single bars for a bracket when bars are grouped', () => {
   const data = [{ dose: 'low', drug: 'A', value: 1 }, { dose: 'low', drug: 'B', value: 2 }, { dose: 'high', drug: 'A', value: 2 }];
   render(
-    <BracketPanel styles={{}} updateStyles={vi.fn()}
+    <BracketPanel chartType="bar-chart" annotations={[]} acceptTest={vi.fn()} styles={{}} updateStyles={vi.fn()}
       data={data} headers={['dose', 'drug', 'value']} mappings={{ x: 'dose', y: 'value', group: 'drug' }}
       addAnnotations={vi.fn()} updateDraft={vi.fn()} draft={{ group1: '', group2: '', label: '*', elevation: 30 }}
     />
