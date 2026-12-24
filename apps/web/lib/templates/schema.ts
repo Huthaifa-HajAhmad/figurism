@@ -26,7 +26,7 @@ export const TemplateSchema = z.object({
     ).optional(),
   }),
   detectionRules: z.object({
-    columnNameHints: z.record(z.array(z.string())),
+    columnNameHints: z.record(z.string(), z.array(z.string())),
     dataShapeHints: z.object({
       minRows: z.number().optional(),
       maxRows: z.number().optional(),

@@ -1,5 +1,5 @@
 import type { SavedFigure } from '@/lib/figures/types';
-import type { Saved } from '@/lib/storage/synced-list';
+import type { Saved } from '@/lib/storage/local-copies';
 import type { PanelRef, PaperContent, PaperFigure } from './schema';
 
 export type { PanelRef, PaperFigure } from './schema';

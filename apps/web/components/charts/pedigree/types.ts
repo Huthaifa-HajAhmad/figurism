@@ -91,6 +91,12 @@ export interface CanvasConfig {
   sibshipDropHeight: number;
 }
 
+/** The symbol of a stillbirth is smaller than the others. */
+export const STILLBIRTH_SIZE = 0.65;
+
+/** How far below the bar the lines to twins part. */
+export const TWIN_DROP = 16;
+
 export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
   nodeSize: 44,
   nodeStrokeColor: "#111827",

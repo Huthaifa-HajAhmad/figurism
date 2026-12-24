@@ -1,6 +1,6 @@
 import React from 'react';
 import { TabPanel } from '@/components/ui/Tabs';
-import { chartGroups } from '@/lib/charts/groups';
+import { chartGroups, smallestGroupSize } from '@/lib/charts/groups';
 import { AnnotationsTab } from './tabs/AnnotationsTab';
 import { AxesTab } from './tabs/AxesTab';
 import { DataTab } from './tabs/DataTab';
@@ -27,7 +27,10 @@ export function PartSettings({ editor, drafts, part, paperColors, className }: P
       {part === 'data' && <DataTab {...editor} />}
       {part === 'axes' && <AxesTab {...editor} />}
       {part === 'marks' && (
-        <MarksTab {...editor} groupCount={chartGroups(chartType, data, mappings).length} errorColumn={mappings.yError} paperColors={paperColors} />
+        <MarksTab
+          {...editor} groupCount={chartGroups(chartType, data, mappings).length} smallestGroup={smallestGroupSize(chartType, data, mappings)}
+          errorColumn={mappings.yError} paperColors={paperColors}
+        />
       )}
       {part === 'annotations' && <AnnotationsTab editor={editor} drafts={drafts} />}
       {part === 'margins' && <MarginsTab {...editor} />}

@@ -34,7 +34,7 @@ const MARK_CHARTS: Case[] = [
   ['line', LineChart, { x: 'x', y: 'v' }, (v, x) => ({ x, v })],
   ['volcano', VolcanoPlot, { x: 'log2fc', y: 'v' }, (v, x) => ({ log2fc: x, v })],
   ['Manhattan', ManhattanPlot, { chromosome: 'c', position: 'x', pvalue: 'v' }, (v, x) => ({ c: 1, x, v })],
-  ['lollipop', MutationLollipop, { pos: 'x', count: 'v' }, (v, x) => ({ x, v })],
+  ['lollipop', MutationLollipop, { pos: 'x', count: 'v' }, (v, x) => ({ x, v, protein_length: 5 })],
 ];
 
 /** These charts calculate a mean, a box, a shape or an area, which needs exact values. */

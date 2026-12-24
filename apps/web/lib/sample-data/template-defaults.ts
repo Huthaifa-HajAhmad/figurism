@@ -79,13 +79,13 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
     case 'mutation-lollipop':
     case 'lollipop':
       return [
-        { pos: 175, count: 48, hgvsp: 'p.R175H', mutation_type: 'missense', domain: 'DBD' },
-        { pos: 196, count: 18, hgvsp: 'p.R196*', mutation_type: 'nonsense', domain: 'DBD' },
-        { pos: 213, count: 14, hgvsp: 'p.Y213*', mutation_type: 'nonsense', domain: 'DBD' },
-        { pos: 248, count: 62, hgvsp: 'p.R248Q', mutation_type: 'missense', domain: 'DBD' },
-        { pos: 273, count: 55, hgvsp: 'p.R273H', mutation_type: 'missense', domain: 'DBD' },
-        { pos: 282, count: 28, hgvsp: 'p.R282W', mutation_type: 'missense', domain: 'DBD' },
-        { pos: 342, count: 9, hgvsp: 'p.R342fs', mutation_type: 'frameshift', domain: 'OD' },
+        { pos: 175, count: 48, hgvsp: 'p.R175H', mutation_type: 'missense', domain: 'DBD', domain_start: 102, domain_end: 292, protein_length: 393 },
+        { pos: 196, count: 18, hgvsp: 'p.R196*', mutation_type: 'nonsense', domain: 'DBD', domain_start: 102, domain_end: 292, protein_length: 393 },
+        { pos: 213, count: 14, hgvsp: 'p.Y213*', mutation_type: 'nonsense', domain: 'DBD', domain_start: 102, domain_end: 292, protein_length: 393 },
+        { pos: 248, count: 62, hgvsp: 'p.R248Q', mutation_type: 'missense', domain: 'DBD', domain_start: 102, domain_end: 292, protein_length: 393 },
+        { pos: 273, count: 55, hgvsp: 'p.R273H', mutation_type: 'missense', domain: 'DBD', domain_start: 102, domain_end: 292, protein_length: 393 },
+        { pos: 282, count: 28, hgvsp: 'p.R282W', mutation_type: 'missense', domain: 'DBD', domain_start: 102, domain_end: 292, protein_length: 393 },
+        { pos: 342, count: 9, hgvsp: 'p.R342fs', mutation_type: 'frameshift', domain: 'OD', domain_start: 325, domain_end: 356, protein_length: 393 },
       ];
 
     case 'volcano-plot':
@@ -221,21 +221,21 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
     case 'radar-comparison':
     case 'radar':
       return [
-        { metric: 'Accuracy', method: 'DeepVariant', score: 0.98 },
-        { metric: 'Sensitivity', method: 'DeepVariant', score: 0.96 },
-        { metric: 'Specificity', method: 'DeepVariant', score: 0.99 },
-        { metric: 'F1-Score', method: 'DeepVariant', score: 0.97 },
-        { metric: 'AUROC', method: 'DeepVariant', score: 0.99 },
-        { metric: 'Accuracy', method: 'GATK4-HC', score: 0.93 },
-        { metric: 'Sensitivity', method: 'GATK4-HC', score: 0.89 },
-        { metric: 'Specificity', method: 'GATK4-HC', score: 0.95 },
-        { metric: 'F1-Score', method: 'GATK4-HC', score: 0.91 },
-        { metric: 'AUROC', method: 'GATK4-HC', score: 0.94 },
-        { metric: 'Accuracy', method: 'Clair3', score: 0.95 },
-        { metric: 'Sensitivity', method: 'Clair3', score: 0.92 },
-        { metric: 'Specificity', method: 'Clair3', score: 0.96 },
-        { metric: 'F1-Score', method: 'Clair3', score: 0.93 },
-        { metric: 'AUROC', method: 'Clair3', score: 0.96 },
+        { metric: 'Accuracy', method: 'Method A', score: 0.98 },
+        { metric: 'Sensitivity', method: 'Method A', score: 0.96 },
+        { metric: 'Specificity', method: 'Method A', score: 0.99 },
+        { metric: 'F1-Score', method: 'Method A', score: 0.97 },
+        { metric: 'AUROC', method: 'Method A', score: 0.99 },
+        { metric: 'Accuracy', method: 'Method B', score: 0.93 },
+        { metric: 'Sensitivity', method: 'Method B', score: 0.89 },
+        { metric: 'Specificity', method: 'Method B', score: 0.95 },
+        { metric: 'F1-Score', method: 'Method B', score: 0.91 },
+        { metric: 'AUROC', method: 'Method B', score: 0.94 },
+        { metric: 'Accuracy', method: 'Method C', score: 0.95 },
+        { metric: 'Sensitivity', method: 'Method C', score: 0.92 },
+        { metric: 'Specificity', method: 'Method C', score: 0.96 },
+        { metric: 'F1-Score', method: 'Method C', score: 0.93 },
+        { metric: 'AUROC', method: 'Method C', score: 0.96 },
       ];
 
     case 'composition-breakdown':

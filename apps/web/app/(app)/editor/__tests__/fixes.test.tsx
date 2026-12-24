@@ -8,7 +8,7 @@ import { findProblems } from '@/test/accessibility';
 import EditorClient from '../EditorClient';
 
 vi.mock('@/lib/figures/storage', () => ({
-  getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], isComplete: true }), saveFigure: vi.fn(),
+  createFigureId: () => 'new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], isComplete: true }), saveFigure: vi.fn(),
 }));
 
 beforeEach(async () => {

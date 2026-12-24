@@ -7,6 +7,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
 import { useDataStore } from '@/stores/data-store';
 import { ColumnTypeEditor } from './ColumnTypeEditor';
+import { ReadingOptions } from './ReadingOptions';
 import { SheetPicker } from './SheetPicker';
 import Link from 'next/link';
 
@@ -32,6 +33,8 @@ export function DataPreview() {
           </div>
         </div>
       </div>
+
+      <ReadingOptions />
 
       {parsedData.parseErrors.length > 0 && (
         <Notice tone="warning" role="status">

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const { figure, auth } = vi.hoisted(() => ({
@@ -21,17 +21,21 @@ vi.mock('@/lib/prisma', () => ({ default: { figure } }));
 
 import { GET as listFigures, POST } from '../route';
 import { DELETE, GET, PUT } from '../[id]/route';
+import { MAX_REQUESTS_PER_MINUTE } from '@/lib/api/request-limit';
+import { MAX_FIGURE_BYTES } from '@/lib/figures/read-figure-input';
 
 const aliceFigure = {
   id: 'fig_alice',
   title: 'Alice figure',
   templateId: 'bar-chart',
-  dataSnapshot: { headers: ['a'], rows: [[1]] },
+  dataSnapshot: { headers: ['a'], rows: [[1]], isPersonalDataReviewed: true },
   editorState: { journalPreset: 'gim' },
   createdAt: new Date('2026-01-01'),
   updatedAt: new Date('2026-01-02'),
   userId: 'alice',
 };
+
+const reviewed = { headers: ['a'], rows: [[1]], isPersonalDataReviewed: true };
 
 const context = { params: Promise.resolve({ id: aliceFigure.id }) };
 
@@ -94,7 +98,7 @@ describe('a figure can only be reached by its owner', () => {
   it('refuses to change it for another user, by PUT or by POST with the same id', async () => {
     signInAs('mallory');
     const put = await PUT(request('PUT', { title: 'stolen' }), context);
-    const post = await POST(request('POST', { id: 'fig_alice', title: 'stolen', templateId: 'bar-chart' }));
+    const post = await POST(request('POST', { id: 'fig_alice', title: 'stolen', templateId: 'bar-chart', dataSnapshot: reviewed }));
     expect([put.status, post.status]).toEqual([404, 404]);
     expect(figure.update).not.toHaveBeenCalled();
     expect(figure.upsert).not.toHaveBeenCalled();
@@ -110,13 +114,71 @@ describe('saving', () => {
   it('keeps the id the browser chose, so the local and server copies stay the same figure', async () => {
     signInAs('alice');
     figure.findUnique.mockResolvedValue(null);
-    await POST(request('POST', { id: 'fig_new', title: 'New', templateId: 'bar-chart' }));
+    await POST(request('POST', { id: 'fig_new', title: 'New', templateId: 'bar-chart', dataSnapshot: reviewed }));
     expect(figure.upsert.mock.calls[0][0].create).toMatchObject({ id: 'fig_new', userId: 'alice' });
   });
 
   it('answers 400 for a body that is not a figure', async () => {
     signInAs('alice');
     expect((await POST(request('POST', { title: 42 }))).status).toBe(400);
+    expect((await POST(request('POST', []))).status).toBe(400);
+    expect((await PUT(request('PUT', ['text']), context)).status).toBe(400);
+  });
+
+  it('answers 413 for a figure above the size limit, and does not store it', async () => {
+    signInAs('alice');
+    const large = { title: 'Large', dataSnapshot: { headers: ['a'], rows: [['x'.repeat(MAX_FIGURE_BYTES)]] } };
+    const post = await POST(request('POST', large));
+    const put = await PUT(request('PUT', large), context);
+    expect([post.status, put.status]).toEqual([413, 413]);
+    expect(figure.upsert).not.toHaveBeenCalled();
+    expect(figure.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a figure when the user has not decided about personal data in it', async () => {
+    signInAs('alice');
+    const undecided = { title: 'New', dataSnapshot: { headers: ['name'], rows: [['A']] } };
+    const answers = [
+      await POST(request('POST', undecided)),
+      await POST(request('POST', { ...undecided, dataSnapshot: { ...undecided.dataSnapshot, isPersonalDataReviewed: 'yes' } })),
+      await PUT(request('PUT', undecided), context),
+    ];
+    expect(answers.map(({ status }) => status)).toEqual([422, 422, 422]);
+    expect(figure.upsert).not.toHaveBeenCalled();
+    expect(figure.update).not.toHaveBeenCalled();
+  });
+
+  it('measures the size itself, because a request does not have to tell its length', async () => {
+    signInAs('alice');
+    const part = new TextEncoder().encode('x'.repeat(1024 * 1024));
+    let sent = 0;
+    const body = new ReadableStream({ pull: (controller) => { sent += 1; controller.enqueue(part); } });
+    const endless = new NextRequest('http://localhost/api/figures', { method: 'POST', body, duplex: 'half' } as ConstructorParameters<typeof NextRequest>[1]);
+    expect((await POST(endless)).status).toBe(413);
+    expect(sent).toBeLessThan(10);
+  });
+});
+
+describe('the number of requests', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('is limited for each user, for reading and for saving, and starts again after a minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime('2030-01-01T10:00:00Z');
+    figure.findMany.mockResolvedValue([]);
+    signInAs('eager');
+    for (let i = 0; i < MAX_REQUESTS_PER_MINUTE; i += 1) expect((await listFigures()).status).toBe(200);
+
+    const refused = await listFigures();
+    expect([refused.status, refused.headers.get('Retry-After')]).toEqual([429, '60']);
+    expect((await POST(request('POST', { title: 'New', dataSnapshot: reviewed }))).status).toBe(429);
+    expect((await GET(request('GET'), context)).status).toBe(429);
+
+    signInAs('alice');
+    expect((await listFigures()).status).toBe(200);
+    signInAs('eager');
+    vi.setSystemTime('2030-01-01T10:01:00Z');
+    expect((await listFigures()).status).toBe(200);
   });
 });
 
@@ -124,4 +186,12 @@ it('reports a database failure instead of pretending the user has no figures', a
   signInAs('alice');
   figure.findMany.mockRejectedValue(new Error('database is down'));
   expect((await listFigures()).status).toBe(500);
+});
+
+it('tells the browser whose figures these are, so that it can sort out its own copies', async () => {
+  signInAs('alice');
+  figure.findMany.mockResolvedValue([aliceFigure]);
+  expect(await (await listFigures()).json()).toMatchObject({ userId: 'alice', figures: [{ id: 'fig_alice' }] });
+  signInAs(null);
+  expect(await (await listFigures()).json()).toEqual({ userId: null, figures: [] });
 });

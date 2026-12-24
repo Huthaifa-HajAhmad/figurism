@@ -3,7 +3,7 @@ import type { LegendItem } from "../chart-legend";
 import { textWidth } from "../chart-notes";
 import { layoutFrame, type FrameLayout } from "../frame-layout";
 import { makeRoomForLabels } from "./label-room";
-import { placeNotes, type PlacedNote } from "./notes";
+import { findLargestNoteScale, placeNotes, type PlacedNote } from "./notes";
 import { layoutLabels } from "./person-labels";
 import { isSameRow } from "./rows";
 import { describeTree, type Tree } from "./tree-geometry";
@@ -12,7 +12,7 @@ import type { PedigreeNode, People } from "./types";
 /** The smallest text in the figure: 7 pixels are 5.25 pt. Nature Genetics asks for 5 pt or more. */
 const SMALLEST_TEXT = 7;
 const SIDE_MARGIN = 8;
-/** The space above the tree when the figure has no title. */
+/** The space above the tree when the figure has no title and no note. */
 const TOP_MARGIN = 10;
 /** How far the marks of a person go beyond the symbol: the arrow of the proband on the left, "SB" on the right. */
 const MARK_ROOM = { left: 28, right: 18, top: 6 };
@@ -63,14 +63,19 @@ function placeTree(people: People, labelScale: number): PlacedTree {
   return { tree, notes, box: findBox(tree, notes) };
 }
 
-/** How much larger the labels can get before those of two people next to each other touch. */
+/** The labels are at most this much larger. Then a name is about as high as the symbol of its person. */
+const LARGEST_LABEL_SCALE = 3.5;
+/** Symbols of this size in pixels (2.6 mm) can still be told apart in print. */
+const SMALLEST_SYMBOL = 10;
+
+/** How much larger the labels can get before those of two people next to each other touch, or a word of a note has to be broken. */
 function findLargestLabelScale(people: People): number {
   const { nodes } = people;
   const widths = nodes.map((node) => labelWidth(node, people));
   const scales = nodes.flatMap((node, i) =>
     nodes.flatMap((other, j) => (other.x > node.x && isSameRow(node.y, other.y) ? [(other.x - node.x) / ((widths[i] + widths[j]) / 2 + 4)] : []))
   );
-  return Math.max(1, Math.min(...scales));
+  return Math.max(1, Math.min(LARGEST_LABEL_SCALE, findLargestNoteScale(people), ...scales));
 }
 
 /** Puts the tree into the middle of the frame. It is made smaller when it does not fit, but never larger. */
@@ -85,22 +90,30 @@ function fitInto(frame: FrameLayout, placed: PlacedTree): FittedTree {
   };
 }
 
+/** Larger labels make the tree smaller. That is worth it while the symbols stay large enough, or lose less than the labels win. */
+function isWorthIt(before: FittedTree, after: FittedTree): boolean {
+  const labelSize = ({ scale, tree }: FittedTree) => scale * tree.config.labelScale;
+  return after.scale * after.tree.config.nodeSize >= SMALLEST_SYMBOL || labelSize(after) / labelSize(before) >= before.scale / after.scale;
+}
+
 /** Makes the labels larger until they can be read in print. Larger labels need more room, so this takes a few rounds. */
 function enlargeLabels(people: People, frame: FrameLayout, smallestLabel: number, largestScale: number): FittedTree {
-  let labelScale = 1;
-  let fitted = fitInto(frame, placeTree(people, labelScale));
-  for (let round = 0; round < 6; round++) {
-    const wanted = Math.min(largestScale, SMALLEST_TEXT / (smallestLabel * fitted.scale));
+  let fitted = fitInto(frame, placeTree(people, 1));
+  let limit = largestScale;
+  for (let round = 0; round < 8; round++) {
+    const { labelScale } = fitted.tree.config;
+    const wanted = Math.min(limit, SMALLEST_TEXT / (smallestLabel * fitted.scale));
     if (wanted <= labelScale * 1.01) break;
-    labelScale = wanted;
-    fitted = fitInto(frame, placeTree(people, labelScale));
+    const next = fitInto(frame, placeTree(people, wanted));
+    if (isWorthIt(fitted, next)) fitted = next;
+    else limit = Math.sqrt(labelScale * wanted); // Too large: try a step of half the size.
   }
   return fitted;
 }
 
 /** Finds the place and the size of a family tree in the figure. The legend goes where it leaves the larger tree. */
 export function fitTree(people: People, size: { width: number; height: number }, styles: EditorStyles, legend: LegendItem[]): FittedTree {
-  const hasTitle = Boolean(styles.title || styles.panelLetter);
+  const hasTitle = Boolean(styles.title || styles.panelLetter || styles.dataNote);
   const margins = {
     ...styles,
     marginTop: hasTitle ? styles.marginTop ?? 45 : TOP_MARGIN,

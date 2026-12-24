@@ -4,10 +4,7 @@ import { connectMark } from "../row-marks";
 import { layoutLabels, type PersonLabel } from "./person-labels";
 import { PersonMarks } from "./PersonMarks";
 import { PersonSymbol } from "./PersonSymbol";
-import type { CanvasConfig, PedigreeNode } from "./types";
-
-/** The symbol of a stillbirth is smaller than the others. */
-const STILLBIRTH_SIZE = 0.65;
+import { STILLBIRTH_SIZE, type CanvasConfig, type PedigreeNode } from "./types";
 
 const LABEL_LOOK: Record<PersonLabel["kind"], React.SVGAttributes<SVGTextElement>> = {
   name: { fontWeight: "600", fill: "#111827" },

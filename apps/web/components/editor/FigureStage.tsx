@@ -5,6 +5,7 @@ import { Stage } from '@/components/workspace/Stage';
 import { describeSize } from '@/lib/charts/resolve-dimensions';
 import { findRow } from '@/components/charts/row-marks';
 import type { Row } from '@/lib/charts/values';
+import { DraftNotice } from './DraftNotice';
 import { findPart } from './figure-parts';
 import type { EditorTab } from './TabBar';
 import type { DrawnChart } from './useEditorPage';
@@ -27,28 +28,28 @@ interface FigureStageProps {
 }
 
 /** A chart draws itself again whenever it gets a new object, so it keeps the same one until the figure changes. */
-function useChartElement({ chartType, data, canvasData, figureTitle, mappings, annotations }: FigureEditor, { styles, size: { width, height } }: FigureStageProps['drawn']) {
+function useChartElement({ chartType, data, canvasData, isCut, figureTitle, mappings, annotations }: FigureEditor, { styles, size: { width, height } }: FigureStageProps['drawn']) {
   return useMemo(() => (
     <ChartRenderer
       templateId={chartType}
       data={data}
-      config={{ title: figureTitle, mappings, canvasData, showGrid: styles.showGrid !== false }}
+      config={{ title: figureTitle, mappings, canvasData, isCut, showGrid: styles.showGrid !== false }}
       styles={styles}
       annotations={annotations}
       width={width}
       height={height}
     />
-  ), [chartType, data, figureTitle, mappings, canvasData, styles, annotations, width, height]);
+  ), [chartType, data, figureTitle, mappings, canvasData, isCut, styles, annotations, width, height]);
 }
 
 export function FigureStage({ editor, drawn, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
-  const { isMissing, isExample } = editor;
+  const { status, openedDraft, discardDraft, isExample } = editor;
   const chart = useChartElement(editor, drawn);
   const drag = useFigureDrag(canvasRef, editor);
-  if (isMissing) {
+  if (status !== 'ready') {
     return (
-      <p className="grid h-full place-items-center p-8 text-center text-sm text-text-secondary">
-        This figure could not be found. It may have been deleted, or it was saved in another browser.
+      <p role="status" className="grid h-full place-items-center p-8 text-center text-sm text-text-secondary">
+        {status === 'loading' ? 'The figure is loading.' : 'This figure could not be found. It may have been deleted, or it was saved in another browser.'}
       </p>
     );
   }
@@ -67,11 +68,16 @@ export function FigureStage({ editor, drawn, zoom, onZoomChange, canvasRef, onPr
       size={describeSize(drawn.size)}
       zoom={zoom}
       onZoomChange={onZoomChange}
-      notice={isExample && (
-        <p role="status" className="mb-4 rounded-md bg-warning-light px-3 py-2 text-sm text-warning">
-          This figure shows example data, not your own. <Link href="/upload" className="font-semibold underline">Upload your data</Link>
-        </p>
-      )}
+      notice={
+        <>
+          {openedDraft && <DraftNotice draft={openedDraft} onDiscard={discardDraft} />}
+          {isExample && (
+            <p role="status" className="mb-4 rounded-md bg-warning-light px-3 py-2 text-sm text-warning">
+              This figure shows example data, not your own. <Link href="/upload" className="font-semibold underline">Upload your data</Link>
+            </p>
+          )}
+        </>
+      }
     >
       {/* The mouse has this short way. The keyboard opens the same settings with the list of parts. */}
       <div className="relative">

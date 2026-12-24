@@ -21,7 +21,7 @@ export function crossingsOfDrop({ loops, families }: Tree, x: number, top: numbe
     ...loops.filter(({ edge, left, right }) => edge.id !== ownEdgeId && isInside(x, left.x, right.x, -1)).map(({ y }) => y),
     ...families.flatMap(({ startX, barLeft, barRight, barY, stepY }) => {
       const center = (barLeft + barRight) / 2;
-      const isOnBar = isInside(x, Math.min(startX, barLeft), Math.max(startX, barRight), 1);
+      const isOnBar = stepY === undefined ? isInside(x, Math.min(startX, barLeft), Math.max(startX, barRight), 1) : isInside(x, barLeft, barRight, 1);
       const isOnStep = stepY !== undefined && isInside(x, Math.min(startX, center), Math.max(startX, center), 1);
       return [...(isOnBar ? [barY] : []), ...(isOnStep ? [stepY] : [])];
     }),

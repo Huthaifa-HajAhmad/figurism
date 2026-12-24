@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** A paper holds texts and settings but no tables, so this is far more than one needs. */
+export const MAX_PAPER_BYTES = 1024 * 1024;
+
 /** A panel names its chart and holds no data, so a table exists only once and personal data is removed in one place. */
 const panelSchema = z.object({
   id: z.string().min(1).max(100),
@@ -17,12 +20,12 @@ const figureSchema = z.object({
   layoutGrid: z.enum(['1x1', '1x2', '2x1', '2x2', '1_top_2_bottom', '2_top_1_bottom', '2x3', '3x1', '1x3', '3x2', '1_track_2_bottom']),
   /** How many columns of the journal page the figure uses. */
   columns: z.enum(['one', 'two']),
-  gap: z.number(),
-  canvasHeight: z.number().positive(),
-  splitRatioRow: z.number(),
-  splitRatioCol: z.number(),
+  gap: z.number().min(0).max(100),
+  canvasHeight: z.number().min(50).max(3000),
+  splitRatioRow: z.number().min(0).max(1),
+  splitRatioCol: z.number().min(0).max(1),
   panelLetterFormat: z.enum(['(A)', 'A', 'Fig. 1A', 'a', 'A.', 'Panel A', '[A]', '(a)']),
-  panelLetterFontSize: z.number().positive(),
+  panelLetterFontSize: z.number().min(4).max(100),
   panelLetterFontFamily: z.enum(['serif', 'sans']),
   /** One legend below the panels instead of one legend in each panel. */
   sharedLegend: z.boolean(),

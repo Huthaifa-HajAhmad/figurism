@@ -2,6 +2,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { createPaper } from '@/lib/papers/paper';
+import { MAX_PAPER_BYTES } from '@/lib/papers/schema';
 
 const { paper, auth } = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -60,4 +61,17 @@ it('stores no other fields, so that no table can come in with a panel', async ()
   mine.figures[0].panels = [{ id: 'p', slotIndex: 0, chartId: 'fig_1', data: [{ name: 'Jane' }] } as never];
   await POST(request('POST', mine));
   expect(JSON.stringify(paper.upsert.mock.calls[0][0])).not.toContain('Jane');
+});
+
+it.each([
+  ['a gap that leaves no room', { gap: 1e9 }], ['a height that no page has', { canvasHeight: 1e300 }], ['giant letters', { panelLetterFontSize: 1e9 }],
+])('refuses %s', async (_, wrong) => {
+  signInAs('bob');
+  const mine = createPaper('Bob paper', 'gim');
+  expect((await POST(request('POST', { ...mine, figures: [{ ...mine.figures[0], ...wrong }] }))).status).toBe(400);
+});
+
+it('refuses a request that is far larger than a paper', async () => {
+  signInAs('bob');
+  expect((await POST(request('POST', { text: 'x'.repeat(MAX_PAPER_BYTES) }))).status).toBe(413);
 });

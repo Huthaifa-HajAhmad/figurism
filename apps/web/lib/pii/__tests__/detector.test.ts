@@ -131,6 +131,10 @@ describe('PII Detector', () => {
       ['of doctors', ['doctor'], [['Dr. Ann Lee'], ['Prof. Tim Fox']]],
       ['of doctors in small letters', ['treating_physician'], [['anna schmidt'], ['peter novak']]],
       ['with a title in any column', ['seen_by'], [['Dr. Lee'], ['Dr. Fox']]],
+      ['that repeat, because a doctor sees many patients', ['treating_physician'], [['anna schmidt'], ['peter novak'], ['anna schmidt'], ['peter novak'], ['anna schmidt']]],
+      ['with a title in capital or small letters', ['seen_by'], [['DR. LEE'], ['dr. ann lee']]],
+      ['with a title and a degree', ['seen_by'], [['Prof. Tim Fox, PhD']]],
+      ['with a title and a small word', ['seen_by'], [['Dr. van der Berg']]],
     ])('finds person names %s', (_, headers, rows) => {
       expect(detectPii(headers, rows).matches.map(({ columnIndex, piiType }) => [columnIndex, piiType])).toEqual([[0, 'NAME']]);
     });
@@ -150,4 +154,12 @@ describe('PII Detector', () => {
       expect(detectPii(['admitted'], [[new Date('2024-02-01T10:00:00Z')]]).matches[0]?.piiType).toBe('DATE');
     });
   });
+});
+
+it.each(['Sepsis 12', 'Marfan 19', 'Febrile 02', 'Decubitus 04'])('does not take the diagnosis "%s" for a month', (diagnosis) => {
+  expect(detectPii(['diagnosis'], [[diagnosis], ['Diabetes'], ['Asthma']]).matches).toEqual([]);
+});
+
+it.each(['Sept 2019', '3 March 2019', 'Januar 2019', 'Dec 98'])('finds the date "%s"', (date) => {
+  expect(detectPii(['diagnosis'], [[date]]).matches).toMatchObject([{ piiType: 'DATE' }]);
 });

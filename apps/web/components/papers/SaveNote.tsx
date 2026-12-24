@@ -5,6 +5,8 @@ const TEXTS = {
   saving: 'Saving…',
   account: 'Saved to your account',
   browser: 'Saved in this browser',
+  'needs-review': 'Saved in this browser',
+  'too-large': 'Too large for your account, saved in this browser',
   failed: 'Not saved: the browser storage is full',
 };
 

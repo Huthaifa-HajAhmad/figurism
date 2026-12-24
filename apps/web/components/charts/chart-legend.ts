@@ -10,6 +10,8 @@ export interface LegendItem {
 
 /** The place of one legend item: the middle of its first line, at the left end of its colour mark. */
 export interface LegendPlace {
+  /** The whole name. A name that is wider than the figure is broken into lines. */
+  label: string;
   lines: string[];
   color: string;
   x: number;
@@ -21,7 +23,7 @@ export const SMALLEST_PLOT = 0.3;
 
 export const LEGEND_FONT_SIZE = 11;
 export const TEXT_START = 19;
-const LINE_HEIGHT = 15;
+export const LINE_HEIGHT = 15;
 /** The distance between two items: below each other on the right side, and next to each other above the plot. */
 const ITEM_HEIGHT = 18;
 const ITEM_GAP = 14;
@@ -36,7 +38,7 @@ export function legendRoom(items: LegendItem[], figureWidth: number, left: numbe
 /** Puts the items below each other, to the right of the plot. Many items move closer together to stay in the figure. */
 export function placeBeside(items: LegendItem[], plotWidth: number, height: number): LegendPlace[] {
   const step = Math.min(ITEM_HEIGHT, (height - EDGE) / items.length);
-  return items.map(({ label, color }, index) => ({ lines: [label], color, x: plotWidth + 12, y: index * step + EDGE }));
+  return items.map(({ label, color }, index) => ({ label, lines: [label], color, x: plotWidth + 12, y: index * step + EDGE }));
 }
 
 /** Fills rows from left to right over the whole width of the figure. A name that is wider than the figure gets several lines. */
@@ -47,7 +49,7 @@ export function placeAbove(items: LegendItem[], figureWidth: number): { places: 
     const lines = breakIntoLines(label, right - EDGE - TEXT_START, textWidth(["m"], LEGEND_FONT_SIZE));
     const width = TEXT_START + textWidth(lines, LEGEND_FONT_SIZE);
     if (x > EDGE && x + width > right) [x, top, rowHeight] = [EDGE, top + rowHeight, 0];
-    const place = { lines, color, x, y: top + LINE_HEIGHT / 2 };
+    const place = { label, lines, color, x, y: top + LINE_HEIGHT / 2 };
     x += width + ITEM_GAP;
     rowHeight = Math.max(rowHeight, lines.length * LINE_HEIGHT);
     return place;

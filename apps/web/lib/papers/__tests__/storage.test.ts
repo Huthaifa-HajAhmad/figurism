@@ -1,6 +1,7 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPaper } from '../paper';
-import { getPaper, savePaper } from '../storage';
+import { listUnsavedWork, removeAccountCopies } from '@/lib/figures/local-copies';
+import { getPaper, getPapers, savePaper } from '../storage';
 
 beforeEach(() => {
   localStorage.clear();
@@ -45,4 +46,52 @@ it.each([
   ));
   await savePaper({ ...stored, title: 'Changed here' });
   expect((await getPaper(paper.id))?.title).toBe('Changed here');
+});
+
+describe('the papers of an account', () => {
+  let user: string | null;
+  let onServer: Map<string, unknown>;
+  const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  beforeEach(() => {
+    user = 'ann';
+    onServer = new Map();
+    vi.stubGlobal('fetch', vi.fn(async (address: string, options: RequestInit = {}) => {
+      if (address === '/api/auth/session') return answer(user && { user: { id: user } });
+      if (!user) return answer({}, 401);
+      if (options.method === 'POST') {
+        const paper = JSON.parse(options.body as string);
+        onServer.set(paper.id, paper);
+        return answer({ paper, persisted: true });
+      }
+      if (address === '/api/papers') return answer({ papers: [...onServer.values()], userId: user });
+      const paper = onServer.get(address.replace('/api/papers/', ''));
+      return answer({ paper }, paper ? 200 : 404);
+    }));
+  });
+  const titles = async () => (await getPapers()).items.map(({ title }) => title);
+
+  it('leave the browser when the user signs out, and are not shown to the next user', async () => {
+    await savePaper(createPaper('Of Ann', 'gim'));
+    onServer.clear();
+    user = null;
+    expect(await titles()).toEqual([]);
+    removeAccountCopies('ann');
+    expect(localStorage.getItem('figurism_papers_v1')).not.toContain('Of Ann');
+  });
+
+  it('do not come back after they were deleted on another computer', async () => {
+    const paper = createPaper('Deleted elsewhere', 'gim');
+    await savePaper(paper);
+    onServer.clear();
+    expect(await getPaper(paper.id)).toBeNull();
+    expect(await titles()).toEqual([]);
+  });
+
+  it('are named before signing out when the server never got them', async () => {
+    await savePaper(createPaper('Uploaded', 'gim'));
+    const online = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (address: string) => (address === '/api/papers' ? answer({}, 500) : online(address))));
+    await savePaper(createPaper('Only here', 'gim'));
+    expect(listUnsavedWork('ann').map(({ title }) => title)).toEqual(['Only here']);
+  });
 });

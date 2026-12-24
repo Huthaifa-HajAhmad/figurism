@@ -48,7 +48,7 @@ const EXAMPLES: Record<string, PanelContent> = Object.fromEntries(
 export function readChart(chart: SavedFigure): PanelContent {
   const known = contents.get(chart);
   if (known) return known;
-  const { isExample, headers, rows, canvasData } = chart.dataSnapshot;
+  const { isExample, headers, rows, canvasData, isCut } = chart.dataSnapshot;
   const content: PanelContent = {
     figureId: chart.id,
     title: isExample ? `${chart.title} (example)` : chart.title,
@@ -56,6 +56,7 @@ export function readChart(chart: SavedFigure): PanelContent {
     isExample: Boolean(isExample),
     data: rowsToRecords(headers, rows),
     canvasData,
+    isCut,
     columnMappings: chart.editorState?.columnMappings ?? {},
     styles: chart.editorState?.styles ?? {},
     annotations: chart.editorState?.annotations ?? [],

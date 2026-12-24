@@ -6,13 +6,16 @@ import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
-import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
+import { hasFeaturePoints, isComparison, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
+import { LineWidthField } from '../fields/LineWidthField';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
+import { SingleValuesField } from './SingleValuesField';
+import { LollipopMarks } from './LollipopMarks';
 import type { StyleControlsProps } from './types';
 
 /** One set of colors for all charts of a paper. */
@@ -28,22 +31,12 @@ interface MarksTabProps extends StyleControlsProps {
   canvasData?: CanvasData;
   /** The number of groups that get their own colour. */
   groupCount?: number;
+  /** The number of values in the smallest group, when the chart shows only a summary of each group. */
+  smallestGroup?: number | null;
   /** The column with the errors of a bar chart, when the table already holds them. */
   errorColumn?: string;
   /** Undefined when the chart uses its own colors. */
   paperColors?: PaperColors;
-}
-
-function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControlsProps, 'chartType'> & { label: string; max: number }) {
-  return (
-    <SliderField
-      label={label}
-      min={1}
-      max={max}
-      value={styles.lineWidth || 2}
-      onChange={(lineWidth) => updateStyles({ lineWidth })}
-    />
-  );
 }
 
 function PedigreeMarks({ styles, updateStyles, canvasData }: MarksTabProps) {
@@ -67,21 +60,6 @@ function PedigreeMarks({ styles, updateStyles, canvasData }: MarksTabProps) {
         checked={styles.showPhenotypes !== false}
         onChange={(showPhenotypes) => updateStyles({ showPhenotypes })}
       />
-    </>
-  );
-}
-
-function LollipopMarks({ styles, updateStyles }: StyleControlsProps) {
-  return (
-    <>
-      <SliderField
-        label="Lollipop Head Size"
-        min={3}
-        max={10}
-        value={styles.pointRadius || 4}
-        onChange={(pointRadius) => updateStyles({ pointRadius })}
-      />
-      <LineWidthField label="Pin Thickness" max={4} styles={styles} updateStyles={updateStyles} />
     </>
   );
 }
@@ -157,7 +135,7 @@ function VolcanoMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartT
   );
 }
 
-function GeneralMarks({ chartType, styles, updateStyles, errorColumn }: MarksTabProps) {
+function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGroup }: MarksTabProps) {
   return (
     <>
       {hasFeaturePoints(chartType) && (
@@ -180,6 +158,7 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn }: MarksTab
         />
       )}
       {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} errorColumn={errorColumn} />}
+      {isComparison(chartType) && <SingleValuesField styles={styles} updateStyles={updateStyles} smallestGroup={smallestGroup} />}
       {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'kaplan-meier' && (

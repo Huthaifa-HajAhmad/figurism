@@ -24,6 +24,7 @@ export interface ColumnProfile {
   categories?: string[];
 }
 
+import type { DecimalSign } from './cell-values';
 import type { CanvasData } from '@/components/charts/pedigree/types';
 
 export interface ParsedData {
@@ -35,9 +36,31 @@ export interface ParsedData {
   /** The sheet of an Excel file that this table comes from. */
   sheetName?: string;
   parseErrors: ParseError[];
+  /** True when the file was too large, so that only its first rows are here. */
+  isCut?: boolean;
   canvasData?: CanvasData;
+  /** How the text of the table was read. Excel and family tree files have no such choices. */
+  reading?: Reading;
   /** True when the user has already decided about the personal data that was found in this table. */
   isPersonalDataReviewed?: boolean;
+}
+
+/** What the user chose. Everything else is found automatically. */
+export interface ReadingChoice {
+  decimal?: DecimalSign;
+  /** For example "utf-8" or "windows-1252". */
+  encoding?: string;
+}
+
+export interface Reading {
+  /** The original, so that it can be read again in another way. */
+  source: File | string;
+  decimal: DecimalSign;
+  /** Pasted text has no encoding. */
+  encoding?: string;
+  chosen: ReadingChoice;
+  /** Why some numbers stayed text. They can repeat values of the table. */
+  hints: string[];
 }
 
 export interface ParseError {
@@ -45,9 +68,8 @@ export interface ParseError {
   message: string;
 }
 
-export interface ParseOptions {
+export interface ParseOptions extends ReadingChoice {
   delimiter?: string; // auto-detect if not specified
   hasHeader?: boolean; // default true
   maxRows?: number; // for preview, default all
-  encoding?: string; // default utf-8
 }

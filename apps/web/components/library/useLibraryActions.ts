@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useLibrary } from '@/components/papers/useLibrary';
 import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
 import { deleteFigure, duplicateFigure } from '@/lib/figures/storage';
+import { removeDraft, type Draft } from '@/lib/figures/drafts';
 import type { SavedFigure } from '@/lib/figures/types';
 import { addFigure, createFigureOfChart, createPaper, figureAddress, paperName, type Journal, type Paper } from '@/lib/papers/paper';
 import { deletePaper, savePaper } from '@/lib/papers/storage';
@@ -32,6 +33,11 @@ export function useLibraryActions() {
     },
     deletePaper: (paper: Paper) => {
       if (confirm(`Delete the paper "${paperName(paper)}" with its layouts and captions? Its charts stay in "Unsorted".`)) run(deletePaper(paper.id));
+    },
+    discardDraft: ({ id, title }: Draft) => {
+      if (!confirm(`Discard the unsaved changes of "${title}"? This cannot be undone.`)) return;
+      removeDraft(id);
+      library.reload();
     },
     charts: {
       onPutInto: (chart: SavedFigure, paper: Paper | undefined) => {

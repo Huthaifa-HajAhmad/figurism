@@ -1,10 +1,14 @@
 import Papa from 'papaparse';
-import type { ParsedData, ParseOptions, ParseError } from './types';
+import type { ParsedData, ParseOptions, ParseError, ReadingChoice } from './types';
+import { findDecimalSign, findUnreadNumber, readColumn } from './cell-values';
 import { inferColumnTypes } from './column-inference';
 import { parsePproData } from './ppro-parser';
+import { findEncoding, readBytes } from './text-encoding';
 
 const LARGE_FILE_BYTES = 10 * 1024 * 1024;
 const LARGE_FILE_ROWS = 10_000;
+/** The browser loads at most this much of a file. */
+const MOST_BYTES = 100 * 1024 * 1024;
 
 const PED_HEADERS = ['familyId', 'individualId', 'paternalId', 'maternalId', 'sex', 'affected'];
 const PED_SEX: Record<string, string> = { '1': 'male', '2': 'female' };
@@ -41,67 +45,66 @@ function parsePedText(text: string, fileName: string): ParsedData {
   };
 }
 
-/**
- * Common configuration for Papa Parse
- */
-function getPapaConfig(options?: ParseOptions) {
-  return {
-    delimiter: options?.delimiter || '', // auto-detect
-    header: options?.hasHeader !== false,
-    dynamicTyping: true,
-    skipEmptyLines: true,
-    preview: options?.maxRows || 0,
-    worker: false, // For simpler synchronous/Promise-based API in browser
-  };
+/** Says which columns look like numbers but stayed text, because 1,234 can be a decimal number or a thousand. */
+function describeUnreadNumbers(headers: string[], columns: unknown[][]): string[] {
+  return headers.flatMap((header, i) => {
+    const example = findUnreadNumber(columns[i]);
+    return example
+      ? [`Column "${header}": numbers such as ${example} stay text, because it is not clear if this file uses a point or a comma as the decimal sign. Choose the decimal sign to read them.`]
+      : [];
+  });
 }
 
-/**
- * Transforms Papa Parse results into our ParsedData format
- */
-function transformResult(
-  results: Papa.ParseResult<unknown>,
-  options?: ParseOptions,
-  fileName?: string
-): ParsedData {
-  let headers: string[] = [];
-  let rows: unknown[][] = [];
-  const parseErrors: ParseError[] = results.errors.map(err => ({
-    row: err.row ?? -1,
-    message: err.message,
-  }));
+/** Reads a table with columns that are separated by commas, tabs or semicolons. */
+function parseTable(text: string, source: File | string, options: ParseOptions, encoding?: string) {
+  const { data, errors, meta } = Papa.parse<Record<string, string | undefined>>(text, {
+    delimiter: options.delimiter ?? '', // found automatically
+    header: options.hasHeader !== false,
+    skipEmptyLines: true,
+    preview: options.maxRows ?? 0,
+  });
+  // Without a header row, a line is a list, and the keys are the positions in it.
+  const keys = meta.fields ?? Object.keys(data[0] ?? []);
+  const texts = keys.map((key) => data.map((line) => line[key]));
+  const decimal = options.decimal ?? findDecimalSign(texts);
+  const columns = texts.map((cells) => readColumn(cells, decimal, options.decimal !== undefined));
 
-  const hasHeader = options?.hasHeader !== false;
-
-  if (hasHeader) {
-    if (results.meta.fields) {
-      headers = results.meta.fields;
-      // When header is true, results.data is array of objects. We need to convert back to array of arrays.
-      rows = (results.data as Record<string, unknown>[]).map(row => {
-        return headers.map(header => row[header]);
-      });
-    } else {
-      // Fallback if fields are missing for some reason
-      headers = [];
-      rows = [];
-    }
-  } else {
-    // If no header, results.data is array of arrays
-    rows = results.data as unknown[][];
-    if (rows.length > 0) {
-      headers = rows[0].map((_, i) => `Column_${i + 1}`);
-    }
-  }
-
-  const columns = inferColumnTypes(headers, rows);
-
-  return {
+  const headers = meta.fields ?? keys.map((_, i) => `Column_${i + 1}`);
+  const rows = data.map((_, row) => columns.map((cells) => cells[row]));
+  const parsed: ParsedData = {
     headers,
     rows,
     rowCount: rows.length,
-    columns,
-    fileName,
-    parseErrors,
+    columns: inferColumnTypes(headers, rows),
+    parseErrors: errors.map(({ row, message }) => ({ row: row ?? -1, message })),
+    reading: {
+      source, decimal, encoding,
+      chosen: { decimal: options.decimal, encoding: options.encoding },
+      hints: options.decimal ? [] : describeUnreadNumbers(headers, columns),
+    },
   };
+  return { parsed, isShortened: meta.truncated };
+}
+
+/** Reads a text file. Of a very large file, only the first part is read, so that the browser stays fast. */
+async function parseTextFile(file: File, options: ParseOptions): Promise<ParsedData> {
+  const isLarge = file.size > LARGE_FILE_BYTES && !options.maxRows;
+  const isCut = file.size > MOST_BYTES;
+  const bytes = await readBytes(file, MOST_BYTES);
+  const encoding = options.encoding ?? findEncoding(bytes, isCut);
+  const text = new TextDecoder(encoding).decode(bytes);
+  // The last line of a cut file is not complete.
+  const lines = isCut ? text.slice(0, Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r'), 0)) : text;
+
+  const { parsed, isShortened } = parseTable(lines, file, isLarge ? { ...options, maxRows: LARGE_FILE_ROWS } : options, encoding);
+  const hasMoreRows = isLarge && (isShortened || isCut);
+  if (hasMoreRows) {
+    parsed.parseErrors.unshift({
+      row: -1,
+      message: `The file is larger than 10 MB. Only the first ${parsed.rowCount.toLocaleString('en-US')} rows were read.`,
+    });
+  }
+  return { ...parsed, fileName: file.name, isCut: hasMoreRows };
 }
 
 /**
@@ -109,7 +112,7 @@ function transformResult(
  * @param file The File object from an input element
  * @param options Parsing options
  */
-export async function parseFile(file: File, options?: ParseOptions): Promise<ParsedData> {
+export async function parseFile(file: File, options: ParseOptions = {}): Promise<ParsedData> {
   // Check if file is a Pedigree PRO (.ppro) or JSON file
   if (file.name.match(/\.(ppro|json)$/i)) {
     try {
@@ -136,30 +139,7 @@ export async function parseFile(file: File, options?: ParseOptions): Promise<Par
     return parsePedText(await file.text(), file.name);
   }
 
-  return new Promise((resolve, reject) => {
-    const isShortened = file.size > LARGE_FILE_BYTES && !options?.maxRows;
-    const parseOptions = isShortened ? { ...options, maxRows: LARGE_FILE_ROWS } : options;
-
-    const config = getPapaConfig(parseOptions);
-
-    Papa.parse(file, {
-      ...config,
-      encoding: options?.encoding || 'utf-8',
-      complete: (results) => {
-        const parsed = transformResult(results, parseOptions, file.name);
-        if (isShortened) {
-          parsed.parseErrors.push({
-            row: -1,
-            message: `The file is larger than 10 MB. Only the first ${LARGE_FILE_ROWS.toLocaleString('en-US')} rows were read.`,
-          });
-        }
-        resolve(parsed);
-      },
-      error: (error) => {
-        reject(error);
-      }
-    });
-  });
+  return parseTextFile(file, options);
 }
 
 /**
@@ -167,7 +147,7 @@ export async function parseFile(file: File, options?: ParseOptions): Promise<Par
  * @param text The string text to parse
  * @param options Parsing options
  */
-export function parseText(text: string, options?: ParseOptions): ParsedData {
+export function parseText(text: string, options: ParseOptions = {}): ParsedData {
   if (text.trim().startsWith('{')) {
     try {
       const pproResult = parsePproData(text);
@@ -187,7 +167,10 @@ export function parseText(text: string, options?: ParseOptions): ParsedData {
     }
   }
 
-  const config = getPapaConfig(options);
-  const results = Papa.parse(text, config as any) as unknown as Papa.ParseResult<unknown>;
-  return transformResult(results, options);
+  return parseTable(text, text, options).parsed;
+}
+
+/** Reads a table again, for example with another decimal sign. */
+export async function readSource(source: File | string, choice: ReadingChoice): Promise<ParsedData> {
+  return typeof source === 'string' ? parseText(source, choice) : parseFile(source, choice);
 }

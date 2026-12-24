@@ -11,10 +11,9 @@ export const figureInputSchema = z.object({
   templateId: z.string().min(1).max(100).default('bar-chart'),
   journalPreset: z.string().max(100).default(DEFAULT_PRESET),
   dataSnapshot: z
-    .object({ headers: z.array(z.string()), rows: z.array(z.array(z.unknown())) })
-    .passthrough()
+    .looseObject({ headers: z.array(z.string()), rows: z.array(z.array(z.unknown())) })
     .default({ headers: [], rows: [] }),
-  editorState: z.record(z.unknown()).default({}),
+  editorState: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type FigureInput = z.infer<typeof figureInputSchema>;

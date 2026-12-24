@@ -185,11 +185,22 @@
     {
       "id": "AAL-01",
       "title": "Make saved figures safe before accounts go online",
-      "state": "todo",
+      "state": "review",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Needed before anyone else gets an account:\n\n- a size limit for a saved figure\n- a function to delete an account with all its data\n- a figure deleted on one computer must not appear again on another one\n- no copies stay in the browser after signing out"
+      "desc": "Needed before anyone else gets an account:\n\n- a size limit for a saved figure\n- a function to delete an account with all its data\n- a figure deleted on one computer must not appear again on another one\n- no copies stay in the browser after signing out",
+      "notes": [
+        {
+          "at": "2026-12-24T13:08:26Z",
+          "by": "claude-code",
+          "text": "Size limit of 4 MB for a saved figure, measured by the server. The menu with the user's name can delete the account with all its figures. Figures deleted on another computer do not come back. Signing out removes the account's figures from the browser, and asks first when some are not in the account yet. No change to the database tables. Not tested with a real database and Google sign-in: that is AAL-02."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:05:57Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "AAL-02",
@@ -233,7 +244,7 @@
     {
       "id": "MN-01",
       "title": "Update packages with known problems",
-      "state": "todo",
+      "state": "review",
       "group": "MN",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -243,8 +254,17 @@
           "at": "2026-12-24T09:06:20Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T13:04:21Z",
+          "by": "claude-code",
+          "text": "zod 4.6.7 is in use, and semver and source-map-js have their fixed versions. pnpm audit --prod went from 9 to 6 entries. The rest waits for its maker: next 15.5.31 fixes the version postcss 8.4.31 (4 entries), and prisma 6.19.3 uses effect and deepmerge-ts (2 entries). They work only while the app is built, on the project's own files. Prisma 7 and Next 16 are large steps of their own."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T13:02:47Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-05",
@@ -369,11 +389,22 @@
     {
       "id": "DAP-02",
       "title": "Read identifiers, European numbers and older files correctly",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. The CSV reader changes the identifier 007 to 7, reads 3,14 as text, and damages names such as Müller in files that are not saved as UTF-8.\n\nFinished: identifiers keep their zeros, the user can choose the decimal sign, and the file encoding is detected or can be chosen."
+      "desc": "Bug. The CSV reader changes the identifier 007 to 7, reads 3,14 as text, and damages names such as Müller in files that are not saved as UTF-8.\n\nFinished: identifiers keep their zeros, the user can choose the decimal sign, and the file encoding is detected or can be chosen.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:02:29Z",
+          "by": "claude-code",
+          "text": "Identifiers such as 007 stay text. The decimal sign and the text encoding are found automatically and can be changed in the data preview. Numbers such as 1,234 stay text with a hint when the decimal sign is not clear. Known limit: in a file without any decimal point, a list such as 1,2 is read as 1.2; choose the point to keep it as text. All 1016 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T12:54:43Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "DAP-03",
@@ -448,16 +479,27 @@
     {
       "id": "NW-02",
       "title": "Group figures into papers",
-      "state": "todo",
+      "state": "doing",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "A paper holds its figures, one journal and one set of colours. This is the largest change below the surface: today each figure is saved on its own.\n\nTo decide: do existing figures go into one paper called \"Unsorted\", or does the user sort them once?\n\nFinished: figures belong to a paper, changing the colours of the paper changes all its figures, and no saved figure is lost."
+      "desc": "A paper holds its figures, one journal and one set of colours. This is the largest change below the surface: today each figure is saved on its own.\n\nTo decide: do existing figures go into one paper called \"Unsorted\", or does the user sort them once?\n\nFinished: figures belong to a paper, changing the colours of the paper changes all its figures, and no saved figure is lost.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:41:23Z",
+          "by": "claude-code",
+          "text": "Decided: figures that belong to no paper stay in a list called Unsorted. Built on the branch design/workspace-frame, now in code review."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:41:23Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-03",
       "title": "Build the workspace frame with the tool bar",
-      "state": "todo",
+      "state": "doing",
       "group": "NW",
       "deps": ["NW-01"],
       "at": "2026-12-24T11:33:34Z",
@@ -468,8 +510,17 @@
           "at": "2026-12-24T12:45:54Z",
           "by": "claude-code",
           "text": "Built on the branch design/workspace-frame: dock, focus, Go to, single keys with a switch, wide and small screens. It can be started and finished here once NW-01 is accepted."
+        },
+        {
+          "at": "2026-12-24T13:41:24Z",
+          "by": "claude-code",
+          "text": "NW-01 is accepted. Built on the branch design/workspace-frame, now in code review together with NW-02."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T13:41:24Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-04",
@@ -545,43 +596,80 @@
     {
       "id": "FG-12",
       "title": "Say when a lollipop figure guesses the protein length",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Bug. Without a length in the data, the figure takes the last mutation as a hint for the length of the protein, and it also guesses the borders of domains. Nothing in the figure says so.\n\nFinished: the length and the domain borders come from the user or the table, and a note names everything that is estimated."
+      "desc": "Bug. Without a length in the data, the figure takes the last mutation as a hint for the length of the protein, and it also guesses the borders of domains. Nothing in the figure says so.\n\nFinished: the length and the domain borders come from the user or the table, and a note names everything that is estimated.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:26:52Z",
+          "by": "claude-code",
+          "text": "The lollipop chart takes the protein length and the domain borders from the user or from columns of the table. What it has to estimate is named in a note under the title. Tested in protein.test.tsx and LollipopMarks.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:20:03Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-13",
       "title": "Use neutral names in the radar example",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "The example shows invented scores for real tools (DeepVariant, GATK4-HC, Clair3). Somebody could take them for results.\n\nFinished: the example compares Method A, B and C."
+      "desc": "The example shows invented scores for real tools (DeepVariant, GATK4-HC, Clair3). Somebody could take them for results.\n\nFinished: the example compares Method A, B and C.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:26:51Z",
+          "by": "claude-code",
+          "text": "The radar example now names its methods Method A, B and C, so it no longer claims results for real tools."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:20:01Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-14",
       "title": "Show the single values on bar, box and violin charts",
-      "state": "proposed",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Many journals ask for the single data points when groups are small. Today these charts show only the summary.\n\nFinished: the user can switch the points on, every value has one point, and points do not hide each other completely. For small groups the editor suggests it."
+      "desc": "Many journals ask for the single data points when groups are small. Today these charts show only the summary.\n\nFinished: the user can switch the points on, every value has one point, and points do not hide each other completely. For small groups the editor suggests it.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:43:32Z",
+          "by": "claude-code",
+          "text": "Bar, box and violin charts can show every value as a point. Points with similar values move sideways. A violin chart then shows median and quartiles as lines. The editor suggests the points when a group has fewer than 10 values. Tested in single-values.test.tsx and single-values-hint.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:38:39Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-15",
       "title": "Set axis limits, log scale, group order and group colours",
-      "state": "proposed",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently."
+      "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently.",
+      "started": {
+        "at": "2026-12-24T13:43:32Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-16",
       "title": "Fit all text sizes to the journal",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -590,7 +678,7 @@
     {
       "id": "FG-17",
       "title": "Offer more kinds of figures",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -599,11 +687,22 @@
     {
       "id": "DAP-04",
       "title": "Say in the figure when a large file was cut",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Bug. From a file above 10 MB only the first 10,000 rows are used. The figure itself does not say it, so it can look complete.\n\nFinished: the figure and its description carry a note with the number of rows used."
+      "desc": "Bug. From a file above 10 MB only the first 10,000 rows are used. The figure itself does not say it, so it can look complete.\n\nFinished: the figure and its description carry a note with the number of rows used.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:26:52Z",
+          "by": "claude-code",
+          "text": "Every figure from a cut file says 'Only the first N rows of the file are used', also in composed figures, family trees and saved figures. Tested in cut-table.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:20:02Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "DAP-05",
@@ -617,7 +716,7 @@
     {
       "id": "ST-01",
       "title": "Compare groups with a statistical test",
-      "state": "proposed",
+      "state": "todo",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -626,7 +725,7 @@
     {
       "id": "ST-02",
       "title": "Show how certain a survival curve is",
-      "state": "proposed",
+      "state": "todo",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -635,7 +734,7 @@
     {
       "id": "ST-03",
       "title": "Calculate a ROC curve from scores",
-      "state": "proposed",
+      "state": "todo",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -644,16 +743,27 @@
     {
       "id": "SAE-01",
       "title": "Do not lose unsaved work",
-      "state": "proposed",
+      "state": "review",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Closing the editor loses all changes without a question.\n\nFinished: work is kept in the browser while the user edits, a warning comes before leaving with unsaved changes, and research data still leaves the browser only when the user saves the figure."
+      "desc": "Closing the editor loses all changes without a question.\n\nFinished: work is kept in the browser while the user edits, a warning comes before leaving with unsaved changes, and research data still leaves the browser only when the user saves the figure.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:38:21Z",
+          "by": "claude-code",
+          "text": "Changes are kept in this browser half a second after they are made. A reload or the dashboard brings them back. Closing the tab or following a link asks first. The back button cannot be stopped, but the changes stay. Signing out removes the unsaved changes of the account after a question. The composer is not part of this. Tested in drafts.test.tsx, account-copies.test.ts and dashboard-drafts.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:26:58Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SAE-02",
       "title": "Save composed figures",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "deps": ["NW-02"],
       "at": "2026-12-24T12:51:26Z",
@@ -663,7 +773,7 @@
     {
       "id": "SAE-03",
       "title": "Give the export more choices",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -672,11 +782,31 @@
     {
       "id": "AAL-06",
       "title": "Check saved figures on the server as well",
-      "state": "proposed",
+      "state": "review",
       "group": "AAL",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "The browser asks for a decision about personal data before a figure goes to an account. The server trusts this answer, and it accepts any number of requests.\n\nFinished: the server refuses a figure without this decision, and limits the number of requests for each user. The size limit is part of AAL-01."
+      "desc": "The browser asks for a decision about personal data before a figure goes to an account. The server trusts this answer, and it accepts any number of requests.\n\nFinished: the server refuses a figure without this decision, and limits the number of requests for each user. The size limit is part of AAL-01.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:38:21Z",
+          "by": "claude-code",
+          "text": "The server answers 422 to a figure without the decision about personal data, and 429 after 60 requests of one user in a minute. The count is in the memory of the server: with several servers, each one counts for itself. Tested in ownership.test.ts."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:26:58Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "FG-18",
+      "title": "Dashboard previews use only the first 30 rows",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T13:38:21Z",
+      "by": "claude-code",
+      "desc": "The dashboard draws each preview from the first 30 rows of the table. Charts that calculate, such as means or survival curves, then show other results than the figure itself, and no note says so. Finished: a preview shows the same result as the figure."
     }
   ]
 }

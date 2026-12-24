@@ -13,6 +13,7 @@ import {
   xAxisHeight, type Frame,
 } from "../chart-frame";
 import { drawLegend, legendRoom } from "../chart-legend";
+import { drawSingleValues } from "../single-values";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 
@@ -47,9 +48,13 @@ function annotationScale(x: d3.ScaleBand<string>, bars: Bar[], places: BarPlaces
   return Object.assign(find, { bandwidth: () => places.width });
 }
 
-/** The values that the y axis must show: zero, the bars with their errors, and a limit that is switched on. */
-function yDomain(bars: Bar[], styles?: EditorStyles): [number, number] {
-  const shown = [0, ...bars.flatMap((bar) => [bar.mean - (bar.error ?? 0), bar.mean + (bar.error ?? 0)])];
+/** The ends of everything that is drawn for a bar: its error, and its single values when they are shown. */
+const barMarks = ({ mean, error, values }: Bar, showPoints: boolean) =>
+  [mean - (error ?? 0), mean + (error ?? 0), ...(showPoints ? values : [])];
+
+/** The values that the y axis must show: zero, the marks of the bars, and a limit that is switched on. */
+function yDomain(bars: Bar[], showPoints: boolean, styles?: EditorStyles): [number, number] {
+  const shown = [0, ...bars.flatMap((bar) => barMarks(bar, showPoints))];
   if (styles?.showThresholds && styles.thresholdY !== undefined) shown.push(styles.thresholdY * 1.1);
   return d3.extent(shown) as [number, number];
 }
@@ -82,13 +87,13 @@ function drawErrorBars({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, numb
   }
 }
 
-function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces) {
+function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, showPoints: boolean) {
   g.selectAll(".bar-n")
     .data(bars)
     .join("text")
     .attr("class", "bar-n")
     .attr("x", (bar) => places.left(bar) + places.width / 2)
-    .attr("y", (bar) => y(Math.max(0, bar.mean + (bar.error ?? 0))) - 4)
+    .attr("y", (bar) => y(d3.max([0, ...barMarks(bar, showPoints)])!) - 4)
     .attr("text-anchor", "middle")
     .attr("font-family", BODY_FONT)
     .attr("font-size", 9)
@@ -124,14 +129,20 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const errors = errorKey
     ? { text: describeColumnErrors(bars, errorKey, styles?.errorBars), showN: false }
     : styles?.errorBars && describeErrors(bars, styles.errorBars);
+  // A bar with one value ends at this value, so a point would show nothing new.
+  const showPoints = Boolean(styles?.showPoints) && bars.some((bar) => bar.n > 1);
   const rotation = categoryRotation(names, size.width - legendRoom(legend, size.width, styles?.marginLeft ?? 65));
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), legend,
-    notes: [errors?.text ?? "", ...describeUnusedValues(data, { values: [yKey], names: groupKey ? [xKey, groupKey] : [xKey] })],
+    notes: [
+      errors?.text ?? "",
+      styles?.showPoints && !showPoints ? "No single values: every bar has one value" : "",
+      ...describeUnusedValues(data, { values: [yKey], names: groupKey ? [xKey, groupKey] : [xKey] }),
+    ],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.25);
-  const y = d3.scaleLinear().domain(yDomain(bars, styles)).nice().range([innerHeight, 0]);
+  const y = d3.scaleLinear().domain(yDomain(bars, showPoints, styles)).nice().range([innerHeight, 0]);
   const places = placeBars(x, groups);
 
   drawGrid(frame, y, styles, config);
@@ -141,8 +152,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (y.domain()[0] < 0) {
     g.append("line").attr("x2", innerWidth).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#4B5563");
   }
+  if (showPoints) for (const bar of bars) drawSingleValues(g, bar.values, y, places.left(bar) + places.width / 2, places.width);
   if (errors) drawErrorBars(frame, bars, y, places);
-  if (errors?.showN) drawCounts(frame, bars, y, places);
+  if (errors?.showN) drawCounts(frame, bars, y, places, showPoints);
   drawLegend(frame, styles);
   drawUserLimits(frame, styles, { y });
   renderAnnotations(g, annotations, {

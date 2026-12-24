@@ -2,12 +2,35 @@
 
 import Link from 'next/link'
 import { useSession, signOut } from 'next-auth/react'
+import type { User } from 'next-auth'
 import { useState } from 'react'
 import { buttonClass } from '@/components/ui/Button'
+import { listUnsavedWork, removeAccountCopies } from '@/lib/figures/local-copies'
+import { DeleteAccountDialog, UnsavedWorkDialog } from './AccountDialogs'
+import { openLoginPage } from './open-login-page'
+
+const ITEM = 'w-full text-left px-4 py-2.5 text-sm text-text-secondary hover:text-text-primary hover:bg-surface transition-colors'
+
+/** Makes an error with a message for the user. */
+const failWith = (message: string) => () => { throw new Error(message) }
+
+/** Signs out first: if that fails, the copies in this browser are still there. */
+async function leave(userId: string) {
+  await signOut({ redirect: false }).catch(failWith('Signing out did not work. You are still signed in. Please try again.'))
+  removeAccountCopies(userId)
+  openLoginPage()
+}
+
+async function deleteAccount(userId: string) {
+  const fail = failWith('Your account could not be deleted. Please try again.')
+  const res = await fetch('/api/account', { method: 'DELETE' }).catch(fail)
+  if (!res.ok) fail()
+  removeAccountCopies(userId)
+  await leave(userId).catch(failWith('Your account was deleted, but signing out did not work. Please try to sign out again.'))
+}
 
 export default function UserMenu() {
   const { data: session } = useSession()
-  const [isOpen, setIsOpen] = useState(false)
 
   if (!session?.user) {
     return (
@@ -15,32 +38,51 @@ export default function UserMenu() {
     );
   }
 
+  return <AccountMenu user={session.user} userId={session.user.id!} />
+}
+
+function AccountMenu({ user, userId }: { user: User; userId: string }) {
+  const [open, setOpen] = useState<'menu' | 'unsaved' | 'delete' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const run = (action: (id: string) => Promise<void>) => {
+    setOpen(null)
+    setError(null)
+    action(userId).catch((err: Error) => setError(err.message))
+  }
+  const signOutNow = () => run(leave)
+  const deleteNow = () => run(deleteAccount)
+
   return (
     <div className="relative">
       <button 
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setOpen(open === 'menu' ? null : 'menu')}
+        aria-expanded={open === 'menu'}
         className="flex items-center gap-3 px-2 py-1 w-full text-sm rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors"
       >
-        {session.user.image ? (
-          <img src={session.user.image} alt={session.user.name ?? 'User'} className="w-8 h-8 rounded-full border border-border" />
+        {user.image ? (
+          <img src={user.image} alt={user.name ?? 'User'} className="w-8 h-8 rounded-full border border-border" />
         ) : (
           <div className="w-8 h-8 rounded-full bg-surface-elevated border border-border flex items-center justify-center font-medium">
-            {session.user.name?.[0] || 'U'}
+            {user.name?.[0] || 'U'}
           </div>
         )}
-        <span className="max-w-40 truncate text-left">{session.user.name}</span>
+        <span className="max-w-40 truncate text-left">{user.name}</span>
       </button>
+      {error && <p role="alert" className="absolute right-0 top-full mt-2 w-64 rounded-md border border-border bg-surface-elevated px-4 py-2 text-xs text-error z-10">{error}</p>}
 
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-2 min-w-full bg-surface-elevated border border-border rounded-md shadow-sm overflow-hidden z-10">
-          <button 
-            onClick={() => signOut({ callbackUrl: '/login' })}
-            className="w-full text-left px-4 py-2.5 text-sm text-text-secondary hover:text-text-primary hover:bg-surface transition-colors"
-          >
+      {open === 'menu' && (
+        <div className="absolute right-0 top-full mt-2 w-max min-w-full bg-surface-elevated border border-border rounded-md shadow-sm overflow-hidden z-10">
+          <button onClick={() => (listUnsavedWork(userId).length > 0 ? setOpen('unsaved') : signOutNow())} className={ITEM}>
             Sign out
+          </button>
+          <button onClick={() => setOpen('delete')} className={ITEM}>
+            Delete account
           </button>
         </div>
       )}
+      {open === 'unsaved' && <UnsavedWorkDialog work={listUnsavedWork(userId)} onConfirm={signOutNow} onClose={() => setOpen(null)} />}
+      {open === 'delete' && <DeleteAccountDialog onConfirm={deleteNow} onClose={() => setOpen(null)} />}
     </div>
   )
 }

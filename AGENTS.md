@@ -22,6 +22,9 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `components/papers/usePaper.ts`: one open paper with its undo history. It saves itself after every change (`change`).
   `components/composer/useComposer.ts` changes one figure of it, and `composition.ts` (`layOutFigure`) finds everything that is needed to draw it.
 - `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The newer copy wins.
+  `local-copies.ts` marks each copy in the browser with its account and whether the account has it. Copies of an account are removed when the user signs out.
+- `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,
+  and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 
@@ -31,6 +34,7 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
 - A limit such as "<0.001" is not an exact number. A chart with one mark for each value reads it with `readMeasurement` (`lib/charts/limits.ts`) and draws it at the limit.
   A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
+- `lib/parser/cell-values.ts` reads the cells of text files. "007" stays text, and a number such as "1,234" is not changed until the decimal sign is clear or the user chooses it.
 - Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`), with a test against known values. Renderers only draw.
 - Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. The upload page looks for personal data (`lib/pii`) and offers to remove it. A guest can continue without a decision, but a figure goes to an account only after one (`isPersonalDataReviewed`).
   A family drawing keeps only the parts that a figure shows (`lib/parser/ppro-drawing.ts`).

@@ -35,7 +35,6 @@ export type ChangeFigure = (edit: (figure: Figure) => Partial<Figure>, group?: s
 
 export function useFigureHistory() {
   const [history, setHistory] = useState(() => startHistory(createFigure()));
-  const [stored, setStored] = useState(history.present);
 
   /** "group" names the setting that changes, so that one movement of a slider is one step. "movement" names one pull. */
   const change: ChangeFigure = useCallback((edit, group, movement) => {
@@ -47,13 +46,7 @@ export function useFigureHistory() {
     figure: history.present,
     change,
     /** Replaces the figure, for example with a saved one. The steps before it belong to another figure. */
-    replace: useCallback((figure: Figure) => {
-      setHistory(startHistory(figure));
-      setStored(figure);
-    }, []),
-    /** Tells the history which figure was saved. Undo can lead back to it, and then nothing is left to save. */
-    markAsStored: setStored,
-    isChanged: history.present !== stored,
+    replace: useCallback((figure: Figure) => setHistory(startHistory(figure)), []),
     /** Annotations and the places of names repeat values of the table. Values that were removed there must not stay in any step of the figure. */
     removeValues: useCallback((replaced: ReplacedValues) => setHistory((current) => changeAllSteps(current, (figure) => ({
       ...figure,

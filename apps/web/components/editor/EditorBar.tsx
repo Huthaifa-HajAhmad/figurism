@@ -20,7 +20,7 @@ interface EditorBarProps {
 }
 
 export function EditorBar({ editor, place, fixes, onSave, canvasRef }: EditorBarProps) {
-  const { isMissing, figureId, figureTitle, setFigureTitle, journalPreset } = editor;
+  const { status, isUnsaved, isDraftKept, figureId, figureTitle, setFigureTitle, journalPreset } = editor;
   const fileName = place ? `${toFileName(place.name)}${place.letter ?? ''}-${toFileName(figureTitle)}` : `${toFileName(figureTitle)}-${journalPreset}`;
   return (
     <WorkspaceBar
@@ -33,9 +33,14 @@ export function EditorBar({ editor, place, fixes, onSave, canvasRef }: EditorBar
         />
       }
     >
-      {place && <SaveNote state={place.saveState} />}
+      {place && !isUnsaved && <SaveNote state={place.saveState} />}
+      {isUnsaved && (
+        <span className="px-2 text-xs text-text-secondary max-tablet:sr-only">
+          {isDraftKept ? 'Unsaved changes' : 'Unsaved changes. This browser has no space to keep them'}
+        </span>
+      )}
       <UndoButtons {...editor} />
-      <SaveButton onSave={onSave} disabled={isMissing} />
+      <SaveButton onSave={onSave} disabled={status !== 'ready'} />
       <FigureExport canvasRef={canvasRef} fileName={fileName} fixes={fixes} />
     </WorkspaceBar>
   );

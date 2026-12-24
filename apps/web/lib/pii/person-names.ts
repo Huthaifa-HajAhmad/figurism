@@ -27,12 +27,11 @@ export const isTableAboutPeople = (columnNames: string[]) => columnNames.some((n
 
 /**
  * Finds names of people that are not written with capital letters. The column as a whole decides, because one cell such as
- * "max" says nothing. Values that repeat a lot, such as "control", are groups and not people.
+ * "max" says nothing. Values that repeat a lot, such as "control", are people only when they contain common first names.
  */
 export function holdsPersonNames(texts: string[], isAboutPeople: boolean): boolean {
   if (texts.length === 0 || shareOf(texts, (text) => WORDS.test(text)) < 0.8) return false;
   const different = [...new Set(texts)];
-  if (different.length <= texts.length / 2) return false;
-  if (isAboutPeople) return true;
+  if (isAboutPeople && different.length > texts.length / 2) return true;
   return shareOf(different, (text) => wordsOf(text).length > 1 && wordsOf(text).some((word) => FIRST_NAMES.has(word))) >= 0.3;
 }

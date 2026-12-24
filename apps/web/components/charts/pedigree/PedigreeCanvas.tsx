@@ -36,6 +36,8 @@ function readConfig(canvasData: CanvasData, styles: EditorStyles): CanvasConfig 
     nodeStrokeColor: color,
     edgeColor: color,
     showGenotypes: styles.showGenotypes ?? config.showGenotypes,
+    // fitTree finds the size of the labels.
+    labelScale: 1,
   };
 }
 
@@ -83,7 +85,7 @@ function TreeDrawing({ fitted: { tree, notes, box, scale, x, y } }: { fitted: Fi
   const { config, families, loops } = tree;
   // These lines start below the symbol of a person: to the children of a single parent, and to a partner who stands further away.
   const hasLineBelow = new Set([
-    ...families.filter(({ isSingleParent }) => isSingleParent).map(({ key }) => key),
+    ...families.filter(({ parents }) => parents.length === 1).map(({ parents }) => parents[0].id),
     ...loops.flatMap(({ left, right }) => [left.id, right.id]),
   ]);
   return (
@@ -117,7 +119,7 @@ export function PedigreeCanvas({ canvasData, styles, annotations, width, height 
     <svg
       data-figure="true"
       role="img"
-      aria-label={description?.description}
+      aria-label={[description?.description, styles.dataNote && `${styles.dataNote}.`].filter(Boolean).join(" ") || undefined}
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}

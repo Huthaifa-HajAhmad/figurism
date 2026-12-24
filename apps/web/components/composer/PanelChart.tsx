@@ -14,12 +14,12 @@ interface PanelChartProps {
 
 /** The chart of a panel. It draws itself again only when something changed that it shows. */
 export function PanelChart({ panel, paletteId, groupColors, width, height }: PanelChartProps) {
-  const { templateId, title, data, canvasData, columnMappings, styles, annotations } = panel;
+  const { templateId, title, data, canvasData, isCut, columnMappings, styles, annotations } = panel;
   return useMemo(() => (
     <ChartRenderer
       templateId={templateId}
       data={data}
-      config={{ title: title ?? "", mappings: columnMappings, canvasData, showGrid: styles.showGrid !== false }}
+      config={{ title: title ?? "", mappings: columnMappings, canvasData, isCut, showGrid: styles.showGrid !== false }}
       styles={{
         ...withPaperColors(templateId, styles, paletteId),
         ...(groupColors && { groupColors }),
@@ -30,5 +30,5 @@ export function PanelChart({ panel, paletteId, groupColors, width, height }: Pan
       width={width}
       height={height}
     />
-  ), [templateId, title, data, canvasData, columnMappings, styles, annotations, paletteId, groupColors, width, height]);
+  ), [templateId, title, data, canvasData, isCut, columnMappings, styles, annotations, paletteId, groupColors, width, height]);
 }

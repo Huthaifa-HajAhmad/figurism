@@ -1,11 +1,15 @@
-import { createSyncedList, isSignedIn, type SavePlace } from '@/lib/storage/synced-list';
+import { isShownTo } from '@/lib/storage/current-user';
+import { createSyncedList, type SavePlace } from '@/lib/storage/synced-list';
+import { listDrafts, removeDraft, type Draft } from './drafts';
+import { figureCopies } from './local-copies';
 import { SavedFigure } from './types';
 
 const saved = createSyncedList<SavedFigure>({
-  localKey: 'figurism_saved_figures_v1',
+  copies: figureCopies,
   address: '/api/figures',
   one: 'figure',
   many: 'figures',
+  needsReview: (figure) => !figure.dataSnapshot.isPersonalDataReviewed,
   fullMessage: 'The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.',
 });
 
@@ -15,34 +19,32 @@ export interface FigureList {
   figures: SavedFigure[];
   /** False when the server could not be asked, so a signed-in user may have more figures than these. */
   isComplete: boolean;
+  /** Changes in this browser that were never saved. */
+  drafts: Draft[];
 }
 
-/** Lists figures from the server and this browser. When both have a figure, the newer copy wins. */
 export async function getSavedFigures(): Promise<FigureList> {
-  const { items, isComplete } = await saved.list();
-  return { figures: items, isComplete };
+  const { items, isComplete, userId } = await saved.list();
+  return { figures: items, isComplete, drafts: listDrafts().filter((draft) => isShownTo(draft, userId)) };
 }
 
 export const getFigureById = saved.get;
 
 export interface SaveResult {
   figure: SavedFigure;
-  /** "needs-review" is only in this browser: the user must first decide about the personal data that was found. */
-  place: SavePlace | 'needs-review';
+  place: SavePlace;
 }
 
 /** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
 export async function saveFigure(figure: SavedFigure): Promise<SaveResult> {
-  let needsReview = false;
-  const { item, place } = await saved.save(figure, async () => {
-    const isUser = await isSignedIn();
-    needsReview = isUser && !figure.dataSnapshot.isPersonalDataReviewed;
-    return isUser && !needsReview;
-  });
-  return { figure: item, place: needsReview ? 'needs-review' : place };
+  const { item, place } = await saved.save(figure);
+  return { figure: item, place };
 }
 
-export const deleteFigure = saved.remove;
+export async function deleteFigure(id: string): Promise<void> {
+  await saved.remove(id);
+  removeDraft(id);
+}
 
 export async function duplicateFigure(id: string): Promise<SavedFigure | null> {
   const original = await getFigureById(id);

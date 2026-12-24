@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { DraftList } from "@/components/library/DraftList";
 import { NewPaperDialog } from "@/components/library/NewPaperDialog";
 import { PaperRow } from "@/components/library/PaperRow";
 import { UnsortedRow } from "@/components/library/UnsortedRow";
@@ -27,8 +28,8 @@ function NothingYet() {
 }
 
 export default function LibraryPage() {
-  const { library, newPaper, setNewPaper, createPaper, deletePaper, charts: chartActions } = useLibraryActions();
-  const { papers, charts, isComplete, isLoaded } = library;
+  const { library, newPaper, setNewPaper, createPaper, deletePaper, discardDraft, charts: chartActions } = useLibraryActions();
+  const { papers, charts, drafts, isComplete, isLoaded } = library;
   const unsorted = findUnsorted(papers, charts);
 
   return (
@@ -46,8 +47,9 @@ export default function LibraryPage() {
           The papers and charts on the server could not be loaded. This list shows only what is saved in this browser.
         </Notice>
       )}
+      <DraftList drafts={drafts} onDelete={discardDraft} />
       {!isLoaded && <p role="status" className="px-12 text-text-secondary max-tablet:px-5">Loading your papers…</p>}
-      {isLoaded && isComplete && papers.length + charts.length === 0 && <NothingYet />}
+      {isLoaded && isComplete && papers.length + charts.length + drafts.length === 0 && <NothingYet />}
 
       {papers.map((paper) => <PaperRow key={paper.id} paper={paper} charts={charts} onDelete={() => deletePaper(paper)} />)}
       {unsorted.length > 0 && <UnsortedRow charts={unsorted} papers={papers} actions={chartActions} />}

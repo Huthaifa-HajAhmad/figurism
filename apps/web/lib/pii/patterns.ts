@@ -20,14 +20,17 @@ export const COLUMN_NAME_PATTERNS: [PiiType, RegExp][] = [
 
 const DATE = /^(?:(?:19|20)\d\d[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])[-/.](?:0?[1-9]|[12]\d|3[01])[-/.](?:19|20)\d\d)(?:[T ].*)?$/;
 
-/** "Dr. Lee" is a person in any column. */
-export const TITLED_NAME = /^(?:Dr|Prof|Mr|Mrs|Ms|Miss)\.? \p{Lu}[\p{L}.'’ -]*$/u;
+/** "Dr. Lee" is a person in any column. After a title without a point, the name must start with a capital letter. */
+const TITLED_NAME = /^(?:Dr|Prof|Mr|Mrs|Ms|Miss) \p{Lu}[\p{L}.,'’ -]*$/u;
+const TITLED_NAME_WITH_POINT = /^(?:dr|prof|mr|mrs|ms)\. ?\p{L}[\p{L}.,'’ -]*$/iu;
 
 /** Column names that announce a date, and events that such columns are often named after. */
 export const ANNOUNCES_DATE = /\b(dates?|dod)\b/i;
 export const NAMES_DATED_EVENT = /\b(death|died|deceased|diagnosis|diagnosed|admitted|discharged)$/i;
 
-const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+/** Only whole names and their short forms: "Marfan 19" is no date. */
+const MONTH =
+  '(?:jan(?:uary?)?|feb(?:ruary?)?|mar(?:ch)?|apr(?:il)?|may|jun[ei]?|jul[iy]?|aug(?:ust)?|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?)';
 /** Dates that are too short or too unusual to be recognised in any column: 12.3.98, 3/2019, 2019-03, 28 Feb 2019 and March 2019. */
 export const LOOSE_DATE = new RegExp(
   `^(?:\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2}(?:\\d{2})?|(?:0?[1-9]|1[0-2])[-/.](?:19|20)\\d\\d|(?:19|20)\\d\\d[-/.](?:0?[1-9]|1[0-2])|(?:\\d{1,2}[-. ]+)?${MONTH}[-., ]+(?:\\d{1,2},? )?(?:\\d{4}|\\d{2}))$`,
@@ -50,6 +53,7 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
   ['ADDRESS', /^\d+\s+[A-Za-z\s]+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Ln|Lane)\b/i],
   ['DATE', DATE],
   ['NAME', TITLED_NAME],
+  ['NAME', TITLED_NAME_WITH_POINT],
   // At least six words and 40 characters. DNA sequences are long too, but they have no spaces.
   ['FREE_TEXT', /^(?=(?:\S+\s+){5})[\s\S]{40,}$/],
 ];
