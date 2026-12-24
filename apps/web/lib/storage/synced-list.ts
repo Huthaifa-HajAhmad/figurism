@@ -1,4 +1,4 @@
-import { getLastKnownUserId, getUserId, isShownTo } from './current-user';
+import { getPageAccount, getUserId, isShownTo } from './current-user';
 import type { LocalCopies, LocalCopy, Saved } from './local-copies';
 import { createServerList, type ServerItems, type ServerRoute } from './server-list';
 
@@ -102,9 +102,10 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
     const isForgotten = () => isSavedHere && !copies.find(item.id);
     // The data of a guest must not leave the browser, and neither must personal data that the user has not decided about.
     const userId = await getUserId();
-    // The next user can be signed in already, and the item must not go to that account.
     if (isForgotten()) throw new Error('This was removed from this browser before it was saved.');
-    const answer = !userId ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item);
+    // Another person can be signed in by now, in another tab. The work must not go to that account.
+    const isOfOther = Boolean(ownerBefore && ownerBefore !== userId);
+    const answer = !userId || isOfOther ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item);
     const isUploaded = typeof answer === 'object';
     if (isForgotten()) return isUploaded ? { item: answer, place: 'account' } : { item, place: answer };
     // When the session has ended, the item still belongs to its account and not to the next guest.
@@ -119,7 +120,7 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
         ...item, createdAt: before?.createdAt ?? item.createdAt,
         updatedAt: timeAfter([item.updatedAt, ...(before ? [before.updatedAt] : [])]),
       };
-      const owner = before?.owner ?? getLastKnownUserId() ?? undefined;
+      const owner = before?.owner ?? getPageAccount();
       const isSavedHere = copies.write(updated, { owner });
       return inOrder(item.id, () => upload(updated, owner, isSavedHere));
     },

@@ -116,6 +116,26 @@ describe('the copies in this browser', () => {
     expect(await shownIds()).toEqual(['a']);
   });
 
+  it('belong to the account also when several figures are saved after the session ended', async () => {
+    rememberUserId('ann');
+    user = null;
+    await saveFigure(figure('a'));
+    await saveFigure(figure('b'));
+    writeDraft(figure('c'));
+    expect(listUnsavedWork('ann').map(({ id }) => id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('are not sent to the account of another user who signed in in another tab', async () => {
+    rememberUserId('ann');
+    user = 'bob';
+    expect((await saveFigure(figure('a'))).place).toBe('browser');
+    // The page was opened by Ann, so this stays true after the server named Bob.
+    await saveFigure(figure('b'));
+    expect(onServer.size).toBe(0);
+    expect(await shownIds()).toEqual([]);
+    expect(listUnsavedWork('ann')).toHaveLength(2);
+  });
+
   it('do not come back when a save ends after signing out', async () => {
     rememberUserId('ann');
     let finish = () => {};

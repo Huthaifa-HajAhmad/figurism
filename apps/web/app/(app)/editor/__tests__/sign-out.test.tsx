@@ -7,11 +7,12 @@ import type { SavedFigure } from '@/lib/figures/types';
 import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import EditorClient from '../EditorClient';
+import { AccountWatch } from '@/components/auth/AccountWatch';
 import UserMenu from '@/components/auth/UserMenu';
 
 const session = vi.hoisted(() => ({ signOut: vi.fn(), useSession: vi.fn() }));
 vi.mock('next-auth/react', () => session);
-const login = vi.hoisted(() => ({ openLoginPage: vi.fn() }));
+const login = vi.hoisted(() => ({ openLoginPage: vi.fn(), reloadPage: vi.fn() }));
 vi.mock('@/components/auth/open-login-page', () => login);
 
 const storage = vi.hoisted(() => ({
@@ -57,7 +58,7 @@ afterEach(cleanup);
 it('signing out asks about new work, also when the server did not say yet who is signed in', async () => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
   session.useSession.mockReturnValue({ data: { user: { id: 'ann', name: 'Ann' } } });
-  render(<><UserMenu /><EditorClient /></>);
+  render(<><AccountWatch /><UserMenu /><EditorClient /></>);
   rename('Secret draft');
   fireEvent.click(button(/Ann/));
   fireEvent.click(button(/sign out/i));
@@ -75,7 +76,7 @@ it('signing out in the editor removes the last change too, after a question', as
     expect(asksBeforeClosing()).toBe(false);
     window.dispatchEvent(new Event('pagehide'));
   });
-  render(<><UserMenu /><EditorClient figureId="fig_1" /></>);
+  render(<><AccountWatch /><UserMenu /><EditorClient figureId="fig_1" /></>);
   await findTitle('Saved title');
   await act(async () => {});
   rename('Private cohort');

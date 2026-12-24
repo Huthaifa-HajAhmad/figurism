@@ -29,6 +29,10 @@
     {
       "id": "SAE",
       "name": "Saving and export"
+    },
+    {
+      "id": "SS",
+      "name": "Smart suggestions"
     }
   ],
   "tasks": [
@@ -1011,11 +1015,105 @@
     {
       "id": "FG-19",
       "title": "Check the text size against the chosen journal",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T17:35:14Z",
       "by": "claude-code",
-      "desc": "The list Fixes accepts 5 pt for every journal. The journals ask for 5 to 8 pt (lib/charts/print-scale.ts has the values). Finished: the check uses the limit of the chosen journal and names it."
+      "desc": "The list Fixes accepts 5 pt for every journal. The journals ask for 5 to 8 pt (lib/charts/print-scale.ts has the values). Finished: the check uses the limit of the chosen journal and names it.",
+      "notes": [
+        {
+          "at": "2026-12-24T18:37:04Z",
+          "by": "claude-code",
+          "text": "The check uses the smallest text size of the chosen journal and names it, in the editor and on the page with several charts. A family tree or a crowded forest plot can now be reported in journals that ask for 7 or 8 pt, because their names are smaller there."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T18:13:48Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "FG-20",
+      "title": "Draw an oncoprint",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T18:10:19Z",
+      "by": "claude-code",
+      "desc": "Shows which genes are changed in which samples: one row for each gene, one column for each sample, and a mark for each kind of change (for example missense, deletion). Common in cancer genetics, and not possible with the charts we have.\nFinished means: it reads a table with sample, gene and kind of change; says how many samples have a change in each gene; never shows a missing sample as unchanged; and stays readable in one journal column or says which samples it leaves out."
+    },
+    {
+      "id": "FG-21",
+      "title": "Draw an UpSet plot",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T18:10:19Z",
+      "by": "claude-code",
+      "desc": "Shows how several lists overlap, for example genes found by five methods. It replaces a Venn diagram, which gets unreadable with more than three lists.\nFinished means: it counts the overlaps from the table itself, shows the size of every list and of the largest overlaps, and says how many overlaps it leaves out."
+    },
+    {
+      "id": "FG-22",
+      "title": "Make a Table 1 of the study group",
+      "state": "todo",
+      "group": "FG",
+      "at": "2026-12-24T18:10:19Z",
+      "by": "claude-code",
+      "desc": "The table that opens most clinical papers: age, sex and other features of the participants, for each group.\nFinished means: counts with percent for categories, mean with SD or median with range for numbers (the user chooses), missing values counted and shown, and export to Word or as text.\nTo decide first: this is a table and not a figure, so it needs its own page and export. Small groups can also make a person recognisable, so it needs a warning for very small counts."
+    },
+    {
+      "id": "SS-01",
+      "title": "Suggest a statistical test and say why",
+      "state": "todo",
+      "group": "SS",
+      "deps": ["ST-01"],
+      "at": "2026-12-24T18:22:35Z",
+      "by": "claude-code",
+      "desc": "The app looks at the table and suggests one test, for example: \"Welch's t-test, because you compare 2 separate groups with 12 and 14 values.\" One click uses it.\n\n- It looks at the number of groups, their sizes, strong outliers or skewed values, and subjects that appear in more than one group (before and after).\n- It suggests before any p value is shown, and never because of a p value.\n- For repeated subjects it warns that the tests for separate groups do not fit. Paired tests are added for them.\n- When it cannot know something, such as whether rows are independent, it asks one short question.\n\nFinished: each rule has a test with an example table, and new tests are checked against R.",
+      "notes": [
+        {
+          "at": "2026-12-24T18:28:02Z",
+          "by": "claude-code",
+          "text": "Started on the user's direct order, although the task still waits for approval here.\nPlan: first a part that reads facts from the table (groups, their sizes, outliers, limits, repeated subjects), which does not need ST-01. Then paired tests, checked against R 4.6.2. When ST-01 is in \"development\", the suggestion appears above the choice of the test."
+        }
+      ]
+    },
+    {
+      "id": "SS-02",
+      "title": "Suggest figures from the values and not only from the names",
+      "state": "todo",
+      "group": "SS",
+      "at": "2026-12-24T18:22:35Z",
+      "by": "claude-code",
+      "desc": "Today the suggestions use only column names and types, and some are wrong. For a table with \"treatment\" and \"tumor_volume\", the first suggestion is a survival curve. For patients before and after a treatment, it is a family tree.\n\nFinished: the app also looks at group sizes, repeated subjects and values that must be 0 or 1. Each suggestion names its own reason with facts from the table. Specialized figures appear only when their key columns are really there. A set of example tables shows how often the first suggestion is right, before and after."
+    },
+    {
+      "id": "SS-03",
+      "title": "Suggest settings in the list of fixes",
+      "state": "todo",
+      "group": "SS",
+      "deps": ["SS-02"],
+      "at": "2026-12-24T18:22:35Z",
+      "by": "claude-code",
+      "desc": "The list of fixes finds problems with the drawing. It can also suggest improvements, each with a reason and one click:\n\n- a log axis when the values cover several powers of ten\n- doses, stages and time points in their natural order, and the control group first\n- single values instead of bars for very small groups\n- a readable axis title for a column name such as \"tumor_volume_mm3\"\n\nFinished: a suggestion that the user dismissed stays away, and undo takes back an accepted one."
+    },
+    {
+      "id": "SS-04",
+      "title": "Suggest what is still missing in a paper",
+      "state": "todo",
+      "group": "SS",
+      "deps": ["SS-02"],
+      "at": "2026-12-24T18:22:35Z",
+      "by": "claude-code",
+      "desc": "The app looks at all charts of a paper and suggests a next step. Examples: the same group has different colors in two figures, two panels show the same data, or a table that is already uploaded could also give a useful second figure.\n\nTo decide: should this appear only when the user asks for it, or in the list of fixes? I suggest only when asked, so that it does not disturb the writing."
+    },
+    {
+      "id": "SS-05",
+      "title": "Remember how the user names columns",
+      "state": "todo",
+      "group": "SS",
+      "deps": ["SS-02"],
+      "at": "2026-12-24T18:22:35Z",
+      "by": "claude-code",
+      "desc": "When the user corrects a column once, for example \"TV_d21\" is the tumor volume, the app recognizes it in the next table. Only the column name and its role are kept, never a value.\n\nTo decide: keep this only in the browser, or also in the account? I suggest only the browser at first."
     }
   ]
 }
