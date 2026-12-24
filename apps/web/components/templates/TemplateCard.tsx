@@ -48,7 +48,7 @@ export function TemplateCard({ template, compatibility }: TemplateCardProps) {
         <Badge className="capitalize">{template.category}</Badge>
       </div>
       
-      <h2 className="text-base font-semibold mb-1">{template.name}</h2>
+      <h3 className="text-base font-semibold mb-1">{template.name}</h3>
       <p className="text-sm text-text-secondary line-clamp-2 mb-3">{template.description}</p>
       
       <div className="pt-3 border-t border-border">

@@ -50,6 +50,8 @@ export function TemplateGallery() {
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4">
+      <h2 className="text-h2 font-semibold">All templates</h2>
+
       {/* Search and Filter */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <ChoiceGroup label="Category" options={CATEGORIES} value={activeCategory} onChange={setActiveCategory} className="grid-cols-3 sm:grid-flow-col sm:grid-cols-none" />
