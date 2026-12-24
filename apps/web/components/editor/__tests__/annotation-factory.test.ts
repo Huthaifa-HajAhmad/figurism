@@ -45,7 +45,8 @@ describe('annotations from user input', () => {
   });
 
   it('have a readable description', () => {
-    expect(describeAnnotation(createBracket({ group1: 'WT', group2: 'KO', label: 'ns', elevation: 30 }))).toBe('WT vs KO (ns)');
+    expect(describeAnnotation(createBracket({ group1: 'WT', group2: 'KO', label: 'ns', elevation: 30 }))).toBe('WT vs KO (ns, typed by hand)');
+    expect(describeAnnotation(createBracket({ group1: 'WT', group2: 'KO', label: 'ns', elevation: 30 }, true))).toBe('WT vs KO (calculated)');
     expect(describeAnnotation(createPin('TP53'))).toBe('TP53');
     expect(describeAnnotation({ id: 'r', type: 'region', label: 'Exon 1' })).toBe('Region');
   });

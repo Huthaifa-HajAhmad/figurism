@@ -4,6 +4,7 @@ import React from "react";
 import * as d3 from "d3";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { barName, describeColumnErrors, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
+import { testBrackets } from "@/lib/charts/bracket-tests";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeUnusedValues } from "@/lib/charts/left-out";
 import { orderNames } from "@/lib/charts/name-order";
@@ -159,6 +160,10 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const showPoints = Boolean(styles?.showPoints) && bars.some((bar) => bar.n > 1);
   const { axis, axisNotes } = planBarAxis(bars, yKey, showPoints, styles);
   if (axis.problem) return drawMessage(svg, size, axis.problem);
+  const tested = testBrackets(annotations, bars.map((bar) => ({ name: barName(bar.category, bar.group), values: bar.values })), styles, {
+    problem: errorKey && "the table holds means, not single values",
+    categories: groupKey ? names : [],
+  });
   const rotation = categoryRotation(names, size.width - legendRoom(legend, size.width, styles?.marginLeft ?? 65));
   const frame = createFrame(svg, size, styles, {
     bottom: xAxisHeight(names, rotation), legend,
@@ -167,6 +172,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       styles?.showPoints && !showPoints ? "No single values: every bar has one value" : "",
       ...axisNotes,
       ...describeUnusedValues(data, { values: [yKey], names: groupKey ? [xKey, groupKey] : [xKey] }),
+      ...tested.notes,
     ],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -187,7 +193,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (errors?.showN) drawCounts(frame, bars, y, places, showPoints);
   drawLegend(frame, styles);
   drawUserLimits(frame, styles, { y });
-  renderAnnotations(g, annotations, {
+  renderAnnotations(g, tested.annotations, {
     xScale: annotationScale(x, bars, places), yScale: y, innerWidth, innerHeight, data: bars, xKey: "category", yKey: "mean",
   });
   drawTitles(svg, frame, size.width, styles, config);

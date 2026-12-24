@@ -9,6 +9,8 @@ export interface BracketDraft {
   group1: string;
   group2: string;
   label: string;
+  /** True when the user types the label although a test is chosen. */
+  isTyped?: boolean;
   elevation: number;
 }
 
@@ -23,14 +25,15 @@ export function uniqueLabels(data: Row[], column: string): string[] {
   return [...new Set(data.map((row) => readLabel(row[column])).filter((label) => label !== null))];
 }
 
-export function createBracket({ group1, group2, label, elevation }: BracketDraft): FigureAnnotation {
+/** Without a label from the user, the chart writes the p-value of the chosen test above the bracket. */
+export function createBracket({ group1, group2, label, elevation }: BracketDraft, isCalculated = false): FigureAnnotation {
   return {
     id: `bracket_${Date.now()}`,
     type: 'bracket',
     group1,
     group2,
     yElevation: elevation,
-    label: label.trim(),
+    ...(isCalculated ? { label: '', isCalculated } : { label: label.trim() }),
     ...TEXT_STYLE,
   };
 }
@@ -79,7 +82,7 @@ export function createTextLabel({ text, xPercent, yPercent }: TextDraft): Figure
 export function describeAnnotation(annotation: FigureAnnotation): string {
   switch (annotation.type) {
     case 'bracket':
-      return `${annotation.group1} vs ${annotation.group2} (${annotation.label})`;
+      return `${annotation.group1} vs ${annotation.group2} (${annotation.isCalculated ? 'calculated' : `${annotation.label}, typed by hand`})`;
     case 'callout':
       return annotation.customLabel || annotation.featureId;
     case 'text':

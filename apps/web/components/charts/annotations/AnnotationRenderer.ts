@@ -110,6 +110,8 @@ function renderBracket(
     .attr("font-size", fontSize)
     .attr("font-weight", "bold")
     .attr("fill", color)
+    // The text alternative of the figure reads this, because the label alone does not name the groups.
+    .attr("data-text", `${ann.group1} – ${ann.group2}: ${ann.label}`)
     .text(ann.label);
 }
 

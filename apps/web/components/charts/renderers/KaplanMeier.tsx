@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { formatP } from "@/lib/charts/bracket-tests";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLeftOut } from "@/lib/charts/left-out";
 import {
@@ -91,8 +92,7 @@ function drawRiskTable({ g, innerHeight, margin }: Frame, groups: Group[], x: d3
 function describeLogRank(groups: Group[]): string {
   const result = logRankTest(groups.map((group) => group.records));
   if (!result) return "Log-rank test: needs two groups and an event while both are in the study";
-  const p = result.p < 0.001 ? "p < 0.001" : `p = ${result.p.toPrecision(3)}`;
-  return `Log-rank test: χ² = ${result.chiSquare.toFixed(2)}, df = ${result.degrees}, ${p}`;
+  return `Log-rank test: χ² = ${result.chiSquare.toFixed(2)}, df = ${result.degrees}, ${formatP(result.p)}`;
 }
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
