@@ -15,15 +15,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   figures   Figure[]
-  tier      Tier     @default(FREE)
   accounts  Account[]
   sessions  Session[]
-}
-
-enum Tier {
-  FREE
-  PRO
-  INSTITUTIONAL
 }
 
 model Figure {
