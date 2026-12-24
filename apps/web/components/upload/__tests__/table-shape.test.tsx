@@ -51,6 +51,34 @@ it('makes no claim about a table with different measurements, but still lets the
   expect(screen.getByRole('button', { name: 'Change the shape of the table' })).toBeTruthy();
 });
 
+it('looks for personal data only in the new columns when the user has already decided about the others', () => {
+  open('dob,Before,After\n1980-05-01,1,4\n1990-06-02,2,5');
+  act(() => { useDataStore.getState().applyPiiStripping(); });
+  const ages = table().rows.map(([age]) => age);
+  press('Change the shape of the table');
+  press('Use this table');
+  expect(table().rows.map(([age]) => age)).toEqual([ages[0], ages[0], ages[1], ages[1]]);
+  expect(useDataStore.getState().piiScanResult).toBeNull();
+});
+
+it('still finds personal data in the old column names', () => {
+  open('gene,ann@x.org,bob@x.org\nA,1,4\nB,2,5');
+  press('Change the shape of the table');
+  press('Use this table');
+  expect(useDataStore.getState().piiScanResult!.matches.map(({ columnName }) => columnName)).toEqual(['sample']);
+});
+
+it('keeps the new shape while the user looks at another sheet', () => {
+  const sheets = ['Control,Drug\n1,4\n2,5', 'dose\n1'].map((text, index) => ({ ...parseText(text), sheetName: `Sheet ${index}` }));
+  useDataStore.getState().loadData(sheets[0], sheets);
+  render(<DataPreview />);
+  press('Change the shape of the table');
+  press('Use this table');
+  expect(useDataStore.getState().sheets.map(({ headers }) => headers)).toEqual([['group', 'value'], ['dose']]);
+  press('Back to the original table');
+  expect(useDataStore.getState().sheets[0].headers).toEqual(['Control', 'Drug']);
+});
+
 it('forgets the original table when personal data is stripped', () => {
   open('email,S1,S2\nann@x.org,1,4\nbob@x.org,2,5');
   press('Change the shape of the table');

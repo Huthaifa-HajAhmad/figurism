@@ -42,6 +42,8 @@ export function assembleCompositeSvg(
   bgRect.setAttribute('fill', '#FFFFFF');
   compositeSvg.appendChild(bgRect);
 
+  const descriptions: string[] = [];
+
   // Iterate slots and append child panel SVGs
   slots.forEach((slotBox) => {
     const panel = panels.find((p) => p.slotIndex === slotBox.slotIndex);
@@ -50,6 +52,9 @@ export function assembleCompositeSvg(
     const slotEl = containerEl.querySelector(`[data-slot-index="${slotBox.slotIndex}"]`);
     const childSvg = slotEl && findChartSvg(slotEl);
     if (!childSvg) return;
+
+    const description = childSvg.getAttribute('aria-label');
+    if (description) descriptions.push(`${panel.letter || slotBox.defaultLetter}: ${description}`);
 
     // Create a group for this panel
     const panelGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -91,6 +96,7 @@ export function assembleCompositeSvg(
     compositeSvg.appendChild(copy);
   }
 
+  if (descriptions.length > 0) compositeSvg.setAttribute('aria-label', descriptions.join(' '));
   return compositeSvg;
 }
 

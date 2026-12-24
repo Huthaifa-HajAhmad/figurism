@@ -37,6 +37,12 @@ function toTiff(context: CanvasRenderingContext2D, dpi: number): Uint8Array<Arra
   return encodeTiff(context.getImageData(0, 0, context.canvas.width, context.canvas.height), dpi);
 }
 
+/** What the user reads when an export failed. Only PDF and SVG files have no pixels. */
+export function exportProblem(format: ExportFormat, dpi: number): string {
+  const isLarge = dpi > 300 && format !== 'svg' && format !== 'pdf';
+  return `The figure could not be exported. ${isLarge ? 'The picture may be too large for this browser, so try a lower resolution.' : 'Please try again.'}`;
+}
+
 /** Saves a chart as a file. PDF opens the print window of the browser. */
 export async function saveFigureFile(svg: SVGSVGElement, fileName: string, { format, dpi = 300 }: FileOptions): Promise<void> {
   if (format === 'pdf') return exportToPdf(svg, fileName);

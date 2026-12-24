@@ -1,5 +1,6 @@
 import type { FigureEditor } from '@/components/editor/useFigureEditor';
 import type { EditorTab } from '@/components/editor/TabBar';
+import { textLimit } from '@/lib/charts/print-scale';
 import type { DrawingFacts, Spot } from './read-drawing';
 
 export interface Check {
@@ -34,10 +35,9 @@ export interface FigureContext extends Pick<FigureEditor, 'isExample' | 'headers
   rowCount: number;
   /** In millimetres. */
   width: number;
+  /** The journal decides how small a text may be. */
+  journalPreset: string;
 }
-
-/** Below this size, in points, most journals do not print a text, because nobody can read it. */
-export const SMALLEST_TEXT = 5;
 
 /** "log2FoldChange" and "tumor_size" are names for a computer. "age" and "mRNA" are also names for a reader. */
 export const isRawName = (name: string) => /_|[a-z]{2}[A-Z]/.test(name);
@@ -93,13 +93,14 @@ function checkAxisTitles({ axisTitles }: DrawingFacts, { headers }: FigureContex
   }));
 }
 
-function checkTexts({ smallestText, cutOff }: DrawingFacts, { showPart, enlargeText }: FixTools): Check[] {
+function checkTexts({ smallestText, cutOff }: DrawingFacts, { journalPreset }: FigureContext, { showPart, enlargeText }: FixTools): Check[] {
   if (!smallestText) return [];
   const { spot } = smallestText;
+  const limit = textLimit(journalPreset);
+  // A browser rounds the width of the drawing, so 8 pt can be measured as 7.997 pt.
+  const measured = smallestText.points + 0.005;
   // Rounded down, so that 4.96 does not look like enough.
-  const points = Math.floor(smallestText.points * 10 + 0.01) / 10;
-  const isLarge = points >= SMALLEST_TEXT;
-  const size = `The smallest text is ${points.toFixed(1)} pt.`;
+  const points = Math.floor(measured * 10) / 10;
   return [
     {
       id: 'cut-off', name: 'Keep texts on the page', isOk: cutOff.length === 0, spot: cutOff[0]?.spot,
@@ -109,8 +110,8 @@ function checkTexts({ smallestText, cutOff }: DrawingFacts, { showPart, enlargeT
       actions: [{ label: 'Open the margins', run: () => showPart('margins') }],
     },
     {
-      id: 'text-size', name: 'Text size', isOk: isLarge, spot,
-      text: isLarge ? `${size} ${SMALLEST_TEXT} pt is the limit.` : `${size} It needs ${SMALLEST_TEXT} pt or more to be readable in print.`,
+      id: 'text-size', name: 'Text size', isOk: measured >= limit.points, spot,
+      text: `The smallest text is ${points.toFixed(1)} pt. The limit of ${limit.journals} is ${limit.points} pt.`,
       actions: enlargeText && [enlargeText],
     },
   ];
@@ -127,7 +128,7 @@ export function checkFigure(facts: DrawingFacts, context: FigureContext, tools: 
       ...checkLeftOut(facts, context, tools),
       ...checkNames(facts, tools),
       ...checkAxisTitles(facts, context, tools),
-      ...checkTexts(facts, tools),
+      ...checkTexts(facts, context, tools),
     ]),
     { id: 'width', name: 'Width', isOk: true, text: `${context.width} mm, ${columnsOf(context.width)}` },
   ];

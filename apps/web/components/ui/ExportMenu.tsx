@@ -64,9 +64,9 @@ export function ExportMenu({ isExporting, onExport, notice }: ExportMenuProps) {
               </button>
             ))}
           </div>
-          <div className="flex items-center justify-between gap-4 border-t border-border px-6 py-4 text-sm text-text-secondary">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-6 py-4 text-sm text-text-secondary">
             <span>Resolution of the pictures (PPTX, TIFF and PNG)</span>
-            <ChoiceGroup label="Resolution" options={RESOLUTIONS} value={dpi} onChange={setDpi} />
+            <ChoiceGroup label="Resolution" options={RESOLUTIONS} value={dpi} onChange={setDpi} className="grid-flow-col whitespace-nowrap" />
           </div>
         </Dialog>
       )}

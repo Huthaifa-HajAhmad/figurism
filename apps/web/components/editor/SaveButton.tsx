@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { SaveResult } from '@/lib/figures/storage';
@@ -19,11 +19,16 @@ export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveRes
   const [savedIn, setSavedIn] = useState<SaveResult['place'] | null>(null);
   const { text, icon: Icon, iconClass } = STATES[isSaving ? 'saving' : savedIn ?? 'ready'];
 
+  useEffect(() => {
+    if (!savedIn || isSaving) return;
+    const timer = setTimeout(() => setSavedIn(null), 2500);
+    return () => clearTimeout(timer);
+  }, [savedIn, isSaving]);
+
   const handleClick = async () => {
     setIsSaving(true);
     try {
       setSavedIn(await onSave());
-      setTimeout(() => setSavedIn(null), 2500);
     } catch (err) {
       console.error('Save error:', err);
       alert((err as Error).message);

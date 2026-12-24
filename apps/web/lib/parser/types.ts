@@ -45,6 +45,8 @@ export interface ParsedData {
   original?: ParsedData;
   /** True when the user has already decided about the personal data that was found in this table. */
   isPersonalDataReviewed?: boolean;
+  /** Columns that the user decided about before the table got a new shape. They are not searched again. */
+  reviewedColumns?: string[];
 }
 
 /** What the user chose. Everything else is found automatically. */

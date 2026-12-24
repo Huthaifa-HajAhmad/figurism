@@ -41,7 +41,7 @@ export function Stage({ figure, size, zoom, onZoomChange, notice, children }: St
         </div>
       </div>
       {vision && <ColorVisionFilter vision={vision} />}
-      <div className="absolute right-3 top-3 z-10 flex items-center rounded-md bg-surface-elevated p-0.5 shadow-float">
+      <div className="absolute right-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center rounded-md bg-surface-elevated p-0.5 shadow-float">
         {vision && <span role="status" className="px-2 text-xs text-text-secondary">Preview. The export keeps all colors.</span>}
         <ColorVisionPicker vision={vision} onChange={setVision} />
       </div>

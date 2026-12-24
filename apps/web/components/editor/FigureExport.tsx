@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { fixNotice } from '@/components/fixes/fix-notice';
 import type { FixView } from '@/components/fixes/useFixView';
 import { ExportMenu } from '@/components/ui/ExportMenu';
-import { saveFigureFile, type ExportFormat } from '@/lib/export/save-figure';
+import { exportProblem, saveFigureFile, type ExportFormat } from '@/lib/export/save-figure';
 import { findChartSvg } from '@/lib/export/svg-file';
 
 interface FigureExportProps {
@@ -26,7 +26,7 @@ export function FigureExport({ canvasRef, fileName, fixes }: FigureExportProps) 
       await saveFigureFile(svg, fileName, { format, dpi });
     } catch (err) {
       console.error('Export failed:', err);
-      alert('The figure could not be exported. Please try again.');
+      alert(exportProblem(format, dpi));
     } finally {
       setIsExporting(false);
     }

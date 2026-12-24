@@ -17,6 +17,8 @@ interface DataState {
   error: string | null;
   /** Replaces the current dataset and looks for personal data in the new one, unless the user already decided about it. */
   loadData: (data: ParsedData, sheets?: ParsedData[]) => void;
+  /** Puts another table in the place of the open one, also in the list of sheets, so that it is still there when the user comes back. */
+  replaceTable: (table: ParsedData) => void;
   updateColumnType: (columnIndex: number, newType: ColumnType) => void;
   /** The user wants to keep the values that were found. */
   keepPersonalData: () => void;
@@ -30,18 +32,21 @@ interface DataState {
   setError: (error: string | null) => void;
 }
 
-/** Changes the open table. The list of sheets gets the change too, so that it is still there when the user comes back. */
-function changeTable({ parsedData, sheets }: DataState, changes: Partial<ParsedData>): Partial<DataState> {
-  if (!parsedData) return {};
-  const changed = { ...parsedData, ...changes };
-  return { parsedData: changed, sheets: sheets.map((sheet) => (sheet.sheetName === parsedData.sheetName ? changed : sheet)) };
+const replaceSheet = ({ parsedData, sheets }: DataState, table: ParsedData) =>
+  sheets.map((sheet) => (sheet.sheetName === parsedData?.sheetName ? table : sheet));
+
+/** Changes the open table, also in the list of sheets. */
+function changeTable(state: DataState, changes: Partial<ParsedData>): Partial<DataState> {
+  if (!state.parsedData) return {};
+  const changed = { ...state.parsedData, ...changes };
+  return { parsedData: changed, sheets: replaceSheet(state, changed) };
 }
 
 /** Everything in the table and in the drawing that looks like personal data. */
 function findPersonalData(data: ParsedData): PiiScanResult | null {
   if (data.isPersonalDataReviewed) return null;
   const scan = detectPii(data.headers, data.rows);
-  const matches = [...scan.matches, ...scanDrawing(data.canvasData)];
+  const matches = [...scan.matches.filter(({ columnName }) => !data.reviewedColumns?.includes(columnName)), ...scanDrawing(data.canvasData)];
   return matches.length > 0 ? { ...scan, hasPii: true, matches } : null;
 }
 
@@ -65,6 +70,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       error: null,
     });
   },
+  replaceTable: (table) => get().loadData(table, replaceSheet(get(), table)),
   updateColumnType: (columnIndex, newType) => {
     const { parsedData } = get();
     if (parsedData && parsedData.columns[columnIndex]) {

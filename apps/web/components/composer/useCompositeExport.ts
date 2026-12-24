@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { exportCompositeFigure } from "@/lib/export/composite-exporter";
 import { unitsPerPixel } from "@/lib/charts/print-scale";
-import type { ExportFormat } from "@/lib/export/save-figure";
+import { exportProblem, type ExportFormat } from "@/lib/export/save-figure";
 import { toFileName } from "@/lib/export/svg-file";
 import type { Composer } from "./useComposer";
 
@@ -23,7 +23,7 @@ export function useCompositeExport({ title, composition, journalPreset, canvasWi
       });
     } catch (err) {
       console.error("Composite export failed:", err);
-      alert("Export failed. Please try again.");
+      alert(exportProblem(format, dpi));
     } finally {
       setIsExporting(false);
     }

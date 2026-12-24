@@ -45,7 +45,7 @@ export function useFixes(editor: FigureEditor, drawn: Pick<DrawnChart, 'size' | 
   };
   // Right after another figure was loaded, the last measurement still belongs to the one before it.
   const facts = reading?.data === data && reading.chartType === chartType ? reading.facts : null;
-  return sortChecks(facts && checkFigure(facts, { isExample, headers, rowCount: data.length, width: Math.round(pxToMm(width)) }, {
+  return sortChecks(facts && checkFigure(facts, { isExample, headers, rowCount: data.length, width: Math.round(pxToMm(width)), journalPreset }, {
     ...tools, writeAxisTitle, moveNames, enlargeText: enlargeText(editor, tools),
   }));
 }
