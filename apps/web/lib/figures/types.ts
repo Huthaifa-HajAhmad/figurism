@@ -87,6 +87,9 @@ export interface EditorStyles {
   /** The table with the numbers at risk. It is shown unless the user switches it off. */
   showRiskTable?: boolean;
   showLogRank?: boolean;
+  /** The 95% confidence interval of each curve, as a light area. */
+  showConfidenceBand?: boolean;
+  showMedianSurvival?: boolean;
 
   // Heatmap
   clusterRows?: boolean;

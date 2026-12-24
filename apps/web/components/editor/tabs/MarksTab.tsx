@@ -165,6 +165,16 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGr
             checked={Boolean(styles.showLogRank)}
             onChange={(showLogRank) => updateStyles({ showLogRank })}
           />
+          <CheckboxField
+            label="95% confidence band"
+            checked={Boolean(styles.showConfidenceBand)}
+            onChange={(showConfidenceBand) => updateStyles({ showConfidenceBand })}
+          />
+          <CheckboxField
+            label="Median survival"
+            checked={Boolean(styles.showMedianSurvival)}
+            onChange={(showMedianSurvival) => updateStyles({ showMedianSurvival })}
+          />
         </>
       )}
       {['line-chart', 'kaplan-meier', 'roc-curve', 'forest-plot'].includes(chartType) && (
