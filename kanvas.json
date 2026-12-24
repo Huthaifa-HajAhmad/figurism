@@ -708,11 +708,22 @@
     {
       "id": "SAE-01",
       "title": "Do not lose unsaved work",
-      "state": "todo",
+      "state": "review",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Closing the editor loses all changes without a question.\n\nFinished: work is kept in the browser while the user edits, a warning comes before leaving with unsaved changes, and research data still leaves the browser only when the user saves the figure."
+      "desc": "Closing the editor loses all changes without a question.\n\nFinished: work is kept in the browser while the user edits, a warning comes before leaving with unsaved changes, and research data still leaves the browser only when the user saves the figure.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:38:21Z",
+          "by": "claude-code",
+          "text": "Changes are kept in this browser half a second after they are made. A reload or the dashboard brings them back. Closing the tab or following a link asks first. The back button cannot be stopped, but the changes stay. Signing out removes the unsaved changes of the account after a question. The composer is not part of this. Tested in drafts.test.tsx, account-copies.test.ts and dashboard-drafts.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:26:58Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SAE-02",
@@ -736,11 +747,31 @@
     {
       "id": "AAL-06",
       "title": "Check saved figures on the server as well",
-      "state": "todo",
+      "state": "review",
       "group": "AAL",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "The browser asks for a decision about personal data before a figure goes to an account. The server trusts this answer, and it accepts any number of requests.\n\nFinished: the server refuses a figure without this decision, and limits the number of requests for each user. The size limit is part of AAL-01."
+      "desc": "The browser asks for a decision about personal data before a figure goes to an account. The server trusts this answer, and it accepts any number of requests.\n\nFinished: the server refuses a figure without this decision, and limits the number of requests for each user. The size limit is part of AAL-01.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:38:21Z",
+          "by": "claude-code",
+          "text": "The server answers 422 to a figure without the decision about personal data, and 429 after 60 requests of one user in a minute. The count is in the memory of the server: with several servers, each one counts for itself. Tested in ownership.test.ts."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:26:58Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "FG-18",
+      "title": "Dashboard previews use only the first 30 rows",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T13:38:21Z",
+      "by": "claude-code",
+      "desc": "The dashboard draws each preview from the first 30 rows of the table. Charts that calculate, such as means or survival curves, then show other results than the figure itself, and no note says so. Finished: a preview shows the same result as the figure."
     }
   ]
 }

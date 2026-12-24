@@ -15,7 +15,8 @@ Figurism reads your tables, calculates statistics, draws figures and creates exp
 Your tables and figures are not sent to us.
 
 When you save a figure, your browser stores it together with its table on your own device. Other people who use the same
-browser profile can open it. You can delete figures in the dashboard. Deleting the website data in your browser removes all of them.
+browser profile can open it. While you edit, your browser also keeps the changes that you have not saved yet. They are never sent to us.
+You can delete figures and unsaved changes in the dashboard. Deleting the website data in your browser removes all of them.
 
 Figurism looks for personal data in your tables and offers to remove it. This check also runs in your browser.
 It cannot find everything, so please remove data that identifies people before you load a table.
@@ -57,4 +58,4 @@ Use this section only when users can sign in.
 - The database is run by [GAP: name of the database company] in [GAP: country].
 - Your data is kept until you delete it or your account. To delete your account, open the menu with your name and choose "Delete account".
   This deletes all figures of the account on our server and in this browser. [GAP: how long backups are kept, once the hosting provider is known.]
-- When you sign out, the figures of your account are removed from this browser. Figures that you saved without an account stay.
+- When you sign out, the figures and unsaved changes of your account are removed from this browser. Figures that you made without an account stay.

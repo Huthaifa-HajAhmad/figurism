@@ -1,3 +1,5 @@
+import { getLastKnownUserId, getUserId, isShownTo } from './current-user';
+import { listDrafts, removeDraft, type Draft } from './drafts';
 import { readLocalCopies, removeLocalCopies, writeLocalCopy, type LocalCopy } from './local-copies';
 import { SavedFigure } from './types';
 
@@ -5,9 +7,11 @@ export interface FigureList {
   figures: SavedFigure[];
   /** False when the server could not be asked, so a signed-in user may have more figures than these. */
   isComplete: boolean;
+  /** Changes in this browser that were never saved. */
+  drafts: Draft[];
 }
 
-interface ServerFigures extends FigureList {
+interface ServerFigures extends Pick<FigureList, 'figures' | 'isComplete'> {
   /** The signed-in user, or null for a guest. It is missing when the server could not be asked. */
   userId?: string | null;
 }
@@ -26,23 +30,19 @@ async function getServerFigures(): Promise<ServerFigures> {
   }
 }
 
-/** Another user of this browser must not see the figures of an account. If we do not know who asks, all are shown. */
-const isShownTo = ({ owner }: LocalCopy, userId: string | null | undefined) =>
-  owner === undefined || userId === undefined || owner === userId;
-
 /** Lists figures from the server and this browser. When both have a figure, the newer copy wins. */
 export async function getSavedFigures(): Promise<FigureList> {
-  const { figures: serverFigures, isComplete, userId } = await getServerFigures();
+  const { figures: serverFigures, isComplete, userId = await getUserId() } = await getServerFigures();
   const newestById = new Map<string, SavedFigure>(serverFigures.map((figure) => [figure.id, figure]));
   // The account had this version and does not have it any more: the figure was deleted on another computer.
-  if (userId) removeLocalCopies(({ id, owner, isUploaded }) => owner === userId && Boolean(isUploaded) && !newestById.has(id));
+  if (userId && isComplete) removeLocalCopies(({ id, owner, isUploaded }) => owner === userId && Boolean(isUploaded) && !newestById.has(id));
 
   for (const copy of readLocalCopies().filter((local) => isShownTo(local, userId))) {
     const known = newestById.get(copy.id);
     if (!known || copy.updatedAt > known.updatedAt) newestById.set(copy.id, copy);
   }
   const figures = [...newestById.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  return { figures, isComplete };
+  return { figures, isComplete, drafts: listDrafts().filter((draft) => isShownTo(draft, userId)) };
 }
 
 /** Gives null when the server says that it does not have the figure, and undefined when it could not be asked. */
@@ -60,7 +60,7 @@ async function getServerFigure(id: string): Promise<SavedFigure | null | undefin
 async function getOwnCopy(id: string): Promise<LocalCopy | null> {
   const copy = readLocalCopies().find((local) => local.id === id);
   if (!copy) return null;
-  const userId = copy.owner === undefined ? undefined : await getUserId().catch(() => undefined);
+  const userId = copy.owner === undefined ? undefined : await getUserId();
   return isShownTo(copy, userId) ? copy : null;
 }
 
@@ -70,12 +70,6 @@ export async function getFigureById(id: string): Promise<SavedFigure | null> {
   if (local?.isUploaded && onServer === null) return null; // Deleted on another computer.
   if (!onServer || !local) return onServer ?? local;
   return local.updatedAt > onServer.updatedAt ? local : onServer;
-}
-
-/** The signed-in user, or null for a guest. NextAuth, the sign-in library, answers this request. */
-async function getUserId(): Promise<string | null | undefined> {
-  const res = await fetch('/api/auth/session', { cache: 'no-store' });
-  return res.ok ? (await res.json())?.user?.id ?? null : undefined;
 }
 
 export interface SaveResult {
@@ -112,21 +106,26 @@ async function saveToAccount(figure: SavedFigure, userId: string | null | undefi
 /** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
 export async function saveFigure(figure: SavedFigure): Promise<SaveResult> {
   const existing = readLocalCopies().find((f) => f.id === figure.id);
+  // The clock of this computer can be slow. The new version must still count as newer than the one before.
+  const now = Math.max(Date.now(), existing ? Date.parse(existing.updatedAt) + 1 : 0);
   const updated: SavedFigure = {
     ...figure,
     createdAt: existing?.createdAt ?? figure.createdAt,
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date(now).toISOString(),
   };
   // The copy is written before the first request, so that a slow server cannot lose the work.
-  writeLocalCopy(updated, { owner: existing?.owner });
+  writeLocalCopy(updated, { owner: existing?.owner ?? getLastKnownUserId() ?? undefined });
 
-  const userId = await getUserId().catch(() => undefined);
+  const userId = await getUserId();
   const result = await saveToAccount(updated, userId);
   // After a save on the server, the copy gets the time of the server. The clock of this computer can be wrong,
   // and an old copy would then look newer than later changes from another computer.
-  const owner = userId === undefined ? existing?.owner : userId ?? undefined;
   const isUploaded = result.place === 'account';
+  // When the session has ended, the figure still belongs to its account and not to the next guest.
+  const owner = (isUploaded ? userId : existing?.owner ?? userId) ?? undefined;
   const isInBrowser = writeLocalCopy(result.figure, { owner, isUploaded });
+  // An old copy that stayed there could hide the version in the account.
+  if (!isInBrowser && isUploaded) removeLocalCopies(({ id }) => id === figure.id);
   if (!isInBrowser && !isUploaded) {
     throw new Error('The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.');
   }
@@ -140,6 +139,7 @@ export async function deleteFigure(id: string): Promise<void> {
     throw new Error('The figure could not be deleted from the server. Please try again.');
   }
   removeLocalCopies((copy) => copy.id === id);
+  removeDraft(id);
 }
 
 export async function duplicateFigure(id: string): Promise<SavedFigure | null> {

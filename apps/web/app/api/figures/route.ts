@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseTooMany } from '@/lib/api/request-limit';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { toFigureColumns, toSavedFigure } from '@/lib/figures/api-schema';
@@ -9,6 +10,8 @@ export async function GET() {
   if (!userId || !process.env.DATABASE_URL) {
     return NextResponse.json({ figures: [], userId: null });
   }
+  const refusal = refuseTooMany(userId);
+  if (refusal) return refusal;
 
   try {
     const figures = await prisma.figure.findMany({
@@ -23,11 +26,14 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const userId = (await auth())?.user?.id;
+  const refusal = userId ? refuseTooMany(userId) : null;
+  if (refusal) return refusal;
+
   const input = await readFigureInput(req);
   if (input instanceof NextResponse) return input;
   const id = input.id ?? `fig_${crypto.randomUUID()}`;
 
-  const userId = (await auth())?.user?.id;
   if (!userId || !process.env.DATABASE_URL) {
     // Guests keep their figures in the browser. "persisted: false" says the server stored nothing.
     const now = new Date().toISOString();

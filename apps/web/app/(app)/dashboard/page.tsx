@@ -3,7 +3,9 @@
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { getSavedFigures, deleteFigure, duplicateFigure } from "@/lib/figures/storage";
+import { removeDraft, type Draft } from "@/lib/figures/drafts";
 import { SavedFigure } from "@/lib/figures/types";
+import { DraftList } from "@/components/dashboard/DraftList";
 import { ChartRenderer } from "@/components/charts/ChartRenderer";
 import { 
   Plus, 
@@ -20,6 +22,7 @@ import {
 
 export default function DashboardPage() {
   const [figures, setFigures] = useState<SavedFigure[]>([]);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [isListComplete, setIsListComplete] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -27,8 +30,9 @@ export default function DashboardPage() {
 
   const loadFigures = async () => {
     setIsLoading(true);
-    const { figures: savedFigures, isComplete } = await getSavedFigures();
+    const { figures: savedFigures, isComplete, drafts: unsaved } = await getSavedFigures();
     setFigures(savedFigures);
+    setDrafts(unsaved);
     setIsListComplete(isComplete);
     setIsLoading(false);
   };
@@ -42,10 +46,17 @@ export default function DashboardPage() {
       try {
         await deleteFigure(id);
         setFigures(prev => prev.filter(f => f.id !== id));
+        setDrafts(prev => prev.filter(draft => draft.id !== id));
       } catch (err) {
         alert((err as Error).message);
       }
     }
+  };
+
+  const handleDiscard = ({ id, title }: Draft) => {
+    if (!confirm(`Discard the unsaved changes of "${title}"? This cannot be undone.`)) return;
+    removeDraft(id);
+    setDrafts(prev => prev.filter(draft => draft.id !== id));
   };
 
   const handleDuplicate = async (id: string) => {
@@ -137,6 +148,8 @@ export default function DashboardPage() {
           </select>
         </div>
       </div>
+
+      <DraftList drafts={drafts} onDelete={handleDiscard} />
 
       {!isListComplete && (
         <p role="status" className="p-3 text-sm bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">

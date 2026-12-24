@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { listUnsavedFigures, removeAccountCopies } from '../local-copies';
+import { getOwnDraft, listDrafts, writeDraft } from '../drafts';
+import { getUserId } from '../current-user';
+import { listUnsavedFigures, removeAccountCopies, writeLocalCopy } from '../local-copies';
 import { deleteFigure, duplicateFigure, getFigureById, getSavedFigures, saveFigure } from '../storage';
 import type { SavedFigure } from '../types';
 
@@ -129,4 +131,87 @@ it('says when a figure is too large for the account, and keeps it in this browse
   saveStatus = 413;
   expect((await saveFigure(figure('a'))).place).toBe('too-large');
   expect(listUnsavedFigures('ann')).toHaveLength(1);
+});
+
+describe('unsaved changes', () => {
+  const draftIds = async () => (await getSavedFigures()).drafts.map(({ id }) => id);
+
+  it('are listed for their owner and not for another user of this browser', async () => {
+    writeDraft({ ...figure('of_ann'), owner: 'ann' });
+    user = null;
+    await getUserId();
+    writeDraft({ ...figure('of_guest'), updatedAt: '2026-01-02T00:00:00.000Z' });
+    user = 'ann';
+    expect(await draftIds()).toEqual(['of_guest', 'of_ann']);
+    user = 'ben';
+    expect(await draftIds()).toEqual(['of_guest']);
+    expect(await getOwnDraft('of_ann')).toBeNull();
+    expect(await getOwnDraft('of_guest')).not.toBeNull();
+  });
+
+  it('are never sent to the server', async () => {
+    writeDraft({ ...figure('a'), owner: 'ann' });
+    await getSavedFigures();
+    expect(onServer.size).toBe(0);
+  });
+
+  it('go away together with their figure', async () => {
+    await saveFigure(figure('a'));
+    writeDraft({ ...figure('a'), owner: 'ann' });
+    await deleteFigure('a');
+    expect(listDrafts()).toEqual([]);
+  });
+});
+
+describe('the owner of a figure', () => {
+  it('stays the same when the session ended before the figure is saved again', async () => {
+    await saveFigure(figure('a'));
+    user = null;
+    await saveFigure(figure('a'));
+    expect(listUnsavedFigures('ann').map(({ id }) => id)).toEqual(['a']);
+    user = 'ben';
+    expect(await shownIds()).toEqual([]);
+  });
+
+  it('is the user who signed in on this page, also when the computer is offline', async () => {
+    await getUserId();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    await saveFigure(figure('a'));
+    writeDraft(figure('b'));
+    expect(listUnsavedFigures('ann').map(({ id }) => id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('counts when the list of the server fails, and no copy is removed then', async () => {
+    await saveFigure(figure('a'));
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/figures' ? answer({}, 500) : server(url))));
+    expect(await shownIds()).toEqual(['a']);
+    user = 'ben';
+    expect(await getSavedFigures()).toMatchObject({ figures: [], isComplete: false });
+    user = 'ann';
+    expect(await shownIds()).toEqual(['a']);
+  });
+});
+
+describe('the time of a figure', () => {
+  it('never goes back when the clock of this computer is slow', async () => {
+    const ahead = '2100-01-01T00:00:00.000Z';
+    await saveFigure(figure('a'));
+    onServer.set('a', { ...figure('a'), updatedAt: ahead });
+    writeLocalCopy({ ...figure('a'), updatedAt: ahead }, { owner: 'ann', isUploaded: true });
+    saveStatus = 413;
+    await saveFigure({ ...figure('a'), title: 'Newer work' });
+    expect((await getFigureById('a'))?.title).toBe('Newer work');
+  });
+});
+
+it('a full browser storage does not keep an old copy in front of the version in the account', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  writeLocalCopy({ ...figure('a'), title: 'Old', updatedAt: '2100-01-01T00:00:00.000Z' }, { owner: 'ann' });
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((_key, value) => {
+    if (value.includes('New')) throw new Error('QuotaExceededError');
+    localStorage.clear();
+  });
+  expect((await saveFigure({ ...figure('a'), title: 'New' })).place).toBe('account');
+  full.mockRestore();
+  expect((await getFigureById('a'))?.title).toBe('New');
 });

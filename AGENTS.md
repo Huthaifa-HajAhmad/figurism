@@ -20,6 +20,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure.
 - `lib/figures/storage.ts`: saves and opens figures, in this browser and in an account. `local-copies.ts` marks each copy in the browser with its
   account and whether the account has it. Copies of an account are removed when the user signs out.
+- `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,
+  and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - Charts draw only what they get as props. They never read a store.
 
 ## Rules that protect the science

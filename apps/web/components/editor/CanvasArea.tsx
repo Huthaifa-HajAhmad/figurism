@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ChartRenderer } from '@/components/charts/ChartRenderer';
 import { sizeLabel } from '@/lib/charts/resolve-dimensions';
+import { DraftNotice } from './DraftNotice';
 import { JOURNAL_PRESETS } from './journal-presets';
 import type { FigureEditor } from './useFigureEditor';
 
@@ -27,11 +28,12 @@ interface CanvasAreaProps {
 }
 
 export function CanvasArea({ editor, zoom, canvasRef }: CanvasAreaProps) {
-  const { isMissing, isExample, chartType, data, canvasData, isCut, figureTitle, mappings, styles, annotations, journalPreset } = editor;
+  const { status, openedDraft, discardDraft, isExample, chartType, data, canvasData, isCut, figureTitle, mappings, styles, annotations, journalPreset } = editor;
   return (
     <>
       <PresetBanner journalPreset={journalPreset} />
-      {isExample && !isMissing && (
+      {openedDraft && <DraftNotice draft={openedDraft} onDiscard={discardDraft} />}
+      {isExample && status === 'ready' && (
         <p role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-900">
           This figure shows example data, not your own. <Link href="/upload" className="font-semibold underline">Upload your data</Link>
         </p>
@@ -43,11 +45,13 @@ export function CanvasArea({ editor, zoom, canvasRef }: CanvasAreaProps) {
           backgroundSize: '24px 24px',
         }}
       >
-        {isMissing ? (
+        {status === 'loading' && <p role="status" className="m-auto text-sm text-gray-600">The figure is loading.</p>}
+        {status === 'missing' && (
           <p className="m-auto text-sm text-gray-600">
             This figure could not be found. It may have been deleted, or it was saved in another browser.
           </p>
-        ) : (
+        )}
+        {status === 'ready' && (
           <div
             ref={canvasRef}
             style={{ zoom: zoom / 100 }}

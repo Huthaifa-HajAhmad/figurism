@@ -17,7 +17,7 @@ interface EditorToolbarProps {
 }
 
 export function EditorToolbar({ editor, zoom, onZoomChange, canvasRef }: EditorToolbarProps) {
-  const { isMissing, figureId, figureTitle, setFigureTitle, journalPreset, setJournalPreset, save } = editor;
+  const { status, isUnsaved, isDraftKept, figureId, figureTitle, setFigureTitle, journalPreset, setJournalPreset, save } = editor;
   return (
     <header className="h-14 flex items-center justify-between px-5 border-b border-gray-200 bg-white shadow-xs z-20 flex-shrink-0">
       <h1 className="sr-only">Figure editor</h1>
@@ -29,7 +29,12 @@ export function EditorToolbar({ editor, zoom, onZoomChange, canvasRef }: EditorT
       </div>
       <div className="flex items-center space-x-3">
         <UndoButtons {...editor} />
-        <SaveButton onSave={() => save(zoom)} disabled={isMissing} />
+        {isUnsaved && (
+          <span className="text-xs text-gray-600">
+            {isDraftKept ? 'Unsaved changes' : 'Unsaved changes. This browser has no space to keep them'}
+          </span>
+        )}
+        <SaveButton onSave={() => save(zoom)} disabled={status !== 'ready'} />
         <div className="h-5 w-px bg-gray-200" />
         <div className="w-56">
           <CustomSelect label="Journal" size="sm" value={journalPreset} onChange={setJournalPreset} options={JOURNAL_PRESETS} />

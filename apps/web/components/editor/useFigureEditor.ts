@@ -1,65 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { getFigureById, saveFigure } from '@/lib/figures/storage';
-import type { EditorStyles, FigureAnnotation, FigureDataSnapshot, SavedFigure } from '@/lib/figures/types';
-import { inferColumnTypes } from '@/lib/parser/column-inference';
-import type { ParsedData } from '@/lib/parser/types';
+import { useMemo, useState } from 'react';
+import { readDraft, removeDraft, writeDraft } from '@/lib/figures/drafts';
+import { saveFigure, type SaveResult } from '@/lib/figures/storage';
+import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/types';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { useDataStore } from '@/stores/data-store';
-import { DEFAULT_STYLES } from './default-styles';
 import { useChartData } from './useChartData';
+import { useDraft } from './useDraft';
 import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
+import { useLeaveWarning } from './useLeaveWarning';
+import { useOpenedFigure } from './useOpenedFigure';
 import { useUndoKeys } from './useUndoKeys';
 
 const createFigureId = () => `fig_${Math.random().toString(36).substring(2, 9)}_${Date.now().toString(36)}`;
-
-function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed }: FigureDataSnapshot): ParsedData {
-  return {
-    headers,
-    rows,
-    rowCount: rows.length,
-    columns: inferColumnTypes(headers, rows),
-    fileName,
-    parseErrors: [],
-    canvasData,
-    isPersonalDataReviewed,
-  };
-}
-
-function toFigure({ title, templateId, journalPreset, editorState }: SavedFigure): Figure {
-  return {
-    title,
-    chartType: templateId,
-    journalPreset,
-    columnMappings: editorState.columnMappings ?? {},
-    styles: { ...DEFAULT_STYLES, ...editorState.styles },
-    annotations: editorState.annotations ?? [],
-  };
-}
-
-/** Loads the saved figure of the page address. Returns true when there is no such figure. */
-function useSavedFigure(openedId: string | undefined, replace: (figure: Figure) => void): boolean {
-  const { loadData, resetData } = useDataStore.getState();
-  const [isMissing, setIsMissing] = useState(false);
-
-  // The effect depends on the address only: saving a new figure also gives it an id,
-  // and loading it again at that moment would undo changes that the user makes in the meantime.
-  useEffect(() => {
-    if (!openedId) return;
-    getFigureById(openedId).then((saved) => {
-      if (!saved) {
-        setIsMissing(true);
-        return;
-      }
-      replace(toFigure(saved));
-      // Without a table, the editor shows the example data again and says so.
-      if (saved.dataSnapshot.isExample) resetData();
-      else loadData(toParsedData(saved.dataSnapshot));
-    });
-  }, [openedId, replace, loadData, resetData]);
-
-  return isMissing;
-}
 
 /** What a new chart type resets. "x" means something else in every chart, and annotations describe the old one. */
 const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> => ({
@@ -89,6 +42,16 @@ const createActions = (change: ChangeFigure) => ({
   clearAnnotations: () => change(() => ({ annotations: [] })),
 });
 
+/** The draft makes room first, because the storage of a browser is small. It comes back when saving fails. */
+async function saveInPlaceOfDraft(snapshot: SavedFigure): Promise<SaveResult> {
+  const draft = readDraft(snapshot.id);
+  removeDraft(snapshot.id);
+  return saveFigure(snapshot).catch((err) => {
+    writeDraft({ ...snapshot, owner: draft?.owner });
+    throw err;
+  });
+}
+
 export type FigureEditor = ReturnType<typeof useFigureEditor>;
 
 /**
@@ -101,8 +64,11 @@ export function useFigureEditor(openedId?: string) {
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const { figure, change, replace, removeValues, undo, redo, canUndo, canRedo } = useFigureHistory();
   const [figureId, setFigureId] = useState(openedId);
-  const isMissing = useSavedFigure(openedId, replace);
+  const [newId] = useState(createFigureId);
+  const content = { figure, parsedData };
+  const { status, isUnsaved, openedDraft, discardDraft, markAsSaved } = useOpenedFigure(openedId, content, replace);
   useUndoKeys(undo, redo);
+  useLeaveWarning(isUnsaved);
 
   const { title: figureTitle, chartType, journalPreset, columnMappings, styles, annotations } = figure;
   const { records: data, headers, rows, columns, isExample } = useChartData(parsedData, chartType);
@@ -113,21 +79,20 @@ export function useFigureEditor(openedId?: string) {
   );
   const actions = useMemo(() => createActions(change), [change]);
 
-  const save = async (zoom: number) => {
+  const createSnapshot = (zoom = 100): SavedFigure => {
     const now = new Date().toISOString();
-    const { figure: saved, place } = await saveFigure({
-      id: figureId || createFigureId(),
-      title: figureTitle || 'Untitled Figure',
-      templateId: chartType,
-      journalPreset,
-      createdAt: now,
-      updatedAt: now,
-      dataSnapshot: {
-        headers, rows, fileName: parsedData?.fileName, canvasData: parsedData?.canvasData, isPersonalDataReviewed, isExample,
-        isCut: parsedData?.isCut,
-      },
+    const { fileName, canvasData, isCut } = parsedData ?? {};
+    return {
+      id: figureId ?? newId, title: figureTitle || 'Untitled Figure', templateId: chartType, journalPreset, createdAt: now, updatedAt: now,
+      dataSnapshot: { headers, rows, fileName, canvasData, isPersonalDataReviewed, isExample, isCut },
       editorState: { columnMappings: mappings, styles, annotations, zoom },
-    });
+    };
+  };
+  const isDraftKept = useDraft(isUnsaved, content, createSnapshot);
+
+  const save = async (zoom: number) => {
+    const { figure: saved, place } = await saveInPlaceOfDraft(createSnapshot(zoom));
+    markAsSaved(content);
     setFigureId(saved.id);
     if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);
     setIsReviewOpen(place === 'needs-review');
@@ -139,7 +104,8 @@ export function useFigureEditor(openedId?: string) {
     ...actions,
     undo, redo, canUndo, canRedo,
     data, isExample, headers, template, canvasData: parsedData?.canvasData, isCut: parsedData?.isCut,
-    figureId, isMissing, save,
+    figureId, status, save,
+    isUnsaved, isDraftKept, openedDraft, discardDraft,
     isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };
 }

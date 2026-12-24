@@ -10,17 +10,22 @@ import { openLoginPage } from './open-login-page'
 
 const ITEM = 'w-full text-left px-4 py-3 text-text-secondary hover:text-text-primary hover:bg-surface transition-colors'
 
+/** Makes an error with a message for the user. */
+const failWith = (message: string) => () => { throw new Error(message) }
+
 /** Signs out first: if that fails, the copies in this browser are still there. */
 async function leave(userId: string) {
-  await signOut({ redirect: false })
+  await signOut({ redirect: false }).catch(failWith('Signing out did not work. You are still signed in. Please try again.'))
   removeAccountCopies(userId)
   openLoginPage()
 }
 
 async function deleteAccount(userId: string) {
-  const res = await fetch('/api/account', { method: 'DELETE' })
-  if (!res.ok) throw new Error(`The server answered ${res.status}`)
-  await leave(userId)
+  const fail = failWith('Your account could not be deleted. Please try again.')
+  const res = await fetch('/api/account', { method: 'DELETE' }).catch(fail)
+  if (!res.ok) fail()
+  removeAccountCopies(userId)
+  await leave(userId).catch(failWith('Your account was deleted, but signing out did not work. Please try to sign out again.'))
 }
 
 export default function UserMenu() {
@@ -46,13 +51,13 @@ function AccountMenu({ user, userId }: { user: User; userId: string }) {
   const [open, setOpen] = useState<'menu' | 'unsaved' | 'delete' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const run = (action: (id: string) => Promise<void>, message: string) => {
+  const run = (action: (id: string) => Promise<void>) => {
     setOpen(null)
     setError(null)
-    action(userId).catch(() => setError(message))
+    action(userId).catch((err: Error) => setError(err.message))
   }
-  const signOutNow = () => run(leave, 'Signing out did not work. You are still signed in. Please try again.')
-  const deleteNow = () => run(deleteAccount, 'Your account could not be deleted. Please try again.')
+  const signOutNow = () => run(leave)
+  const deleteNow = () => run(deleteAccount)
 
   return (
     <div className="relative mt-auto">

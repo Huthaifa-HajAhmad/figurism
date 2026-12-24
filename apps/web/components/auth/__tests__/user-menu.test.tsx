@@ -8,6 +8,7 @@ const page = vi.hoisted(() => ({ openLoginPage: vi.fn() }));
 vi.mock('../open-login-page', () => page);
 
 import UserMenu from '../UserMenu';
+import { listDrafts, writeDraft, type Draft } from '@/lib/figures/drafts';
 import { writeLocalCopy, readLocalCopies } from '@/lib/figures/local-copies';
 import type { SavedFigure } from '@/lib/figures/types';
 
@@ -78,4 +79,28 @@ it('says when the account could not be deleted', async () => {
   expect((await screen.findByRole('alert')).textContent).toMatch(/could not be deleted/i);
   expect(nextAuth.signOut).not.toHaveBeenCalled();
   expect(readLocalCopies()).toHaveLength(1);
+});
+
+it('treats unsaved changes like figures that are only in this browser', async () => {
+  copy('1', true);
+  const draft = { title: 'Changed figure', templateId: 'bar-chart', updatedAt: '' } as Draft;
+  writeDraft({ ...draft, id: '1', owner: 'ann' });
+  writeDraft({ ...draft, id: '2', title: 'Of a guest' });
+  press('Sign out');
+  expect(screen.getByRole('dialog').textContent).toContain('Changed figure');
+  expect(screen.getByRole('dialog').textContent).not.toContain('Of a guest');
+  press('Delete and sign out');
+  await waitFor(() => expect(page.openLoginPage).toHaveBeenCalled());
+  expect(listDrafts().map(({ id }) => id)).toEqual(['2']);
+});
+
+it('removes the copies of a deleted account, also when signing out fails', async () => {
+  copy('1', true);
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));
+  nextAuth.signOut.mockRejectedValue(new Error('offline'));
+  press('Delete account');
+  press('Delete account and all figures');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/account was deleted, but signing out did not work/);
+  expect(readLocalCopies()).toEqual([]);
+  vi.unstubAllGlobals();
 });

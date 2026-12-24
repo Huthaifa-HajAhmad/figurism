@@ -97,7 +97,7 @@ function SavedFigureList({ saved, onSelect }: SavedFigureListProps) {
   );
 }
 
-interface FigureRowsProps extends FigureList {
+interface FigureRowsProps extends Pick<FigureList, "figures" | "isComplete"> {
   onSelect: (figure: SavedFigure) => void;
 }
 

@@ -1,3 +1,4 @@
+import { listDrafts, removeDraft } from './drafts';
 import type { SavedFigure } from './types';
 
 const LOCAL_STORAGE_KEY = 'figurism_saved_figures_v1';
@@ -45,7 +46,14 @@ export function removeLocalCopies(isRemoved: (copy: LocalCopy) => boolean): void
 }
 
 /** The figures of an account that would be lost if this browser forgot them. */
-export const listUnsavedFigures = (owner: string) => readLocalCopies().filter((copy) => copy.owner === owner && !copy.isUploaded);
+export function listUnsavedFigures(owner: string): SavedFigure[] {
+  const drafts = listDrafts().filter((draft) => draft.owner === owner);
+  const copies = readLocalCopies().filter((copy) => copy.owner === owner && !copy.isUploaded);
+  return [...drafts, ...copies.filter(({ id }) => drafts.every((draft) => draft.id !== id))];
+}
 
-/** Forgets the figures of an account, so that the next person at this computer does not find them. */
-export const removeAccountCopies = (owner: string) => removeLocalCopies((copy) => copy.owner === owner);
+/** Forgets the figures and drafts of an account, so that the next person at this computer does not find them. */
+export function removeAccountCopies(owner: string): void {
+  removeLocalCopies((copy) => copy.owner === owner);
+  for (const draft of listDrafts()) if (draft.owner === owner) removeDraft(draft.id);
+}
