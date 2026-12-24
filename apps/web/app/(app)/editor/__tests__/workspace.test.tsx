@@ -43,6 +43,16 @@ describe('the tools around the figure', () => {
     expect(table()).toBeTruthy();
   });
 
+  it('show the figure with the text size of its journal', async () => {
+    useTemplateStore.setState({ selectedTemplateId: 'volcano-plot' });
+    render(<EditorClient />);
+    await waitFor(() => expect(document.querySelector('svg[data-figure]')).toBeTruthy());
+    const svg = document.querySelector('svg[data-figure]')!;
+    const units = Number(svg.getAttribute('viewBox')!.split(' ')[2]);
+    // The first journal of this chart is AJHG, which prints one unit with 0.8 pt. A pixel has 0.75 pt.
+    expect((0.75 * Number(svg.getAttribute('width'))) / units).toBeCloseTo(0.8, 2);
+  });
+
   it('open the settings beside the part that the user presses', async () => {
     render(<EditorClient />);
     press('s');

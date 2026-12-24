@@ -50,12 +50,16 @@ it('is right also for a group that has no outline because all its values are equ
   expect(sentences(drawing('small-group-point'), panel('violin-plot'), '')).toEqual(['Groups with fewer than three values, or with equal values only, are drawn as single points.']);
 });
 
+it('explains the lines at the median survival', () => {
+  expect(sentences(drawing('median-line'), panel('kaplan-meier'), 'Survival.')).toEqual(['Dashed lines mark the median survival.']);
+});
+
 it('is content after its own sentence was added', () => {
-  const svg = drawing('box', 'outlier', 'violin', 'small-group-point', 'single-value', 'censored', 'interval', 'no-effect', 'chance-line', 'threshold');
+  const svg = drawing('box', 'outlier', 'violin', 'small-group-point', 'single-value', 'censored', 'interval', 'no-effect', 'chance-line', 'threshold', 'median-line');
   for (const type of ['volcano-plot', 'manhattan-plot', 'bar-chart']) {
     const chart = panel(type, { thresholdY: 2 });
     const added = sentences(svg, chart, 'A title.');
-    expect(added).toHaveLength(10);
+    expect(added).toHaveLength(11);
     expect(sentences(svg, chart, added.join(' '))).toEqual([]);
   }
 });

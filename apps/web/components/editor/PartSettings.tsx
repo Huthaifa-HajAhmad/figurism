@@ -17,14 +17,16 @@ interface PartSettingsProps {
   part: EditorTab;
   /** The colors that the paper gives to the chart, and the page where they can be changed. */
   paperColors?: PaperColors;
+  /** The journal of the paper, or of the chart when it is in no paper. */
+  journalPreset: string;
   className?: string;
 }
 
 /** The settings of one part of the figure. */
-export function PartSettings({ editor, drafts, part, paperColors, className }: PartSettingsProps) {
+export function PartSettings({ editor, drafts, part, paperColors, journalPreset, className }: PartSettingsProps) {
   const { chartType, data, mappings } = editor;
   return (
-    <FigureJournal.Provider value={editor.journalPreset}>
+    <FigureJournal.Provider value={journalPreset}>
       <TabPanel name="editor" active={part} className={className}>
         {part === 'data' && <DataTab {...editor} />}
         {part === 'axes' && <AxesTab {...editor} />}

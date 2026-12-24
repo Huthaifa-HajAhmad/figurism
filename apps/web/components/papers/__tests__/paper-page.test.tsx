@@ -102,6 +102,12 @@ it('says so when a chart of the figure was deleted, or when there is no such pap
   expect(await screen.findByText(/This paper could not be found/)).toBeTruthy();
 });
 
+/** The size of one unit of the drawing in print, in points. A pixel has 0.75 pt. */
+const unitsInPrint = () => {
+  const svg = document.querySelector('svg[data-figure]')!;
+  return (0.75 * Number(svg.getAttribute('width'))) / Number(svg.getAttribute('viewBox')!.split(' ')[2]);
+};
+
 describe('a chart of a paper in the editor', () => {
   const open = async () => {
     const paper = { ...twoCharts(), paletteId: 'okabe_ito' };
@@ -126,6 +132,16 @@ describe('a chart of a paper in the editor', () => {
     expect(screen.getByText(/^89 mm wide/)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Marks' }));
     expect(screen.getByText(/All charts of this paper have the same colors/)).toBeTruthy();
+    expect((screen.getByLabelText('Color of 1') as HTMLInputElement).value.toUpperCase()).toBe('#E69F00');
+  });
+
+  it('has the text size of the journal of the paper, not of its own journal', async () => {
+    await open();
+    await waitFor(() => expect(document.querySelector('.bar')).toBeTruthy());
+    const journalOf = (unit: number) => expect(unitsInPrint()).toBeCloseTo(unit, 2);
+    journalOf(0.583);
+    act(() => { fireEvent.change(screen.getByLabelText('Journal'), { target: { value: 'gim' } }); });
+    await waitFor(() => journalOf(0.7));
   });
 
   it('changes the journal of the whole paper', async () => {
@@ -174,6 +190,15 @@ describe('work in more than one place', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ paper: { ...paper, title: 'From the laptop', updatedAt: '2098-01-01T00:00:00.000Z' } }))));
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
     await waitFor(() => expect(titleField().value).toBe('From the laptop'));
+  });
+
+  it('does not save the copy of another tab again, also when the server never got it', async () => {
+    await openPaper(paperWith());
+    writeInOtherTab({ title: 'Other tab', owner: 'ann', isUploaded: false });
+    expect(titleField().value).toBe('Other tab');
+    // Longer than the pause before the page saves by itself.
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 700); }));
+    expect(storedPapers()[0].updatedAt).toBe('2098-01-01T00:00:00.000Z');
   });
 
   it('sends a paper that the server never got, as soon as it is opened', async () => {

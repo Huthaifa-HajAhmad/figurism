@@ -28,8 +28,8 @@ export function usePaper(paperId: string | undefined) {
   const paper = history?.present ?? null;
   const { state, start, isFromElsewhere } = useAutosave(paper);
 
-  const show = useCallback((stored: Paper | null) => {
-    start(stored);
+  const show = useCallback((stored: Paper | null, from: 'opening' | 'elsewhere') => {
+    start(stored, from);
     setHistory(stored && startHistory(stored));
   }, [start]);
 
@@ -39,13 +39,13 @@ export function usePaper(paperId: string | undefined) {
     getPaper(paperId).then((stored) => {
       if (!isCurrent) return;
       setIsMissing(!stored);
-      show(stored);
+      show(stored, 'opening');
     });
     return () => { isCurrent = false; };
   }, [paperId, show]);
 
   useChangesElsewhere(paperId, useCallback((other) => {
-    if (other && isFromElsewhere(other)) show(other);
+    if (other && isFromElsewhere(other)) show(other, 'elsewhere');
   }, [isFromElsewhere, show]));
 
   /** "group" names the setting that changes, so that one movement of a slider is one step. */

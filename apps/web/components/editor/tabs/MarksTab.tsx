@@ -251,7 +251,7 @@ export function MarksTab({ roles = [], ...props }: MarksTabProps) {
           </p>
         )}
       </Panel>
-      {roles.map((role) => <GroupList key={role.slot} role={role} styles={styles} updateStyles={updateStyles} />)}
+      {roles.map((role) => <GroupList key={role.slot} role={role} styles={{ ...styles, colors }} updateStyles={updateStyles} />)}
       <Panel>
         <PanelHeader title="Geometry Refinement" />
         <MarkControls {...props} />

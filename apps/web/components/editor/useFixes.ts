@@ -28,15 +28,15 @@ export interface PageTools extends Pick<FixTools, 'showPart' | 'showLeftOut' | '
 }
 
 /** Checks the figure after every change. */
-export function useFixes(editor: FigureEditor, drawn: Pick<DrawnChart, 'size' | 'styles'>, canvasRef: React.RefObject<HTMLElement | null>, tools: PageTools): Fixes {
+export function useFixes(editor: FigureEditor, drawn: Pick<DrawnChart, 'size' | 'styles' | 'journalPreset'>, canvasRef: React.RefObject<HTMLElement | null>, tools: PageTools): Fixes {
   const { isExample, headers, data, chartType, moveNames } = editor;
   const [reading, setReading] = useState<Reading | null>(null);
-  const { size: { width }, styles } = drawn;
+  const { size: { width }, styles, journalPreset } = drawn;
 
   useDrawing(canvasRef, useCallback((canvas) => {
     const svg = findChartSvg(canvas);
     if (svg) setReading({ facts: readDrawing(svg, width), data, chartType });
-  }, [width, data, chartType]), { figure: useMemo(() => ({ figure: editor.figure, styles }), [editor.figure, styles]) });
+  }, [width, data, chartType]), { figure: useMemo(() => ({ figure: editor.figure, styles, journalPreset }), [editor.figure, styles, journalPreset]) });
 
   const writeAxisTitle = (axis: 'x' | 'y') => {
     tools.showPart('axes');
