@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberUserId } from '@/lib/storage/current-user';
 import { deleteFigure, getFigureById, getSavedFigures, saveFigure } from '../storage';
 import type { SavedFigure } from '../types';
 
@@ -17,6 +18,7 @@ const respondWith = (status: number, body: unknown = {}) =>
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
 
 beforeEach(() => {
+  rememberUserId(undefined);
   localStorage.clear();
   vi.restoreAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});

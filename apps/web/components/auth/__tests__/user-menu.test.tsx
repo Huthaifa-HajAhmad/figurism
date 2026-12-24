@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const nextAuth = vi.hoisted(() => ({ signOut: vi.fn(), useSession: vi.fn() }));
 vi.mock('next-auth/react', () => nextAuth);
-const page = vi.hoisted(() => ({ openLoginPage: vi.fn() }));
+const page = vi.hoisted(() => ({ openLoginPage: vi.fn(), reloadPage: vi.fn() }));
 vi.mock('../open-login-page', () => page);
 
 import UserMenu from '../UserMenu';
@@ -87,7 +87,7 @@ it('treats unsaved changes like figures that are only in this browser', async ()
   const draft = { title: 'Changed figure', templateId: 'bar-chart', updatedAt: '' } as Draft;
   writeDraft({ ...draft, id: '1', owner: 'ann' });
   // A guest worked here before Ann signed in.
-  rememberUserId(null);
+  rememberUserId(undefined);
   writeDraft({ ...draft, id: '2', title: 'Of a guest' });
   press('Sign out');
   expect(screen.getByRole('dialog').textContent).toContain('Changed figure');
