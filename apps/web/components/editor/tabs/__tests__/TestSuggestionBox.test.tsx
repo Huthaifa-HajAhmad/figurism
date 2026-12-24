@@ -68,6 +68,8 @@ it('does not add a second bracket to the same groups', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Use paired t-test' }));
   change({ groupTest: 'welch' });
   expect(screen.getByRole('region', { name: 'This test may not fit' }).textContent).toContain('patient_id');
+  // The name of the better test must not stand behind these words.
+  expect(screen.getByRole('heading', { name: 'This test may not fit' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Use paired t-test' }));
   expect(figure().annotations).toHaveLength(1);
 });
@@ -84,6 +86,16 @@ it('takes the subjects from the table when the user chooses a paired test in the
   fireEvent.change(screen.getByLabelText('Statistical Test'), { target: { value: 'wilcoxon' } });
   expect(figure().styles).toMatchObject({ groupTest: 'wilcoxon', testSubject: 'patient_id' });
   expect(screen.getByLabelText<HTMLSelectElement>('Column with the Subjects').value).toBe('patient_id');
+});
+
+it('forgets the column with the subjects when the chart uses it for something else', () => {
+  open(table(['before', 'after'], PATIENTS));
+  const { result } = renderHook(() => useFigureEditor());
+  act(() => result.current.updateStyles({ groupTest: 'paired-t', testSubject: 'patient_id' }));
+  act(() => result.current.setColumnMapping('y', 'crp'));
+  expect(result.current.styles.testSubject).toBe('patient_id');
+  act(() => result.current.setColumnMapping('x', 'patient_id'));
+  expect(result.current.styles.testSubject).toBeUndefined();
 });
 
 it('forgets the column with the subjects together with the chart', () => {

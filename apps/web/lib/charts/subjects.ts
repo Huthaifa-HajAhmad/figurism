@@ -1,4 +1,4 @@
-import { rollup } from 'd3';
+import { max, min, rollup } from 'd3';
 import { toWords } from '../templates/column-words';
 import type { ComparedGroup } from './compared-groups';
 
@@ -19,18 +19,23 @@ export interface SubjectFacts {
 /** A column of the table, read for the rows of each group. */
 interface Candidate {
   column: string;
+  kind: ReturnType<typeof nameKindOf>;
   groups: ComparedGroup[];
 }
 
-const SUBJECT_WORDS = /^(patient|subject|participant|donor|mouse|mice|rat|animal|individual|person|volunteer|proband)s?(id|no|nr|number|code)?$/;
+const SUBJECT_WORDS = /^(patient|pt|subject|subj|participant|donor|mouse|mice|rat|animal|individual|person|volunteer|proband)s?(id|no|nr|number|code)?$/;
+const ANIMAL_WORDS = /^(mouse|mice|rat|animal)/;
 /** These name something that can repeat, but not always a subject. */
-const UNCLEAR_WORDS = /^(sample|specimen|pair|replicate|rep|id|code)s?(id)?$/;
+const UNCLEAR_WORDS = /^(sample|specimen|pair|replicate|rep|clone|id|code)s?(id)?$/;
+/** Only together: "cases" can be a number of cases, and "line" a line in a file. */
+const UNCLEAR_PAIRS = /^(cell line|case (id|no|nr|number|code))s?( |$)/;
 /** Words that only say that a column holds names. "patient_age" has another word, so it is no list of patients. */
 const NAMING_WORDS = /^(id|no|nr|number|code|name|label)s?$/;
 
 /** What the name of a column says about its entries: "patient_id" names subjects, and "sample" can be a subject or something else. */
 export function nameKindOf(column: string): 'subject' | 'unclear' | null {
   const words = toWords(column);
+  if (UNCLEAR_PAIRS.test(words.join(' '))) return 'unclear';
   const others = words.filter((word) => !NAMING_WORDS.test(word));
   if (others.length > 0 && others.every((word) => SUBJECT_WORDS.test(word))) return 'subject';
   return words.length > 0 && words.every((word) => UNCLEAR_WORDS.test(word) || NAMING_WORDS.test(word)) && words.some((word) => UNCLEAR_WORDS.test(word)) ? 'unclear' : null;
@@ -46,14 +51,18 @@ function isCrossed({ groups }: Candidate): boolean {
     groups.every(({ values }, i) => lists[i].length === values.length && lists[i].length === names.size && new Set(lists[i]).size === names.size && lists[i].every((name) => names.has(name)));
 }
 
-/** "M1, M2, M3": every group can have its own count, so the second M1 can be another animal. */
+/** "M1, M2, M3" or "A, B, C": every group can have its own count, so the second M1 can be another animal. Some numbers can be missing. */
 function isSimpleCount(labels: string[]): boolean {
+  if (labels.every((label) => /^[a-z]$/i.test(label))) return true;
   const parts = labels.map((label) => /^(\D*)0*(\d+)$/.exec(label));
-  const numbers = parts.map((part) => Number(part?.[2])).sort((a, b) => a - b);
-  return parts.every((part) => part && part[1] === parts[0]![1]) && numbers.every((number, i) => number === i + 1);
+  const numbers = parts.map((part) => Number(part?.[2]));
+  return parts.every((part) => part && part[1] === parts[0]![1]) && min(numbers)! <= 1 && max(numbers)! <= 2 * labels.length;
 }
 
-function countSubjects({ column, groups }: Candidate, isSubject: boolean, areTimePoints: boolean): SubjectFacts {
+/** People come back for the next visit. Each point in time can have its own animals. */
+const comeBack = (column: string, areTimePoints: boolean) => areTimePoints && !toWords(column).some((word) => ANIMAL_WORDS.test(word));
+
+function countSubjects({ column, groups, kind }: Candidate, areTimePoints: boolean): SubjectFacts {
   // The number of values of each subject in each group. Large tables have many subjects, so everything is counted once.
   const counts = groups.map((found) => rollup(labelsOf(found), (list) => list.length, (label) => label));
   const all = [...new Set(counts.flatMap((count) => [...count.keys()]))];
@@ -68,15 +77,23 @@ function countSubjects({ column, groups }: Candidate, isSubject: boolean, areTim
     repeatedInGroup: repeated.length,
     example: shared[0] ?? repeated[0] ?? all[0],
     // Inside one group there is only one count, so a repeated name is the same subject.
-    isCertain: isSubject && (areTimePoints || repeated.length > 0 || !isSimpleCount(all)),
+    isCertain: kind === 'subject' && (comeBack(column, areTimePoints) || repeated.length > 0 || !isSimpleCount(all)),
   };
 }
 
-/** Looks for a column with subjects: first by its name, then by its values. null when there is none. */
+/**
+ * Looks for a column with subjects: first by its name, then by its values. null when there is none.
+ * A column with repeated entries comes first. A "sample" that is always new says nothing, because one patient can give several samples.
+ */
 export function findSubjects(columns: string[], readGroups: (column: string) => ComparedGroup[], areTimePoints: boolean): SubjectFacts | null {
   const candidates = columns
     .map((column) => ({ column, kind: nameKindOf(column), groups: readGroups(column) }))
     .filter(({ groups }) => groups.some((group) => labelsOf(group).length > 0));
-  const found = candidates.find(({ kind }) => kind === 'subject') ?? candidates.find(({ kind }) => kind === 'unclear') ?? candidates.find(isCrossed);
-  return found ? countSubjects(found, found.kind === 'subject', areTimePoints) : null;
+  const named = (wanted: Candidate['kind']) => candidates.filter(({ kind }) => kind === wanted).map((candidate) => countSubjects(candidate, areTimePoints));
+  const isRepeated = ({ inSeveralGroups, repeatedInGroup }: SubjectFacts) => inSeveralGroups + repeatedInGroup > 0;
+  const subjects = named('subject');
+  const repeated = [...subjects, ...named('unclear')].find(isRepeated);
+  if (repeated) return repeated;
+  const crossed = candidates.find(isCrossed);
+  return crossed ? countSubjects(crossed, areTimePoints) : subjects[0] ?? null;
 }

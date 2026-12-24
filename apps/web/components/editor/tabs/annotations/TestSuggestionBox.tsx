@@ -23,7 +23,7 @@ export function TestSuggestionBox({ suggestion, isWarning, onAccept }: TestSugge
   const tone = isWarning ? 'border-warning-border bg-warning-light' : 'border-border bg-accent-light';
   return (
     <section aria-label={title} className={`space-y-2 rounded-md border p-3 text-xs ${tone}`}>
-      <h3 className="font-semibold">{title}{!question && choices.length > 0 && `: ${TEST_NAMES[choices[0].test]}`}</h3>
+      <h3 className="font-semibold">{title}{!isWarning && !question && choices.length > 0 && `: ${TEST_NAMES[choices[0].test]}`}</h3>
       <p>{reason}</p>
       {question && <p className="font-semibold">{question}</p>}
       {choices.map((choice) => (

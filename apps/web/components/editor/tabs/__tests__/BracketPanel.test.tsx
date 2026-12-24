@@ -56,3 +56,8 @@ it('offers a correction only for tests that need one', () => {
   open({ groupTest: 'anova' }, PLAIN);
   expect(screen.queryByLabelText('Correction for Many Tests')).toBeNull();
 });
+
+it('names the bars as the chart does when one column has both roles', () => {
+  open({ groupTest: 'welch' }, { ...PLAIN, group: 'day' });
+  expect([...screen.getByLabelText<HTMLSelectElement>('Group 1 (Left)').options].map((option) => option.value)).toEqual(['Day 1', 'Day 2']);
+});

@@ -72,7 +72,7 @@ describe('the same subjects in several groups', () => {
 
   it('counts the patients that the test cannot use', () => {
     const rows = withSubjects(before, ['P1', 'P2', 'P3', 'P4', 'P5']).slice(0, -1);
-    expect(suggest(rows)!.reason).toContain('1 of 5 is not in every group, and the test leaves it out.');
+    expect(suggest(rows)!.reason).toContain('1 of 5 is not in every group, and the test leaves out the values without a partner.');
   });
 
   it('asks when the numbers can start again in every group', () => {
@@ -95,7 +95,7 @@ describe('the same subjects in several groups', () => {
     const rows = groups({ Placebo: FIVE, Drug: SIX }).map((row, i) => ({ ...row, patient_id: `P-${i === 5 ? 0 : i}7` }));
     const suggestion = suggest(rows)!;
     expect(suggestion.choices).toEqual([]);
-    expect(suggestion.reason).toContain('1 of 10 entries of "patient_id" is in more than one group');
+    expect(suggestion.reason).toContain('1 of 10 entries of "patient_id" is in more than one group, but only 1 in every group.');
   });
 
   it('warns about several values of one subject in a group', () => {
@@ -112,6 +112,42 @@ describe('the same subjects in several groups', () => {
     expect(suggestion.unknown).toContain('add a column');
   });
 
+  it('does not take a new code for each tube as a sign of separate subjects', () => {
+    const rows = before.map((row, i) => ({ ...row, sample_id: `S${i}` }));
+    expect(suggest(rows)!.question).toBe('Were the same subjects measured each time?');
+    const separate = suggest(groups({ Control: FIVE, Drug: SIX }).map((row, i) => ({ ...row, sample_id: `S${i}` })))!;
+    expect(separate.reason).not.toContain('sample_id');
+    // The tubes are all different, but the pairs are not.
+    expect(suggest(withSubjects(rows, ['a7', 'b2', 'c9', 'd4', 'e1'], 'pair'))!.question).toBe('Is "a7" the same subject in every group?');
+  });
+
+  it('asks about animals at several points in time, because each time can have its own animals', () => {
+    const rows = withSubjects(groups({ 'Day 1': FIVE, 'Day 7': FIVE.map((v) => v + 1) }), [1, 2, 3, 4, 5], 'mouse');
+    expect(suggest(rows)!.question).toBe('Is "1" the same subject in every group?');
+  });
+
+  it('asks about an unclear column also when many of its entries are missing later', () => {
+    const visits = { Baseline: 10, 'Week 4': 8, 'Week 12': 4 };
+    const rows = (column: string) => Object.entries(visits).flatMap(([arm, count]) => Array.from({ length: count }, (_, i) => ({ arm, crp: 5 + ((i * 7) % 10), [column]: `P${i + 1}` })));
+    const unclear = suggest(rows('id'))!;
+    expect(unclear.question).toBe('Is "P1" the same subject in every group?');
+    expect(unclear.choices).toEqual([{ test: 'anova', answer: 'No' }]);
+    expect(unclear.unknown).toContain('not independent');
+    const certain = suggest(rows('patient_id'))!;
+    expect(certain.choices).toEqual([]);
+    expect(certain.reason).toContain('8 of 10 entries of "patient_id" are in more than one group, but only 4 in every group.');
+  });
+
+  it('offers no paired test for a single pair', () => {
+    const rows = [{ arm: 'A', crp: 10, sample: 'S1' }, { arm: 'A', crp: 12, sample: '' }, { arm: 'B', crp: 15, sample: 'S1' }, { arm: 'B', crp: 18, sample: 'S2' }];
+    expect(tests(suggest(rows))).toEqual(['welch']);
+  });
+
+  it('writes several far changes in the plural', () => {
+    const rows = withSubjects(groups({ before: [1, 2, 3, 4, 5, 6, 7], after: [2, 3.1, 4.2, 4.9, 6, 7.1, 60], followup: [3.2, 4, 5.1, 6, 7.2, 8, 9.1] }), ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']);
+    expect(suggest(rows)!.reason).toContain('2 of the changes lie far from the others, which moves a mean strongly.');
+  });
+
   it('suggests nothing for repeated subjects in bars with two columns of groups', () => {
     const rows = ['Day 1', 'Day 2'].flatMap((day) => ['WT', 'KO'].flatMap((type) => FIVE.map((y, i) => ({ day, type, y, patient_id: `${type}-${i}` }))));
     expect(suggest(rows, { x: 'day', y: 'y', group: 'type' }, 'bar-chart')!.choices).toEqual([]);
@@ -124,6 +160,9 @@ describe('tables without a fitting test', () => {
     [groups({ A: [1], B: [2] }), 'one value'],
     [groups({ A: FIVE, B: [2] }), '"B" has only one value'],
     [groups({ A: FIVE, B: ['<0.5', '<0.5', ...FIVE] }), '2 values are limits'],
+    // The chart leaves the whole group out, so the limits are the reason why it is missing.
+    [groups({ Control: ['<0.5', '<0.5', '<0.5'], Low: FIVE, High: SIX }), '3 values are limits'],
+    [groups({ Control: ['<0.5', '<0.5', '<0.5'], Drug: FIVE }), '3 values are limits'],
   ])('says why (%#)', (rows, reason) => {
     const suggestion = suggest(rows);
     if (reason === null) return expect(suggestion).toBeNull();

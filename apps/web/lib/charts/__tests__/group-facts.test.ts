@@ -13,11 +13,9 @@ const crossed = (groups: string[], subjects: unknown[], column?: string) =>
 
 describe('groups and values', () => {
   it('counts only the values that the chart draws, and the limits that it leaves out', () => {
-    const { groups } = facts(table([['A', 1], ['A', 3], ['A', ''], ['A', '<0.5'], ['B', 4], [null, 9], ['B', 'NA']]));
-    expect(groups.map(({ name, values, limitCount }) => ({ name, values, limitCount }))).toEqual([
-      { name: 'A', values: [1, 3], limitCount: 1 },
-      { name: 'B', values: [4], limitCount: 0 },
-    ]);
+    const { groups, limitCount } = facts(table([['A', 1], ['A', 3], ['A', ''], ['A', '<0.5'], ['B', 4], [null, 9], [null, '<0.5'], ['B', 'NA'], ['C', '<0.5']]));
+    expect(groups.map(({ name, values }) => ({ name, values }))).toEqual([{ name: 'A', values: [1, 3] }, { name: 'B', values: [4] }]);
+    expect(limitCount).toBe(2);
   });
 
   it('finds values that lie far from the others of their group', () => {
@@ -35,6 +33,13 @@ describe('groups and values', () => {
     const found = readGroupFacts('bar-chart', rows, { x: 'day', y: 'y', group: 'type' })!;
     expect(found.groups.map(({ name }) => name)).toEqual(['Day 1 (WT)', 'Day 1 (KO)', 'Day 2 (WT)']);
     expect(found.hasTwoGroupColumns).toBe(true);
+  });
+
+  it('reads one column in both roles as one column of groups, as the chart does', () => {
+    const rows = [['before', 1], ['after', 2]].map(([arm, y]) => ({ arm, y }));
+    const found = readGroupFacts('bar-chart', rows, { x: 'arm', y: 'y', group: 'arm' })!;
+    expect(found.groups.map(({ name }) => name)).toEqual(['before', 'after']);
+    expect(found).toMatchObject({ hasTwoGroupColumns: false, areTimePoints: true });
   });
 
   it('says when the table already holds means', () => {
@@ -59,7 +64,7 @@ describe('repeated subjects', () => {
   });
 
   // Many laboratories number the animals of every group from 1, so "M1" can be two different mice.
-  it.each([[['M1', 'M2', 'M3']], [[1, 2, 3]], [['mouse 03', 'mouse 01', 'mouse 02']]])('is not certain when %j can be a new count in every group', (names) => {
+  it.each([[['M1', 'M2', 'M3']], [[1, 2, 3]], [['mouse 03', 'mouse 01', 'mouse 02']], [[1, 2, 4, 5]], [[0, 1, 2]], [['A', 'B', 'C']]])('is not certain when %j can be a new count in every group', (names) => {
     expect(facts(crossed(['Control', 'Drug'], names, 'mouse')).subjects!.isCertain).toBe(false);
   });
 
@@ -87,6 +92,14 @@ describe('repeated subjects', () => {
 
   it('keeps the column of subjects that all appear once', () => {
     expect(facts(table([['A', 1, 'P1'], ['A', 2, 'P2'], ['B', 4, 'P3']])).subjects).toMatchObject({ column: 'patient_id', inSeveralGroups: 0, repeatedInGroup: 0 });
+  });
+
+  it.each(['pt_id', 'subj_id', 'case_id', 'cell_line', 'clone'])('recognizes numbers in "%s"', (column) => {
+    expect(facts(crossed(['Placebo', 'Drug'], [101, 102, 103], column)).subjects?.column).toBe(column);
+  });
+
+  it('does not take a number of cases for a list of names', () => {
+    expect(facts(crossed(['Placebo', 'Drug'], [101, 102, 103], 'cases')).subjects).toBeNull();
   });
 
   it('prefers the patient over the sample', () => {

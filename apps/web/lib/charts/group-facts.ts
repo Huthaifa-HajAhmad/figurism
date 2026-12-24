@@ -1,4 +1,4 @@
-import { ascending, deviation, pairs as neighbours, quantileSorted, rollup } from 'd3';
+import { ascending, deviation, pairs as neighbours, quantileSorted } from 'd3';
 import { toWords } from '../templates/column-words';
 import { comparisonColumns, groupNameOf, pairValues, readComparedGroups, type ComparedGroup } from './compared-groups';
 import { isLimit } from './limits';
@@ -6,8 +6,6 @@ import { findSubjects, type SubjectFacts } from './subjects';
 import type { Row } from './values';
 
 export interface GroupFact extends ComparedGroup {
-  /** Limits such as "<0.5", which the chart leaves out. */
-  limitCount: number;
   /** Values that lie far from the others. Strongly skewed data has them too. */
   farValues: number[];
   /** The standard deviation. null for one value. */
@@ -17,6 +15,10 @@ export interface GroupFact extends ComparedGroup {
 /** What a table says about the groups of a chart. It holds facts only, and no result of a test. */
 export interface GroupFacts {
   groups: GroupFact[];
+  /** Limits such as "<0.5" in all groups, which the chart leaves out. */
+  limitCount: number;
+  /** Groups that the chart does not show, because they hold only limits. */
+  hiddenGroups: string[];
   /** True for bars that have a category and a group. */
   hasTwoGroupColumns: boolean;
   /** True when the table holds a mean and an error for each bar. */
@@ -55,7 +57,7 @@ export function readGroupFacts(templateId: string, data: Row[], mappings: Record
   if (!columns || data.length === 0) return null;
   const { names, value, error } = columns;
   const groups = readComparedGroups(data, columns);
-  const limits = rollup(data.filter((row) => isLimit(row[value])), (rows) => rows.length, (row) => groupNameOf(row, names));
+  const limitedNames = data.filter((row) => isLimit(row[value])).map((row) => groupNameOf(row, names)).filter((name) => name !== null);
   const areTimePoints = names.length === 1 && groups.length > 0 && groups.every(({ name }) => isTimePoint(name));
   const others = [...new Set(data.flatMap(Object.keys))].filter((column) => !Object.values(mappings).includes(column));
   const readWith = (column: string) => readComparedGroups(data, columns, column);
@@ -63,11 +65,12 @@ export function readGroupFacts(templateId: string, data: Row[], mappings: Record
   return {
     groups: groups.map((group) => ({
       ...group,
-      limitCount: limits.get(group.name) ?? 0,
       farValues: findFarValues(group.values),
       spread: deviation(group.values) ?? null,
     })),
-    hasTwoGroupColumns: names.length > 1 && names[0] !== names[1],
+    limitCount: limitedNames.length,
+    hiddenGroups: [...new Set(limitedNames)].filter((name) => !groups.some((group) => group.name === name)),
+    hasTwoGroupColumns: names.length > 1,
     holdsMeans: Boolean(error),
     areTimePoints,
     subjects,

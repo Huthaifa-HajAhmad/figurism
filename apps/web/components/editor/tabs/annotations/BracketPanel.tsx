@@ -60,7 +60,7 @@ const LABEL_SOURCES = [{ value: 'calculated', label: 'Calculated' }, { value: 't
  */
 function bracketTargets(data: Row[], headers: string[], { x, y, group }: Record<string, string>, isTest: boolean): string[] {
   const categories = uniqueLabels(data, x || group || headers[0]);
-  if (!x || !y || !group) return categories;
+  if (!x || !y || !group || group === x) return categories;
   const bars = readBars(data, { x, y, group }).map((bar) => barName(bar.category, bar.group));
   return isTest ? bars : [...categories, ...bars];
 }

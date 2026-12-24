@@ -37,9 +37,8 @@ const UNEQUAL_SPREAD = 3;
 const suggestNothing = (reason: string): TestSuggestion => ({ reason, choices: [] });
 
 /** Reasons in the values themselves why no test fits. */
-function findValueProblem({ groups, holdsMeans }: GroupFacts): string | null {
+function findValueProblem({ groups, limitCount: limits, holdsMeans }: GroupFacts): string | null {
   if (holdsMeans) return 'The table holds means and not single values. A test needs the single values.';
-  const limits = groups.reduce((count, { limitCount }) => count + limitCount, 0);
   if (limits > 0) {
     return `${limits} ${limits === 1 ? 'value is a limit' : 'values are limits'} such as "<0.5". The chart and every test here leave them out, which can shift the result, so the app suggests no test.`;
   }
@@ -50,7 +49,7 @@ function findValueProblem({ groups, holdsMeans }: GroupFacts): string | null {
 
 const describeMissing = ({ inAllGroups, total }: SubjectFacts) => {
   const missing = total - inAllGroups;
-  return missing > 0 && `${missing} of ${total} ${missing === 1 ? 'is' : 'are'} not in every group, and the test leaves ${missing === 1 ? 'it' : 'them'} out.`;
+  return missing > 0 && `${missing} of ${total} ${missing === 1 ? 'is' : 'are'} not in every group, and the test leaves out the values without a partner.`;
 };
 
 function suggestPaired({ groups, farDifferences }: GroupFacts, subjects: SubjectFacts): TestSuggestion {
@@ -64,15 +63,19 @@ function suggestPaired({ groups, farDifferences }: GroupFacts, subjects: Subject
   const unknown = 'The app cannot know if other things changed between the measurements.';
   if (farDifferences.length === 0 || inAllGroups < FEWEST_RANKS.paired) return { reason, choices: [paired], unknown };
   return {
-    reason: sentences(reason, `${farDifferences.length} of the changes ${farDifferences.length === 1 ? 'lies' : 'lie'} far from the others, and moves a mean strongly.`),
+    reason: sentences(reason, `${farDifferences.length} of the changes ${farDifferences.length === 1 ? 'lies' : 'lie'} far from the others, which moves a mean strongly.`),
     question: 'Do you want to compare the mean change or the order of the changes?',
     choices: [{ ...paired, answer: 'Mean change' }, { ...paired, test: 'wilcoxon', answer: 'Order' }],
     unknown,
   };
 }
 
+/** A paired test uses only subjects with a value in both groups. It should not leave out most of them. */
+const hasEnoughPairs = ({ inAllGroups, total }: SubjectFacts) => inAllGroups >= 2 && inAllGroups * 2 >= total;
+
 /** The app cannot see if the same name is the same subject. The answer decides between two different tests. */
-function askAboutSubjects(facts: GroupFacts, { column, example, repeatedInGroup }: SubjectFacts): TestSuggestion {
+function askAboutSubjects(facts: GroupFacts, subjects: SubjectFacts): TestSuggestion {
+  const { column, example, repeatedInGroup } = subjects;
   const separate = suggestSeparate(facts, null).choices[0];
   if (repeatedInGroup > 0) {
     return {
@@ -82,11 +85,14 @@ function askAboutSubjects(facts: GroupFacts, { column, example, repeatedInGroup 
       unknown: 'If they do, they are not independent. Then use one value for each subject and group, for example the mean.',
     };
   }
-  return {
+  const asked = {
     reason: `The same entries of "${column}" are in several groups. The names can mean the same subjects, or a new count in every group.`,
     question: `Is "${example}" the same subject in every group?`,
-    choices: [{ test: 'paired-t', subjectColumn: column, answer: 'Yes' }, { ...separate, answer: 'No' }],
   };
+  const no = { ...separate, answer: 'No' };
+  return hasEnoughPairs(subjects)
+    ? { ...asked, choices: [{ test: 'paired-t', subjectColumn: column, answer: 'Yes' }, no] }
+    : { ...asked, choices: [no], unknown: 'If it is, the values are not independent, and a paired test leaves out most of them. Then ask a statistician.' };
 }
 
 /** The suggestion for subjects that gave more than one value. null when every subject gave one. */
@@ -100,9 +106,9 @@ function suggestForSubjects(facts: GroupFacts, subjects: SubjectFacts): TestSugg
     return suggestNothing(`${repeatedInGroup} ${repeatedInGroup === 1 ? 'entry' : 'entries'} of "${column}" ${repeatedInGroup === 1 ? 'has' : 'have'} several values in the same group. ` +
       'They are not independent, but every test here counts them as if they were. Use one value for each subject and group, for example the mean.');
   }
-  if (!isCertain) return repeatedInGroup === 0 && inAllGroups * 2 < total ? null : askAboutSubjects(facts, subjects);
-  if (inAllGroups < 2 || inAllGroups * 2 < total) {
-    return suggestNothing(`${inSeveralGroups} of ${total} entries of "${column}" ${inSeveralGroups === 1 ? 'is' : 'are'} in more than one group, but most are not. ` +
+  if (!isCertain) return askAboutSubjects(facts, subjects);
+  if (!hasEnoughPairs(subjects)) {
+    return suggestNothing(`${inSeveralGroups} of ${total} entries of "${column}" ${inSeveralGroups === 1 ? 'is' : 'are'} in more than one group, but only ${inAllGroups} in every group. ` +
       'Tests for separate groups count them twice, and a paired test leaves out most of the others.');
   }
   return suggestPaired(facts, subjects);
@@ -167,7 +173,7 @@ function suggestNew(facts: GroupFacts): TestSuggestion {
  * A chosen test is left alone, unless it takes the values of one subject for values of several.
  */
 export function suggestTest(facts: GroupFacts, chosen?: GroupTest): TestSuggestion | null {
-  if (facts.groups.length < 2) return null;
+  if (facts.groups.length + facts.hiddenGroups.length < 2) return null;
   const isPaired = chosen === 'paired-t' || chosen === 'wilcoxon';
   if (chosen && (isPaired || !facts.subjects?.isCertain)) return null;
   const problem = findValueProblem(facts);

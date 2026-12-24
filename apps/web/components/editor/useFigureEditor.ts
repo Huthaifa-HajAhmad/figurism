@@ -24,6 +24,9 @@ const resetAxis = (axis?: 'x' | 'y') => (axis ? { x: X_RESET, y: Y_RESET }[axis]
 /** Whether lower scores mean the event depends on the score. */
 const resetDirection = (slot: string) => (slot === 'score' || slot === 'outcome' ? { lowerScoreIsEvent: undefined } : {});
 
+/** A column of the chart holds its groups or values, and not the subjects of a paired test. */
+const resetSubject = ({ testSubject }: EditorStyles, column: string) => (testSubject === column ? { testSubject: undefined } : {});
+
 /** What a new chart type resets. "x" means something else in every chart, and annotations describe the old one. */
 const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> => ({
   chartType,
@@ -44,7 +47,10 @@ const createActions = (change: ChangeFigure) => ({
   setColumnMapping: (slot: string, column: string) =>
     change(({ chartType, columnMappings, styles }) => ({
       columnMappings: chooseColumn(TemplateRegistry.getById(chartType), columnMappings, slot, column),
-      styles: { ...styles, ...resetAxis(axisOfSlot(slot)), ...resetDirection(slot), nameOrder: { ...styles.nameOrder, [slot]: [] } },
+      styles: {
+        ...styles, ...resetAxis(axisOfSlot(slot)), ...resetDirection(slot), ...resetSubject(styles, column),
+        nameOrder: { ...styles.nameOrder, [slot]: [] },
+      },
     })),
   changeChartType: (chartType: string) => change(changeType(chartType)),
   updateStyles: (changes: EditorStyles, movement?: string) =>
