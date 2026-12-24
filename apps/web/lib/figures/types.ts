@@ -5,6 +5,9 @@ import type { ErrorKind } from '@/lib/charts/statistics';
 /** "No effect" is 1 for a ratio (odds, hazard, risk) and 0 for a difference (such as beta). */
 export type EffectKind = 'ratio' | 'difference';
 
+/** A ratio of 2 and a log2 value of 1 both mean "doubled". */
+export type FoldChangeKind = 'ratio' | 'log2';
+
 export interface EditorStyles {
   // Global & Typography
   fontSize?: number;
@@ -52,6 +55,8 @@ export interface EditorStyles {
   errorBars?: ErrorKind;
   /** What the values of a forest plot are. Without a choice, the chart decides from the values and says so. */
   effectKind?: EffectKind;
+  /** What the fold changes of a volcano plot are. Without a choice, the chart decides from the column and says so. */
+  foldChangeKind?: FoldChangeKind;
 
   // Survival curves
   /** The table with the numbers at risk. It is shown unless the user switches it off. */

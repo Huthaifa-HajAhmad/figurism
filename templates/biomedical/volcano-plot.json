@@ -4,14 +4,14 @@
   "version": "1.0.0",
   "category": "biomedical",
   "tags": ["genomics", "differential-expression", "rna-seq", "significance"],
-  "description": "Plots log2 fold change versus statistical significance (-log10 p-value).",
+  "description": "Plots fold change (log2) versus statistical significance (-log10 p-value).",
   "bestFor": "Visualizing high-throughput differential expression experiments to highlight biologically significant genes.",
   "dataRequirements": {
     "minColumns": 2,
     "requiredSlots": [
       {
         "name": "x",
-        "label": "Log2 Fold Change",
+        "label": "Fold Change (log2 or ratio)",
         "acceptedTypes": ["numerical", "number", "float"]
       },
       {

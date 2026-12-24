@@ -1,11 +1,11 @@
 import React from 'react';
 import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
-import { CustomSelect } from '@/components/ui/CustomSelect';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
-import type { EffectKind } from '@/lib/figures/types';
+import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
 import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
+import { ChoiceField } from '../fields/ChoiceField';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
@@ -82,19 +82,14 @@ function BarMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'
         value={styles.barRadius ?? 3}
         onChange={(barRadius) => updateStyles({ barRadius })}
       />
-      <div>
-        <label htmlFor="error-bars" className="text-xs font-medium text-gray-600 block mb-1">Error Bars</label>
-        <CustomSelect
-          id="error-bars"
-          size="sm"
-          value={styles.errorBars ?? ''}
-          options={ERROR_BAR_OPTIONS}
-          onChange={(kind) => updateStyles({ errorBars: (kind || undefined) as ErrorKind | undefined })}
-        />
-        <p className="text-[11px] text-gray-600 mt-1">
-          Calculated from the rows of each bar. The figure states the kind of error and the number of values (n).
-        </p>
-      </div>
+      <ChoiceField
+        id="error-bars"
+        label="Error Bars"
+        value={styles.errorBars}
+        options={ERROR_BAR_OPTIONS}
+        hint="Calculated from the rows of each bar. The figure states the kind of error and the number of values (n)."
+        onChange={(kind) => updateStyles({ errorBars: kind as ErrorKind | undefined })}
+      />
     </>
   );
 }
@@ -107,19 +102,33 @@ const EFFECT_KIND_OPTIONS = [
 
 function ForestMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
   return (
-    <div>
-      <label htmlFor="effect-kind" className="text-xs font-medium text-gray-600 block mb-1">Kind of Effect</label>
-      <CustomSelect
-        id="effect-kind"
-        size="sm"
-        value={styles.effectKind ?? ''}
-        options={EFFECT_KIND_OPTIONS}
-        onChange={(kind) => updateStyles({ effectKind: (kind || undefined) as EffectKind | undefined })}
-      />
-      <p className="text-[11px] text-gray-600 mt-1">
-        The line for “no effect” is at 1 for ratios and at 0 for differences. Automatic reads values above 0 as ratios.
-      </p>
-    </div>
+    <ChoiceField
+      id="effect-kind"
+      label="Kind of Effect"
+      value={styles.effectKind}
+      options={EFFECT_KIND_OPTIONS}
+      hint="The line for “no effect” is at 1 for ratios and at 0 for differences. Automatic reads values above 0 as ratios."
+      onChange={(kind) => updateStyles({ effectKind: kind as EffectKind | undefined })}
+    />
+  );
+}
+
+const FOLD_CHANGE_OPTIONS = [
+  { value: '', label: 'Automatic' },
+  { value: 'log2', label: 'log2 values (1 = doubled)' },
+  { value: 'ratio', label: 'Ratios (2 = doubled)' },
+];
+
+function VolcanoMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
+  return (
+    <ChoiceField
+      id="fold-change-kind"
+      label="Fold Change Values"
+      value={styles.foldChangeKind}
+      options={FOLD_CHANGE_OPTIONS}
+      hint="Ratios are converted to log2. Automatic decides from the column name and the values. The figure says so when it is not certain."
+      onChange={(kind) => updateStyles({ foldChangeKind: kind as FoldChangeKind | undefined })}
+    />
   );
 }
 
@@ -146,6 +155,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
         />
       )}
       {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} />}
+      {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'kaplan-meier' && (
         <>

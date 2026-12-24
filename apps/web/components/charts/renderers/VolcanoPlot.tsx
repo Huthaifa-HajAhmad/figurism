@@ -3,22 +3,13 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
-import { readMeasurement } from "@/lib/charts/limits";
-import { isPValueColumn, negativeLog10, pickColumn, readLabel, type Row } from "@/lib/charts/values";
+import { negativeLog10, pickColumn } from "@/lib/charts/values";
+import { readGenes, type Gene } from "@/lib/charts/volcano";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, textWidth, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
-
-interface Gene {
-  label: string;
-  x: number;
-  y: number;
-  /** The table gives only a limit, and the real value may lie closer to "no effect" than the point. */
-  mayBeWeaker: boolean;
-}
 
 const LABELLED_GENES = 5;
 const LABEL_SIZE = 11;
@@ -63,27 +54,6 @@ function labelTopGenes({ g, innerWidth, margin }: Frame, genes: Gene[], x: d3.Sc
   }
 }
 
-function readGenes(data: Row[], xKey: string, yKey: string, labelKey?: string) {
-  const rows = data.filter((row) => readMeasurement(row[xKey]) && (readMeasurement(row[yKey])?.value ?? -1) >= 0);
-  const isPValue = isPValueColumn(yKey, rows.map((row) => readMeasurement(row[yKey])!.value));
-  const genes = rows.map((row): Gene => {
-    const change = readMeasurement(row[xKey])!;
-    const significance = readMeasurement(row[yKey])!;
-    return {
-      label: (labelKey && readLabel(row[labelKey])) || "",
-      x: change.value,
-      y: isPValue ? negativeLog10(significance.value) : significance.value,
-      // "p > 0.05" and "a change below 2" say that the real result is weaker. "p < 0.001" says that it is stronger.
-      mayBeWeaker: significance.limit === (isPValue ? ">" : "<") || change.limit === (change.value > 0 ? "<" : ">"),
-    };
-  });
-  return {
-    genes,
-    yTitle: isPValue ? `-log10(${yKey})` : yKey,
-    notes: [describeUnusableRows(data.length - rows.length, [xKey, yKey]), describeLimits(rows, [xKey, yKey], "drawn")],
-  };
-}
-
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const xKey = pickColumn(data, mappings?.x, ["x", "log2FoldChange", "log2fc", "log2_fold_change"]);
@@ -91,8 +61,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const labelKey = pickColumn(data, mappings?.label, ["label", "gene_symbol", "gene_name", "gene", "symbol"]);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for fold change and p-value.");
 
-  const { genes, yTitle, notes } = readGenes(data, xKey, yKey, labelKey);
-  if (genes.length === 0) return drawMessage(svg, size, "Choose two columns with numbers.");
+  const { genes, yTitle, notes, problem } = readGenes(data, { x: xKey, y: yKey, label: labelKey }, styles?.foldChangeKind);
+  if (problem !== undefined) return drawMessage(svg, size, problem);
 
   const minChange = Math.abs(styles?.thresholdX ?? 1);
   const minSignificance = styles?.thresholdY ?? negativeLog10(0.05);

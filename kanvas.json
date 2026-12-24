@@ -262,11 +262,27 @@
     {
       "id": "FG-07",
       "title": "Label raw fold changes correctly in the volcano plot",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. The x axis always says log2(Fold Change), but the chart also accepts a column with plain ratios. The axis title is then wrong, and a halving (0.5) stands on the side of the increases.\n\nFinished: the user confirms whether the values are ratios or log2 values. Ratios are converted, and the figure says so."
+      "desc": "Bug. The x axis always says log2(Fold Change), but the chart also accepts a column with plain ratios. The axis title is then wrong, and a halving (0.5) stands on the side of the increases.\n\nFinished: the user confirms whether the values are ratios or log2 values. Ratios are converted, and the figure says so.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:42:20Z",
+          "by": "claude-code",
+          "text": "Plan: the volcano plot has a setting for its fold changes: automatic, ratios or log2 values. Ratios are converted to log2, and a note in the figure says so. Automatic decides from the column name and the values, and says what it decided when it cannot be sure."
+        },
+        {
+          "at": "2026-12-24T11:44:24Z",
+          "by": "claude-code",
+          "text": "The volcano plot now converts ratios to log2, so 0.5 stands on the side of the decreases. The figure says: \"fold_change\" is read as ratios and shown as log2.\n- New setting under Marks: Fold Change Values, with Automatic, log2 values and Ratios\n- Automatic reads ratios only when the name fits (fold, fc, ratio) and all values are above 0. Otherwise the values stay as they are, and a note says so when they could also be ratios\n- A ratio of 0 has no logarithm and is counted as left out. Negative ratios give a message instead of a figure\n\nPlease check: draw a table with a column \"fold_change\" and the values 0.5, 1 and 2, and change the setting.\nAll 723 tests, types and lint pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:42:20Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-08",
