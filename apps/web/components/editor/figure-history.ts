@@ -33,6 +33,11 @@ export function record<T extends object>(history: History<T>, changes: Partial<T
   };
 }
 
+/** Changes the figure in every step. Undo and redo then cannot bring back what was removed. */
+export function changeAllSteps<T>(history: History<T>, edit: (step: T) => T): History<T> {
+  return { ...history, past: history.past.map(edit), present: edit(history.present), future: history.future.map(edit) };
+}
+
 export function undo<T>(history: History<T>): History<T> {
   const { past, present, future } = history;
   if (past.length === 0) return history;

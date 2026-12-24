@@ -9,6 +9,12 @@ describe('scanDrawing', () => {
   it.each([
     ['born 12.03.1980', 'DATE'],
     ['Mother: Sara Ahmad', 'NAME'],
+    ['Smith, John', 'NAME'],
+    ['JOHN SMITH', 'NAME'],
+    ["Father: Mary O'Brien", 'NAME'],
+    ['seen by McDonald, Ann', 'NAME'],
+    ['Mrs. Smith', 'NAME'],
+    ['Jean-Pierre', 'NAME'],
     ['Dr. Maria Lopez, 0599123456', 'PHONE'],
     ['mail to jane@x.org please', 'EMAIL'],
     ['MRN 12345678', 'MEDICAL_RECORD_NUMBER'],

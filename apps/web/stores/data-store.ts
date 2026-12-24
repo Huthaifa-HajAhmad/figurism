@@ -3,6 +3,7 @@ import { ParsedData, ColumnType } from '@/lib/parser/types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { detectPii } from '@/lib/pii/detector';
 import { DRAWING_TEXT, scanDrawing } from '@/lib/pii/drawing';
+import { findReplacedValues, type ReplacedValues } from '@/lib/pii/replaced-values';
 import { PiiMatch, PiiScanResult } from '@/lib/pii/types';
 import { stripPii } from '@/lib/pii/stripper';
 
@@ -19,8 +20,11 @@ interface DataState {
   updateColumnType: (columnIndex: number, newType: ColumnType) => void;
   /** The user wants to keep the values that were found. */
   keepPersonalData: () => void;
-  /** Strips the given findings. Without an argument it strips everything that was found. */
-  applyPiiStripping: (matches?: PiiMatch[]) => void;
+  /**
+   * Strips the given findings. Without an argument it strips everything that was found.
+   * Returns the removed values, because annotations of the figure can repeat them.
+   */
+  applyPiiStripping: (matches?: PiiMatch[]) => ReplacedValues;
   resetData: () => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
@@ -72,7 +76,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   keepPersonalData: () => set((state) => ({ ...changeTable(state, { isPersonalDataReviewed: true }), piiScanResult: null })),
   applyPiiStripping: (selected) => {
     const { parsedData, piiScanResult } = get();
-    if (!parsedData || !piiScanResult) return;
+    if (!parsedData || !piiScanResult) return new Map();
 
     const matches = selected ?? piiScanResult.matches;
     const { headers, rows } = stripPii(
@@ -97,6 +101,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       isPiiStripped: matches.length === piiScanResult.matches.length,
       piiScanResult: null,
     }));
+    return findReplacedValues(parsedData.rows, rows);
   },
   resetData: () => set({
     parsedData: null,

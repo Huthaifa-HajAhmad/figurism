@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { record, redo, startHistory, undo } from '../figure-history';
+import { changeAllSteps, record, redo, startHistory, undo } from '../figure-history';
 
 const start = startHistory({ title: 'A', size: 1 });
 
@@ -48,4 +48,10 @@ describe('history of a figure', () => {
     for (let i = 0; i < 500; i++) history = record(history, { size: i + 10 }, { time: i });
     expect(history.past.length).toBeLessThanOrEqual(100);
   });
+});
+
+it('can change every step, so that a removed value does not come back with undo or redo', () => {
+  const history = undo(record(record(start, { title: 'B' }, { time: 0 }), { title: 'C' }, { time: 1 }));
+  const changed = changeAllSteps(history, (step) => ({ ...step, title: `${step.title}!` }));
+  expect([undo(changed), changed, redo(changed)].map(({ present }) => present.title)).toEqual(['A!', 'B!', 'C!']);
 });

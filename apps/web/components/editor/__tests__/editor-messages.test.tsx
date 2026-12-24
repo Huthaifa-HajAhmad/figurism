@@ -73,6 +73,23 @@ describe('saving personal data to an account', () => {
     expect(sentFigures()[0]).not.toContain('jane@x.org');
   });
 
+  it('does not send a removed name that is left in an annotation, and undo does not bring it back', async () => {
+    fireEvent.change(screen.getByLabelText('Chart Template'), { target: { value: 'volcano-plot' } });
+    fireEvent.click(screen.getByRole('tab', { name: /Annot/ }));
+    for (const name of ['jane@x.org', 'ben@x.org']) {
+      fireEvent.change(screen.getByLabelText('Manual Callout Pin'), { target: { value: name } });
+      fireEvent.click(screen.getByText('+ Pin'));
+    }
+    save();
+    fireEvent.click(await screen.findByText('Strip Selected Columns'));
+    // One step back, there was a pin on the first person.
+    fireEvent.click(screen.getByLabelText('Undo'));
+    await waitFor(() => expect(screen.getByTitle('Save figure to workspace')).toHaveProperty('disabled', false));
+    save();
+    await waitFor(() => expect(sentFigures()).toHaveLength(1));
+    expect(sentFigures()[0]).not.toContain('jane@x.org');
+  });
+
   it('accepts the decision to keep the values', async () => {
     save();
     fireEvent.click(await screen.findByText('Skip (Keep Original)'));

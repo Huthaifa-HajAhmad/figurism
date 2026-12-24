@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { DRAWING_TEXT } from '@/lib/pii/drawing';
-import type { PiiMatch, PiiType } from '@/lib/pii/types';
+import type { ReplacedValues } from '@/lib/pii/replaced-values';
+import type { PiiMatch, PiiScanResult, PiiType } from '@/lib/pii/types';
 import { useDataStore } from '@/stores/data-store';
 
 const ACTION_LABELS: Record<PiiType, string> = {
@@ -19,24 +20,38 @@ const ACTION_LABELS: Record<PiiType, string> = {
   FREE_TEXT: 'Empty the column (names inside text cannot be found reliably)',
 };
 
-const describeAction = ({ columnIndex, piiType }: PiiMatch) =>
-  columnIndex === DRAWING_TEXT ? 'Draw the family again from the table, without its own texts' : ACTION_LABELS[piiType];
+function describeAction({ columnIndex, piiType }: PiiMatch, isKept: boolean, isTableChanged: boolean): string {
+  if (isKept && columnIndex === DRAWING_TEXT && isTableChanged) {
+    return 'Draw the family again: the drawing repeats values of the table that you strip';
+  }
+  if (isKept) return 'Stays unchanged';
+  return columnIndex === DRAWING_TEXT ? 'Draw the family again from the table, without its own texts' : ACTION_LABELS[piiType];
+}
 
 interface PiiReviewDialogProps {
   isOpen: boolean;
   onClose: () => void;
   /** Why the dialog opened, when the user did not open it. */
   reason?: string;
+  /** Receives the values that were removed from the table. */
+  onStripped?: (replaced: ReplacedValues) => void;
 }
 
-export function PiiReviewDialog({ isOpen, onClose, reason }: PiiReviewDialogProps) {
-  const { piiScanResult, applyPiiStripping, keepPersonalData } = useDataStore();
-  const [keptColumns, setKeptColumns] = useState<number[]>([]);
+/** The choices of the user belong to one table, so they are forgotten when the dialog closes. */
+export function PiiReviewDialog({ isOpen, ...props }: PiiReviewDialogProps) {
+  const piiScanResult = useDataStore((state) => state.piiScanResult);
+  return isOpen && piiScanResult ? <ReviewForm {...props} piiScanResult={piiScanResult} /> : null;
+}
 
-  if (!isOpen || !piiScanResult) return null;
+function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiReviewDialogProps, 'isOpen'> & { piiScanResult: PiiScanResult }) {
+  const { applyPiiStripping, keepPersonalData } = useDataStore();
+  const [keptColumns, setKeptColumns] = useState<number[]>([]);
+  const isKept = (match: PiiMatch) => keptColumns.includes(match.columnIndex);
+  const isTableChanged = piiScanResult.matches.some((match) => match.columnIndex !== DRAWING_TEXT && !isKept(match));
 
   const handleConfirm = () => {
-    applyPiiStripping(piiScanResult.matches.filter((match) => !keptColumns.includes(match.columnIndex)));
+    const replaced = applyPiiStripping(piiScanResult.matches.filter((match) => !isKept(match)));
+    onStripped?.(replaced);
     onClose();
   };
 
@@ -76,7 +91,7 @@ export function PiiReviewDialog({ isOpen, onClose, reason }: PiiReviewDialogProp
                     <input
                       type="checkbox"
                       aria-label={`Strip ${col.columnName}`}
-                      checked={!keptColumns.includes(col.columnIndex)}
+                      checked={!isKept(col)}
                       onChange={() => toggleColumn(col.columnIndex)}
                     />
                   </td>
@@ -84,9 +99,7 @@ export function PiiReviewDialog({ isOpen, onClose, reason }: PiiReviewDialogProp
                   <td className="py-3">
                     <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded">{col.piiType.replace(/_/g, ' ')}</span>
                   </td>
-                  <td className="py-3 text-gray-600">
-                    {keptColumns.includes(col.columnIndex) ? 'Stays unchanged' : describeAction(col)}
-                  </td>
+                  <td className="py-3 text-gray-600">{describeAction(col, isKept(col), isTableChanged)}</td>
                 </tr>
               ))}
             </tbody>

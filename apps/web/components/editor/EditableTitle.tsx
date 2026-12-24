@@ -28,7 +28,8 @@ export function EditableTitle({ title, onChange, className = '' }: EditableTitle
   const handleSave = () => {
     const trimmed = tempTitle.trim();
     const finalTitle = trimmed || 'Untitled Figure';
-    onChange(finalTitle);
+    // The page shows "New Figure" for a figure without a title. That text must not become its title by itself.
+    if (finalTitle !== title) onChange(finalTitle);
     setTempTitle(finalTitle);
     setIsEditing(false);
   };

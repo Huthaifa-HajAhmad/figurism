@@ -99,7 +99,7 @@ export function useFigureEditor(openedId?: string) {
   const parsedData = useDataStore((state) => state.parsedData);
   const isPersonalDataReviewed = useDataStore((state) => !state.piiScanResult?.matches.length);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
-  const { figure, change, replace, undo, redo, canUndo, canRedo } = useFigureHistory();
+  const { figure, change, replace, removeValues, undo, redo, canUndo, canRedo } = useFigureHistory();
   const [figureId, setFigureId] = useState(openedId);
   const isMissing = useSavedFigure(openedId, replace);
   useUndoKeys(undo, redo);
@@ -139,6 +139,6 @@ export function useFigureEditor(openedId?: string) {
     undo, redo, canUndo, canRedo,
     data, isExample, headers, template, canvasData: parsedData?.canvasData,
     figureId, isMissing, save,
-    isReviewOpen, closeReview: () => setIsReviewOpen(false),
+    isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };
 }

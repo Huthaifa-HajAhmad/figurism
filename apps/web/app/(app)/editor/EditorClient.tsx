@@ -44,6 +44,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
       <PiiReviewDialog
         isOpen={editor.isReviewOpen}
         onClose={editor.closeReview}
+        onStripped={editor.removeValues}
         reason="This figure is saved only in this browser so far. Decide about these columns, then save again to store it in your account."
       />
     </div>

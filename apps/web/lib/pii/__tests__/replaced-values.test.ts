@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import type { FigureAnnotation } from '@/lib/figures/types';
+import { findReplacedValues, replaceInAnnotations } from '../replaced-values';
+
+const pin = (featureId: string): FigureAnnotation => ({ id: 'p', type: 'callout', featureId, customLabel: featureId, dx: 1, dy: 1 });
+const bracket = (group1: string, group2: string): FigureAnnotation => ({ id: 'b', type: 'bracket', group1, group2, yElevation: 1, label: 'ns' });
+const text = (words: string): FigureAnnotation => ({ id: 't', type: 'text', text: words, xPercent: 1, yPercent: 1 });
+
+describe('annotations after personal data was removed from the table', () => {
+  const names = findReplacedValues([['Jane Doe', 1], ['Ann', 2]], [['SUBJECT_001', 1], ['SUBJECT_002', 2]]);
+
+  it('point to the new name of the same person', () => {
+    expect(replaceInAnnotations([pin('Jane Doe'), bracket('Jane Doe (Drug)', 'Ann')], names)).toEqual([
+      pin('SUBJECT_001'), bracket('SUBJECT_001 (Drug)', 'SUBJECT_002'),
+    ]);
+  });
+
+  it('do not keep a name inside a longer text, and other words stay as they are', () => {
+    expect(replaceInAnnotations([text('Annual visit of Jane Doe')], names)).toEqual([text('Annual visit of SUBJECT_001')]);
+  });
+
+  it('disappear when the value was emptied, or when several values became the same one', () => {
+    const emptied = findReplacedValues([['jane@x.org']], [['']]);
+    expect(replaceInAnnotations([pin('jane@x.org'), pin('TP53')], emptied)).toEqual([pin('TP53')]);
+    // A pin on "1980" could point to the wrong person.
+    const years = findReplacedValues([['1980-01-01'], ['1980-05-05']], [[1980], [1980]]);
+    expect(replaceInAnnotations([pin('1980-05-05')], years)).toEqual([]);
+  });
+
+  it('stay when their value is also in a column that was not changed', () => {
+    const notes = findReplacedValues([['Control', 'Control'], ['Drug', 'see letter']], [['Control', ''], ['Drug', '']]);
+    expect(replaceInAnnotations([bracket('Control', 'Drug')], notes)).toEqual([bracket('Control', 'Drug')]);
+  });
+});

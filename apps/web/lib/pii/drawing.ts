@@ -16,7 +16,8 @@ const PATTERNS: [PiiType, RegExp][] = [
   ['DATE', /(?<!\d)(?:\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?!\d)/],
   // At least eight digits. Numbers of variants and genome positions follow a letter, "_" or ":".
   ['PHONE', /(?<![\w:.])\+?\(?\d(?:[\s()-]*\d){7,}(?![\w.])/],
-  ['NAME', /\p{Lu}\p{Ll}+[ -]\p{Lu}\p{Ll}+/u],
+  // "Jane Doe", "Doe, Jane", "JANE DOE" or "Mary O'Brien". This also fits "Long QT": asking once too often does no harm.
+  ['NAME', /\p{Lu}[\p{L}.'’-]+(?:,?\s+|-)\p{Lu}[\p{L}.'’-]+/u],
   ['FREE_TEXT', /^(?=(?:\S+\s+){5})[\s\S]{40,}$/],
 ];
 

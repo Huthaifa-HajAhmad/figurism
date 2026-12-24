@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
+import { replaceInAnnotations, type ReplacedValues } from '@/lib/pii/replaced-values';
 import { useTemplateStore } from '@/stores/template-store';
 import { isWide } from './chart-kind';
 import { DEFAULT_STYLES } from './default-styles';
-import { record, redo, startHistory, undo } from './figure-history';
+import { changeAllSteps, record, redo, startHistory, undo } from './figure-history';
 
 /** Everything of a figure that the user can change and undo. The table is not part of it. */
 export interface Figure {
@@ -46,6 +47,10 @@ export function useFigureHistory() {
     change,
     /** Replaces the figure, for example with a saved one. The steps before it belong to another figure. */
     replace: useCallback((figure: Figure) => setHistory(startHistory(figure)), []),
+    /** Annotations repeat values of the table. Values that were removed there must not stay in any step of the figure. */
+    removeValues: useCallback((replaced: ReplacedValues) => setHistory((current) => changeAllSteps(current, (figure) => ({
+      ...figure, annotations: replaceInAnnotations(figure.annotations, replaced),
+    }))), []),
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
     canUndo: history.past.length > 0,
