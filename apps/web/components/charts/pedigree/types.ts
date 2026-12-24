@@ -44,8 +44,6 @@ export interface PedigreeEdge {
   inverted?: boolean;
 }
 
-export type CoupleEdgeType = "couple" | "consanguinity" | "divorced" | "separated";
-
 export interface PedigreeAnnotation {
   id: string;
   nodeId: string;
@@ -65,32 +63,28 @@ export interface PedigreeAnnotation {
 
 export interface CanvasConfig {
   nodeSize: number;
-  nodeStrokeColor?: string;
-  edgeColor?: string;
+  nodeStrokeColor: string;
+  edgeColor: string;
   edgeWidthNormal: number;
-  edgeWidthSelected: number;
-  edgeArcRadius?: number;
-  showEdgeBridges?: boolean;
+  /** A line that crosses another one jumps over it in a half circle with this radius. */
+  edgeArcRadius: number;
+  showEdgeBridges: boolean;
   carrierDotRadius: number;
-  autoLabelFontSize?: number;
-  autoLabelColor?: string;
-  showRelationshipLabels?: boolean;
-  showAge?: boolean;
-  ageFontSize?: number;
-  showGenotypes?: boolean;
-  genotypeFontSize?: number;
-  genotypeOffset?: number;
-  /** Wide trees are shrunk to fit the page, so their labels are drawn larger by this factor. */
-  labelScale?: number;
-  genotypeMutantColor?: string;
-  genotypeWildtypeColor?: string;
-  genotypeSeparatorColor?: string;
-  annFontSize?: number;
-  annBold?: boolean;
-  annUppercase?: boolean;
-  sibshipDropHeight?: number;
-  gridStyle?: "dots" | "crosses" | "lines";
-  gridOpacity?: number;
+  showRelationshipLabels: boolean;
+  showAge: boolean;
+  ageFontSize: number;
+  showGenotypes: boolean;
+  genotypeFontSize: number;
+  genotypeOffset: number;
+  /** Large trees are shrunk to fit the figure, so their labels are drawn larger by this factor. */
+  labelScale: number;
+  genotypeMutantColor: string;
+  genotypeWildtypeColor: string;
+  genotypeSeparatorColor: string;
+  annBold: boolean;
+  annUppercase: boolean;
+  /** The smallest distance between the bar over brothers and sisters and their symbols. */
+  sibshipDropHeight: number;
 }
 
 export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
@@ -98,22 +92,19 @@ export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
   nodeStrokeColor: "#111827",
   edgeColor: "#111827",
   edgeWidthNormal: 1.75,
-  edgeWidthSelected: 2.5,
   edgeArcRadius: 6,
   showEdgeBridges: true,
   carrierDotRadius: 4.5,
-  autoLabelFontSize: 11,
-  autoLabelColor: "#4B5563",
   showRelationshipLabels: true,
   showAge: true,
   ageFontSize: 10.5,
   showGenotypes: true,
   genotypeFontSize: 10.5,
   genotypeOffset: 3,
+  labelScale: 1,
   genotypeMutantColor: "#EF4444",
   genotypeWildtypeColor: "#4B5563",
   genotypeSeparatorColor: "#9CA3AF",
-  annFontSize: 12,
   annBold: false,
   annUppercase: false,
   sibshipDropHeight: 30,
@@ -128,6 +119,14 @@ export interface CanvasData {
   };
 }
 
-export const NODE_SIZE = 44;
-export const NODE_GAP = NODE_SIZE * 2.2;
+/** A family with all settings, ready to be drawn. */
+export interface People {
+  nodes: PedigreeNode[];
+  edges: PedigreeEdge[];
+  annotations: PedigreeAnnotation[];
+  config: CanvasConfig;
+}
+
+/** The distance between two people next to each other, when the layout is computed. */
+export const NODE_GAP = 96.8;
 export const GEN_GRID = 120;

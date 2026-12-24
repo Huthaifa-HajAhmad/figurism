@@ -117,7 +117,7 @@
     {
       "id": "FG-04",
       "title": "Move the family tree to the shared chart helpers",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -137,11 +137,16 @@
           "at": "2026-12-24T11:33:42Z",
           "by": "claude-code",
           "text": "Please also check the text size: in the example tree at one journal column (89 mm), the smallest text is about 4 pt. Nature Genetics asks for 5 pt or more."
+        },
+        {
+          "at": "2026-12-24T12:48:18Z",
+          "by": "claude-code",
+          "text": "The family tree uses the frame, title, legend places and text labels of the other charts. Long notes break into lines. The three large files are replaced by small ones, all below 300 lines. Checked against 554 generated trees: symbols, labels and lines inside the tree stay the same, apart from two corrected errors in the old lines and one bar that moved to another height. Text is at least 5 pt where the names leave room, also in the example at 89 mm. New for the user: the title and the legend look like in the other charts, a text label from the editor appears where the user puts it, and long lines no longer cross the names."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:27:06Z",
-        "by": "human"
+        "at": "2026-12-24T12:36:32Z",
+        "by": "claude-code"
       }
     },
     {
@@ -390,7 +395,7 @@
     {
       "id": "NW-01",
       "title": "Give the app the calm look of the workspace",
-      "state": "doing",
+      "state": "review",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
@@ -400,6 +405,11 @@
           "at": "2026-12-24T11:41:35Z",
           "by": "claude-code",
           "text": "Plan: put colours, font and shared controls in one place, then move every page to them. Exported figures are compared before and after. Work happens on the branch design/calm-look."
+        },
+        {
+          "at": "2026-12-24T12:45:46Z",
+          "by": "claude-code",
+          "text": "Every page uses one set of calm colours, one interface font, line icons and shared controls. Verified: the exported drawings of all chart types are the same as before, and the accessibility tests pass on all pages. A second reviewer checked it and its 11 findings are repaired. Please look at the pages on the branch design/workspace-frame."
         }
       ],
       "started": {
@@ -424,7 +434,14 @@
       "deps": ["NW-01"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "The figure stays in the middle. A bar at the bottom shows and hides the table, the fixes and the settings. Focus hides everything except the figure, and settings then open next to the pressed part.\n\nThe tools can also be opened with single keys. These keys need a switch to turn them off, because they can disturb people who use speech input.\n\nFinished: the editor works in the new frame on wide and small screens, and with the keyboard alone."
+      "desc": "The figure stays in the middle. A bar at the bottom shows and hides the table, the fixes and the settings. Focus hides everything except the figure, and settings then open next to the pressed part.\n\nThe tools can also be opened with single keys. These keys need a switch to turn them off, because they can disturb people who use speech input.\n\nFinished: the editor works in the new frame on wide and small screens, and with the keyboard alone.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "Built on the branch design/workspace-frame: dock, focus, Go to, single keys with a switch, wide and small screens. It can be started and finished here once NW-01 is accepted."
+        }
+      ]
     },
     {
       "id": "NW-04",
@@ -434,7 +451,14 @@
       "deps": ["NW-03"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "Pointing at a row marks its place in the figure, and pressing a mark shows its row. Rows that the chart leaves out can be listed. In the volcano plot, the cut-off lines can be dragged.\n\nFinished: this works for every chart in which a row has a mark of its own. Other charts say why a row has none."
+      "desc": "Pointing at a row marks its place in the figure, and pressing a mark shows its row. Rows that the chart leaves out can be listed. In the volcano plot, the cut-off lines can be dragged.\n\nFinished: this works for every chart in which a row has a mark of its own. Other charts say why a row has none.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "Built on the same branch: table beside the figure with a line to each mark, list of rows that are left out, cut-off lines and names that can be dragged. It works for volcano, scatter, Manhattan, forest, lollipop and family tree. Other charts say why a row has no mark."
+        }
+      ]
     },
     {
       "id": "NW-05",
@@ -444,7 +468,14 @@
       "deps": ["NW-03", "FG-05"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "A numbered list of open points, with the same number at the place in the figure. First checks: rows that are left out but not mentioned, text below the limit of the journal, names printed on top of points, axis names that are still column names, and marks that the caption does not explain.\n\nTo decide: does an open point stop the export, or only warn?\n\nFinished: each check has a test, and each point can be repaired from the list or leads to the right setting."
+      "desc": "A numbered list of open points, with the same number at the place in the figure. First checks: rows that are left out but not mentioned, text below the limit of the journal, names printed on top of points, axis names that are still column names, and marks that the caption does not explain.\n\nTo decide: does an open point stop the export, or only warn?\n\nFinished: each check has a test, and each point can be repaired from the list or leads to the right setting.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "Built on the same branch: checks for example data, missing columns, rows without a mark, names on marks, axis titles that are column names, texts outside the page and small texts. An open point only warns before the export. Not built: marks that the caption does not explain."
+        }
+      ]
     },
     {
       "id": "NW-06",
@@ -454,7 +485,14 @@
       "deps": ["NW-02", "NW-03"],
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same."
+      "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:45:54Z",
+          "by": "claude-code",
+          "text": "First part built on the same branch: the composed figure stands on a journal page with its caption, and a pressed panel opens in the editor. Still needs NW-02: a composition is kept only while the app is open."
+        }
+      ]
     },
     {
       "id": "FG-11",

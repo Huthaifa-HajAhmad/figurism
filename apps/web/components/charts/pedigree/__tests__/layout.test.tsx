@@ -36,14 +36,18 @@ describe('family tree layout', () => {
     expect(new Set(people.map((person) => person.y)).size).toBe(3);
   });
 
-  it('puts the legend below the lowest labels', () => {
+  it('puts the legend next to the tree', () => {
     const { container, people } = drawExample();
-    const legendTop = Number(container.querySelector('.pedigree-publication-legend')!.getAttribute('transform')!.match(/-?[\d.]+/g)![1]);
-    const labelsBelowSymbol = 75;
-    expect(legendTop).toBeGreaterThan(Math.max(...people.map((person) => person.y)) + labelsBelowSymbol);
+    const numbers = (element: Element) => element.getAttribute('transform')!.match(/-?[\d.]+/g)!.map(Number);
+    const legend = container.querySelector('.pedigree-publication-legend')!;
+    const [legendX] = numbers(legend.firstElementChild!);
+    const [treeX, , scale] = numbers(container.querySelector('.pedigree-tree')!);
+    const labelsBesideMiddle = 50;
+    const right = treeX + (Math.max(...people.map((person) => person.x)) + labelsBesideMiddle) * scale;
+    expect(numbers(legend.parentElement!)[0] + legendX).toBeGreaterThan(right);
   });
 
-  it('hides a line behind labels only for a single parent, so lines of couples stay complete', () => {
+  it('hides a line behind labels only where it starts below a person, so lines of other couples stay complete', () => {
     const { container } = drawExample();
     const withBackground = [...container.querySelectorAll('.label-background')].map((rect) => rect.parentElement!.getAttribute('aria-label'));
     expect(withBackground).toEqual(['male: Brother (carrier)']);

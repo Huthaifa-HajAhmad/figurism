@@ -2,8 +2,8 @@ import * as d3 from "d3";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { EditorStyles } from "@/lib/figures/types";
-import { legendRoom, placeAbove, placeBeside, SMALLEST_PLOT, type LegendItem, type LegendPlace } from "./chart-legend";
-import { breakIntoLines, NOTE_LINE, textWidth } from "./chart-notes";
+import { NOTE_LINE, textWidth } from "./chart-notes";
+import { layoutFrame, type FrameLayout, type NeededSpace } from "./frame-layout";
 
 /**
  * The parts that charts share around the data: margins, axes, titles, limits and messages.
@@ -25,15 +25,8 @@ export function groupColor(styles?: EditorStyles): (name: string, index: number)
   return (name, index) => (shared ? shared[name] ?? NEUTRAL_COLOR : palette[index % palette.length]);
 }
 
-export interface Frame {
+export interface Frame extends FrameLayout {
   g: Group;
-  innerWidth: number;
-  innerHeight: number;
-  margin: { top: number; right: number; bottom: number; left: number };
-  /** The space for the figure title, at the top. Notes and other marks between the title and the plot come below it. */
-  titleHeight: number;
-  /** The place of each legend item, inside "g". drawLegend uses it. */
-  legend: LegendPlace[];
 }
 
 /** Tilts category names that are too long to stand next to each other. */
@@ -46,64 +39,21 @@ export function xAxisHeight(names: string[], rotation: number, fontSize?: number
   return Math.sin((Math.abs(rotation) * Math.PI) / 180) * textWidth(names, fontSize) + 40;
 }
 
-interface NeededSpace {
-  top?: number;
-  right?: number;
-  left?: number;
-  bottom?: number;
-  /** Short explanations above the plot, for example which error the bars show. Empty texts are skipped. */
-  notes?: string[];
-  /** The names and colours of the groups. The legend stands on the right side, or above the plot when there is too little room. */
-  legend?: LegendItem[];
-  /** True puts the legend above the plot, even when there is room at the side. */
-  isLegendAbove?: boolean;
-}
-
-/**
- * Creates the plotting area and writes the notes above it. "needed" is the space that labels need,
- * even if the user set a smaller margin.
- */
+/** Creates the plotting area and writes the notes above it. */
 export function createFrame(
   svg: Svg,
   size: { width: number; height: number },
   styles: EditorStyles | undefined,
   needed: NeededSpace = {}
 ): Frame {
-  const titleHeight = styles?.marginTop ?? 45;
-  const margin = {
-    top: Math.max(titleHeight, needed.top ?? 0),
-    right: Math.max(styles?.marginRight ?? 30, needed.right ?? 0),
-    bottom: Math.max(styles?.marginBottom ?? 55, needed.bottom ?? 0),
-    left: Math.max(styles?.marginLeft ?? 65, needed.left ?? 0),
-  };
-  const legend = needed.legend ?? [];
-  const roomBeside = needed.isLegendAbove ? 0 : legendRoom(legend, size.width, margin.left);
-  margin.right = Math.max(margin.right, roomBeside);
-  // Long labels in a small thumbnail must not use up the whole chart.
-  const innerWidth = Math.max(size.width * SMALLEST_PLOT, size.width - margin.left - margin.right);
-  margin.left = Math.min(margin.left, size.width - innerWidth);
-  const notes = (needed.notes ?? []).filter(Boolean).map((text) => ({ text, lines: breakIntoLines(text, margin.left + innerWidth - 8) }));
-  // One line fits between the title and the plot. More lines move the plot down.
-  margin.top += Math.max(0, notes.flatMap(({ lines }) => lines).length - 1) * NOTE_LINE;
-  const above = roomBeside === 0 ? placeAbove(legend, size.width) : { places: [], height: 0 };
-  margin.top += above.height;
-  const innerHeight = Math.max(20, size.height - margin.top - margin.bottom);
-  const frame = {
-    g: svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`),
-    innerWidth,
-    innerHeight,
-    margin,
-    titleHeight,
-    legend: roomBeside > 0
-      ? placeBeside(legend, innerWidth, innerHeight + margin.bottom)
-      : above.places.map((place) => ({ ...place, x: place.x - margin.left, y: place.y - above.height })),
-  };
-  drawNotes(frame, notes, styles);
+  const layout = layoutFrame(size, styles, needed);
+  const frame = { ...layout, g: svg.append("g").attr("transform", `translate(${layout.margin.left},${layout.margin.top})`) };
+  drawNotes(frame, styles);
   return frame;
 }
 
 /** Writes the notes above the plot, on the right side. */
-function drawNotes({ g, innerWidth, margin, titleHeight }: Frame, notes: { text: string; lines: string[] }[], styles?: EditorStyles) {
+function drawNotes({ g, innerWidth, margin, titleHeight, notes }: Frame, styles?: EditorStyles) {
   let y = titleHeight - margin.top - 5;
   for (const { text, lines } of notes) {
     const note = g
@@ -214,7 +164,7 @@ export function drawYAxis(frame: Frame, axis: d3.Axis<any>, title: string, style
 }
 
 /** Draws the figure title and the panel letter, for example "(A)". */
-export function drawTitles(svg: Svg, frame: Frame, width: number, styles?: EditorStyles, config?: { title?: string }) {
+export function drawTitles(svg: Svg | Group, frame: Pick<FrameLayout, "titleHeight">, width: number, styles?: EditorStyles, config?: { title?: string }) {
   if (styles?.panelLetter) {
     svg
       .append("text")

@@ -35,7 +35,9 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `templates/**/*.json` names the roles ("slots") of a chart and the column names that suggest them.
 - `lib/templates/column-matching.ts` connects columns to slots. The result reaches a renderer as `config.mappings`.
 - A renderer is a `draw` function that `useChart` calls. Margins, axes and titles come from `chart-frame.ts`, and legends from `chart-legend.ts`.
-  Give the legend, and notes such as "2 values are left out", to `createFrame`, which makes room for them. The family tree does not use these helpers yet.
+  Give the legend, and notes such as "2 values are left out", to `createFrame`, which makes room for them.
+- The family tree is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
+  and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at 5 pt or more where the names leave room.
 - Figures use only the two fonts in `lib/charts/fonts.ts`, because journals ask for them. An SVG file names its fonts and does not contain them.
 - Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
 - The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
