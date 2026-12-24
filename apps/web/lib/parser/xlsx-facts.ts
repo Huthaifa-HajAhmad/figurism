@@ -1,4 +1,5 @@
-import { strFromU8, unzipSync } from 'fflate';
+import { unzipSync } from 'fflate';
+import { readXml } from './xlsx-xml';
 
 /** Facts about one sheet that the Excel reader does not report. */
 export interface SheetFacts {
@@ -7,6 +8,8 @@ export interface SheetFacts {
   merges: string[];
   /** The numbers of the rows that Excel does not show, for example because of a filter. */
   hiddenRows: string[];
+  /** The letters of the hidden columns that have cells. */
+  hiddenColumns: string[];
 }
 
 /** An Excel file that this app refuses. The message says why, and what the user can do. */
@@ -29,7 +32,7 @@ function unzipSheets(bytes: Uint8Array): Record<string, string> {
       return isNeeded && !/sharedStrings/i.test(name);
     },
   });
-  return Object.fromEntries(Object.entries(files).map(([name, content]) => [name, strFromU8(content)]));
+  return Object.fromEntries(Object.entries(files).map(([name, content]) => [name, readXml(content)]));
 }
 
 const columnNumber = (letters: string) => [...letters].reduce((number, letter) => number * 26 + letter.charCodeAt(0) - 64, 0);
@@ -50,6 +53,17 @@ function refuseFarCells(name: string, xml: string) {
   }
 }
 
+function findHiddenColumns(xml: string): string[] {
+  const ranges = [...xml.matchAll(/<col ([^>]*)>/g)]
+    .filter(([, attributes]) => /\bhidden="(1|true)"/.test(attributes))
+    .map(([, attributes]) => ['min', 'max'].map((side) => Number(new RegExp(`\\b${side}="(\\d+)"`).exec(attributes)?.[1])));
+  if (ranges.length === 0) return [];
+  // People often hide all empty columns to the right of a table. Only columns with cells matter.
+  const used = new Set([...xml.matchAll(/<c [^>]*?\br="([A-Z]+)\d+"[^>]*(?<!\/)>/g)].map(([, letters]) => letters));
+  const isHidden = (letters: string) => ranges.some(([min, max]) => min <= columnNumber(letters) && columnNumber(letters) <= max);
+  return [...used].filter(isHidden).sort((a, b) => columnNumber(a) - columnNumber(b));
+}
+
 function readFacts(xml: string): Omit<SheetFacts, 'isHidden'> {
   const rows = [...xml.matchAll(/<row ([^>]*)(?<!\/)>/g)].map(([, attributes]) => attributes);
   return {
@@ -57,6 +71,7 @@ function readFacts(xml: string): Omit<SheetFacts, 'isHidden'> {
     hiddenRows: rows
       .filter((attributes) => /\bhidden="(1|true)"/.test(attributes))
       .map((attributes) => /\br="(\d+)"/.exec(attributes)?.[1] ?? '?'),
+    hiddenColumns: findHiddenColumns(xml),
   };
 }
 

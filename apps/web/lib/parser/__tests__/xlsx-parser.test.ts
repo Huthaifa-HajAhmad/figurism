@@ -103,6 +103,23 @@ describe('readWorkbook', () => {
     expect(messages(filtered)).toMatch(/Hidden rows.*: 3\./);
   });
 
+  it('says which columns of the table are hidden', async () => {
+    const [table] = await readWorkbook(makeXlsx({ S: [['a', 'b', 'c'], [1, 2, 3]] }, { hiddenColumns: [2, 16384] }));
+    expect(table.headers).toEqual(['a', 'b', 'c']);
+    expect(messages(table)).toMatch(/Hidden columns.*: B, C\./);
+    const [other] = await readWorkbook(makeXlsx({ S: [['a'], [1]] }, { hiddenColumns: [2, 16384] }));
+    expect(messages(other)).toBe('');
+  });
+
+  it('checks files of programs that write a prefix in front of every XML name', async () => {
+    const rows: Cell[][] = [['group', 'value'], ['Control', { formula: '1/0', error: '#DIV/0!' }], [null, 20]];
+    const [table] = await readWorkbook(makeXlsx({ S: rows }, { hasPrefix: true, merges: ['A2:A3'], hiddenRows: [3] }));
+    expect(messages(table)).toMatch(/Merged cells: A2:A3\./);
+    expect(messages(table)).toMatch(/Hidden rows.*: 3\./);
+    expect(messages(table)).toMatch(/B2/);
+    await expect(readWorkbook(makeXlsx({ S: rows }, { hasPrefix: true, farCell: 'XFD2000' }))).rejects.toThrow(/XFD2000/);
+  });
+
   it('reads times and durations of files that count from 1904', async () => {
     const cells: Cell[] = [{ serial: 0.5, format: 'time' }, { serial: 1.5, format: 'duration' }, { serial: 43830, format: 'date' }];
     const [table] = await readWorkbook(makeXlsx({ S: [['clock', 'incubation', 'visit'], cells] }, { uses1904: true }));

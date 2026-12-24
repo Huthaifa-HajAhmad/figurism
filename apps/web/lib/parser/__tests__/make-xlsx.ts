@@ -22,22 +22,28 @@ function cellXml(cell: Cell, address: string): string {
 /** Things that a real Excel file can contain next to its cells. The names of sheets come from the first argument of makeXlsx. */
 export interface Extras {
   hiddenSheets?: string[];
-  /** Merged ranges and hidden rows are put into every sheet. */
+  /** Merged ranges, hidden rows and hidden columns are put into every sheet. */
   merges?: string[];
   hiddenRows?: number[];
+  /** A range of column numbers, for example [2, 16384]. */
+  hiddenColumns?: [number, number];
+  /** Some programs write "<x:row>" instead of "<row>". */
+  hasPrefix?: boolean;
   /** The address of one more cell, for example "XFD2000". */
   farCell?: string;
   uses1904?: boolean;
 }
 
-function sheetXml(rows: Cell[][], { merges = [], hiddenRows = [], farCell }: Extras): string {
+function sheetXml(rows: Cell[][], { merges = [], hiddenRows = [], hiddenColumns, hasPrefix, farCell }: Extras): string {
   const body = rows.map((row, r) => {
     const cells = row.map((cell, c) => cellXml(cell, `${String.fromCharCode(65 + c)}${r + 1}`)).join('');
     return `<row r="${r + 1}"${hiddenRows.includes(r + 1) ? ' hidden="1"' : ''}>${cells}</row>`;
   });
   if (farCell) body.push(`<row r="${farCell.replace(/\D/g, '')}">${cellXml(1, farCell)}</row>`);
   const merged = merges.length > 0 ? `<mergeCells>${merges.map((range) => `<mergeCell ref="${range}"/>`).join('')}</mergeCells>` : '';
-  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body.join('')}</sheetData>${merged}</worksheet>`;
+  const cols = hiddenColumns ? `<cols><col min="${hiddenColumns[0]}" max="${hiddenColumns[1]}" width="0" hidden="1"/></cols>` : '';
+  const xml = `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${body.join('')}</sheetData>${merged}</worksheet>`;
+  return hasPrefix ? xml.replace(/<(\/?)(?=\w)/g, '<$1x:').replace('xmlns=', 'xmlns:x=') : xml;
 }
 
 /** Makes a small real Excel file: a ZIP archive with one XML file for each sheet. */

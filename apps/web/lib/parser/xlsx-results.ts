@@ -1,5 +1,6 @@
-import { strFromU8, unzipSync } from 'fflate';
+import { unzipSync } from 'fflate';
 import type { ParseError } from './types';
+import { readXml } from './xlsx-xml';
 
 /** "A3, A7 and 4 more" */
 export function listCells(addresses: string[]): string {
@@ -24,7 +25,7 @@ function findCellsWithoutResult(sheetXml: string): string[] {
 /** One message about all cells without a result, or no message. `bytes` is the whole Excel file. */
 export function checkResults(bytes: Uint8Array): ParseError[] {
   const sheetFiles = Object.values(unzipSync(bytes, { filter: ({ name }) => /^xl\/worksheets\/[^/]*\.xml$/i.test(name) }));
-  const cells = sheetFiles.flatMap((file) => findCellsWithoutResult(strFromU8(file)));
+  const cells = sheetFiles.flatMap((file) => findCellsWithoutResult(readXml(file)));
   if (cells.length === 0) return [];
   const place = sheetFiles.length === 1 ? listCells(cells) : 'in all sheets together';
   const message = `Cells with an Excel error such as #N/A, or with a formula that has no result: ${cells.length} (${place}). They are treated as empty.`;

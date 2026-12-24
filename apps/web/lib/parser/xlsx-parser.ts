@@ -108,13 +108,15 @@ function nameColumns(titles: (string | null)[]): { headers: string[]; parseError
 }
 
 /** Says what the user sees differently in Excel. */
-function describeFacts({ isHidden, merges, hiddenRows }: SheetFacts): ParseError[] {
+function describeFacts({ isHidden, merges, hiddenRows, hiddenColumns }: SheetFacts): ParseError[] {
   const messages = [
     isHidden && 'This sheet is hidden in Excel.',
     merges.length > 0 &&
       `Merged cells: ${listCells(merges)}. Only the first cell of such a range has a value, so the others are read as empty, and charts leave them out. Unmerge the cells in Excel and fill in every row.`,
     hiddenRows.length > 0 &&
       `Hidden rows of the sheet are part of this table: ${listCells(hiddenRows)}. Delete them in Excel if they do not belong in the figure.`,
+    hiddenColumns.length > 0 &&
+      `Hidden columns of the sheet are part of this table: ${listCells(hiddenColumns)}. Check that the figure uses the columns you want.`,
   ];
   return messages.filter((message) => message !== false).map((message) => ({ row: -1, message }));
 }
@@ -164,7 +166,7 @@ export async function readWorkbook(file: File): Promise<ParsedData[]> {
     throw new Error(READ_ERRORS[error.code] ?? 'This is not a readable Excel file. Open it in Excel and save it again as .xlsx.');
   });
   const cellValue = createCellReader(facts?.uses1904 ?? false);
-  const factsOf = ({ sheetName = '' }: ParsedData) => facts?.sheets.get(sheetName) ?? { isHidden: false, merges: [], hiddenRows: [] };
+  const factsOf = ({ sheetName = '' }: ParsedData) => facts?.sheets.get(sheetName) ?? { isHidden: false, merges: [], hiddenRows: [], hiddenColumns: [] };
   const tables = sheets
     .map((sheet) => readSheet(sheet, file.name, cellValue))
     .filter((table) => table !== null)
