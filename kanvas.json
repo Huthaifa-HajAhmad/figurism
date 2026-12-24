@@ -210,7 +210,14 @@
       "deps": ["AAL-01"],
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Until now, accounts were tested only with a simulated sign-in.\n\nNeeds from you: Google sign-in keys and a PostgreSQL database.\n\nFinished: sign in, save, open and delete a figure work with the real services."
+      "desc": "Until now, accounts were tested only with a simulated sign-in.\n\nNeeds from you: Google sign-in keys and a PostgreSQL database.\n\nFinished: sign in, save, open and delete a figure work with the real services.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:35:15Z",
+          "by": "claude-code",
+          "text": "The address of a database (DATABASE_URL) is not set, and this computer has neither Docker nor PostgreSQL. The tables, with the new one for papers, are created with 'pnpm db:push' as soon as there is a database."
+        }
+      ]
     },
     {
       "id": "AAL-03",
@@ -535,7 +542,7 @@
     {
       "id": "NW-04",
       "title": "Show the table next to the figure",
-      "state": "todo",
+      "state": "review",
       "group": "NW",
       "deps": ["NW-03"],
       "at": "2026-12-24T11:33:34Z",
@@ -551,13 +558,27 @@
           "at": "2026-12-24T17:17:29Z",
           "by": "claude-code",
           "text": "Reviewed on the branch design/workspace-frame. It can be started and finished here once NW-03 is accepted."
+        },
+        {
+          "at": "2026-12-24T17:35:12Z",
+          "by": "claude-code",
+          "text": "Built together with the workspace frame."
+        },
+        {
+          "at": "2026-12-24T17:35:12Z",
+          "by": "claude-code",
+          "text": "The table stands beside the figure, with a line to each mark and a list of the rows that are left out. Cut-off lines and names can be dragged. When the limits of an axis hide points, the other points keep their own rows."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T17:35:12Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-05",
       "title": "Check a figure and list what to fix",
-      "state": "todo",
+      "state": "review",
       "group": "NW",
       "deps": ["NW-03", "FG-05"],
       "at": "2026-12-24T11:33:34Z",
@@ -573,13 +594,27 @@
           "at": "2026-12-24T17:17:30Z",
           "by": "claude-code",
           "text": "The check for marks that the caption does not explain is built now, on the page of a figure. Reviewed. It can be started and finished here once NW-03 is accepted."
+        },
+        {
+          "at": "2026-12-24T17:35:13Z",
+          "by": "claude-code",
+          "text": "Built together with the workspace frame."
+        },
+        {
+          "at": "2026-12-24T17:35:13Z",
+          "by": "claude-code",
+          "text": "The list Fixes checks the chart and the page: missing columns, column names as axis titles, names that cover marks, small or cut-off text, and marks that the caption does not explain. Each finding has a number in the figure and a button that repairs it or leads to the place."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T17:35:13Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-06",
       "title": "Edit panels on the journal page",
-      "state": "todo",
+      "state": "review",
       "group": "NW",
       "deps": ["NW-02", "NW-03"],
       "at": "2026-12-24T11:33:34Z",
@@ -595,8 +630,22 @@
           "at": "2026-12-24T17:17:30Z",
           "by": "claude-code",
           "text": "Built and reviewed: the page of a figure replaces the separate page for composed figures, and a composed figure is saved with its paper. Composed figures from before were never stored, so there is nothing to take over. It can be started and finished here once NW-02 and NW-03 are accepted."
+        },
+        {
+          "at": "2026-12-24T17:35:13Z",
+          "by": "claude-code",
+          "text": "Built together with the papers."
+        },
+        {
+          "at": "2026-12-24T17:35:13Z",
+          "by": "claude-code",
+          "text": "Panels are arranged and exchanged on the page of the journal, the caption is written there, and the texts have the size that the journal asks for."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T17:35:13Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-11",
@@ -788,11 +837,15 @@
     {
       "id": "ST-03",
       "title": "Calculate a ROC curve from scores",
-      "state": "todo",
+      "state": "doing",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Today the table must already hold the finished rates. Most users have one score and one true result for each patient.\n\nFinished: the chart accepts both kinds of tables and shows the area under the curve with a confidence interval, checked against the R package pROC."
+      "desc": "Today the table must already hold the finished rates. Most users have one score and one true result for each patient.\n\nFinished: the chart accepts both kinds of tables and shows the area under the curve with a confidence interval, checked against the R package pROC.",
+      "started": {
+        "at": "2026-12-24T17:23:57Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SAE-01",
@@ -817,7 +870,7 @@
     {
       "id": "SAE-02",
       "title": "Save composed figures",
-      "state": "todo",
+      "state": "review",
       "group": "SAE",
       "deps": ["NW-02"],
       "at": "2026-12-24T12:51:26Z",
@@ -828,8 +881,27 @@
           "at": "2026-12-24T17:17:30Z",
           "by": "claude-code",
           "text": "The branch design/workspace-frame also covers this task: a figure with several panels is saved with its layout, legend and caption as part of a paper."
+        },
+        {
+          "at": "2026-12-24T17:35:13Z",
+          "by": "claude-code",
+          "text": "Built together with the papers."
+        },
+        {
+          "at": "2026-12-24T17:35:14Z",
+          "by": "claude-code",
+          "text": "A figure with several panels belongs to a paper and saves itself in the browser and, for signed-in users, in the account. Not tested with a real database yet: this computer has none (see AAL-02)."
+        },
+        {
+          "at": "2026-12-24T17:35:23Z",
+          "by": "claude-code",
+          "text": "Decided by the project owner: when the same paper is edited on two computers at the same moment, the last change wins."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T17:35:13Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SAE-03",
@@ -863,11 +935,36 @@
     {
       "id": "FG-18",
       "title": "Dashboard previews use only the first 30 rows",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T13:38:21Z",
       "by": "claude-code",
-      "desc": "The dashboard draws each preview from the first 30 rows of the table. Charts that calculate, such as means or survival curves, then show other results than the figure itself, and no note says so. Finished: a preview shows the same result as the figure."
+      "desc": "The dashboard draws each preview from the first 30 rows of the table. Charts that calculate, such as means or survival curves, then show other results than the figure itself, and no note says so. Finished: a preview shows the same result as the figure.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:35:14Z",
+          "by": "claude-code",
+          "text": "Solved by the new library."
+        },
+        {
+          "at": "2026-12-24T17:35:14Z",
+          "by": "claude-code",
+          "text": "The library draws every preview from the whole table with the same code as the figure, so both show the same result."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T17:35:14Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "FG-19",
+      "title": "Check the text size against the chosen journal",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T17:35:14Z",
+      "by": "claude-code",
+      "desc": "The list Fixes accepts 5 pt for every journal. The journals ask for 5 to 8 pt (lib/charts/print-scale.ts has the values). Finished: the check uses the limit of the chosen journal and names it."
     }
   ]
 }
