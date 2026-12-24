@@ -9,6 +9,7 @@ import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
   createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, legendWidth,
 } from "../chart-frame";
+import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -42,7 +43,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x), xKey, styles);
   drawYAxis(frame, d3.axisLeft(y), yKey, styles);
-  g.selectAll("circle")
+  const marks = g.selectAll("circle")
     .data(points)
     .join("circle")
     .attr("cx", (point) => x(point[xKey]))
@@ -50,6 +51,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("r", styles?.pointRadius ?? 4)
     .attr("fill", (point) => color.get(groupOf(point))!)
     .attr("opacity", styles?.pointOpacity ?? 0.8);
+  connectMarks(marks, rows);
 
   drawUserLimits(frame, styles, { x, y });
   drawLegend(frame, legend, styles);

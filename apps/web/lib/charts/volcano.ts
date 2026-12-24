@@ -62,6 +62,8 @@ export function readGenes(data: Row[], { x: xKey, y: yKey, label: labelKey }: Vo
   });
   return {
     genes,
+    /** The table row of each gene. */
+    rows,
     yTitle: isPValue ? `-log10(${yKey})` : yKey,
     notes: [note, describeUnusableRows(data.length - rows.length, [xKey, yKey]), describeLimits(rows, [xKey, yKey], 'drawn')],
   };

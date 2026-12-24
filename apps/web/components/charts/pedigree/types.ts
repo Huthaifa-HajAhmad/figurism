@@ -1,5 +1,9 @@
+import type { Row } from "@/lib/charts/values";
+
 export interface PedigreeNode {
   id: string;
+  /** The table row that describes this person. It is set while drawing and never saved. */
+  row?: Row;
   type: "male" | "female" | "unknown" | "pregnancy" | "sab";
   sex?: string;
   affected: boolean;

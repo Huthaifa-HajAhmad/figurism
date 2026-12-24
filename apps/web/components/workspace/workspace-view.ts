@@ -50,6 +50,12 @@ export function toggleFocus(view: WorkspaceView): WorkspaceView {
   return { ...view, isFocused: true, isTableOpen: false, side: null, before: { isTableOpen, side } };
 }
 
+/** Shows a row in the table, which opens when it is closed. */
+export function openRow(view: WorkspaceView, row: number, screenWidth: number): WorkspaceView {
+  const withTable = view.isTableOpen ? view : toggleTable(view, screenWidth);
+  return { ...withTable, row, isPartFloating: false };
+}
+
 /** Shows the settings of a part of the figure: in the panel, or next to the part when the panel is closed. */
 export const openPart = (view: WorkspaceView, part: EditorTab): WorkspaceView => ({
   ...view, part, isPartFloating: view.side !== 'settings',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { EditorTab } from '@/components/editor/TabBar';
 import { smoothly } from './smoothly';
-import { FIRST_VIEW, goBack, openPart, toggleFocus, toggleTool, type Tool, type WorkspaceView } from './workspace-view';
+import { FIRST_VIEW, goBack, openPart, openRow, toggleFocus, toggleTool, type Tool, type WorkspaceView } from './workspace-view';
 
 /** What is open around the figure, and the ways to change it. */
 export function useWorkspace() {
@@ -20,6 +20,11 @@ export function useWorkspace() {
     },
     showPart: (part: EditorTab) => setView((current) => openPart(current, part)),
     closePart: () => choose({ isPartFloating: false }),
+    showRow: (row: number) => {
+      const show = () => setView((current) => openRow(current, row, window.innerWidth));
+      if (view.isTableOpen) show();
+      else smoothly(show);
+    },
     chooseRow: (row: number | null) => choose({ row }),
   };
 }

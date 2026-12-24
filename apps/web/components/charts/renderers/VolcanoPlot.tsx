@@ -6,7 +6,8 @@ import { BODY_FONT } from "@/lib/charts/fonts";
 import { negativeLog10, pickColumn } from "@/lib/charts/values";
 import { readGenes, type Gene } from "@/lib/charts/volcano";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, textWidth, type Frame } from "../chart-frame";
+import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, QUIET_COLOR, textWidth, type Frame } from "../chart-frame";
+import { connectLimit, connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -61,7 +62,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const labelKey = pickColumn(data, mappings?.label, ["label", "gene_symbol", "gene_name", "gene", "symbol"]);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for fold change and p-value.");
 
-  const { genes, yTitle, notes, problem } = readGenes(data, { x: xKey, y: yKey, label: labelKey }, styles?.foldChangeKind);
+  const { genes, rows, yTitle, notes, problem } = readGenes(data, { x: xKey, y: yKey, label: labelKey }, styles?.foldChangeKind);
   if (problem !== undefined) return drawMessage(svg, size, problem);
 
   const minChange = Math.abs(styles?.thresholdX ?? 1);
@@ -78,20 +79,28 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawYAxis(frame, d3.axisLeft(y), yTitle, styles);
   if (styles?.showThresholds !== false) {
     const limitColor = styles?.thresholdColor || "#9C9890";
-    drawLimit(g, [0, y(minSignificance)], [innerWidth, y(minSignificance)], limitColor);
-    for (const change of [-minChange, minChange]) drawLimit(g, [x(change), 0], [x(change), innerHeight], limitColor);
+    connectLimit(drawLimit(g, [0, y(minSignificance)], [innerWidth, y(minSignificance)], limitColor), {
+      setting: "thresholdY", valueAt: (point) => y.invert(point.y),
+    });
+    for (const change of [-minChange, minChange]) {
+      connectLimit(drawLimit(g, [x(change), 0], [x(change), innerHeight], limitColor), {
+        // Both lines show the same limit, one for lower and one for higher expression.
+        setting: "thresholdX", valueAt: (point) => Math.abs(x.invert(point.x)),
+      });
+    }
   }
 
   const passes = (gene: Gene) => !gene.mayBeWeaker && gene.y >= minSignificance && Math.abs(gene.x) >= minChange;
   const [downColor, upColor] = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#E07A5F"];
-  g.selectAll("circle")
+  const points = g.selectAll("circle")
     .data(genes)
     .join("circle")
     .attr("cx", (gene) => x(gene.x))
     .attr("cy", (gene) => y(gene.y))
     .attr("r", styles?.pointRadius ?? 4)
     .attr("opacity", styles?.pointOpacity ?? 0.85)
-    .attr("fill", (gene) => (!passes(gene) ? "#BDC3C7" : gene.x > 0 ? upColor : downColor));
+    .attr("fill", (gene) => (!passes(gene) ? QUIET_COLOR : gene.x > 0 ? upColor : downColor));
+  connectMarks(points, rows);
 
   if (annotations?.length) {
     renderAnnotations(g, annotations, {

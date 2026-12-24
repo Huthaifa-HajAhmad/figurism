@@ -111,13 +111,13 @@ export function PedigreeTree({
     };
   }, [data, config, annotations]);
 
-  // The people lose these texts before the layout, so that no empty space stays below them.
-  const shownData = useMemo(
-    () => styles?.showPhenotypes === false
-      ? { ...canvasData, nodes: canvasData.nodes.map((node) => ({ ...node, age: "", dob: undefined, condition: undefined })) }
-      : canvasData,
-    [canvasData, styles?.showPhenotypes]
-  );
+  const shownData = useMemo(() => {
+    const idKey = config?.mappings?.individualId || "individualId";
+    const rowOf = new Map((data ?? []).map((row) => [String(row[idKey] || row.id), row]));
+    // The people lose these texts before the layout, so that no empty space stays below them.
+    const hidden = styles?.showPhenotypes === false && { age: "", dob: undefined, condition: undefined };
+    return { ...canvasData, nodes: canvasData.nodes.map((node) => ({ ...node, ...hidden, row: rowOf.get(node.id) })) };
+  }, [canvasData, data, config, styles?.showPhenotypes]);
 
   return (
     <div className="w-full h-full flex items-center justify-center overflow-visible">

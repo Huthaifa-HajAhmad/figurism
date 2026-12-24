@@ -2,6 +2,7 @@ import React, { memo } from "react";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import type { PedigreeNode, CanvasConfig } from "./types";
 import { DEFAULT_CANVAS_CONFIG } from "./types";
+import { connectMark } from "../row-marks";
 import { computeLabelBelowHeight } from "./canvasUtils";
 
 export function getQuadrantsForStyle(style?: string): [boolean, boolean, boolean, boolean] {
@@ -105,6 +106,7 @@ export const NodeShape = memo(function NodeShape({
 
   return (
     <g
+      ref={(mark) => { if (mark && node.row) connectMark(mark, node.row); }}
       role="img"
       aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}

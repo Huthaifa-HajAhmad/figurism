@@ -12,6 +12,9 @@ import { breakIntoLines, NOTE_LINE } from "./chart-notes";
 type Group = d3.Selection<SVGGElement, unknown, null, undefined>;
 type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
 
+/** For marks that are not remarkable, such as genes that did not change. */
+export const QUIET_COLOR = "#BDC3C7";
+
 export const CHART_COLORS = ["#0D7377", "#E07A5F", "#3D405B", "#F4A261", "#2A9D8F", "#8B5CF6"];
 
 /** For groups that a shared legend does not name. */
@@ -247,7 +250,7 @@ export function drawUserLimits(
 
 /** Draws a dashed line for a limit, such as p = 0.05. */
 export function drawLimit(g: Group, from: [number, number], to: [number, number], color: string) {
-  g.append("line")
+  return g.append("line")
     .attr("class", "threshold")
     .attr("x1", from[0]).attr("y1", from[1])
     .attr("x2", to[0]).attr("y2", to[1])

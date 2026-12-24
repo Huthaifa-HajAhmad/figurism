@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_VIEW, goBack, openPart, toggleFocus, toggleTool, type WorkspaceView } from '../workspace-view';
+import { FIRST_VIEW, goBack, openPart, openRow, toggleFocus, toggleTool, type WorkspaceView } from '../workspace-view';
 
 const LAPTOP = 1280;
 const DESKTOP = 1440;
@@ -56,6 +56,12 @@ describe('the settings of a pressed part', () => {
     const floating = openPart(view({ side: null }), 'axes');
     expect(toggleTool(floating, 'settings', DESKTOP)).toMatchObject({ part: 'axes', isPartFloating: false });
   });
+});
+
+it('a row opens the table when it is closed', () => {
+  expect(openRow(FIRST_VIEW, 4, DESKTOP)).toMatchObject({ isTableOpen: true, side: null, row: 4 });
+  const withBoth = view({ isTableOpen: true });
+  expect(openRow(withBoth, 4, DESKTOP)).toMatchObject({ isTableOpen: true, side: 'settings', row: 4 });
 });
 
 describe('the Escape key', () => {

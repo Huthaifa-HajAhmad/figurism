@@ -78,11 +78,11 @@ const createActions = (change: ChangeFigure) => ({
   setColumnMapping: (slot: string, column: string) =>
     change(({ columnMappings }) => ({ columnMappings: { ...columnMappings, [slot]: column } })),
   changeChartType: (chartType: string) => change(changeType(chartType)),
-  updateStyles: (changes: EditorStyles) =>
+  updateStyles: (changes: EditorStyles, movement?: string) =>
     change(({ styles }) => {
       const settings = Object.keys(changes) as (keyof EditorStyles)[];
       return settings.every((key) => styles[key] === changes[key]) ? {} : { styles: { ...styles, ...changes } };
-    }, `styles: ${Object.keys(changes)}`),
+    }, `styles: ${Object.keys(changes)}`, movement),
   addAnnotations: (added: FigureAnnotation[]) => change(({ annotations }) => ({ annotations: [...annotations, ...added] })),
   removeAnnotation: (id: string) =>
     change(({ annotations }) => ({ annotations: annotations.filter((item) => item.id !== id) })),

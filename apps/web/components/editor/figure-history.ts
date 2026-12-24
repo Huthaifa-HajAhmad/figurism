@@ -11,6 +11,8 @@ interface ChangeInfo {
   time: number;
   /** Fast changes with the same group become one step. A change without a group is always a step of its own. */
   group?: string;
+  /** The name of one pull with the mouse. All its changes are one step, also when the user stops for a while. */
+  movement?: string;
 }
 
 const MAX_STEPS = 100;
@@ -24,7 +26,8 @@ export function record<T extends object>(history: History<T>, changes: Partial<T
   const isChanged = (Object.keys(changes) as (keyof T)[]).some((key) => !Object.is(changes[key], present[key]));
   if (!isChanged) return history;
 
-  const isSameMovement = info.group !== undefined && info.group === last?.group && info.time - last.time <= GROUP_PAUSE;
+  const isSameSetting = info.group !== undefined && info.group === last?.group;
+  const isSameMovement = isSameSetting && (info.movement ? info.movement === last?.movement : info.time - last!.time <= GROUP_PAUSE);
   return {
     past: isSameMovement ? past : [...past, present].slice(-MAX_STEPS),
     present: { ...present, ...changes },

@@ -1,0 +1,59 @@
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { parseText } from '@/lib/parser/csv-parser';
+import { useDataStore } from '@/stores/data-store';
+import { useTemplateStore } from '@/stores/template-store';
+import { findProblems } from '@/test/accessibility';
+import EditorClient from '../EditorClient';
+
+vi.mock('@/lib/figures/storage', () => ({
+  getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], isComplete: true }), saveFigure: vi.fn(),
+}));
+
+beforeEach(async () => {
+  useDataStore.getState().loadData(parseText('gene,log2FoldChange,padj\nTP53,2.5,0.0001\nMYC,,0.2\nGAPDH,0.1,0.9\nEGFR,-3,0.001'));
+  useTemplateStore.setState({ selectedTemplateId: 'volcano-plot', columnMappings: {}, figureTitle: 'T' });
+  render(<EditorClient />);
+  fireEvent.keyDown(document.body, { key: 't' });
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Left out/ })).toBeTruthy(), { timeout: 5000 });
+});
+afterEach(cleanup);
+
+const table = () => screen.getByRole('region', { name: 'Table of this figure' });
+const genes = () => [...table().querySelectorAll('tr[data-row] td:first-child')].map((cell) => cell.textContent);
+const chosen = () => table().querySelector('[aria-current=true] td')?.textContent;
+
+it('lists the rows that the figure leaves out, and says how many', async () => {
+  expect(genes()).toEqual(['TP53', 'MYC', 'GAPDH', 'EGFR']);
+  expect(within(table()).getByText(/1 row is not in the figure/)).toBeTruthy();
+  expect(within(table()).getByText('missing')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Left out 1' }));
+  expect(genes()).toEqual(['MYC']);
+  fireEvent.click(screen.getByRole('button', { name: 'Coloured 2' }));
+  expect(genes()).toEqual(['TP53', 'EGFR']);
+  expect(await findProblems(document.body)).toEqual([]);
+});
+
+it('shows the row of a pressed mark', () => {
+  fireEvent.click(document.querySelectorAll('svg[data-figure] circle')[1]);
+  expect(chosen()).toBe('GAPDH');
+  fireEvent.keyDown(screen.getByRole('group', { name: /^Rows/ }), { key: 'ArrowDown' });
+  expect(chosen()).toBe('EGFR');
+});
+
+it('does not draw the chart again when only the page around it changes', async () => {
+  const mark = document.querySelector('svg[data-figure] circle')!;
+  fireEvent.mouseEnter(table().querySelector('tr[data-row="0"]')!);
+  fireEvent.keyDown(document.body, { key: 's' });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(mark.isConnected).toBe(true);
+});
+
+it('finds a row by its name with "Go to"', () => {
+  fireEvent.keyDown(document.body, { key: '/' });
+  const field = screen.getByRole('combobox', { name: /^Go to/ });
+  fireEvent.change(field, { target: { value: 'egf' } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(chosen()).toBe('EGFR');
+});

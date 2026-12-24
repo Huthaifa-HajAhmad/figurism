@@ -10,6 +10,7 @@ import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
   createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, legendWidth, type Frame,
 } from "../chart-frame";
+import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -144,6 +145,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
         .text(variant.name);
     }
   }
+  connectMarks(g.selectAll<SVGCircleElement, unknown>(".lollipop-head"), rows);
 
   drawUserLimits(frame, styles, { y });
   drawLegend(frame, types.map((type) => ({ label: type, color: colorOf(type) })), styles);

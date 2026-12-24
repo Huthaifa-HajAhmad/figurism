@@ -31,16 +31,16 @@ function createFigure(): Figure {
   };
 }
 
-export type ChangeFigure = (edit: (figure: Figure) => Partial<Figure>, group?: string) => void;
+export type ChangeFigure = (edit: (figure: Figure) => Partial<Figure>, group?: string, movement?: string) => void;
 
 export function useFigureHistory() {
   const [history, setHistory] = useState(() => startHistory(createFigure()));
   const [stored, setStored] = useState(history.present);
 
-  /** "group" names the setting that changes, so that one movement of a slider is one step. */
-  const change: ChangeFigure = useCallback((edit, group) => {
+  /** "group" names the setting that changes, so that one movement of a slider is one step. "movement" names one pull. */
+  const change: ChangeFigure = useCallback((edit, group, movement) => {
     const time = Date.now();
-    setHistory((current) => record(current, edit(current.present), { time, group }));
+    setHistory((current) => record(current, edit(current.present), { time, group, movement }));
   }, []);
 
   return {

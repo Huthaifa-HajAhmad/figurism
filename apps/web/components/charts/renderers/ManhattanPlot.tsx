@@ -7,6 +7,7 @@ import { readMeasurement } from "@/lib/charts/limits";
 import { compareChromosomes, holdsLogarithms, negativeLog10, pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
+import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -113,7 +114,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawYAxis(frame, d3.axisLeft(y), holdsLogarithms(pKey) ? pKey : `-log10(${pKey})`, styles);
 
   const colors = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#3D405B"];
-  g.selectAll("circle")
+  const marks = g.selectAll("circle")
     .data(points)
     .join("circle")
     .attr("cx", (point) => x(point.x))
@@ -121,6 +122,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("r", styles?.pointRadius || 3)
     .attr("opacity", styles?.pointOpacity ?? 0.85)
     .attr("fill", (point) => colors[indexOf.get(point.chromosome)! % 2]);
+  connectMarks(marks, rows);
 
   limits.forEach((limit) =>
     drawLimit(g, [0, y(limit)], [innerWidth, y(limit)], styles?.thresholdColor || (limit === SUGGESTIVE ? "#9CA3AF" : "#E07A5F"))

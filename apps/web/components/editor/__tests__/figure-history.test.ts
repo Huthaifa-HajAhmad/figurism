@@ -24,6 +24,14 @@ describe('history of a figure', () => {
     expect(undo(history).present.size).toBe(1);
   });
 
+  it('makes one step out of one pull with the mouse, also with a pause, and a new step for the next pull', () => {
+    let history = record(start, { size: 2 }, { time: 0, group: 'size', movement: 'pull 1' });
+    history = record(history, { size: 3 }, { time: 5000, group: 'size', movement: 'pull 1' });
+    expect(undo(history).present.size).toBe(1);
+    history = record(history, { size: 4 }, { time: 5100, group: 'size', movement: 'pull 2' });
+    expect(undo(history).present.size).toBe(3);
+  });
+
   it('starts a new step after a pause, and for another setting', () => {
     const first = record(start, { size: 2 }, { time: 0, group: 'size' });
     const afterPause = record(first, { size: 3 }, { time: 5000, group: 'size' });

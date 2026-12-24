@@ -3,15 +3,17 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import type { EditorStyles, EffectKind } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawMessage, drawTitles, drawXAxis, textWidth, type Frame } from "../chart-frame";
+import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
 
 interface Study {
+  row: Row;
   name: string;
   effect: number;
   lower: number;
@@ -107,7 +109,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const studies = data.flatMap((row): Study[] => {
     const [effect, lower, upper] = [effectKey, lowerKey, upperKey].map((key) => readNumber(row[key]));
     if (effect === null || lower === null || upper === null) return [];
-    return [{ name: readLabel(row[studyKey]) ?? "", effect, lower, upper }];
+    return [{ row, name: readLabel(row[studyKey]) ?? "", effect, lower, upper }];
   });
   if (studies.length === 0) {
     drawMessage(svg, size, "Choose columns with numbers for the effect and its limits.");
@@ -137,6 +139,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("stroke", "#9CA3AF")
     .attr("stroke-dasharray", "4,4");
   drawStudies(frame, studies, results, { x, middle, fontSize, styles });
+  connectMarks(g.selectAll<SVGRectElement, unknown>(".effect"), studies.map(({ row }) => row));
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);
