@@ -57,7 +57,7 @@
     {
       "id": "FG-02",
       "title": "Make radar charts readable at one journal column",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -72,11 +72,16 @@
           "at": "2026-12-24T11:27:00Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:36:04Z",
+          "by": "claude-code",
+          "text": "The web of the radar chart is as large as its axis names allow. The legend stands where it leaves the larger web. Checked at 314, 321 and 692 pixels with pictures. The side margins no longer change this chart, so the editor hides them."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:27:00Z",
-        "by": "human"
+        "at": "2026-12-24T12:36:03Z",
+        "by": "claude-code"
       }
     },
     {

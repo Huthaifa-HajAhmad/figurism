@@ -55,6 +55,8 @@ interface NeededSpace {
   notes?: string[];
   /** The names and colours of the groups. The legend stands on the right side, or above the plot when there is too little room. */
   legend?: LegendItem[];
+  /** True puts the legend above the plot, even when there is room at the side. */
+  isLegendAbove?: boolean;
 }
 
 /**
@@ -75,7 +77,7 @@ export function createFrame(
     left: Math.max(styles?.marginLeft ?? 65, needed.left ?? 0),
   };
   const legend = needed.legend ?? [];
-  const roomBeside = legendRoom(legend, size.width, margin.left);
+  const roomBeside = needed.isLegendAbove ? 0 : legendRoom(legend, size.width, margin.left);
   margin.right = Math.max(margin.right, roomBeside);
   // Long labels in a small thumbnail must not use up the whole chart.
   const innerWidth = Math.max(size.width * SMALLEST_PLOT, size.width - margin.left - margin.right);
