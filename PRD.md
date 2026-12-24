@@ -97,6 +97,23 @@ A unified platform that:
 
 > **Figurism makes every researcher a data visualization expert** — by analyzing data, recommending the right figure, rendering it beautifully, and formatting it for any journal, all without writing a line of code.
 
+### Core Principle: Recognize and Suggest
+
+> **Figurism recognizes what the data is and suggests the next good step. The user decides.**
+
+This holds for every step: reading the table, choosing the figure, the statistical test, the settings, the texts and the paper.
+A new feature should answer the question "What can the app recognize here, and what can it suggest?"
+
+1. **Look at the data, not only at the names.** The values, the size of the groups and repeated subjects say more than a column name.
+2. **Give the reason.** A suggestion names the facts of the table that led to it, and says what the app cannot know, such as how the study was designed.
+3. **The user decides.** One click accepts a suggestion, and undo takes it back. The app never changes data, or what a figure claims, without the user.
+4. **Rather silent than wrong.** When the facts do not fit one answer, the app asks a short question or suggests nothing.
+5. **Private and testable.** Suggestions come from fixed rules in the browser. Each rule has tests with example tables. An AI service stays a separate decision (§8.3).
+
+**Statistical tests** need special care. The app suggests a test from the kind of question, the number of groups, the repeated subjects and
+the values, and it does so *before* it shows a p-value. It never compares the p-values of several tests, and never suggests a test
+because its result is smaller: that would create false discoveries.
+
 ### Goals (v1 — MVP)
 
 | # | Goal | Success Metric |

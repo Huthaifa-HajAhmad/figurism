@@ -30,6 +30,16 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 
+## Recognize and suggest
+
+This is the core principle of the product (`PRD.md`, section 4): the app recognizes what the data is and suggests the next good step, and the user decides.
+
+- For every new feature, ask what the app can recognize and suggest. Look at the values, not only at the column names.
+- A suggestion gives its reason with facts from the user's table. One click accepts it, and undo takes it back.
+- Never change data, or what a figure claims, without the user. When the facts do not fit one answer, ask or stay silent.
+- Suggest a statistical test before any p-value is shown, and never because of a p-value.
+- Suggestions are fixed rules in the browser, with tests on example tables. They do not call an AI service.
+
 ## Rules that protect the science
 
 - Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
