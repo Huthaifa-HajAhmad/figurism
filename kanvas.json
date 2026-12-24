@@ -444,11 +444,22 @@
     {
       "id": "FG-11",
       "title": "Convert log10 and ln fold changes in the volcano plot",
-      "state": "proposed",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:00:17Z",
       "by": "claude-code",
-      "desc": "Bug. A column named log10FC or lnFC is drawn as it is, but the axis says log2(Fold Change). A tenfold change then stands at 1 instead of 3.32.\n\nFinished: such columns are converted to log2, or the axis names the logarithm of the data."
+      "desc": "Bug. A column named log10FC or lnFC is drawn as it is, but the axis says log2(Fold Change). A tenfold change then stands at 1 instead of 3.32.\n\nFinished: such columns are converted to log2, or the axis names the logarithm of the data.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:06:18Z",
+          "by": "claude-code",
+          "text": "Columns named log10 or ln are converted to log2, and the figure says so. The user can also choose the kind. A plain logFC still means log2, as in limma, edgeR and DESeq2. 905 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T12:05:17Z",
+        "by": "claude-code"
+      }
     }
   ]
 }

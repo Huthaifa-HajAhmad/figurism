@@ -45,6 +45,23 @@ describe('fold changes in a volcano plot', () => {
     expect(draw(name, [1, 2, 4]).notes).toEqual([`"${name}" is read as log2 values`]);
   });
 
+  it.each([
+    ['log10FC', Math.log10, 'log10 values'], ['log_10_fold_change', Math.log10, 'log10 values'],
+    ['lnFC', Math.log, 'natural logarithms'], ['ln_ratio', Math.log, 'natural logarithms'],
+  ] as const)('with another base are converted to log2: %s', (name, log, kind) => {
+    const ratios = [0.1, 0.5, 2, 8];
+    const { places, fills, notes } = draw(name, ratios.map(log));
+    const log2 = draw('log2fc', ratios.map(Math.log2));
+    places.forEach((place, i) => expect(place).toBeCloseTo(log2.places[i]));
+    expect(fills).toEqual(log2.fills);
+    expect(notes).toEqual([`"${name}" is read as ${kind} and shown as log2`]);
+  });
+
+  it('are log2 values in a column with another base when the user says so', () => {
+    expect(draw('log10FC', [-1, 1], { foldChangeKind: 'log2' })).toEqual(draw('log2fc', [-1, 1], { foldChangeKind: 'log2' }));
+    expect(draw('logFC', [-1, 1], { foldChangeKind: 'ln' }).notes).toEqual(['"logFC" is read as natural logarithms and shown as log2']);
+  });
+
   it('need no note when negative values show that they are no ratios', () => {
     expect(draw('change', [-1, 2]).notes).toEqual([]);
   });

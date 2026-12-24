@@ -5,10 +5,11 @@ import { MarksTab } from '../MarksTab';
 
 afterEach(cleanup);
 
-it('lets the user say whether a volcano plot gets ratios or log2 values', () => {
+it('lets the user say which kind of values a volcano plot gets', () => {
   const updateStyles = vi.fn();
   const { rerender } = render(<MarksTab chartType="volcano-plot" styles={{}} updateStyles={updateStyles} />);
-  const field = screen.getByLabelText('Fold Change Values');
+  const field = screen.getByLabelText('Fold Change Values') as HTMLSelectElement;
+  expect([...field.options].map((option) => option.value)).toEqual(['', 'log2', 'log10', 'ln', 'ratio']);
   fireEvent.change(field, { target: { value: 'ratio' } });
   expect(updateStyles).toHaveBeenLastCalledWith({ foldChangeKind: 'ratio' });
 

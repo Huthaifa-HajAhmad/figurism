@@ -6,7 +6,7 @@ import type { ErrorKind } from '@/lib/charts/statistics';
 export type EffectKind = 'ratio' | 'difference';
 
 /** A ratio of 2 and a log2 value of 1 both mean "doubled". */
-export type FoldChangeKind = 'ratio' | 'log2';
+export type FoldChangeKind = 'ratio' | 'log2' | 'log10' | 'ln';
 
 export interface EditorStyles {
   // Global & Typography

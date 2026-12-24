@@ -21,20 +21,38 @@ interface VolcanoColumns {
 }
 
 /** Whole words only: "log" is also a part of "biological", and "ratio" a part of "concentration". */
-const LOGARITHM_WORD = /^(log(2|10|e)?(fc|fold\w*|ratios?)?|ln(fc)?|l2?fc\w*)$/;
-const RATIO_WORD = /^(fold\w*|fc|\w*ratios?)$/;
+const KIND_WORDS: [FoldChangeKind, RegExp][] = [
+  ['log10', /^log10(fc|fold\w*|ratios?)?$/],
+  ['ln', /^(ln|loge)(fc|fold\w*|ratios?)?$/],
+  // Without a base, "logFC" means log2 in the usual programs for gene expression.
+  ['log2', /^(log2?(fc|fold\w*|ratios?)?|l2?fc\w*)$/],
+  ['ratio', /^(fold\w*|fc|\w*ratios?)$/],
+];
+
+/** How each kind of value becomes log2, and its name in the note. */
+const TO_LOG2: Record<FoldChangeKind, { convert: (value: number) => number; name: string }> = {
+  ratio: { convert: Math.log2, name: 'ratios' },
+  log2: { convert: (value) => value, name: 'log2 values' },
+  log10: { convert: (value) => value * Math.log2(10), name: 'log10 values' },
+  ln: { convert: (value) => value * Math.LOG2E, name: 'natural logarithms' },
+};
+
+/** The kind that the name of a column speaks of. The logarithms come first, because "log10_ratio" holds no ratios. */
+function namedKind(column: string): FoldChangeKind | undefined {
+  // "log_10_fc" has the base as a word of its own.
+  const words = toWords(column.replace(/log[\W_]+(2|10)(?!\d)/i, 'log$1'));
+  return KIND_WORDS.find(([, pattern]) => words.some((word) => pattern.test(word)))?.[0];
+}
 
 /**
- * Decides whether a column holds ratios (2 = doubled) or log2 values (1 = doubled). The user's choice comes first.
- * Without one, only a name such as "fold_change" with values above 0 means ratios. When the values could also be the other
- * kind, the note says how they are read.
+ * Decides which kind of values a column holds. The user's choice comes first, then the name of the column. Values that are
+ * not above 0 cannot be ratios. The note says when values are converted, or when neither name nor values show the kind.
  */
 function readKind(column: string, lowest: number, chosen?: FoldChangeKind): { kind: FoldChangeKind; note: string } {
-  const words = toWords(column);
-  const isNamedLog = words.some((word) => LOGARITHM_WORD.test(word));
-  const kind = chosen ?? (!isNamedLog && lowest > 0 && words.some((word) => RATIO_WORD.test(word)) ? 'ratio' : 'log2');
-  if (kind === 'ratio') return { kind, note: `"${column}" is read as ratios and shown as log2` };
-  const isGuess = !chosen && !isNamedLog && lowest >= 0;
+  const named = namedKind(column);
+  const kind = chosen ?? (named === 'ratio' && lowest <= 0 ? 'log2' : named ?? 'log2');
+  if (kind !== 'log2') return { kind, note: `"${column}" is read as ${TO_LOG2[kind].name} and shown as log2` };
+  const isGuess = !chosen && named !== 'log2' && lowest >= 0;
   return { kind, note: isGuess ? `"${column}" is read as log2 values` : '' };
 }
 
@@ -57,7 +75,7 @@ export function readGenes(data: Row[], { x: xKey, y: yKey, label: labelKey }: Vo
   const genes = rows.map((row): Gene => {
     const change = readMeasurement(row[xKey])!;
     const significance = readMeasurement(row[yKey])!;
-    const x = isRatio ? Math.log2(change.value) : change.value;
+    const x = TO_LOG2[kind].convert(change.value);
     return {
       label: (labelKey && readLabel(row[labelKey])) || '',
       x,
