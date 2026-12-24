@@ -25,6 +25,11 @@
         "name": "group",
         "label": "Group (bars side by side)",
         "acceptedTypes": ["categorical", "string", "text"]
+      },
+      {
+        "name": "yError",
+        "label": "Error (SD, SEM or half of the CI)",
+        "acceptedTypes": ["number", "integer"]
       }
     ]
   },

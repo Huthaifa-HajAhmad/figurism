@@ -32,7 +32,13 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
           <TabPanel name="editor" active={activeTab} className="flex-1 overflow-y-auto p-5 space-y-6">
             {activeTab === "data" && <DataTab {...editor} />}
             {activeTab === "axes" && <AxesTab {...editor} />}
-            {activeTab === "marks" && <MarksTab {...editor} groupCount={chartGroups(editor.chartType, editor.data, editor.mappings).length} />}
+            {activeTab === "marks" && (
+              <MarksTab
+                {...editor}
+                groupCount={chartGroups(editor.chartType, editor.data, editor.mappings).length}
+                errorColumn={editor.mappings.yError}
+              />
+            )}
             {activeTab === "annotations" && <AnnotationsTab editor={editor} drafts={drafts} />}
             {activeTab === "margins" && <MarginsTab {...editor} />}
           </TabPanel>

@@ -13,6 +13,13 @@ import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
 import type { StyleControlsProps } from './types';
 
+interface MarksTabProps extends StyleControlsProps {
+  /** The number of groups that get their own colour. */
+  groupCount?: number;
+  /** The column with the errors of a bar chart, when the table already holds them. */
+  errorColumn?: string;
+}
+
 function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControlsProps, 'chartType'> & { label: string; max: number }) {
   return (
     <SliderField
@@ -74,7 +81,7 @@ const ERROR_BAR_OPTIONS = [
   { value: 'ci95', label: '95% confidence interval (CI)' },
 ];
 
-function BarMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
+function BarMarks({ styles, updateStyles, errorColumn }: Omit<MarksTabProps, 'chartType'>) {
   return (
     <>
       <SliderField
@@ -86,10 +93,12 @@ function BarMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'
       />
       <ChoiceField
         id="error-bars"
-        label="Error Bars"
+        label={errorColumn ? `Meaning of "${errorColumn}"` : 'Error Bars'}
         value={styles.errorBars}
-        options={ERROR_BAR_OPTIONS}
-        hint="Calculated from the rows of each bar. The figure states the kind of error and the number of values (n)."
+        options={errorColumn ? [{ value: '', label: 'Not stated' }, ...ERROR_BAR_OPTIONS.slice(1)] : ERROR_BAR_OPTIONS}
+        hint={errorColumn
+          ? 'The error bars come from this column. The figure states their meaning and the name of the column.'
+          : 'Calculated from the rows of each bar. The figure states the kind of error and the number of values (n).'}
         onChange={(kind) => updateStyles({ errorBars: kind as ErrorKind | undefined })}
       />
     </>
@@ -136,7 +145,7 @@ function VolcanoMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartT
   );
 }
 
-function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
+function GeneralMarks({ chartType, styles, updateStyles, errorColumn }: MarksTabProps) {
   return (
     <>
       {hasFeaturePoints(chartType) && (
@@ -158,7 +167,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
           onChange={(percent) => updateStyles({ pointOpacity: percent / 100 })}
         />
       )}
-      {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} />}
+      {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} errorColumn={errorColumn} />}
       {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'kaplan-meier' && (
@@ -182,16 +191,11 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
   );
 }
 
-function MarkControls(props: StyleControlsProps) {
+function MarkControls(props: MarksTabProps) {
   if (isPedigree(props.chartType)) return <PedigreeMarks {...props} />;
   if (isLollipop(props.chartType)) return <LollipopMarks {...props} />;
   if (isHeatmap(props.chartType)) return <HeatmapMarks {...props} />;
   return <GeneralMarks {...props} />;
-}
-
-interface MarksTabProps extends StyleControlsProps {
-  /** The number of groups that get their own colour. */
-  groupCount?: number;
 }
 
 export function MarksTab({ groupCount = 0, ...props }: MarksTabProps) {

@@ -87,7 +87,7 @@
     {
       "id": "FG-03",
       "title": "Read bar chart errors from a column",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -102,11 +102,16 @@
           "at": "2026-12-24T11:27:03Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:36:04Z",
+          "by": "claude-code",
+          "text": "The bar chart has an optional column for the error of each bar (SD, SEM or half of a confidence interval). The note names the column and its meaning, and counts bars without an error. The column is used only when every bar has exactly one row."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:27:03Z",
-        "by": "human"
+        "at": "2026-12-24T12:36:04Z",
+        "by": "claude-code"
       }
     },
     {
