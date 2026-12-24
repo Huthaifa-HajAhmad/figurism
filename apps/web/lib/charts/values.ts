@@ -1,4 +1,5 @@
 import { ascending } from 'd3';
+import { toWords } from '../templates/column-words';
 
 export type Row = Record<string, unknown>;
 
@@ -29,21 +30,31 @@ export function pickColumn(data: Row[], chosen: string | undefined, usualNames: 
   return usualNames.find((name) => name in data[0]);
 }
 
-/** "log" must be a word of its own, or stand next to 10, "neg" or "p". It is also a part of "logrank" and "pathology". */
+/** "log" must be a word of its own, or stand next to 10, "neg" or a p-value. It is also a part of "pathology". */
 const LOGARITHM_NAMES = [
   /log[\W_]*10/i,
   /(?:neg|minus)[\W_]*log/i,
-  /(?:^|[^a-z])[mn]?log(?:[^a-z]|$|p(?:[^a-z]|$|_?val|adj))/i,
+  /(?:^|[^a-z])[mn]?log(?:[^a-z]|$|fdr|[pq](?:[^a-z]|$|_?val|adj))/i,
 ];
 
 /** True for a column that already holds logarithms, such as "neg_log10_p". "logrank_p" does not. */
 export function holdsLogarithms(name: string): boolean {
-  return LOGARITHM_NAMES.some((pattern) => pattern.test(name));
+  const withoutTest = name.replace(/log[\W_]*rank/i, '');
+  return LOGARITHM_NAMES.some((pattern) => pattern.test(withoutTest));
+}
+
+/** Names of p-values that are corrected for many tests, such as "padj", "q_value", "FDR_BH" or "Bonferroni". */
+export function isCorrectedPValue(name: string): boolean {
+  const words = toWords(name);
+  // "adjusted" alone is not enough: "adjusted_mean" is not a p-value.
+  const isPValue = words.some((word) => /^p(val(ue)?)?$/.test(word));
+  return words.some((word) => /^(padj(ust(ed)?)?|q|qval(ue)?|fdr|bh|bonferroni|holm)$/.test(word) || (isPValue && /^(adj(ust(ed)?)?|corrected)$/.test(word)));
 }
 
 /** True for p-values. Columns that already hold -log10(p) say "log" in their name or have values above 1. */
 export function isPValueColumn(name: string, values: (number | null)[]): boolean {
-  return /(^|[^a-z])p|p.?val|padj|fdr|qval|^q/i.test(name) && !holdsLogarithms(name) && values.every((value) => value === null || value <= 1);
+  const isNamed = /(^|[^a-z])p|p.?val|padj|fdr|qval|^q/i.test(name) || isCorrectedPValue(name);
+  return isNamed && !holdsLogarithms(name) && values.every((value) => value === null || value <= 1);
 }
 
 /** Below this, computers store a p-value as 0. Its logarithm would be infinite. */

@@ -1,4 +1,6 @@
+import { isCorrectedPValue } from '../charts/values';
 import type { ColumnType } from '../parser/types';
+import { toWords } from './column-words';
 import type { TemplateConfig } from './schema';
 
 export interface MatchableColumn {
@@ -20,15 +22,6 @@ export function isTypeCompatible(type: ColumnType | undefined, acceptedTypes: st
   return acceptedTypes.some((accepted) => TYPE_MAP[type]?.includes(accepted));
 }
 
-/** Splits "log2FoldChange" and "odds_ratio" into lower-case words. */
-function toWords(name: string): string[] {
-  return name
-    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[^a-z\d]+/)
-    .filter(Boolean);
-}
-
 /**
  * How well a column name fits a hint: 3 = same name, 2 = the hint is a word in the name,
  * 1 = the name contains the hint, 0 = no match. Short hints such as "or" must be whole words,
@@ -43,10 +36,6 @@ function scoreName(columnName: string, hint: string): number {
   return joinedHint.length >= 4 && joinedName.includes(joinedHint) ? 1 : 0;
 }
 
-/** Names of p-values that are corrected for many tests, such as "padj", "q_value" or "FDR_BH". */
-const isCorrectedPValue = (name: string) =>
-  toWords(name).some((word) => /^(p?adj(ust(ed)?)?|q|qval(ue)?|fdr|bonferroni|holm)$/.test(word));
-
 /**
  * Finds a column for each role ("slot") of a template, such as x or p-value, by its name.
  * The best fits are assigned first, and every column is used once.
@@ -55,12 +44,9 @@ export function matchByName(template: TemplateConfig, columns: MatchableColumn[]
   const { requiredSlots, optionalSlots = [] } = template.dataRequirements;
   const hints = template.detectionRules?.columnNameHints ?? {};
 
-  const score = (slot: string, column: string, hint: string) => {
-    const fit = scoreName(column, hint);
-    // A chart that knows corrected p-values prefers them: uncorrected ones make too many results look significant.
-    const isPreferred = fit > 0 && hints[slot]?.includes('padj') && isCorrectedPValue(column);
-    return isPreferred ? 4 : fit;
-  };
+  // A chart that knows corrected p-values prefers them: uncorrected ones make too many results look significant.
+  const score = (slot: string, column: string, hint: string) =>
+    hints[slot]?.includes('padj') && isCorrectedPValue(column) ? 4 : scoreName(column, hint);
 
   const candidates = [...requiredSlots, ...optionalSlots].flatMap((slot) =>
     [slot.name, ...(hints[slot.name] ?? [])].flatMap((hint) =>
