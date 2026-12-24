@@ -1,0 +1,80 @@
+import { toWords } from '../templates/column-words';
+import type { ComparedGroup } from './compared-groups';
+
+/** What the table says about subjects, such as patients or animals, that gave more than one value. */
+export interface SubjectFacts {
+  column: string;
+  inAllGroups: number;
+  inSeveralGroups: number;
+  total: number;
+  /** Subjects with several values in the same group. */
+  repeatedInGroup: number;
+  /** One subject from the table, a repeated one when there is one. */
+  example: string;
+  /** False when the same name can also mean different subjects. Then the app asks. */
+  isCertain: boolean;
+}
+
+/** A column of the table, read for the rows of each group. */
+interface Candidate {
+  column: string;
+  groups: ComparedGroup[];
+}
+
+const SUBJECT_WORDS = /^(patient|subject|participant|donor|mouse|mice|rat|animal|individual|person|volunteer|proband)s?(id|no|nr|number|code)?$/;
+/** These name something that can repeat, but not always a subject. */
+const UNCLEAR_WORDS = /^(sample|specimen|pair|replicate|rep|id|code)s?(id)?$/;
+/** Words that only say that a column holds names. "patient_age" has another word, so it is no list of patients. */
+const NAMING_WORDS = /^(id|no|nr|number|code|name|label)s?$/;
+
+function readName(column: string): 'subject' | 'unclear' | null {
+  const words = toWords(column);
+  const others = words.filter((word) => !NAMING_WORDS.test(word));
+  if (others.length > 0 && others.every((word) => SUBJECT_WORDS.test(word))) return 'subject';
+  return words.length > 0 && words.every((word) => UNCLEAR_WORDS.test(word) || NAMING_WORDS.test(word)) && words.some((word) => UNCLEAR_WORDS.test(word)) ? 'unclear' : null;
+}
+
+const labelsOf = ({ subjects = [] }: ComparedGroup) => subjects.filter((label) => label !== null);
+
+/** The same names once in every group, such as genes. Numbers are measurements, such as a dose. */
+function isCrossed({ groups }: Candidate): boolean {
+  const lists = groups.map(labelsOf);
+  const names = new Set(lists[0]);
+  return names.size >= 3 && [...names].every((name) => !Number.isFinite(Number(name))) &&
+    groups.every(({ values }, i) => lists[i].length === values.length && lists[i].length === names.size && new Set(lists[i]).size === names.size && lists[i].every((name) => names.has(name)));
+}
+
+/** "M1, M2, M3": every group can have its own count, so the second M1 can be another animal. */
+function isSimpleCount(labels: string[]): boolean {
+  const parts = labels.map((label) => /^(\D*)0*(\d+)$/.exec(label));
+  const numbers = parts.map((part) => Number(part?.[2])).sort((a, b) => a - b);
+  return parts.every((part) => part && part[1] === parts[0]![1]) && numbers.every((number, i) => number === i + 1);
+}
+
+function countSubjects({ column, groups }: Candidate, isSubject: boolean, areTimePoints: boolean): SubjectFacts {
+  const lists = groups.map(labelsOf);
+  const sets = lists.map((list) => new Set(list));
+  const all = [...new Set(lists.flat())];
+  const placesOf = (label: string) => sets.filter((set) => set.has(label)).length;
+  const repeated = all.filter((label) => lists.some((list) => list.indexOf(label) !== list.lastIndexOf(label)));
+  const shared = all.filter((label) => placesOf(label) > 1);
+  return {
+    column,
+    inAllGroups: shared.filter((label) => placesOf(label) === groups.length).length,
+    inSeveralGroups: shared.length,
+    total: all.length,
+    repeatedInGroup: repeated.length,
+    example: shared[0] ?? repeated[0] ?? all[0],
+    // Inside one group there is only one count, so a repeated name is the same subject.
+    isCertain: isSubject && (areTimePoints || repeated.length > 0 || !isSimpleCount(all)),
+  };
+}
+
+/** Looks for a column with subjects: first by its name, then by its values. null when there is none. */
+export function findSubjects(columns: string[], readGroups: (column: string) => ComparedGroup[], areTimePoints: boolean): SubjectFacts | null {
+  const candidates = columns
+    .map((column) => ({ column, kind: readName(column), groups: readGroups(column) }))
+    .filter(({ groups }) => groups.some((group) => labelsOf(group).length > 0));
+  const found = candidates.find(({ kind }) => kind === 'subject') ?? candidates.find(({ kind }) => kind === 'unclear') ?? candidates.find(isCrossed);
+  return found ? countSubjects(found, found.kind === 'subject', areTimePoints) : null;
+}
