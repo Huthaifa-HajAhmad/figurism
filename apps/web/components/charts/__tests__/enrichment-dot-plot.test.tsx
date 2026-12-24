@@ -152,3 +152,41 @@ it('takes logarithms as they are', () => {
   expect(text).toContain('neg_log10_p');
   expect(text).not.toContain('-log10(neg');
 });
+
+describe('one narrow column of AJHG', () => {
+  const drawNarrow = (data: Record<string, unknown>[], styles: EditorStyles = {}) => {
+    const { container } = render(<EnrichmentDotPlot data={data} config={{ mappings: MAPPINGS }} styles={styles} width={300.9} height={300.9} journalPreset="ajhg" />);
+    return container.querySelector('svg')!;
+  };
+  const twenty = Array.from({ length: 20 }, (_, i) => ({ Description: `Pathway ${i}`, GeneRatio: `${i + 1}/100`, Count: i + 1, padj: (i + 1) / 1000 }));
+
+  it.each([[{}], [{ xMin: 0.05 }]])('keeps every row as high as its text, with all notes (%j)', (styles) => {
+    const svg = drawNarrow(twenty, { maxPathways: 20, ...styles });
+    const places = [...svg.querySelectorAll('.y-axis .tick')].map((tick) => Number(/,([\d.]+)\)/.exec(tick.getAttribute('transform')!)![1]));
+    expect(places.length).toBeGreaterThan(3);
+    expect(places[1] - places[0]).toBeGreaterThanOrEqual(10 * 1.15);
+  });
+
+  const barWidth = (svg: Element) => Number(svg.querySelector('.color-legend rect')!.getAttribute('width'));
+  const colorPlace = (svg: Element) => /translate\(([-\d.]+),([-\d.]+)\)/.exec(svg.querySelector('.color-legend')!.parentElement!.getAttribute('transform')!)!.slice(1).map(Number);
+
+  it.each([[[1000000, 2000000, 4000000]], [[1234.5678, 1234.5679, 1234.5679]]])('puts the color legend below long numbers (%j)', (counts) => {
+    const svg = drawNarrow(PATHWAYS.map((row, i) => ({ ...row, Count: counts[i] })));
+    const [left, top] = colorPlace(svg);
+    expect(left).toBe(0);
+    expect(top).toBeGreaterThan(30);
+    expect(barWidth(svg)).toBeGreaterThan(2);
+  });
+
+  it('keeps both legends in one line when they fit', () => {
+    const [left, top] = colorPlace(drawNarrow(PATHWAYS));
+    expect(left).toBeGreaterThan(50);
+    expect(top).toBe(0);
+  });
+});
+
+it('does not blame the ratio when another column has no usable value', () => {
+  expect(draw(PATHWAYS.map((row) => ({ ...row, Count: 'NA' }))).message).toBe('No row has a pathway name and usable numbers in "GeneRatio", "Count" and "padj".');
+  expect(draw(PATHWAYS.map((row) => ({ ...row, Description: '' })), {}, { ...MAPPINGS, size: '', significance: '' }).message)
+    .toBe('No row has a pathway name and usable numbers in "GeneRatio".');
+});

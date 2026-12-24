@@ -18,6 +18,8 @@ function describeSpread(values: number[]): { average: number; squares: number } 
 const isConstant = (standardError: number, averages: number[]) => standardError < 10 * Number.EPSILON * Math.max(...averages.map(Math.abs)) || standardError === 0;
 
 const TOO_FEW: TestProblem = { problem: 'a group has fewer than 2 values' };
+/** The tests square the values, and a computer cannot hold numbers above about 1e308. */
+const TOO_LARGE: TestProblem = { problem: 'the values are too large' };
 
 /** Compares the means of two groups. The groups can have a different spread. */
 export function welchTest(a: number[], b: number[]): { t: number; degrees: number; p: number } | TestProblem {
@@ -27,9 +29,11 @@ export function welchTest(a: number[], b: number[]): { t: number; degrees: numbe
     return { average, error: squares / (values.length - 1) / values.length, n: values.length };
   });
   const error = first.error + second.error;
+  if (!Number.isFinite(error)) return TOO_LARGE;
   if (isConstant(Math.sqrt(error), [first.average, second.average])) return { problem: 'the values in both groups do not vary' };
   const t = (first.average - second.average) / Math.sqrt(error);
-  const degrees = error ** 2 / (first.error ** 2 / (first.n - 1) + second.error ** 2 / (second.n - 1));
+  // The formula uses only the share of each group, so the unit of the values does not matter.
+  const degrees = 1 / ((first.error / error) ** 2 / (first.n - 1) + (second.error / error) ** 2 / (second.n - 1));
   return { t, degrees, p: tTail(t, degrees) };
 }
 
@@ -108,6 +112,7 @@ export function oneWayAnova(groups: number[][]): Anova | TestProblem {
   const total = mean(all)!;
   const between = sum(spreads, ({ average }, i) => groups[i].length * (average - total) ** 2) / degrees[0];
   const f = between / variance;
+  if (!Number.isFinite(variance) || !Number.isFinite(f)) return TOO_LARGE;
   return { f, degrees, p: fTail(f, ...degrees), groupCount: groups.length, variance };
 }
 

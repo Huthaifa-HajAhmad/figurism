@@ -119,3 +119,24 @@ it('says the number of values once when it is the same in every group', () => {
 it('leaves a figure without brackets and without a test as it is', () => {
   expect(testBrackets(undefined, GROUPS, {})).toEqual({ annotations: [], notes: [] });
 });
+
+it('names the compared groups when the figure also shows others', () => {
+  const groups = [GROUPS[0], { name: 'B', values: GROUPS[1].values.slice(0, 5) }, GROUPS[2]];
+  expect(run([bracket('A', 'B')], { groupTest: 'welch' }, groups).notes[1]).toBe('n = 5 (A), 5 (B)');
+  expect(run([bracket('A', 'B')], { groupTest: 'welch' }, groups.slice(0, 2)).notes[1]).toBe('n = 5 per group');
+});
+
+it('names both methods when only some groups are small enough for the exact one', () => {
+  const many = (name: string, size: number) => ({ name, values: Array.from({ length: size }, (_, i) => i + name.charCodeAt(0) / 100) });
+  const { notes } = run([bracket('A', 'B'), bracket('A', 'C')], { groupTest: 'mann-whitney' }, [many('A', 49), many('B', 49), many('C', 50)]);
+  expect(notes[0]).toBe('Mann-Whitney U test, two-sided, exact or normal approximation, p values corrected for 2 tests (Holm)');
+});
+
+it('mentions no correction for the only pair of an ANOVA', () => {
+  expect(run([bracket('A', 'B')], { groupTest: 'anova' }, GROUPS.slice(0, 2)).notes[1]).toBe("Brackets: Tukey's HSD test");
+});
+
+it('gives the reason for a missing p-value once for each pair', () => {
+  const groups = [...GROUPS, { name: 'D', values: [3] }];
+  expect(run([bracket('A', 'D'), bracket('D', 'A')], { groupTest: 'welch' }, groups).notes).toHaveLength(1);
+});

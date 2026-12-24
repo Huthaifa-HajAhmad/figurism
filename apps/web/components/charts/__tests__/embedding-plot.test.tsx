@@ -76,6 +76,12 @@ it('draws points without a group in grey and says so', () => {
   expect(svg.querySelectorAll('.legend-item')).toHaveLength(2);
 });
 
+it('does not mention a grey point that lies outside the axis', () => {
+  const { points, notes } = draw([...SAMPLES, { PC1: 100, PC2: 0, tissue: '', sample: 'S4' }], { xMax: 10 });
+  expect(points).toHaveLength(3);
+  expect(notes).toEqual(['1 value lies outside the x axis']);
+});
+
 describe('the sample names', () => {
   it('are written on request, and the user can move them', () => {
     const namesOf = (svg: SVGSVGElement) => findNames(svg).map(({ element }) => element.textContent);

@@ -18,7 +18,7 @@ const CORRECTIONS = [
   { value: 'none', label: 'No correction' },
 ];
 
-/** The statistical test of the figure. The app explains the choices, but it suggests none. */
+/** The statistical test of the figure. The user decides, and the hints explain the choices. */
 export function TestFields({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
   const { groupTest, pCorrection } = styles;
   return (

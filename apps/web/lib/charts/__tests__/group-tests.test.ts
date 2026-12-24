@@ -92,3 +92,23 @@ it('corrects p-values for many tests, as p.adjust in R', () => {
   expect(rounded(adjustPValues([0.01, 0.4, 0.03, 0.005], 'bonferroni'))).toEqual([0.04, 1, 0.12, 0.02]);
   expect(adjustPValues(p, 'none')).toEqual(p);
 });
+
+describe('very large and very small values', () => {
+  const scaled = (factor: number) => [[1, 2, 3], [4, 5, 6], [7, 8, 9]].map((values) => values.map((value) => value * factor));
+
+  it.each([1, 1e80, 1e-85])('give the same result in another unit (factor %d)', (factor) => {
+    const [a, b, c] = scaled(factor);
+    const welch = welchTest(a, b);
+    if ('problem' in welch) throw new Error(welch.problem);
+    // R: t.test(1:3, 4:6)
+    expect(welch.degrees).toBeCloseTo(4, 9);
+    expect(welch.p).toBeCloseTo(0.0213116, 6);
+    expect((oneWayAnova([a, b, c]) as { p: number }).p).toBeCloseTo(0.001, 9);
+  });
+
+  it('are refused when the computer cannot hold their squares', () => {
+    const [a, b, c] = scaled(1e160);
+    expect(welchTest(a, b)).toEqual({ problem: 'the values are too large' });
+    expect(oneWayAnova([a, b, c])).toEqual({ problem: 'the values are too large' });
+  });
+});

@@ -2,10 +2,10 @@
 
 import React from "react";
 import * as d3 from "d3";
-import { readPathways, USUAL_PATHWAYS, type Pathway } from "@/lib/charts/enrichment";
+import { readPathways, readRatio, USUAL_PATHWAYS, type Pathway } from "@/lib/charts/enrichment";
 import { smallestText } from "@/lib/charts/print-scale";
 import { describeOutside, planAxis } from "@/lib/charts/value-axis";
-import { pickColumn } from "@/lib/charts/values";
+import { pickColumn, type Row } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
@@ -33,7 +33,7 @@ interface Columns {
 
 /**
  * Chooses the pathways, their names and the place of the legends. Every row must be high enough for one line of text.
- * The notes above the plot also need height, so the number of rows is known only after a first layout with the notes.
+ * Fewer rows can bring a new note, which needs height as well, so the layout is repeated until all rows have room.
  */
 function planRows({ data, styles, journalPreset }: ChartProps, columns: Columns, size: { width: number; height: number }) {
   const smallest = smallestText(journalPreset);
@@ -44,21 +44,24 @@ function planRows({ data, styles, journalPreset }: ChartProps, columns: Columns,
       left: left + NAME_GAP + TITLE_ROOM,
       right: dots.isAbove ? 0 : dots.width,
       top: (styles?.marginTop ?? 45) + (dots.isAbove ? dots.height : 0),
-      notes: [...notes, ...ownNotes],
+      notes: [...notes, ...ownNotes, outside],
     });
+    const ratios = pathways.map(({ ratio }) => ratio);
+    const axis = planAxis("x", styles, { column: columns.ratio, values: ratios, domain: ratioDomain(ratios, styles?.xScale === "log") });
+    const outside = describeOutside(ratios.filter(axis.isOutside).length, "x");
     const { innerHeight } = layoutFrame(size, { ...styles, marginLeft: 0 }, space(0, ["10 names are shortened, because the rows are too low"]));
-    return { pathways, dots, space, innerHeight };
+    const roomFor = Math.max(1, Math.floor(innerHeight / (smallest * NAME_LINE)));
+    return { pathways, dots, space, axis, innerHeight, roomFor };
   };
-  const wanted = Math.max(1, Math.floor(styles?.maxPathways ?? USUAL_PATHWAYS));
-  const first = layOut(wanted);
-  const roomFor = Math.max(1, Math.floor(first.innerHeight / (smallest * NAME_LINE)));
-  const { pathways, dots, space, innerHeight } = first.pathways.length > roomFor ? layOut(roomFor) : first;
+  let plan = layOut(Math.max(1, Math.floor(styles?.maxPathways ?? USUAL_PATHWAYS)));
+  while (plan.pathways.length > plan.roomFor) plan = layOut(plan.roomFor);
+  const { pathways, dots, space, axis, innerHeight } = plan;
   if (pathways.length === 0) return null;
 
   const width = Math.min(size.width * NAME_ROOM, size.width * (1 - SMALLEST_PLOT) - (dots.isAbove ? 30 : dots.width) - NAME_GAP - TITLE_ROOM);
   const names = fitSideNames(pathways.map(({ name }) => name), { width, rowHeight: innerHeight / pathways.length }, styles?.yTickFontSize || 11, smallest);
   const shortened = names.shortened === 0 ? "" : `${names.shortened === 1 ? "1 name is" : `${names.shortened} names are`} shortened, because the rows are too low`;
-  return { pathways, dots, names, space: space(names.width, [shortened]) };
+  return { pathways, dots, names, axis, space: space(names.width, [shortened]) };
 }
 
 /** The ends of the axis, with some space beside the first and the last dot. A ratio above 0 gives no axis below 0. */
@@ -81,23 +84,25 @@ function drawNames(frame: Frame, y: d3.ScaleBand<number>, column: string, names:
   });
 }
 
+/** Names the ratio only when it is the reason. Otherwise each row fails in some column, so all of them are named. */
+function explainNoRows(data: Row[], ratio: string, others: (string | undefined)[]): string {
+  if (!data.some((row) => readRatio(row[ratio]) !== null)) return `Choose another column: "${ratio}" has no numbers or ratios such as 12/345.`;
+  const columns = [ratio, ...others.filter(Boolean)].map((column) => `"${column}"`);
+  return `No row has a pathway name and usable numbers in ${new Intl.ListFormat("en-GB").format(columns)}.`;
+}
+
 const draw: DrawChart = (svg, props, size) => {
   const { data, config, styles, annotations } = props;
   const [pathway, ratio, dotSize, significance] = ["pathway", "ratio", "size", "significance"].map((slot) => pickColumn(data, config?.mappings?.[slot], []));
   if (!pathway || !ratio) return drawMessage(svg, size, "Choose the columns for the pathway and its gene ratio or score.");
 
   const plan = planRows(props, { pathway, ratio, size: dotSize, significance }, size);
-  if (!plan) return drawMessage(svg, size, `Choose another column: "${ratio}" has no numbers or ratios such as 12/345.`);
-  const { pathways, dots, names, space } = plan;
-
-  const ratios = pathways.map((item) => item.ratio);
-  const axis = planAxis("x", styles, { column: ratio, values: ratios, domain: ratioDomain(ratios, styles?.xScale === "log") });
+  if (!plan) return drawMessage(svg, size, explainNoRows(data, ratio, [dotSize, significance]));
+  const { pathways, dots, names, axis, space } = plan;
   if (axis.problem) return drawMessage(svg, size, axis.problem);
   const isShown = (item: Pathway) => !axis.isOutside(item.ratio);
 
-  const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, {
-    ...space, notes: [...space.notes, describeOutside(ratios.filter(axis.isOutside).length, "x")],
-  });
+  const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, space);
   const { g, innerWidth, innerHeight } = frame;
   const x = axis.createScale([0, innerWidth]);
   // Two rows can have the same name, so the rows are placed by number.

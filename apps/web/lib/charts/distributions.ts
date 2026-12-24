@@ -7,7 +7,7 @@ const LANCZOS = [
   9.9843695780195716e-6, 1.5056327351493116e-7,
 ];
 
-/** The logarithm of the gamma function, for values above 0.5 (approximation of Lanczos). The function itself gets too large for a computer. */
+/** The logarithm of the gamma function, for values from 0.5 (approximation of Lanczos). The function itself gets too large for a computer. */
 function logGamma(value: number): number {
   const x = value - 1;
   const series = 0.99999999999980993 + sum(LANCZOS, (factor, i) => factor / (x + i + 1));
@@ -50,14 +50,14 @@ function betaShare(x: number, rest: number, a: number, b: number): number {
 
 /** The two-sided p-value of a t value. The degrees of freedom can be a fraction, as in Welch's test. */
 export function tTail(t: number, degrees: number): number {
-  if (!Number.isFinite(t)) return 0;
+  if (Math.abs(t) === Infinity) return 0;
   const whole = degrees + t * t;
   return betaShare(degrees / whole, (t * t) / whole, degrees / 2, 0.5);
 }
 
 /** The p-value of an F value. */
 export function fTail(f: number, degreesBetween: number, degreesWithin: number): number {
-  if (!Number.isFinite(f)) return 0;
+  if (f === Infinity) return 0;
   const whole = degreesWithin + degreesBetween * f;
   return betaShare(degreesWithin / whole, (degreesBetween * f) / whole, degreesWithin / 2, degreesBetween / 2);
 }
@@ -112,15 +112,18 @@ function rangeTail(width: number, groups: number): number {
  * an estimate, so the result is the mean over all spreads that these degrees of freedom allow.
  */
 export function studentizedRangeTail(q: number, groups: number, degrees: number): number {
+  if (Number.isNaN(q)) return NaN;
   if (q <= 0) return 1;
-  if (!Number.isFinite(q)) return 0;
+  if (q === Infinity) return 0;
   const half = degrees / 2;
-  const logFactor = Math.log(2) + half * Math.log(half) - logGamma(Math.max(half, 0.5));
+  const logFactor = Math.log(2) + half * Math.log(half) - logGamma(half);
   // The estimated spread, divided by the real one, lies almost always this close to 1.
   const reach = 9 / Math.sqrt(2 * degrees);
-  const density = (spread: number) => (spread === 0 ? (degrees === 1 ? Math.exp(logFactor) : 0) : Math.exp(logFactor + (degrees - 1) * Math.log(spread) - half * spread * spread));
-  // With few values the spread varies much more, so the sum needs smaller steps.
-  const steps = degrees < 10 ? 800 : 120;
-  const p = integrate(Math.max(0, 1 - reach), 1 + reach, steps, (spread) => density(spread) * rangeTail(q * spread, groups));
+  // For a large q, only very small spreads count. Steps of the logarithm are fine enough there, and equal steps are not.
+  const smallest = Math.max(1 - reach, 10 ** (-10 / degrees) / Math.max(1, q));
+  const p = integrate(Math.log(smallest), Math.log(1 + reach), 240, (logSpread) => {
+    const spread = Math.exp(logSpread);
+    return Math.exp(logFactor + degrees * logSpread - half * spread * spread) * rangeTail(q * spread, groups);
+  });
   return Math.min(1, p);
 }

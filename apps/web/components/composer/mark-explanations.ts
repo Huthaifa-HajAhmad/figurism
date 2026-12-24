@@ -11,7 +11,7 @@ interface MarkKind {
   /** A caption that contains one of these words explains the mark. */
   words: RegExp;
   /** A sentence for the caption. It says only what the chart really draws. */
-  explain: (panel: CompositePanelSlot) => string;
+  explain: (panel: CompositePanelSlot, svg: Element) => string;
 }
 
 const rounded = (value: number) => String(Number(value.toPrecision(2)));
@@ -59,8 +59,8 @@ const MARK_KINDS: MarkKind[] = [
   { selector: ".no-effect", name: "the dashed line", words: /no effect|dashed/i, explain: () => "The dashed line marks no effect." },
   {
     selector: ".enrichment-dot", name: "the dots", words: /(size|colou?r)s? of (the|a|each) dots?|dot (size|colou?r)/i,
-    explain: ({ columnMappings: { size, significance } }) => {
-      const parts = [size && `the size of a dot shows "${size}"`, significance && `the color of a dot shows "${significance}"`].filter(Boolean);
+    explain: ({ columnMappings: { size, significance } }, svg) => {
+      const parts = [size && `the size of a dot shows "${size}"`, significance && svg.querySelector(".color-legend") && `the color of a dot shows "${significance}"`].filter(Boolean);
       return parts.length > 0 ? `Each dot is one pathway; ${parts.join(", and ")}.` : "Each dot is one pathway; the size of the dots has no meaning.";
     },
   },
@@ -79,6 +79,6 @@ export interface UnexplainedMark {
 export function findUnexplainedMarks(svg: Element, panel: CompositePanelSlot, caption: string): UnexplainedMark[] {
   return MARK_KINDS.flatMap(({ selector, name, words, explain }) => {
     const element = svg.querySelector(selector);
-    return element && !words.test(caption) ? [{ name, sentence: explain(panel), element }] : [];
+    return element && !words.test(caption) ? [{ name, sentence: explain(panel, svg), element }] : [];
   });
 }

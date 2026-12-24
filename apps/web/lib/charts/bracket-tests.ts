@@ -33,6 +33,7 @@ export const formatP = (p: number) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toPrec
 const nameOf = ({ group1, group2 }: SignificanceBracketAnnotation) => `${group1} – ${group2}`;
 /** The same for both directions, because every test here is two-sided. */
 const pairOf = ({ group1, group2 }: SignificanceBracketAnnotation) => [group1, group2].sort().join('\n');
+const onePerPair = (brackets: SignificanceBracketAnnotation[]) => [...new Map(brackets.map((bracket) => [pairOf(bracket), bracket])).values()];
 
 /** The results of the brackets: a p-value or a reason for each pair, and the notes about the test. */
 interface Results {
@@ -42,10 +43,11 @@ interface Results {
   used: ComparedGroup[];
 }
 
-function describeCounts(groups: ComparedGroup[]): string {
+/** "per group" stands for all groups of the figure, so a part of them is named. */
+function describeCounts(groups: ComparedGroup[], shownCount: number): string {
   if (groups.length === 0) return '';
   const counts = groups.map(({ values }) => values.length);
-  if (counts.every((count) => count === counts[0])) return `n = ${counts[0]} per group`;
+  if (groups.length === shownCount && counts.every((count) => count === counts[0])) return `n = ${counts[0]} per group`;
   return `n = ${groups.map(({ name, values }) => `${values.length} (${name})`).join(', ')}`;
 }
 
@@ -59,19 +61,18 @@ type GroupsByName = Map<string, ComparedGroup>;
 /** Tests every pair on its own, and then corrects the p-values for the number of pairs in the figure. */
 function testPairs(brackets: SignificanceBracketAnnotation[], groups: GroupsByName, test: 'welch' | 'mann-whitney', correction: PCorrection): Results {
   const run = test === 'welch' ? welchTest : mannWhitneyTest;
-  const pairs = [...new Map(brackets.map((bracket) => [pairOf(bracket), bracket])).values()];
-  const results = pairs.map((bracket) => {
+  const results = onePerPair(brackets).map((bracket) => {
     const [a, b] = [groups.get(bracket.group1), groups.get(bracket.group2)];
     return { key: pairOf(bracket), result: a && b ? run(a.values, b.values) : { problem: 'a category holds several groups' } };
   });
   const solved = results.flatMap(({ key, result }) => ('problem' in result ? [] : [{ key, result }]));
   const corrected = adjustPValues(solved.map(({ result }) => result.p), correction);
   // Large groups use an approximation. The figure names the method, because the p-values differ a little.
-  const methods = [...new Set(solved.map(({ result }) => ('isExact' in result ? (result.isExact ? ', exact' : ', normal approximation') : '')))];
+  const methods = [...new Set(solved.flatMap(({ result }) => ('isExact' in result ? [result.isExact ? 'exact' : 'normal approximation'] : [])))];
   const usedNames = new Set(solved.flatMap(({ key }) => key.split('\n')));
   return {
     pairs: new Map<string, number | TestProblem>([...results.map(({ key, result }) => [key, result as TestProblem] as const), ...solved.map(({ key }, i) => [key, corrected[i]] as const)]),
-    notes: solved.length > 0 ? [`${TEST_NAMES[test]}, two-sided${methods.join(' or')}${describeCorrection(solved.length, correction)}`] : [],
+    notes: solved.length > 0 ? [`${TEST_NAMES[test]}, two-sided${methods.length > 0 ? `, ${methods.join(' or ')}` : ''}${describeCorrection(solved.length, correction)}`] : [],
     used: [...groups.values()].filter(({ name }) => usedNames.has(name)),
   };
 }
@@ -82,11 +83,12 @@ function testAll(brackets: SignificanceBracketAnnotation[], groups: GroupsByName
   if ('problem' in anova) return refuse(brackets, `No ${TEST_NAMES.anova}: ${anova.problem}`);
   const pairs = brackets.map((bracket) => [pairOf(bracket), tukeyTest(groups.get(bracket.group1)!.values, groups.get(bracket.group2)!.values, anova)] as const);
   const [between, within] = anova.degrees;
+  const pairCount = (compared.length * between) / 2;
   return {
     pairs: new Map(pairs),
     notes: [
       `One-way ANOVA: F(${between}, ${within}) = ${anova.f.toPrecision(3)}, ${formatP(anova.p)}`,
-      ...(brackets.length > 0 ? [`Brackets: Tukey's HSD test, corrected for all ${(compared.length * between) / 2} pairs`] : []),
+      ...(brackets.length > 0 ? [`Brackets: Tukey's HSD test${pairCount > 1 ? `, corrected for all ${pairCount} pairs` : ''}`] : []),
     ],
     used: compared,
   };
@@ -116,7 +118,7 @@ export function testBrackets(annotations: FigureAnnotation[] = [], groups: Compa
   const calculated = drawn.filter(({ isCalculated }) => isCalculated);
   const { pairs, notes, used } = runTest(calculated, byName, styles, options);
 
-  const reasons = calculated.flatMap((bracket) => {
+  const reasons = onePerPair(calculated).flatMap((bracket) => {
     const result = pairs.get(pairOf(bracket));
     return typeof result === 'object' && result.problem
       ? [`${TEST_NAMES[styles.groupTest!]}: no p value for ${nameOf(bracket)}, because ${result.problem}`]
@@ -129,6 +131,6 @@ export function testBrackets(annotations: FigureAnnotation[] = [], groups: Compa
       const p = pairs.get(pairOf(annotation));
       return { ...annotation, label: typeof p === 'number' ? formatP(p) : NO_RESULT };
     }),
-    notes: [...notes, describeCounts(used), ...reasons, typed.length > 0 ? `Typed by hand, not calculated: ${typed.join(', ')}` : ''].filter(Boolean),
+    notes: [...notes, describeCounts(used, groups.length), ...reasons, typed.length > 0 ? `Typed by hand, not calculated: ${typed.join(', ')}` : ''].filter(Boolean),
   };
 }

@@ -30,13 +30,15 @@ interface PointCloud {
   decorate?: (frame: Frame, points: Row[], scales: { x: ValueScale; y: ValueScale }) => void;
 }
 
-/** The colour of each point and the legend. A point without a group is grey when others have one, and a note says so. */
-function colorPoints(points: Row[], column: string | undefined, styles?: EditorStyles) {
+/**
+ * The colour of each point and the legend. A point without a group is grey when others have one, and a note says so.
+ * Points outside the axes keep their group in the legend, so that a zoom does not change the colours. */
+function colorPoints(points: Row[], shown: Row[], column: string | undefined, styles?: EditorStyles) {
   const groupOf = (row: Row) => (column && readLabel(row[column])) || "";
   const groups = orderNames([...new Set(points.map(groupOf))].filter(Boolean), styles?.nameOrder?.color);
   const colorOf = groupColor(styles);
   const color = new Map(groups.map((label, i) => [label, colorOf(label, i)]));
-  const unnamed = groups.length > 0 ? points.filter((row) => !groupOf(row)).length : 0;
+  const unnamed = groups.length > 0 ? shown.filter((row) => !groupOf(row)).length : 0;
   return {
     color: (row: Row) => color.get(groupOf(row)) ?? (groups.length > 0 ? QUIET_COLOR : colorOf("", 0)),
     legend: styles?.groupColors ? [] : groups.map((label) => ({ label, color: color.get(label)! })),
@@ -59,7 +61,7 @@ export function drawPointCloud(svg: ChartSvg, { data, config, styles, annotation
   const isShown = (point: (typeof points)[number]) => !xAxis.isOutside(point[xKey]) && !yAxis.isOutside(point[yKey]);
   const shown = points.filter(isShown);
 
-  const { color, legend, note } = colorPoints(points, cloud.group, styles);
+  const { color, legend, note } = colorPoints(points, shown, cloud.group, styles);
   const frame = createFrame(svg, size, styles, {
     legend,
     notes: [

@@ -17,6 +17,10 @@ const TITLE_ROOM = 96;
 /** A figure that is narrower than this has the legends above the plot, so that the names keep enough room. */
 const NARROW = 380;
 const ABOVE_HEIGHT = 46;
+/** Above the plot: the space around the legends, the space between them, and the shortest useful color bar. */
+const SIDE_ROOM = 24;
+const PART_GAP = 16;
+const SHORTEST_BAR = 80;
 const BAR_STEPS = 41;
 
 interface LegendPart {
@@ -35,7 +39,12 @@ export interface DotLook {
   width: number;
   /** The space above the plot. */
   height: number;
+  /** Above the plot, the color legend starts this far down. It is 0 when both legends fit next to each other. */
+  colorTop: number;
 }
+
+type Sizes = NonNullable<DotLook["sizes"]>;
+type Colors = NonNullable<DotLook["colors"]>;
 
 /** Up to four round numbers between the smallest and the largest one. */
 function legendValues(values: number[]): number[] {
@@ -44,6 +53,26 @@ function legendValues(values: number[]): number[] {
   const round = d3.ticks(low, high, 3).filter((value) => value >= low && value <= high && (!areWhole || Number.isInteger(value))).slice(0, 4);
   return round.length > 1 ? round : [...new Set([low, high])];
 }
+
+/** The place of each number behind its dot when the dots stand in a row, and the width of the row. */
+function placeSizesInRow({ title, values, radiusOf }: Sizes) {
+  let place = 0;
+  const starts = values.map((value) => {
+    const start = place;
+    place += 2 * radiusOf(value) + 3 + textWidth([String(value)], TITLE_SIZE) + 6;
+    return start;
+  });
+  return { starts, width: Math.max(place, textWidth(title, TITLE_SIZE)) };
+}
+
+/** Long numbers leave no room beside them, so the color legend then moves below the sizes. */
+function findColorTop(sizes: Sizes | null, colors: Colors | null, figureWidth: number): number {
+  if (!sizes || !colors) return 0;
+  const room = figureWidth - SIDE_ROOM - PART_GAP - placeSizesInRow(sizes).width;
+  return room < Math.max(SHORTEST_BAR, textWidth(colors.title, TITLE_SIZE)) ? partHeight(sizes) : 0;
+}
+
+const partHeight = (part: LegendPart | null) => (part ? ABOVE_HEIGHT + (part.title.length - 1) * TITLE_LINE : 0);
 
 const breakTitle = (title: string) => breakIntoLines(title, TITLE_ROOM, textWidth(["m"], TITLE_SIZE));
 
@@ -57,6 +86,7 @@ export function planDots(pathways: Pathway[], titles: { size: string; color: str
   const plainColor = d3.piecewise(d3.interpolateLab, scalePalette(paletteStyles).colors)(0.7);
   const sizes = counts.length > 0 ? { title: breakTitle(titles.size), values: legendValues(counts), radiusOf } : null;
   const colors = scale && { title: breakTitle(titles.color), scale };
+  const colorTop = findColorTop(sizes, colors, figureWidth);
   const widest = Math.max(textWidth([...(sizes?.title ?? []), ...(colors?.title ?? [])], TITLE_SIZE), 2 * RADII[1] + 40);
   return {
     radius: ({ size }) => (size === null ? PLAIN_RADIUS : radiusOf(size)),
@@ -65,7 +95,8 @@ export function planDots(pathways: Pathway[], titles: { size: string; color: str
     colors,
     isAbove: figureWidth < NARROW,
     width: sizes || colors ? LEGEND_GAP + widest + 6 : 0,
-    height: sizes || colors ? ABOVE_HEIGHT + (Math.max(sizes?.title.length ?? 1, colors?.title.length ?? 1) - 1) * TITLE_LINE : 0,
+    height: Math.max(partHeight(sizes), colorTop + partHeight(colors)),
+    colorTop,
   };
 }
 
@@ -73,29 +104,28 @@ function writeText(g: Frame["g"], text: string, x: number, y: number) {
   return g.append("text").attr("x", x).attr("y", y).attr("font-family", BODY_FONT).attr("font-size", TITLE_SIZE).attr("fill", "#374151").text(text);
 }
 
-type Sizes = NonNullable<DotLook["sizes"]>;
-type Colors = NonNullable<DotLook["colors"]>;
-
 function writeTitle(g: Frame["g"], title: string[]): number {
   title.forEach((line, i) => writeText(g, line, 0, i * TITLE_LINE));
   return (title.length - 1) * TITLE_LINE;
 }
 
 /** Explains the size of the dots, below or beside each other, and gives the space that it needs. */
-function drawSizeLegend(g: Frame["g"], { title, values, radiusOf }: Sizes, isRow: boolean): number {
+function drawSizeLegend(g: Frame["g"], sizes: Sizes, isRow: boolean): number {
+  const { title, values, radiusOf } = sizes;
+  const row = placeSizesInRow(sizes);
   const legend = g.append("g").attr("class", "size-legend");
   const top = writeTitle(legend, title) + 6;
   let place = 0;
-  for (const value of values) {
+  values.forEach((value, i) => {
     const radius = radiusOf(value);
     const height = isRow ? 2 * RADII[1] : Math.max(2 * radius + 3, TITLE_LINE);
-    const [cx, cy] = isRow ? [place + radius, top + height / 2] : [RADII[1], top + place + height / 2];
+    const [cx, cy] = isRow ? [row.starts[i] + radius, top + height / 2] : [RADII[1], top + place + height / 2];
     const textX = isRow ? cx + radius + 3 : 2 * RADII[1] + 6;
     legend.append("circle").attr("cx", cx).attr("cy", cy).attr("r", radius).attr("fill", "none").attr("stroke", "#4B5563");
     writeText(legend, String(value), textX, cy + 3.5).attr("class", "size-label");
-    place = isRow ? textX + textWidth([String(value)], TITLE_SIZE) + 6 : place + height;
-  }
-  return isRow ? Math.max(place, textWidth(title, TITLE_SIZE)) : top + place;
+    place += height;
+  });
+  return isRow ? row.width : top + place;
 }
 
 /** The colours from left to right, with their numbers below. */
@@ -112,12 +142,13 @@ function drawColorRow(g: Frame["g"], { title, scale: { color, range: [low, high]
     .attr("font-family", BODY_FONT);
 }
 
-/** Both legends next to each other, over the whole width of the figure. */
-function drawAbove({ g, margin, innerWidth }: Frame, { sizes, colors, height }: DotLook) {
+/** Both legends over the whole width of the figure, next to each other or in two rows. */
+function drawAbove({ g, margin, innerWidth }: Frame, { sizes, colors, height, colorTop }: DotLook) {
   const group = g.append("g").attr("transform", `translate(${8 - margin.left},${10 - height})`);
-  const used = sizes ? drawSizeLegend(group, sizes, true) + 16 : 0;
-  const room = margin.left + innerWidth + margin.right - 24 - used;
-  if (colors) drawColorRow(group.append("g").attr("transform", `translate(${used},0)`), colors, Math.min(140, room));
+  const sizeWidth = sizes ? drawSizeLegend(group, sizes, true) + PART_GAP : 0;
+  const used = colorTop > 0 ? 0 : sizeWidth;
+  const room = margin.left + innerWidth + margin.right - SIDE_ROOM - used;
+  if (colors) drawColorRow(group.append("g").attr("transform", `translate(${used},${colorTop})`), colors, Math.min(140, room));
 }
 
 function drawBeside(frame: Frame, { sizes, colors }: DotLook) {

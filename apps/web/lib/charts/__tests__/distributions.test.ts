@@ -16,9 +16,14 @@ describe('tails of the distributions, compared with R 4.6.2', () => {
   it('is also right where ptukey itself is not exact: the integral of the formula, calculated with integrate() in R', () => {
     near(studentizedRangeTail(9, 3, 500), 1.33464441915e-9, 1e-6);
   });
+
+  it.each([
+    [3.5, 3, 1, 0.3598752696], [300, 4, 1, 0.005475416506], [30, 5, 2, 0.00680497527], [0.3, 3, 3, 0.9756971294], [15, 6, 10, 1.004526019e-5],
+    [100, 3, 12, 1.202228721e-16], [4, 8, 20, 0.1428286634], [12, 3, 40, 5.25456252e-10], [5, 4, 45, 0.005107852995],
+  ])('q = %d, %d groups, %d degrees of freedom, also calculated with integrate() in R', (q, groups, degrees, p) => near(studentizedRangeTail(q, groups, degrees), p, 1e-5));
 });
 
-it.each([[20, 2], [8, 2], [3, 1], [20, 5], [4, 9], [5, 30]])('agrees with the t-test when there are only two groups (q = %d, %d degrees of freedom)', (q, degrees) => {
+it.each([[20, 2], [8, 2], [3, 1], [20, 5], [4, 9], [5, 30], [1000, 1], [1e9, 1], [100, 2], [100, 12], [0.01, 1]])('agrees with the t-test when there are only two groups (q = %d, %d degrees of freedom)', (q, degrees) => {
   near(studentizedRangeTail(q, 2, degrees), tTail(q / Math.SQRT2, degrees), 1e-4);
 });
 
@@ -27,5 +32,9 @@ it('gives the ends of the distributions', () => {
   expect(tTail(Infinity, 5)).toBe(0);
   expect(fTail(0, 2, 5)).toBe(1);
   expect(studentizedRangeTail(0, 3, 5)).toBe(1);
-  expect(studentizedRangeTail(1000, 3, 50)).toBeGreaterThanOrEqual(0);
+  expect(studentizedRangeTail(1000, 3, 50)).toBeLessThan(1e-50);
+});
+
+it('never turns a value that does not exist into a small p-value', () => {
+  expect([tTail(NaN, 5), fTail(NaN, 2, 6), studentizedRangeTail(NaN, 3, 6)]).toEqual([NaN, NaN, NaN]);
 });
