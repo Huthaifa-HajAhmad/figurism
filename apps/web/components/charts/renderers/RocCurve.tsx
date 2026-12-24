@@ -3,14 +3,13 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { describeUnusedValues } from "@/lib/charts/left-out";
-import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
+import type { RocPoint } from "@/lib/charts/roc";
 import { orderNames } from "@/lib/charts/name-order";
-import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor } from "../chart-frame";
 import { drawLegend } from "../chart-legend";
 import { textWidth } from "../chart-notes";
+import { labelCurve, readRocData } from "../roc-curves";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -18,51 +17,22 @@ import type { ChartProps } from "./BarChart";
 const LABEL_SIZE = 12;
 const LABEL_EDGE = 8;
 
-const isRate = (value: number) => value >= 0 && value <= 1;
-
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
-  const mappings = config?.mappings;
-  const fprKey = pickColumn(data, mappings?.fpr, ["fpr"]);
-  const tprKey = pickColumn(data, mappings?.tpr, ["tpr"]);
-  const groupKey = pickColumn(data, mappings?.group, ["model"]);
-  if (!fprKey || !tprKey) {
-    drawMessage(svg, size, "Choose the columns for the false and the true positive rate.");
+  const roc = readRocData(data, config?.mappings, styles?.lowerScoreIsEvent);
+  if (typeof roc === "string") {
+    drawMessage(svg, size, roc);
     return;
   }
-
-  const hasOtherNumbers = data.some((row) =>
-    [row[fprKey], row[tprKey]].map(readNumber).some((value) => value !== null && !isRate(value))
-  );
-  if (hasOtherNumbers) {
-    drawMessage(svg, size, "Choose columns with rates between 0 and 1. Percentages must be divided by 100.");
-    return;
-  }
-
-  const points = data.flatMap((row) => {
-    const fpr = readNumber(row[fprKey]);
-    const tpr = readNumber(row[tprKey]);
-    return fpr !== null && tpr !== null ? [{ fpr, tpr, model: (groupKey && readLabel(row[groupKey])) || "" }] : [];
-  });
-  if (points.length === 0) {
-    drawMessage(svg, size, "Choose columns with rates between 0 and 1.");
-    return;
-  }
-
   const colorOf = groupColor(styles);
-  const byModel = orderNames([...d3.group(points, (point) => point.model)], styles?.nameOrder?.group, ([name]) => name);
-  const curves = byModel.map(([model, list], i) => {
-    const curve = rocCurve(list.map(({ fpr, tpr }) => ({ fpr, tpr })));
-    const area = `AUC = ${curve.auc.toFixed(2)}`;
-    return { points: curve.points, color: colorOf(model, i), label: model ? `${model} (${area})` : area };
-  });
+  const curves = orderNames(roc.curves, styles?.nameOrder?.group, ({ name }) => name)
+    .map((curve, i) => ({ points: curve.points, color: colorOf(curve.name, i), label: labelCurve(curve) }));
   // The names stand in the free corner of the plot. Names that are too long for it become a legend.
   const plotWidth = size.width - (styles?.marginLeft ?? 65) - (styles?.marginRight ?? 30);
   const hasLegend = textWidth(curves.map(({ label }) => label), LABEL_SIZE) > plotWidth - 2 * LABEL_EDGE;
 
   const frame = createFrame(svg, size, styles, {
     legend: hasLegend ? curves : [],
-    // The area under the curve needs exact values. A row without a model name still belongs to a curve.
-    notes: describeUnusedValues(data, { values: [fprKey, tprKey], names: [] }),
+    notes: roc.notes,
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleLinear().domain([0, 1]).range([0, innerWidth]);

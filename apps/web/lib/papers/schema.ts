@@ -36,7 +36,7 @@ const figureSchema = z.object({
 export const paperSchema = z.object({
   id: z.string().min(1).max(100),
   title: z.string().max(500),
-  journal: z.enum(['nature_genetics', 'ajhg', 'gim']),
+  journal: z.enum(['nature_genetics', 'ajhg', 'gim', 'ajmg', 'bmc', 'plos']),
   /** The colours of every chart in the paper. Null: each chart keeps its own colours. */
   paletteId: z.string().max(100).nullable(),
   /** In their order in the paper: the first one is "Figure 1". */

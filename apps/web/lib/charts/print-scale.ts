@@ -19,6 +19,8 @@ const JOURNAL_SCALES: [preset: string, scale: PrintScale][] = [
   ['gim', { unit: 0.7, smallestText: 7 }],
   ['ajhg', { unit: 0.8, smallestText: 8 }],
   ['ajmg', { unit: 0.8, smallestText: 8 }],
+  ['bmc', { unit: 0.8, smallestText: 8 }],
+  ['plos', { unit: 0.8, smallestText: 8 }],
 ];
 
 /** The names of the presets start with the name of the journal, for example "ajhg_2col". */

@@ -2,6 +2,7 @@ import { isCorrectedPValue } from '../charts/values';
 import type { ColumnType } from '../parser/types';
 import { toWords } from './column-words';
 import type { TemplateConfig } from './schema';
+import { allSlots, followChoice, keepOneTable } from './slots';
 
 export interface MatchableColumn {
   name: string;
@@ -41,14 +42,13 @@ function scoreName(columnName: string, hint: string): number {
  * The best fits are assigned first, and every column is used once.
  */
 export function matchByName(template: TemplateConfig, columns: MatchableColumn[]): Record<string, string> {
-  const { requiredSlots, optionalSlots = [] } = template.dataRequirements;
   const hints = template.detectionRules?.columnNameHints ?? {};
 
   // A chart that knows corrected p-values prefers them: uncorrected ones make too many results look significant.
   const score = (slot: string, column: string, hint: string) =>
     hints[slot]?.includes('padj') && isCorrectedPValue(column) ? 4 : scoreName(column, hint);
 
-  const candidates = [...requiredSlots, ...optionalSlots].flatMap((slot) =>
+  const candidates = allSlots(template).flatMap((slot) =>
     [slot.name, ...(hints[slot.name] ?? [])].flatMap((hint) =>
       columns
         .filter((column) => isTypeCompatible(column.inferredType, slot.acceptedTypes))
@@ -62,7 +62,7 @@ export function matchByName(template: TemplateConfig, columns: MatchableColumn[]
   for (const { slot, column } of candidates.sort((a, b) => b.score - a.score)) {
     if (!mappings[slot] && !Object.values(mappings).includes(column)) mappings[slot] = column;
   }
-  return mappings;
+  return keepOneTable(template, mappings);
 }
 
 /**
@@ -74,12 +74,11 @@ export function completeMappings(
   columns: MatchableColumn[],
   chosen: Record<string, string>
 ): Record<string, string> {
-  const { requiredSlots, optionalSlots = [] } = template.dataRequirements;
   const isValid = (name?: string) => name === '' || columns.some((column) => column.name === name);
-  const kept = [...requiredSlots, ...optionalSlots]
+  const kept = Object.fromEntries(allSlots(template)
     .filter((slot) => isValid(chosen[slot.name]))
-    .map((slot) => [slot.name, chosen[slot.name]]);
-  return { ...suggestMappings(template, columns), ...Object.fromEntries(kept) };
+    .map((slot) => [slot.name, chosen[slot.name]]));
+  return { ...followChoice(template, suggestMappings(template, columns), kept), ...kept };
 }
 
 /** Suggests a column for each role of a template. */

@@ -31,6 +31,10 @@ it('follows an undo', () => {
   React.act(() => setStyles({ yMax: 3 }));
   rerender(<Range chartType="scatter-plot" />);
   expect(field.value).toBe('3');
+  // Also when the text is not a number at that moment.
+  fireEvent.change(field, { target: { value: '-' } });
+  React.act(() => setStyles({ yMax: 5 }));
+  expect(field.value).toBe('5');
 });
 
 it('offers a log scale only where it keeps the meaning of the marks', () => {

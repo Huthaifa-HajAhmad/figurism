@@ -54,11 +54,14 @@ export function useAutosave(paper: Paper | null) {
 
   return {
     state,
-    /** Call it with every paper that comes from the storage. One that the server never got is sent now. */
-    start: useCallback((opened: Paper | null) => {
+    /**
+     * Call it with every paper that comes from the storage. When the user opens a paper that the server never got, it is sent now.
+     * A copy from another tab is not: the other tab sends it, and two tabs would else save each other's copy again and again.
+     */
+    start: useCallback((opened: Paper | null, from: 'opening' | 'elsewhere') => {
       store();
       newest.current = opened;
-      stored.current = opened && isWaitingForUpload(opened) ? null : opened;
+      stored.current = opened && from === 'opening' && isWaitingForUpload(opened) ? null : opened;
       version.current = opened?.updatedAt;
     }, [store]),
     /** True for a version that somebody else stored, while nothing here waits to be saved. */

@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
+import { entryOf } from "@/lib/charts/name-order";
 import { describeProtein, type Domain } from "@/lib/charts/protein";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
@@ -158,7 +159,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     start: pickColumn(data, mappings?.domain_start, ["domain_start"]),
     end: pickColumn(data, mappings?.domain_end, ["domain_end"]),
   }, styles);
-  const colorOf = (type: string) => TYPE_COLORS[normalizeType(type)] ?? OTHER_TYPE_COLOR;
+  const colorOf = (type: string) => entryOf(TYPE_COLORS, normalizeType(type)) ?? OTHER_TYPE_COLOR;
   const types = [...new Set(variants.map((v) => v.type))].filter((type) => type);
   const frame = createFrame(svg, size, styles, {
     legend: types.map((type) => ({ label: type, color: colorOf(type) })),

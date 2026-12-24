@@ -158,3 +158,12 @@ it('the texts of a shared legend follow the journal, like those of the charts', 
   expect(width / height).toBeCloseTo(600 / nature!.height);
   expect(nature!.height).toBeLessThan(plain!.height);
 });
+
+it('createSharedLegend uses only the colours of groups that a panel shows, whatever their names are', () => {
+  const ownColors = (color: string) => Object.fromEntries([['Sham', color], ['__proto__', '#123456']]);
+  const legend = createSharedLegend([
+    { ...panel(0, 'bar-chart', rows('constructor', '__proto__'), { x: 'arm', y: 'level' }), styles: { ownColors: ownColors('#FF0000') } },
+    { ...panel(1, 'bar-chart', rows('Sham'), { x: 'arm', y: 'level' }), styles: { ownColors: ownColors('#00FF00') } },
+  ], ['#111111', '#222222', '#333333'], 600)!;
+  expect(legend.items.map(({ label, color }) => [label, color])).toEqual([['constructor', '#111111'], ['__proto__', '#123456'], ['Sham', '#00FF00']]);
+});

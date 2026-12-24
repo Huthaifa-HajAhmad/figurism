@@ -39,6 +39,8 @@ interface MarksTabProps extends StyleControlsProps {
   smallestGroup?: number | null;
   /** The column with the errors of a bar chart, when the table already holds them. */
   errorColumn?: string;
+  /** True when a ROC curve is calculated from the scores of patients. */
+  hasScores?: boolean;
   /** Undefined when the chart uses its own colors. */
   paperColors?: PaperColors;
 }
@@ -139,7 +141,34 @@ function VolcanoMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartT
   );
 }
 
-function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGroup }: MarksTabProps) {
+function SurvivalMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartType'>) {
+  return (
+    <>
+      <CheckboxField
+        label="Numbers at risk"
+        checked={styles.showRiskTable !== false}
+        onChange={(showRiskTable) => updateStyles({ showRiskTable })}
+      />
+      <CheckboxField
+        label="Log-rank test"
+        checked={Boolean(styles.showLogRank)}
+        onChange={(showLogRank) => updateStyles({ showLogRank })}
+      />
+      <CheckboxField
+        label="95% confidence band"
+        checked={Boolean(styles.showConfidenceBand)}
+        onChange={(showConfidenceBand) => updateStyles({ showConfidenceBand })}
+      />
+      <CheckboxField
+        label="Median survival"
+        checked={Boolean(styles.showMedianSurvival)}
+        onChange={(showMedianSurvival) => updateStyles({ showMedianSurvival })}
+      />
+    </>
+  );
+}
+
+function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGroup, hasScores }: MarksTabProps) {
   return (
     <>
       {hasFeaturePoints(chartType) && (
@@ -171,29 +200,13 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGr
       )}
       {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
-      {chartType === 'kaplan-meier' && (
-        <>
-          <CheckboxField
-            label="Numbers at risk"
-            checked={styles.showRiskTable !== false}
-            onChange={(showRiskTable) => updateStyles({ showRiskTable })}
-          />
-          <CheckboxField
-            label="Log-rank test"
-            checked={Boolean(styles.showLogRank)}
-            onChange={(showLogRank) => updateStyles({ showLogRank })}
-          />
-          <CheckboxField
-            label="95% confidence band"
-            checked={Boolean(styles.showConfidenceBand)}
-            onChange={(showConfidenceBand) => updateStyles({ showConfidenceBand })}
-          />
-          <CheckboxField
-            label="Median survival"
-            checked={Boolean(styles.showMedianSurvival)}
-            onChange={(showMedianSurvival) => updateStyles({ showMedianSurvival })}
-          />
-        </>
+      {chartType === 'kaplan-meier' && <SurvivalMarks styles={styles} updateStyles={updateStyles} />}
+      {hasScores && (
+        <CheckboxField
+          label="Lower scores mean the event"
+          checked={Boolean(styles.lowerScoreIsEvent)}
+          onChange={(lowerScoreIsEvent) => updateStyles({ lowerScoreIsEvent })}
+        />
       )}
       {['line-chart', 'kaplan-meier', 'roc-curve', 'forest-plot'].includes(chartType) && (
         <LineWidthField label="Line Width" max={5} styles={styles} updateStyles={updateStyles} />
@@ -247,7 +260,7 @@ export function MarksTab({ roles = [], ...props }: MarksTabProps) {
           </p>
         )}
       </Panel>
-      {roles.map((role) => <GroupList key={role.slot} role={role} styles={styles} updateStyles={updateStyles} />)}
+      {roles.map((role) => <GroupList key={role.slot} role={role} styles={{ ...styles, colors }} updateStyles={updateStyles} />)}
       <Panel>
         <PanelHeader title="Geometry Refinement" />
         <MarkControls {...props} />

@@ -14,7 +14,7 @@ import { useFigureDrag } from './useFigureDrag';
 
 interface FigureStageProps {
   editor: FigureEditor;
-  drawn: Pick<DrawnChart, 'size' | 'styles' | 'isReady'>;
+  drawn: Pick<DrawnChart, 'size' | 'styles' | 'journalPreset' | 'isReady'>;
   zoom: number | null;
   onZoomChange: (zoom: number | null) => void;
   canvasRef: React.RefObject<HTMLDivElement | null>;
@@ -28,7 +28,7 @@ interface FigureStageProps {
 }
 
 /** A chart draws itself again whenever it gets a new object, so it keeps the same one until the figure changes. */
-function useChartElement({ chartType, data, canvasData, isCut, figureTitle, mappings, annotations }: FigureEditor, { styles, size: { width, height } }: FigureStageProps['drawn']) {
+function useChartElement({ chartType, data, canvasData, isCut, figureTitle, mappings, annotations }: FigureEditor, { styles, journalPreset, size: { width, height } }: FigureStageProps['drawn']) {
   return useMemo(() => (
     <ChartRenderer
       templateId={chartType}
@@ -36,10 +36,11 @@ function useChartElement({ chartType, data, canvasData, isCut, figureTitle, mapp
       config={{ title: figureTitle, mappings, canvasData, isCut, showGrid: styles.showGrid !== false }}
       styles={styles}
       annotations={annotations}
+      journalPreset={journalPreset}
       width={width}
       height={height}
     />
-  ), [chartType, data, figureTitle, mappings, canvasData, isCut, styles, annotations, width, height]);
+  ), [chartType, data, figureTitle, mappings, canvasData, isCut, styles, annotations, journalPreset, width, height]);
 }
 
 function StageNotices({ openedDraft, discardDraft, isExample }: FigureEditor) {

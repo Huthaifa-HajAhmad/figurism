@@ -1,0 +1,23 @@
+/** How a figure looks to other eyes, or on paper without colours. */
+export type ColorVision = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'gray';
+
+export const COLOR_VISIONS: { value: ColorVision; label: string }[] = [
+  { value: 'deuteranopia', label: 'Without green cones (deuteranopia)' },
+  { value: 'protanopia', label: 'Without red cones (protanopia)' },
+  { value: 'tritanopia', label: 'Without blue cones (tritanopia)' },
+  { value: 'gray', label: 'Printed in gray' },
+];
+
+/** The parts of red, green and blue that light of each colour keeps in gray (ITU-R BT.709). */
+const GRAY = [0.2126, 0.7152, 0.0722];
+
+/**
+ * Each row gives the new red, green or blue from the old three, in linear light. SVG filters calculate in linear light too.
+ * Source: Machado, Oliveira and Fernandes (2009), complete colour blindness (severity 1.0).
+ */
+export const VISION_MATRICES: Record<ColorVision, number[][]> = {
+  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  tritanopia: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+  gray: [GRAY, GRAY, GRAY],
+};

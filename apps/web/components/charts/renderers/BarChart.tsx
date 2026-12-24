@@ -142,7 +142,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const columns = Object.keys(data[0]);
   const xKey = pickColumn(data, config?.mappings?.x, [columns[0]]);
   const yKey = pickColumn(data, config?.mappings?.y, [columns[1]]);
-  const groupKey = pickColumn(data, config?.mappings?.group, []);
+  const groupColumn = pickColumn(data, config?.mappings?.group, []);
+  // Groups that repeat the categories add nothing: every bar has its own colour already.
+  const groupKey = groupColumn === xKey ? undefined : groupColumn;
   const errorKey = pickColumn(data, config?.mappings?.yError, []);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for category and value.");
 

@@ -10,7 +10,7 @@ export function useCompositeExport({ title, composition, journalPreset, canvasWi
   const canvasRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  const exportFigure = async (format: ExportFormat) => {
+  const exportFigure = async (format: ExportFormat, dpi: number) => {
     if (!canvasRef.current) return;
     setIsExporting(true);
 
@@ -19,7 +19,7 @@ export function useCompositeExport({ title, composition, journalPreset, canvasWi
       await exportCompositeFigure(canvasRef.current, {
         totalWidth: canvasWidth, totalHeight: canvasHeight, slots, panels: visiblePanels,
         panelLetterFormat, panelLetterFontSize: panelLetterFontSize / unitsPerPixel(journalPreset), panelLetterFontFamily,
-        format, fileName: toFileName(title), dpi: 300,
+        format, fileName: toFileName(title), dpi,
       });
     } catch (err) {
       console.error("Composite export failed:", err);

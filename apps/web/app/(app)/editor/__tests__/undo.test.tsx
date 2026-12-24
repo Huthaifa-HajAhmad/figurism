@@ -126,3 +126,20 @@ describe('undo and redo in the editor', () => {
     expect(button('Undo').disabled).toBe(true);
   });
 });
+
+it('a new column removes the limits that fitted to the old one, and one undo brings both back', () => {
+  render(<EditorClient />);
+  openTab('Axes & Ticks');
+  const highest = () => screen.getByLabelText('Highest Y Value') as HTMLInputElement;
+  change(highest(), '7');
+  openTab('Data');
+  const [, , ySelect] = slotSelects();
+  const [before, other] = [ySelect!.value, [...ySelect!.options].find(({ value, selected }) => value && !selected)!.value];
+  change(ySelect!, other);
+  openTab('Axes & Ticks');
+  expect(highest().value).toBe('');
+  ctrl('z');
+  expect(highest().value).toBe('7');
+  openTab('Data');
+  expect(slotSelects()[2]!.value).toBe(before);
+});

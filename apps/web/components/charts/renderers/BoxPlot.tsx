@@ -4,9 +4,9 @@ import React from "react";
 import * as d3 from "d3";
 import { testBrackets } from "@/lib/charts/bracket-tests";
 import { describeUnusedValues } from "@/lib/charts/left-out";
-import { boxSummary } from "@/lib/charts/statistics";
+import { boxSummary, type BoxSummary } from "@/lib/charts/statistics";
 import { orderNames } from "@/lib/charts/name-order";
-import { describeOutside, includeCutoff, planAxis, type ValueScale } from "@/lib/charts/value-axis";
+import { describeLogSummary, describeOutside, includeCutoff, planAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
@@ -21,10 +21,9 @@ import type { ChartProps } from "./BarChart";
 const LINE_COLOR = "#374151";
 
 function drawBox(
-  g: Frame["g"], values: number[], y: ValueScale, center: number,
+  g: Frame["g"], { q1, median, q3, low, high }: BoxSummary, y: ValueScale, center: number,
   look: { width: number; radius: number; color: string }
 ) {
-  const { q1, median, q3, low, high } = boxSummary(values);
   const box = g.append("g").attr("class", "box").attr("transform", `translate(${center},0)`);
   const horizontal = (value: number, halfWidth: number, color: string, thickness: number) =>
     box.append("line")
@@ -45,7 +44,6 @@ function drawBox(
   horizontal(median, look.width / 2, "#FFFFFF", 2);
   horizontal(low, look.width / 4, LINE_COLOR, 1);
   horizontal(high, look.width / 4, LINE_COLOR, 1);
-
 }
 
 /** Every value as a point, or only the values that are far away from the box. */
@@ -86,6 +84,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     bottom: xAxisHeight(names, rotation), 
     notes: [
       ...describeUnusedValues(data, { values: [yKey], names: [xKey] }),
+      axis.isLog ? describeLogSummary("Quartiles and whiskers") : "",
       describeOutside(allValues.filter(axis.isOutside).length, "y", true),
       ...tested.notes,
     ],
@@ -104,8 +103,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   groups.forEach(([name, list], i) => {
     const values = list.map((p) => p.y);
     const center = x(name)! + x.bandwidth() / 2;
-    drawBox(area, values, y, center, { width, radius: styles?.barRadius ?? 2, color: colorOf(name, i) });
-    const pointValues = styles?.showPoints ? values : boxSummary(values).outliers;
+    const summary = boxSummary(values, axis.isLog);
+    drawBox(area, summary, y, center, { width, radius: styles?.barRadius ?? 2, color: colorOf(name, i) });
+    const pointValues = styles?.showPoints ? values : summary.outliers;
     drawPoints(g, pointValues.filter((value) => !axis.isOutside(value)), y, center, width, Boolean(styles?.showPoints));
   });
 

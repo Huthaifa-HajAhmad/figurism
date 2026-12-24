@@ -30,6 +30,16 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 
+## Recognize and suggest
+
+This is the core principle of the product (`PRD.md`, section 4): the app recognizes what the data is and suggests the next good step, and the user decides.
+
+- For every new feature, ask what the app can recognize and suggest. Look at the values, not only at the column names.
+- A suggestion gives its reason with facts from the user's table. One click accepts it, and undo takes it back.
+- Never change data, or what a figure claims, without the user. When the facts do not fit one answer, ask or stay silent.
+- Suggest a statistical test before any p-value is shown, and never because of a p-value.
+- Suggestions are fixed rules in the browser, with tests on example tables. They do not call an AI service.
+
 ## Rules that protect the science
 
 - Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
@@ -37,6 +47,7 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - A limit such as "<0.001" is not an exact number. A chart with one mark for each value reads it with `readMeasurement` (`lib/charts/limits.ts`) and draws it at the limit.
   A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
 - `lib/parser/cell-values.ts` reads the cells of text files. "007" stays text, and a number such as "1,234" is not changed until the decimal sign is clear or the user chooses it.
+- `lib/parser/wide-table.ts` turns a table with one column for each group into one row for each value. The app offers it, and only the user does it.
 - Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`, tests between groups in `group-tests.ts`), with a test against known values. Renderers only draw.
 - The user decides which statistical test a figure uses. A bracket stores only that it is calculated, never its p-value:
   `lib/charts/bracket-tests.ts` calculates it from the drawn values, and writes the test and the number of values as notes. Labels typed by hand are marked in the figure.

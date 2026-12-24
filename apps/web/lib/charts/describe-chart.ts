@@ -1,4 +1,5 @@
 import { TemplateRegistry } from '@/lib/templates/registry';
+import { usedSlots } from '@/lib/templates/slots';
 import { chartGroups } from './groups';
 import type { Row } from './values';
 
@@ -23,8 +24,7 @@ export function nameChart(templateId: string, title?: string): string {
 /** The text alternative of a chart: only what the user's data and settings say, and no interpretation of the result. */
 export function describeChart(templateId: string, data: Row[], { title, mappings = {} }: ChartNames): string {
   const template = TemplateRegistry.getById(templateId);
-  const { requiredSlots = [], optionalSlots = [] } = template?.dataRequirements ?? {};
-  const columns = [...requiredSlots, ...optionalSlots]
+  const columns = (template ? usedSlots(template, mappings) : [])
     .filter(({ name }) => mappings[name])
     .map(({ name, label }) => `${label}: ${mappings[name]}`);
   const groups = chartGroups(templateId, data, mappings);

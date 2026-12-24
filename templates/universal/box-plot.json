@@ -24,7 +24,7 @@
   "detectionRules": {
     "columnNameHints": {
       "x": ["group", "cohort", "treatment", "condition"],
-      "y": ["expression", "level", "score"]
+      "y": ["value", "expression", "level", "score"]
     }
   }
 }

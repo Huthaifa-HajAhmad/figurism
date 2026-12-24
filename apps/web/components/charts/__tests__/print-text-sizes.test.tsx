@@ -7,7 +7,7 @@ import { ChartRenderer } from '../ChartRenderer';
 /** The smallest and largest text of a new figure, in points. */
 const RANGES: Record<string, [number, number]> = {
   nature_genetics: [5, 7], nature_genetics_2col: [5, 7], cell_genomics_1_5col: [6, 8],
-  gim: [7, 9], ajhg: [8, 10], ajmg_2col: [8, 10],
+  gim: [7, 9], ajhg: [8, 10], ajmg_2col: [8, 10], bmc: [8, 10], bmc_2col: [8, 10], plos: [8, 12], plos_2col: [8, 12],
 };
 
 /** Names and genotypes of a family stand next to each other. At 8 pt they would touch, most of all in one column. */

@@ -30,3 +30,11 @@ describe('toFileName', () => {
     }
   );
 });
+
+it('names the colour of the axes, because PowerPoint does not know "currentColor"', () => {
+  document.body.innerHTML = '<svg width="96" height="96"><g fill="none"><path stroke="currentColor"/><text fill="currentColor">1</text></g></svg>';
+  const file = toSvgFile(document.querySelector('svg')!);
+  expect(file).not.toContain('currentColor');
+  expect(file).toContain('stroke="#000000"');
+  expect(document.querySelector('path')!.getAttribute('stroke')).toBe('currentColor');
+});

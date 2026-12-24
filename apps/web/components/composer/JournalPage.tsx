@@ -39,12 +39,16 @@ function PageCaption({ composer: { title, composition, visiblePanels }, onPress 
   );
 }
 
+/** The width of a page (210 mm), and the usual space beside the text (13.5 mm), in pixels. A very wide figure gets less. */
+const PAGE_WIDTH = 794;
+const SIDE_MARGIN = 51;
+
 /** The figure on a page of the journal, in its real proportions. */
 export function JournalPage({ composer, onCaptionPress, children }: JournalPageProps) {
   // A figure of one column leaves space for text beside it.
   const isNarrow = composer.composition.columns === "one";
   return (
-    <article aria-label="Page of the journal" className="w-[210mm] px-[13.5mm] pb-[12mm] pt-[9mm]">
+    <article aria-label="Page of the journal" style={{ paddingInline: Math.min(SIDE_MARGIN, (PAGE_WIDTH - composer.canvasWidth) / 2) }} className="w-[210mm] pb-[12mm] pt-[9mm]">
       <p className="mb-[4mm] flex justify-between border-b border-border pb-[2.4mm] text-[3mm] text-text-secondary">
         <span>Article</span>
         <span>{journalName(composer.paper.journal)}</span>

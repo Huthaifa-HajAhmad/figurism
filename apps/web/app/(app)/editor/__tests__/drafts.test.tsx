@@ -1,17 +1,12 @@
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberUserId } from '@/lib/storage/current-user';
 import { listDrafts, readDraft, writeDraft } from '@/lib/figures/drafts';
 import type { SavedFigure } from '@/lib/figures/types';
 import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import EditorClient from '../EditorClient';
-import UserMenu from '@/components/auth/UserMenu';
-
-const session = vi.hoisted(() => ({ signOut: vi.fn(), useSession: vi.fn() }));
-vi.mock('next-auth/react', () => session);
-const login = vi.hoisted(() => ({ openLoginPage: vi.fn() }));
-vi.mock('@/components/auth/open-login-page', () => login);
 
 const storage = vi.hoisted(() => ({
   createFigureId: () => 'fig_new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], drafts: [], isComplete: true }), saveFigure: vi.fn(),
@@ -50,6 +45,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('fetch', vi.fn(async () => new Response('null')));
   localStorage.clear();
+  rememberUserId(undefined);
   window.history.replaceState(null, '', '/editor');
   useDataStore.setState({ parsedData: null, piiScanResult: null });
   useTemplateStore.setState({ selectedTemplateId: 'bar-chart', columnMappings: {}, figureTitle: 'First title' });
@@ -190,7 +186,30 @@ describe('a draft while the user saves', () => {
   });
 });
 
+it('a draft of a failed save goes away when the user takes the change back', async () => {
+  vi.spyOn(window, 'alert').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  storage.saveFigure.mockRejectedValue(new Error('The browser storage is full'));
+  await openSaved();
+  rename('Temporary');
+  fireEvent.click(button('Save Figure'));
+  await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Temporary'));
+  fireEvent.click(button('Undo'));
+  expect(readDraft('fig_1')).toBeNull();
+});
+
 describe('the address and the time of a draft', () => {
+  it('stay the same when a change is taken back before it was stored', async () => {
+    const updatedAt = '2025-01-01T10:00:00.000Z';
+    writeDraft({ ...saved, title: 'From yesterday', updatedAt });
+    const page = render(<EditorClient figureId="fig_1" />);
+    await findTitle('From yesterday');
+    rename('Quick');
+    fireEvent.click(button('Undo'));
+    page.unmount();
+    expect(readDraft('fig_1')).toMatchObject({ title: 'From yesterday', updatedAt });
+  });
+
   it('do not change the address of the page that follows the editor', async () => {
     window.history.replaceState(null, '', '/editor/fig_1');
     const page = await openSaved();
@@ -229,24 +248,16 @@ describe('the address and the time of a draft', () => {
   });
 });
 
-it('signing out in the editor removes the last change too, after a question', async () => {
-  storage.getFigureById.mockResolvedValue(saved);
-  session.useSession.mockReturnValue({ data: { user: { id: 'ann', name: 'Ann' } } });
-  session.signOut.mockResolvedValue({ url: '/login' });
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: { id: 'ann' }, userId: 'ann' }))));
-  login.openLoginPage.mockImplementation(() => {
-    expect(asksBeforeClosing()).toBe(false);
-    window.dispatchEvent(new Event('pagehide'));
-  });
-  render(<><UserMenu /><EditorClient figureId="fig_1" /></>);
-  await findTitle('Saved title');
-  await act(async () => {});
-  rename('Private cohort');
-  fireEvent.click(button(/Ann/));
-  fireEvent.click(button('Sign out'));
-  expect(screen.getByRole('dialog').textContent).toContain('Private cohort');
-  fireEvent.click(button('Delete and sign out'));
-  await waitFor(() => expect(login.openLoginPage).toHaveBeenCalled());
-  cleanup();
-  expect(listDrafts()).toEqual([]);
+it('no draft comes back when the save fails after the user took the change back', async () => {
+  vi.spyOn(window, 'alert').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  let fail: (error: Error) => void = () => {};
+  storage.saveFigure.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
+  await openSaved();
+  rename('Temporary');
+  fireEvent.click(button('Save Figure'));
+  fireEvent.click(button('Undo'));
+  fail(new Error('The browser storage is full'));
+  await waitFor(() => expect(window.alert).toHaveBeenCalled());
+  expect(readDraft('fig_1')).toBeNull();
 });

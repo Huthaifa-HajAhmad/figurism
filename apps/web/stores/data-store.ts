@@ -97,8 +97,9 @@ export const useDataStore = create<DataState>((set, get) => ({
         // Without it, the pedigree is drawn again from the stripped table.
         canvasData: matches.length > 0 ? undefined : parsedData.canvasData,
         isPersonalDataReviewed: true,
-        // The original text still holds the values that were stripped.
+        // The original text and the original table still hold the values that were stripped.
         reading: undefined,
+        original: undefined,
       }),
       isPiiStripped: matches.length === piiScanResult.matches.length,
       piiScanResult: null,

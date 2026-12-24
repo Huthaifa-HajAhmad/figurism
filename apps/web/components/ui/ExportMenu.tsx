@@ -2,19 +2,24 @@ import React, { useState } from 'react';
 import { Download, Loader2, X } from 'lucide-react';
 import type { ExportFormat } from '@/lib/export/save-figure';
 import { Button } from './Button';
+import { ChoiceGroup } from './ChoiceGroup';
 import { Dialog } from './Dialog';
 import { IconButton } from './IconButton';
 
 const FORMATS = [
   { format: 'pdf', use: 'Sharp at every size. Opens the print window: choose "Save as PDF" there.' },
   { format: 'svg', use: 'Sharp at every size. Other drawing programs can change it.' },
-  { format: 'tiff', use: 'A picture with 300 DPI, for journals that ask for it.' },
-  { format: 'png', use: 'A picture with 300 DPI, for slides and websites.' },
+  { format: 'pptx', use: 'One slide for PowerPoint. There, "Convert to Shape" lets you change the parts.' },
+  { format: 'tiff', use: 'A picture made of pixels, for journals that ask for it.' },
+  { format: 'png', use: 'A picture made of pixels, for slides and websites.' },
 ] as const;
+
+/** Dots per inch. Most journals ask for 300, and for more when a picture has thin lines or text. */
+const RESOLUTIONS = [300, 600, 1000].map((dpi) => ({ value: dpi, label: `${dpi} DPI` }));
 
 interface ExportMenuProps {
   isExporting: boolean;
-  onExport: (format: ExportFormat) => void;
+  onExport: (format: ExportFormat, dpi: number) => void;
   /** What the user should know before the export. It does not stop the export. */
   notice?: { text: string; action: string; onPress: () => void };
 }
@@ -22,9 +27,10 @@ interface ExportMenuProps {
 /** The export button of a figure and the window with the file formats. */
 export function ExportMenu({ isExporting, onExport, notice }: ExportMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [dpi, setDpi] = useState(300);
   const choose = (format: ExportFormat) => {
     setIsOpen(false);
-    onExport(format);
+    onExport(format, dpi);
   };
 
   return (
@@ -57,6 +63,10 @@ export function ExportMenu({ isExporting, onExport, notice }: ExportMenuProps) {
                 <span className="text-sm text-text-secondary">{use}</span>
               </button>
             ))}
+          </div>
+          <div className="flex items-center justify-between gap-4 border-t border-border px-6 py-4 text-sm text-text-secondary">
+            <span>Resolution of the pictures (PPTX, TIFF and PNG)</span>
+            <ChoiceGroup label="Resolution" options={RESOLUTIONS} value={dpi} onChange={setDpi} />
           </div>
         </Dialog>
       )}

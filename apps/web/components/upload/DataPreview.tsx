@@ -9,6 +9,7 @@ import { useDataStore } from '@/stores/data-store';
 import { ColumnTypeEditor } from './ColumnTypeEditor';
 import { ReadingOptions } from './ReadingOptions';
 import { SheetPicker } from './SheetPicker';
+import { TableShape } from './TableShape';
 import Link from 'next/link';
 
 export function DataPreview() {
@@ -35,6 +36,7 @@ export function DataPreview() {
       </div>
 
       <ReadingOptions />
+      <TableShape />
 
       {parsedData.parseErrors.length > 0 && (
         <Notice tone="warning" role="status">

@@ -51,14 +51,25 @@ describe('ZoomControls', () => {
 });
 
 describe('ExportMenu', () => {
+  it('exports with the resolution that the user chose, also the next time', () => {
+    const onExport = vi.fn();
+    render(<ExportMenu isExporting={false} onExport={onExport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole('button', { name: '600 DPI' }));
+    fireEvent.click(screen.getByRole('button', { name: /^TIFF/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole('button', { name: /^PNG/ }));
+    expect(onExport.mock.calls).toEqual([['tiff', 600], ['png', 600]]);
+  });
+
   it('offers every file format, and none of them during an export', () => {
     const onExport = vi.fn();
     const { rerender } = render(<ExportMenu isExporting={false} onExport={onExport} />);
-    for (const format of ['PDF', 'SVG', 'TIFF', 'PNG']) {
+    for (const format of ['PDF', 'SVG', 'PPTX', 'TIFF', 'PNG']) {
       fireEvent.click(screen.getByRole('button', { name: 'Export' }));
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${format}`) }));
     }
-    expect(onExport.mock.calls.flat()).toEqual(['pdf', 'svg', 'tiff', 'png']);
+    expect(onExport.mock.calls).toEqual(['pdf', 'svg', 'pptx', 'tiff', 'png'].map((format) => [format, 300]));
     rerender(<ExportMenu isExporting onExport={onExport} />);
     expect(screen.getAllByRole<HTMLButtonElement>('button').every((button) => button.disabled)).toBe(true);
   });

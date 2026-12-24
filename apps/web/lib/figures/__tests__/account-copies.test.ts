@@ -107,6 +107,43 @@ describe('the copies in this browser', () => {
     expect(await shownIds()).toEqual(['a']);
   });
 
+  it('belong to the account also when the session ended before the first save', async () => {
+    rememberUserId('ann');
+    user = null;
+    await saveFigure(figure('a'));
+    expect(await shownIds()).toEqual([]);
+    user = 'ann';
+    expect(await shownIds()).toEqual(['a']);
+  });
+
+  it('do not come back when a save ends after signing out', async () => {
+    rememberUserId('ann');
+    let finish = () => {};
+    const wait = new Promise<void>((resolve) => { finish = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, options: RequestInit = {}) => {
+      const result = await server(url, options);
+      if (options.method === 'POST') await wait;
+      return result;
+    }));
+    const saving = saveFigure(figure('a'));
+    await vi.waitFor(() => expect(onServer.has('a')).toBe(true));
+    removeAccountCopies('ann');
+    finish();
+    await saving;
+    expect(JSON.stringify(localStorage)).not.toContain('bar-chart');
+  });
+
+  it('are not sent when the user signed out before the server was asked', async () => {
+    rememberUserId('ann');
+    const saving = saveFigure(figure('a'));
+    removeAccountCopies('ann');
+    // Another user signs in at once. The figure must not go to that account.
+    user = 'bob';
+    await expect(saving).rejects.toThrow('removed from this browser');
+    expect(onServer.size).toBe(0);
+    expect(JSON.stringify(localStorage)).not.toContain('bar-chart');
+  });
+
   it('are all shown when the server does not answer', async () => {
     await saveFigure(figure('a'));
     rememberUserId(undefined);

@@ -140,3 +140,12 @@ it('gives the reason for a missing p-value once for each pair', () => {
   const groups = [...GROUPS, { name: 'D', values: [3] }];
   expect(run([bracket('A', 'D'), bracket('D', 'A')], { groupTest: 'welch' }, groups).notes).toHaveLength(1);
 });
+
+it('says on a log axis that a test of means uses the plain values', () => {
+  const note = 'The test uses the values themselves, not their logarithms';
+  const compare = (groupTest: EditorStyles['groupTest']) => run([bracket('A', 'B')], { groupTest, yScale: 'log' });
+  expect(compare('welch')).toMatchObject({ labels: ['p = 0.00125'], notes: expect.arrayContaining([note]) });
+  expect(compare('anova').notes).toContain(note);
+  // The order of the values is the same for their logarithms.
+  expect(compare('mann-whitney').notes).not.toContain(note);
+});

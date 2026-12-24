@@ -2,6 +2,7 @@ import { group } from 'd3';
 import { readBars } from './bars';
 import { readMeasurement } from './limits';
 import { createXReader, findXKind, readLinePoints } from './line-points';
+import { hasBothResults, readScoreGroups } from './roc';
 import { parseEvents } from './statistics';
 import { readLabel, readNumber, type Row } from './values';
 
@@ -39,23 +40,33 @@ function lineGroups(data: Row[], { x, y, color }: Record<string, string>): strin
   return [...new Set(points.map(({ group }) => group))].filter((name) => name !== '');
 }
 
-/** The group names that a chart really shows, in the order of the data. */
-export function chartGroups(templateId: string, data: Row[], mappings: Record<string, string>): string[] {
-  if (templateId === 'line-chart') return lineGroups(data, mappings);
-  const source = GROUP_SOURCES[templateId];
-  const groupColumn = source?.slots.map((slot) => mappings[slot]).find(Boolean);
-  if (!groupColumn) return [];
-  // Without events there is no survival curve.
-  if (templateId === 'kaplan-meier' && !mappings.event) return [];
+/** A ROC curve that is calculated from scores needs patients with and without the event. */
+const scoredGroups = (data: Row[], { score, outcome, group: model }: Record<string, string>) =>
+  readScoreGroups(data, { score, outcome, group: model }).filter(hasBothResults).map(({ name }) => name).filter((name) => name !== '');
 
+/** The names of a column, in the order of the data. */
+const namesOf = (rows: Row[], column: string) => [...new Set(rows.map((row) => readLabel(row[column])).filter((name) => name !== null))];
+
+/** The rows that a chart draws. */
+function drawnRows(templateId: string, data: Row[], mappings: Record<string, string>): Row[] {
+  const source = GROUP_SOURCES[templateId];
   const events = mappings.event ? parseEvents(data.map((row) => row[mappings.event])) : [];
   const read = source.drawsLimits ? readMeasurement : readNumber;
   const isDrawn = (row: Row) =>
     source.numbers.every((slot) => read(row[mappings[slot]]) !== null) &&
     (source.names ?? []).every((slot) => readLabel(row[mappings[slot]]) !== null) &&
     !(source.isPositive && source.numbers.some((slot) => readNumber(row[mappings[slot]])! < 0));
-  const drawn = data.filter((row, i) => isDrawn(row) && events[i] !== null);
-  return [...new Set(drawn.map((row) => readLabel(row[groupColumn])).filter((name) => name !== null))];
+  return data.filter((row, i) => isDrawn(row) && events[i] !== null);
+}
+
+/** The group names that a chart really shows, in the order of the data. */
+export function chartGroups(templateId: string, data: Row[], mappings: Record<string, string>): string[] {
+  if (templateId === 'line-chart') return lineGroups(data, mappings);
+  const slot = coloredSlot(templateId, mappings);
+  // Without events there is no survival curve.
+  if (!slot || (templateId === 'kaplan-meier' && !mappings.event)) return [];
+  if (templateId === 'roc-curve' && mappings.score && mappings.outcome) return scoredGroups(data, mappings);
+  return namesOf(drawnRows(templateId, data, mappings), mappings[slot]);
 }
 
 /** The number of values in the smallest group of a chart that shows only a summary of each group. Null for other charts. */
@@ -88,18 +99,23 @@ const OTHER_NAMES: Record<string, string> = { 'bar-chart': 'x', 'composition-bre
 /** The slot whose names have the colours of the chart. */
 export function coloredSlot(templateId: string, mappings: Record<string, string>): string | undefined {
   if (templateId === 'line-chart') return 'color';
-  return GROUP_SOURCES[templateId]?.slots.find((slot) => mappings[slot]);
+  const colored = GROUP_SOURCES[templateId]?.slots.find((slot) => mappings[slot]);
+  const other = OTHER_NAMES[templateId];
+  // One column for both roles has one order.
+  return colored && other && mappings[other] === mappings[colored] ? other : colored;
 }
 
 /** The names that the user can put in order, in the order of the data. */
 export function namedRoles(templateId: string, data: Row[], mappings: Record<string, string>): NamedRole[] {
   const colored = coloredSlot(templateId, mappings);
-  const names = chartGroups(templateId, data, mappings);
-  if (!colored || names.length === 0) return [];
+  const groups = chartGroups(templateId, data, mappings);
+  if (!colored || groups.length === 0) return [];
+  // A radar chart keeps the place and the colour of a group without values, and says so in the legend.
+  const names = templateId === 'radar-comparison' ? namesOf(data, mappings[colored]) : groups;
   const role = { slot: colored, column: mappings[colored], names, hasColors: true };
   const other = OTHER_NAMES[templateId];
   if (!other || other === colored || !mappings[other]) return [role];
-  const rows = data.filter((row) => GROUP_SOURCES[templateId].numbers.every((slot) => readNumber(row[mappings[slot]]) !== null) && names.includes(readLabel(row[mappings[colored]]) ?? ''));
-  const otherNames = [...new Set(rows.map((row) => readLabel(row[mappings[other]])).filter((name) => name !== null))];
+  const rows = drawnRows(templateId, data, mappings).filter((row) => readLabel(row[mappings[colored]]) !== null);
+  const otherNames = namesOf(rows, mappings[other]);
   return [{ slot: other, column: mappings[other], names: otherNames, hasColors: false }, role];
 }

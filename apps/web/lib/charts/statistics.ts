@@ -161,13 +161,13 @@ const CENSORED_WORDS = /^(0|false|no|n|censored|alive|living)$/;
 /**
  * Reads an event column. It understands 1/0, true/false, words such as "died" and "alive",
  * TCGA values such as "1:DECEASED", and the 1/2 coding of the R package "survival".
- * Unknown values give null. A column with 0 and 2 gives only null: the 2 can be a competing event, so a guess
- * could turn patients with the event into censored ones.
+ * Unknown values give null. A column with 2 and also 0 or 3 gives only null: the 2 can be a competing event or a grade,
+ * so a guess could turn patients with the event into censored ones.
  */
 export function parseEvents(values: unknown[]): (boolean | null)[] {
   const codes = new Set(values.map(readNumber));
   const usesOneAndTwo = codes.has(2);
-  if (usesOneAndTwo && codes.has(0)) return values.map(() => null);
+  if (usesOneAndTwo && (codes.has(0) || codes.has(3))) return values.map(() => null);
   return values.map((value) => {
     if (usesOneAndTwo) {
       const number = readNumber(value);
@@ -232,18 +232,21 @@ export interface BoxSummary {
 
 /**
  * The numbers of a Tukey box plot. The whiskers end at the last data points within
- * 1.5 times the height of the box. Points further away are outliers.
+ * 1.5 times the height of the box. Points further away are outliers. For a log scale, all distances are those
+ * between the logarithms, because these are the distances that the figure shows.
  */
-export function boxSummary(values: number[]): BoxSummary {
+export function boxSummary(values: number[], isLog = false): BoxSummary {
+  const [toScale, fromScale] = isLog ? [Math.log10, (value: number) => 10 ** value] : [Number, Number];
   const sorted = [...values].sort(ascending);
-  const quartile = (share: number) => quantileSorted(sorted, share) ?? 0;
+  const scaled = sorted.map(toScale);
+  const quartile = (share: number) => quantileSorted(scaled, share) ?? 0;
   const [q1, median, q3] = [quartile(0.25), quartile(0.5), quartile(0.75)];
   const reach = 1.5 * (q3 - q1);
-  const inside = sorted.filter((value) => value >= q1 - reach && value <= q3 + reach);
+  const inside = sorted.filter((_, i) => scaled[i] >= q1 - reach && scaled[i] <= q3 + reach);
   return {
-    q1,
-    median,
-    q3,
+    q1: fromScale(q1),
+    median: fromScale(median),
+    q3: fromScale(q3),
     low: inside[0],
     high: inside[inside.length - 1],
     outliers: sorted.filter((value) => value < inside[0] || value > inside[inside.length - 1]),
@@ -274,22 +277,3 @@ export function densityCurve(values: number[], extraBandwidths = 0): { value: nu
     return { value, density: mean(values, (v) => bell(value - v)) ?? 0 };
   });
 }
-
-export interface RocPoint {
-  fpr: number;
-  tpr: number;
-}
-
-/** Orders the points of a ROC curve, adds its two ends, and calculates the area under it (AUC). */
-export function rocCurve(input: RocPoint[]): { points: RocPoint[]; auc: number } {
-  const points = [...input].sort((a, b) => a.fpr - b.fpr || a.tpr - b.tpr);
-  if (points[0]?.fpr !== 0 || points[0].tpr !== 0) points.unshift({ fpr: 0, tpr: 0 });
-  const last = points[points.length - 1];
-  if (last.fpr !== 1 || last.tpr !== 1) points.push({ fpr: 1, tpr: 1 });
-
-  const auc = points
-    .slice(1)
-    .reduce((area, point, i) => area + ((point.fpr - points[i].fpr) * (point.tpr + points[i].tpr)) / 2, 0);
-  return { points, auc };
-}
-

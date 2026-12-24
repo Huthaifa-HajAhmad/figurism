@@ -60,7 +60,8 @@ function checkData({ message }: DrawingFacts, { isExample }: FigureContext, tool
 
 function checkLeftOut({ notes, markCount }: DrawingFacts, { rowCount }: FigureContext, { showLeftOut }: FixTools): Check[] {
   const count = markCount > 0 ? rowCount - markCount : 0;
-  const isSaid = notes.some((note) => note.includes('left out'));
+  // The limits of an axis can hide a value. The note about that is written in lib/charts/value-axis.ts.
+  const isSaid = notes.some((note) => note.includes('left out') || /outside the [xy] axis/.test(note));
   if (count <= 0) return isSaid ? [{ id: 'rows', name: 'Rows without a mark', isOk: true, text: 'The figure says what is left out.' }] : [];
   const rows = count === 1 ? '1 row is' : `${count} rows are`;
   return [{

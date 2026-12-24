@@ -32,6 +32,8 @@ describe('the checks of a figure', () => {
     const said = check({ markCount: 3, notes: ['1 row without a usable value in "p" is left out'] }).find(({ id }) => id === 'rows')!;
     expect(said).toMatchObject({ isOk: true, text: '1 row is not in the figure, and the figure says so.' });
     expect(said.actions).toHaveLength(1);
+    const outside = check({ markCount: 3, notes: ['1 value lies outside the y axis'] }).find(({ id }) => id === 'rows')!;
+    expect(outside).toMatchObject({ isOk: true, text: '1 row is not in the figure, and the figure says so.' });
     // A box or a mean stands for many rows, so the number of marks says nothing there.
     expect(open({ markCount: 0 })).toEqual([]);
   });

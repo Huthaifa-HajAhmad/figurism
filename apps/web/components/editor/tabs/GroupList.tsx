@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { groupColor } from '@/components/charts/chart-frame';
 import type { NamedRole } from '@/lib/charts/groups';
-import { orderNames } from '@/lib/charts/name-order';
+import { entryOf, orderNames } from '@/lib/charts/name-order';
 import { ColorInput } from '../fields/ColorFields';
 import { Panel, PanelHeader } from '../fields/Panel';
 import type { StyleControlsProps } from './types';
@@ -30,7 +30,7 @@ export function GroupList({ role: { slot, column, names, hasColors }, styles, up
   const ordered = orderNames(names, styles.nameOrder?.[slot]);
   const colorOf = groupColor(styles);
   const setOrder = (order: string[] | undefined) => updateStyles({ nameOrder: { ...styles.nameOrder, [slot]: order ?? [] } });
-  const hasOwnColor = hasColors && names.some((name) => styles.ownColors?.[name]);
+  const hasOwnColor = hasColors && names.some((name) => entryOf(styles.ownColors, name));
   return (
     <Panel>
       <PanelHeader title={`Order of “${column}”`} />

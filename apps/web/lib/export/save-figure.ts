@@ -1,10 +1,13 @@
 import { exportToPdf } from './pdf-exporter';
+import { encodePptx } from './pptx';
 import { setPngDpi } from './png-dpi';
 import { rasterize } from './rasterize';
-import { toSvgFile } from './svg-file';
+import { readSize, toSvgFile } from './svg-file';
 import { encodeTiff } from './tiff';
 
-export type ExportFormat = 'png' | 'tiff' | 'svg' | 'pdf';
+export type ExportFormat = 'png' | 'tiff' | 'svg' | 'pdf' | 'pptx';
+
+const PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
 export interface FileOptions {
   format: ExportFormat;
@@ -41,6 +44,12 @@ export async function saveFigureFile(svg: SVGSVGElement, fileName: string, { for
     return downloadBlob(new Blob([toSvgFile(svg)], { type: 'image/svg+xml;charset=utf-8' }), `${fileName}.svg`);
   }
   const picture = await rasterize(svg, dpi);
+  if (format === 'pptx') {
+    const slide = encodePptx({
+      svg: toSvgFile(svg), png: await toPng(picture, dpi), size: readSize(svg), title: fileName, description: svg.getAttribute('aria-label') ?? fileName,
+    });
+    return downloadBlob(new Blob([slide], { type: PPTX_TYPE }), `${fileName}.pptx`);
+  }
   const file = format === 'png' ? await toPng(picture, dpi) : toTiff(picture, dpi);
   downloadBlob(new Blob([file], { type: `image/${format}` }), `${fileName}.${format}`);
 }

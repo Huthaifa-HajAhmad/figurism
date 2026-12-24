@@ -118,6 +118,8 @@ export function testBrackets(annotations: FigureAnnotation[] = [], groups: Compa
   const calculated = drawn.filter(({ isCalculated }) => isCalculated);
   const { pairs, notes, used } = runTest(calculated, byName, styles, options);
 
+  // On a log axis, readers could expect a test of the logarithms. Ranks are the same for both.
+  const usesPlainValues = used.length > 0 && styles.yScale === 'log' && styles.groupTest !== 'mann-whitney';
   const reasons = onePerPair(calculated).flatMap((bracket) => {
     const result = pairs.get(pairOf(bracket));
     return typeof result === 'object' && result.problem
@@ -131,6 +133,6 @@ export function testBrackets(annotations: FigureAnnotation[] = [], groups: Compa
       const p = pairs.get(pairOf(annotation));
       return { ...annotation, label: typeof p === 'number' ? formatP(p) : NO_RESULT };
     }),
-    notes: [...notes, describeCounts(used, groups.length), ...reasons, typed.length > 0 ? `Typed by hand, not calculated: ${typed.join(', ')}` : ''].filter(Boolean),
+    notes: [...notes, usesPlainValues ? 'The test uses the values themselves, not their logarithms' : '', describeCounts(used, groups.length), ...reasons, typed.length > 0 ? `Typed by hand, not calculated: ${typed.join(', ')}` : ''].filter(Boolean),
   };
 }

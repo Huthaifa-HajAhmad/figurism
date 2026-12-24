@@ -150,3 +150,45 @@ it('a cut bar chart keeps a fitting lower end and its counts inside the plot', a
   expect(all('.bar-n').map((label) => label.textContent)).toEqual(['3', '2']);
   for (const label of all('.bar-n')) expect(Number(label.getAttribute('y'))).toBeGreaterThanOrEqual(9);
 });
+
+it('a line chart refuses a log scale for a negative value that hides in a mean', async () => {
+  const values = [{ x: 1, y: -5 }, { x: 1, y: 15 }, { x: 2, y: 10 }];
+  expect((await draw('line-chart', { yScale: 'log' }, values, { x: 'x', y: 'y' })).message).toContain('"y" has 1');
+});
+
+it.each([
+  ['box-plot', 'Quartiles and whiskers are calculated from the logarithms'],
+  ['violin-plot', 'Quartiles are calculated from the logarithms'],
+])('says that the quartiles belong to the logarithms: %s', async (id, note) => {
+  expect((await draw(id, { yScale: 'log' })).notes).toContain(note);
+  expect((await draw(id, {})).notes).not.toContain('logarithms');
+});
+
+it('a box plot draws the box and the whiskers that belong to the logarithms', async () => {
+  // Without logarithms, 10000 would be an outlier. With them it ends the whisker, and 0.0001 is the only outlier.
+  const values = [0.0001, 10, 100, 1000, 10000].map((y) => ({ g: 'A', y }));
+  const { all } = await draw('box-plot', { yScale: 'log' }, values);
+  const box = all('rect').find((rect) => Number(rect.getAttribute('height')) > 10 && rect.getAttribute('stroke'))!;
+  const [top, height] = ['y', 'height'].map((name) => Number(box.getAttribute(name)));
+  const outliers = all('circle').map((circle) => Number(circle.getAttribute('cy')));
+  expect(outliers).toHaveLength(1);
+  // The box covers two powers of ten, and the outlier lies five powers of ten below it.
+  expect((outliers[0] - (top + height)) / height).toBeCloseTo(2.5, 1);
+});
+
+it('a group with the name "constructor" gets a colour of the palette', async () => {
+  const { all } = await draw('bar-chart', { ownColors: { A: '#123456' } }, [{ g: 'A', y: 1 }, { g: 'constructor', y: 2 }]);
+  expect(all('.bar').map((bar) => bar.getAttribute('fill'))).toEqual(['#123456', expect.stringMatching(/^#[0-9A-F]{6}$/i)]);
+});
+
+it.each([
+  ['bar-chart', 'x', { x: 'g', group: 'g', y: 'y' }],
+  ['composition-breakdown', 'category', { category: 'g', segment: 'g', value: 'y' }],
+])('%s: one order moves names and colours together when both roles use the same column', async (id, slot, mappings) => {
+  const data = [{ g: 'A', y: 1 }, { g: 'B', y: 2 }];
+  const shapes = ({ all }: Awaited<ReturnType<typeof draw>>) => all('svg [fill]').map((shape) => ['fill', 'x', 'y', 'height', 'd'].map((name) => shape.getAttribute(name)).join()).sort();
+  const ordered = await draw(id, { nameOrder: { [slot]: ['B', 'A'] } }, data, mappings as Record<string, string>);
+  const reversed = await draw(id, {}, [...data].reverse(), mappings as Record<string, string>);
+  expect(ordered.xTicks).toEqual(['B', 'A']);
+  expect(shapes(ordered)).toEqual(shapes(reversed));
+});

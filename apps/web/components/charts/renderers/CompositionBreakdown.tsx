@@ -107,7 +107,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (parts.length === 0) return drawMessage(svg, size, `Choose another value column: "${value}" has no usable numbers.`);
 
   const asPercent = config?.normalized !== false;
-  const segments = orderNames([...new Set(parts.map((part) => part.segment))], styles?.nameOrder?.segment);
+  const segments = orderNames([...new Set(parts.map((part) => part.segment))], styles?.nameOrder?.[segment === category ? "category" : "segment"]);
   const pieces = stackParts(parts, segments, asPercent);
   const names = orderNames([...new Set(parts.map((part) => part.category))], styles?.nameOrder?.category);
   const colorOf = groupColor(styles);

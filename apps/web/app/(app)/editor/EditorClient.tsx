@@ -50,10 +50,10 @@ function EditorOutline({ editor, drawn: { place, library }, guard }: Pick<Editor
   );
 }
 
-function ChartSettings({ editor, drawn: { place, styles }, ...part }: Pick<EditorPage, "editor" | "drawn"> & Omit<React.ComponentProps<typeof PartSettings>, "editor" | "paperColors">) {
+function ChartSettings({ editor, drawn: { place, styles, journalPreset }, ...part }: Pick<EditorPage, "editor" | "drawn"> & Omit<React.ComponentProps<typeof PartSettings>, "editor" | "paperColors" | "journalPreset">) {
   // The paper gives no colors to a heatmap that needs a scale, and none when each chart keeps its own.
   const paperColors = place && styles !== editor.styles ? { colors: styles.colors!, name: place.name, address: place.address } : undefined;
-  return <PartSettings editor={editor} paperColors={paperColors} {...part} />;
+  return <PartSettings editor={editor} paperColors={paperColors} journalPreset={journalPreset} {...part} />;
 }
 
 interface EditorClientProps {

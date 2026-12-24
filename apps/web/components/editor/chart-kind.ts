@@ -51,3 +51,6 @@ export const hasAxisLimits = (chartType: string, axis: 'x' | 'y') => LIMITED_AXE
  */
 export const canUseLogScale = (chartType: string, axis: 'x' | 'y') =>
   hasAxisLimits(chartType, axis) && !['bar-chart', 'volcano-plot', 'manhattan-plot', 'embedding-plot'].includes(chartType);
+
+/** The axis that shows the numbers of a slot. */
+export const axisOfSlot = (slot: string) => ({ x: 'x', y: 'y', value: 'y', pvalue: 'y', dim1: 'x', dim2: 'y', ratio: 'x' } as const)[slot];

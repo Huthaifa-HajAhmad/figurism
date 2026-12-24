@@ -15,7 +15,7 @@ interface FigureExportProps {
 export function FigureExport({ canvasRef, fileName, fixes }: FigureExportProps) {
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = async (format: ExportFormat) => {
+  const handleExport = async (format: ExportFormat, dpi: number) => {
     const svg = canvasRef.current && findChartSvg(canvasRef.current);
     if (!svg) {
       alert('The chart is not ready yet. Please try again in a moment.');
@@ -23,7 +23,7 @@ export function FigureExport({ canvasRef, fileName, fixes }: FigureExportProps) 
     }
     setIsExporting(true);
     try {
-      await saveFigureFile(svg, fileName, { format, dpi: 300 });
+      await saveFigureFile(svg, fileName, { format, dpi });
     } catch (err) {
       console.error('Export failed:', err);
       alert('The figure could not be exported. Please try again.');

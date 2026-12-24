@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, medianSurvival, parseEvents, rocCurve, type SurvivalRecord,
+  boxSummary, chiSquareTail, countAtRisk, densityCurve, kaplanMeier, logRankTest, medianSurvival, parseEvents, type SurvivalRecord,
 } from '../statistics';
 
 const patients = (events: number[], censored: number[]): SurvivalRecord[] => [
@@ -109,8 +109,11 @@ describe('parseEvents', () => {
     expect(parseEvents([1, 2, 2, 1])).toEqual([false, true, true, false]);
   });
 
-  it('does not guess when 0, 1 and 2 are all used', () => {
+  it('does not guess when a column has more than two codes, such as a tumour grade', () => {
     expect(parseEvents([0, 1, 2])).toEqual([null, null, null]);
+    expect(parseEvents([1, 2, 3])).toEqual([null, null, null]);
+    // 9 often stands for a missing answer.
+    expect(parseEvents([1, 2, 9])).toEqual([false, true, null]);
   });
 });
 
@@ -144,12 +147,10 @@ describe('densityCurve', () => {
   });
 });
 
-describe('rocCurve', () => {
-  it('sorts steps with the same false positive rate and adds the end points', () => {
-    const { points, auc } = rocCurve([{ fpr: 0.5, tpr: 1 }, { fpr: 0, tpr: 0.8 }, { fpr: 0, tpr: 0.4 }]);
-    expect(points).toEqual([
-      { fpr: 0, tpr: 0 }, { fpr: 0, tpr: 0.4 }, { fpr: 0, tpr: 0.8 }, { fpr: 0.5, tpr: 1 }, { fpr: 1, tpr: 1 },
-    ]);
-    expect(auc).toBeCloseTo(0.95);
-  });
+it('boxSummary measures distances between logarithms for a log scale', () => {
+  const values = [0.0001, 10, 100, 1000, 10000];
+  // On a log axis, 10000 is half a box above the box, and 0.0001 is 2.5 boxes below it.
+  expect(boxSummary(values, true)).toMatchObject({ low: 10, high: 10000, outliers: [0.0001] });
+  expect(boxSummary(values, true).median).toBeCloseTo(100);
+  expect(boxSummary(values)).toMatchObject({ low: 0.0001, high: 1000, outliers: [10000] });
 });

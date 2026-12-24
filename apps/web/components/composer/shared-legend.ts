@@ -2,7 +2,7 @@ import { CHART_COLORS } from "@/components/charts/chart-frame";
 import { breakIntoLines, textWidth } from "@/components/charts/chart-notes";
 import { chartGroups, coloredSlot } from "@/lib/charts/groups";
 import { unitsPerPixel } from "@/lib/charts/print-scale";
-import { orderNames } from "@/lib/charts/name-order";
+import { entryOf, orderNames } from "@/lib/charts/name-order";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 
@@ -69,8 +69,9 @@ export function createSharedLegend(panels: CompositePanelSlot[], palette: string
 
   const available = distinctColors(palette ?? withGroups.find(({ colors }) => colors?.length)?.colors ?? CHART_COLORS);
   // The user chose these colours for single groups. The first panel decides when two panels differ.
-  const ownColors: Record<string, string> = Object.assign({}, ...withGroups.map((panel) => panel.ownColors).reverse());
-  const colors = Object.fromEntries(labels.map((label, i) => [label, ownColors[label] ?? available[i % available.length]]));
+  const chosen = [...withGroups].reverse().flatMap((panel) => Object.entries(panel.ownColors ?? {}).filter(([name]) => panel.groups.includes(name)));
+  const ownColors = Object.fromEntries(chosen);
+  const colors = Object.fromEntries(labels.map((label, i) => [label, entryOf(ownColors, label) ?? available[i % available.length]]));
   let top = 8;
   const items = fillRows(labels, width).flatMap((row) => {
     const rowWidth = row.reduce((sum, item) => sum + item.width, -SPACE_BETWEEN);

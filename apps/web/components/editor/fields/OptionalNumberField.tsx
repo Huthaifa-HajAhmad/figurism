@@ -1,5 +1,6 @@
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
+import { useNumberText } from './use-number-text';
 
 interface OptionalNumberFieldProps {
   label: string;
@@ -8,21 +9,10 @@ interface OptionalNumberFieldProps {
   onChange: (value: number | undefined) => void;
 }
 
-const toNumber = (text: string) => (text.trim() === '' ? undefined : Number(text));
-
 /** A field for a number that the user can leave empty. While the text is not a number, for example "-", the old value stays. */
 export function OptionalNumberField({ label, value, onChange }: OptionalNumberFieldProps) {
   const id = useId();
-  const [text, setText] = useState(value === undefined ? '' : String(value));
-  // An undo can change the value from outside. The text follows, unless it already means the same number or is not finished.
-  const typed = toNumber(text);
-  const shown = Number.isNaN(typed) || typed === value ? text : String(value ?? '');
-
-  const change = (next: string) => {
-    setText(next);
-    const number = toNumber(next);
-    if (number === undefined || Number.isFinite(number)) onChange(number);
-  };
+  const field = useNumberText(value, onChange);
 
   return (
     <div>
@@ -32,9 +22,7 @@ export function OptionalNumberField({ label, value, onChange }: OptionalNumberFi
         type="text"
         inputMode="decimal"
         placeholder="Automatic"
-        value={shown}
-        onChange={(event) => change(event.target.value)}
-        onBlur={() => setText(String(value ?? ''))}
+        {...field}
         className={INPUT_CLASS}
       />
     </div>

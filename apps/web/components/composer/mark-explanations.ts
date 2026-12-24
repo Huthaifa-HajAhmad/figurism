@@ -55,6 +55,7 @@ const MARK_KINDS: MarkKind[] = [
   },
   { selector: ".single-value", name: "the small circles", words: /(one|single|each|every|individual) (point|value|circle)/i, explain: () => "Every small circle is one value." },
   { selector: ".censored", name: "the + marks", words: /censor/i, explain: () => "Plus signs mark censored patients." },
+  { selector: ".median-line", name: "the dashed lines", words: /median/i, explain: () => "Dashed lines mark the median survival." },
   { selector: ".interval", name: "the squares and lines", words: /interval|limits?\b/i, explain: () => "Squares show the effect, and lines reach from its lower to its upper limit." },
   { selector: ".no-effect", name: "the dashed line", words: /no effect|dashed/i, explain: () => "The dashed line marks no effect." },
   {

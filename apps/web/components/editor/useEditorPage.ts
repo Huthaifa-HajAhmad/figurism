@@ -20,6 +20,8 @@ function useDrawnChart({ figureId, chartType, styles, journalPreset }: ReturnTyp
     library, place,
     /** Before the paper is known, the chart would appear in the wrong size and then jump. */
     isReady: figureId === undefined || (library.isLoaded && !isLoading),
+    /** The journal decides how large the texts are in print. */
+    journalPreset: place?.layout.journalPreset ?? journalPreset,
     size: place?.size ?? resolveChartDimensions(journalPreset),
     styles: useMemo(() => withPaperColors(chartType, styles, paletteId), [chartType, styles, paletteId]),
   };

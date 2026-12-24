@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+const SlotSchema = z.object({
+  name: z.string(),
+  label: z.string(),
+  acceptedTypes: z.array(z.string()),
+});
+
 export const TemplateSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -10,20 +16,10 @@ export const TemplateSchema = z.object({
   bestFor: z.string(),
   dataRequirements: z.object({
     minColumns: z.number(),
-    requiredSlots: z.array(
-      z.object({
-        name: z.string(),
-        label: z.string(),
-        acceptedTypes: z.array(z.string()),
-      })
-    ),
-    optionalSlots: z.array(
-      z.object({
-        name: z.string(),
-        label: z.string(),
-        acceptedTypes: z.array(z.string()),
-      })
-    ).optional(),
+    requiredSlots: z.array(SlotSchema),
+    /** The required slots of a second kind of table. A figure uses one of the two kinds. */
+    alternativeSlots: z.array(SlotSchema).default([]),
+    optionalSlots: z.array(SlotSchema).default([]),
   }),
   detectionRules: z.object({
     columnNameHints: z.record(z.string(), z.array(z.string())),
@@ -35,4 +31,5 @@ export const TemplateSchema = z.object({
   }).optional(),
 });
 
+export type TemplateSlot = z.infer<typeof SlotSchema>;
 export type TemplateConfig = z.infer<typeof TemplateSchema>;

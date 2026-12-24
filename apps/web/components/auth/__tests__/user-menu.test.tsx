@@ -8,6 +8,7 @@ const page = vi.hoisted(() => ({ openLoginPage: vi.fn() }));
 vi.mock('../open-login-page', () => page);
 
 import UserMenu from '../UserMenu';
+import { rememberUserId } from '@/lib/storage/current-user';
 import { listDrafts, writeDraft, type Draft } from '@/lib/figures/drafts';
 import { writeLocalCopy, readLocalCopies } from '@/lib/figures/local-copies';
 import type { SavedFigure } from '@/lib/figures/types';
@@ -85,6 +86,8 @@ it('treats unsaved changes like figures that are only in this browser', async ()
   copy('1', true);
   const draft = { title: 'Changed figure', templateId: 'bar-chart', updatedAt: '' } as Draft;
   writeDraft({ ...draft, id: '1', owner: 'ann' });
+  // A guest worked here before Ann signed in.
+  rememberUserId(null);
   writeDraft({ ...draft, id: '2', title: 'Of a guest' });
   press('Sign out');
   expect(screen.getByRole('dialog').textContent).toContain('Changed figure');

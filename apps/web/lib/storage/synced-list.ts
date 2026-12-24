@@ -82,16 +82,10 @@ function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Ser
 function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: ListOptions<Item>, server: Server<Item>) {
   const inOrder = createQueues();
 
-  /** Sends an item that is already in this browser, and keeps what the server answered. */
-  async function upload(item: Item, ownerBefore: string | undefined, isSavedHere: boolean): Promise<{ item: Item; place: SavePlace }> {
-    // The data of a guest must not leave the browser, and neither must personal data that the user has not decided about.
-    const userId = await getUserId();
-    const answer = !userId ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item);
+  /** Keeps what the server answered: its version of the item, or the reason why the item is only in this browser. */
+  function keep(item: Item, answer: Item | Exclude<SavePlace, 'account'>, owner: string | undefined, isSavedHere: boolean): { item: Item; place: SavePlace } {
     const isUploaded = typeof answer === 'object';
     const stored = isUploaded ? answer : item;
-    // When the session has ended, the item still belongs to its account and not to the next guest.
-    const owner = (isUploaded ? userId : ownerBefore ?? userId) ?? undefined;
-
     // The copy gets the time of the server. The clock of this computer can be wrong, and an old copy would then
     // look newer than later changes from another computer. A copy that was changed in the meantime is newer and stays.
     const local = copies.find(item.id);
@@ -102,6 +96,21 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
     return { item: stored, place: isUploaded ? 'account' : answer };
   }
 
+  /** Sends an item that is already in this browser. */
+  async function upload(item: Item, ownerBefore: string | undefined, isSavedHere: boolean): Promise<{ item: Item; place: SavePlace }> {
+    // Signing out removes the copies of the account. A save that is still running must not write one again.
+    const isForgotten = () => isSavedHere && !copies.find(item.id);
+    // The data of a guest must not leave the browser, and neither must personal data that the user has not decided about.
+    const userId = await getUserId();
+    // The next user can be signed in already, and the item must not go to that account.
+    if (isForgotten()) throw new Error('This was removed from this browser before it was saved.');
+    const answer = !userId ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item);
+    const isUploaded = typeof answer === 'object';
+    if (isForgotten()) return isUploaded ? { item: answer, place: 'account' } : { item, place: answer };
+    // When the session has ended, the item still belongs to its account and not to the next guest.
+    return keep(item, answer, (isUploaded ? userId : ownerBefore ?? userId) ?? undefined, isSavedHere);
+  }
+
   return {
     /** Saves in this browser at once, so that a slow server cannot lose the work, and then on the server. Throws when neither worked. */
     save(item: Item): Promise<{ item: Item; place: SavePlace }> {
@@ -110,8 +119,9 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
         ...item, createdAt: before?.createdAt ?? item.createdAt,
         updatedAt: timeAfter([item.updatedAt, ...(before ? [before.updatedAt] : [])]),
       };
-      const isSavedHere = copies.write(updated, { owner: before?.owner ?? getLastKnownUserId() ?? undefined });
-      return inOrder(item.id, () => upload(updated, before?.owner, isSavedHere));
+      const owner = before?.owner ?? getLastKnownUserId() ?? undefined;
+      const isSavedHere = copies.write(updated, { owner });
+      return inOrder(item.id, () => upload(updated, owner, isSavedHere));
     },
 
     remove: (id: string): Promise<void> => inOrder(id, async () => {
