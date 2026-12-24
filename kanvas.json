@@ -435,6 +435,15 @@
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
       "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same."
+    },
+    {
+      "id": "FG-11",
+      "title": "Convert log10 and ln fold changes in the volcano plot",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T12:00:17Z",
+      "by": "claude-code",
+      "desc": "Bug. A column named log10FC or lnFC is drawn as it is, but the axis says log2(Fold Change). A tenfold change then stands at 1 instead of 3.32.\n\nFinished: such columns are converted to log2, or the axis names the logarithm of the data."
     }
   ]
 }

@@ -31,10 +31,18 @@ describe('fold changes in a volcano plot', () => {
     expect(ratios.text).toContain('log2(Fold Change)');
   });
 
-  it.each(['log2FoldChange', 'logFC', 'avg_log2FC', 'lfc'])('need no note when the name says that they are logarithms: %s', (name) => {
+  it.each(['log2FoldChange', 'logFC', 'avg_log2FC', 'lfc', 'log2fc', 'logfoldchanges'])('need no note when the name says that they are logarithms: %s', (name) => {
     const { places, notes } = draw(name, [1, 2, 3]);
     expect(places[1] - places[0]).toBeCloseTo(places[2] - places[1]);
     expect(notes).toEqual([]);
+  });
+
+  it.each(['FoldChange', 'FC', 'foldchange', 'biological_fold_change', 'homology_ratio'])('are ratios when the name says so: %s', (name) => {
+    expect(draw(name, [0.5, 1, 2]).notes).toEqual([`"${name}" is read as ratios and shown as log2`]);
+  });
+
+  it.each(['concentration', 'duration', 'migration'])('are no ratios because of a longer word: %s', (name) => {
+    expect(draw(name, [1, 2, 4]).notes).toEqual([`"${name}" is read as log2 values`]);
   });
 
   it('need no note when negative values show that they are no ratios', () => {

@@ -135,7 +135,8 @@ describe('cells without a usable value', () => {
     ]);
     expect(texts(container)).not.toContain('B');
     expect(texts(container)).not.toContain('C');
-    expect(texts(container)).toContain('3 rows without a usable value are left out');
+    expect(texts(container)).toContain('2 rows without a usable value in "n" are left out');
+    expect(texts(container)).toContain('1 row with a negative value is left out');
   });
 
   it('keeps a real zero', () => {

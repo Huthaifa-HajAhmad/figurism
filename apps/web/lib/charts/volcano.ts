@@ -1,5 +1,6 @@
 import { min } from 'd3';
 import type { FoldChangeKind } from '@/lib/figures/types';
+import { toWords } from '../templates/column-words';
 import { describeLimits, describeUnusableRows } from './left-out';
 import { readMeasurement } from './limits';
 import { isPValueColumn, negativeLog10, readLabel, type Row } from './values';
@@ -19,14 +20,19 @@ interface VolcanoColumns {
   label?: string;
 }
 
+/** Whole words only: "log" is also a part of "biological", and "ratio" a part of "concentration". */
+const LOGARITHM_WORD = /^(log(2|10|e)?(fc|fold\w*|ratios?)?|ln(fc)?|l2?fc\w*)$/;
+const RATIO_WORD = /^(fold\w*|fc|\w*ratios?)$/;
+
 /**
  * Decides whether a column holds ratios (2 = doubled) or log2 values (1 = doubled). The user's choice comes first.
  * Without one, only a name such as "fold_change" with values above 0 means ratios. When the values could also be the other
  * kind, the note says how they are read.
  */
 function readKind(column: string, lowest: number, chosen?: FoldChangeKind): { kind: FoldChangeKind; note: string } {
-  const isNamedLog = /log|lfc/i.test(column);
-  const kind = chosen ?? (!isNamedLog && lowest > 0 && /fold|fc|ratio/i.test(column) ? 'ratio' : 'log2');
+  const words = toWords(column);
+  const isNamedLog = words.some((word) => LOGARITHM_WORD.test(word));
+  const kind = chosen ?? (!isNamedLog && lowest > 0 && words.some((word) => RATIO_WORD.test(word)) ? 'ratio' : 'log2');
   if (kind === 'ratio') return { kind, note: `"${column}" is read as ratios and shown as log2` };
   const isGuess = !chosen && !isNamedLog && lowest >= 0;
   return { kind, note: isGuess ? `"${column}" is read as log2 values` : '' };

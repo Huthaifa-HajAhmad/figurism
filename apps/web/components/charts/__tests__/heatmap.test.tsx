@@ -110,3 +110,22 @@ it('hides row names that would cover each other and gives their number', () => {
   expect(labels('y-axis')).toEqual([]);
   expect(text).toContain('gene (120)');
 });
+
+describe('rows of the table that a heatmap cannot show', () => {
+  const notes = (data: object[]) => [...draw(data).container.querySelectorAll<SVGElement>('.note')].map((note) => note.dataset.text);
+  const complete = [{ gene: 'G1', sample: 'S1', z: 1 }, { gene: 'G1', sample: 'S2', z: 3 }];
+
+  it('are counted when they have only a limit or no name', () => {
+    expect(notes([...complete, { gene: 'G2', sample: 'S1', z: '<0.001' }, { gene: '', sample: 'S1', z: 5 }])).toEqual([
+      '1 value without a row or column name is left out',
+      '1 row with only a limit ("<0.001") is left out',
+    ]);
+  });
+
+  it('need no note when their cell is grey, but one when the cell shows a mean of other values', () => {
+    expect(notes([...complete, { gene: 'G2', sample: 'S1', z: null }])).toEqual([]);
+    expect(notes([...complete, { gene: 'G1', sample: 'S1', z: 2 }, { gene: 'G1', sample: 'S1', z: 'NA' }])).toEqual([
+      '1 row without a usable value in "z" is left out',
+    ]);
+  });
+});
