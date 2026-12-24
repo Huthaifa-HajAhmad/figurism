@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { TemplateRegistry, ColumnProfile } from '../registry';
 
+const profile = (name: string, inferredType: ColumnProfile['inferredType'], sampleValues: unknown[] = []): ColumnProfile =>
+  ({ name, inferredType, confidence: 1, uniqueCount: 9, nullCount: 0, totalCount: 9, sampleValues });
+
 describe('TemplateRegistry', () => {
   it('should load all templates successfully', () => {
     const templates = TemplateRegistry.getAll();
@@ -30,8 +33,7 @@ describe('TemplateRegistry', () => {
   });
 
   describe('the templates that a table could draw', () => {
-    const possible = (...columns: [string, ColumnProfile['inferredType']][]) => TemplateRegistry.getPossible(columns.map(([name, inferredType]) =>
-      ({ name, inferredType, confidence: 1, uniqueCount: 9, nullCount: 0, totalCount: 9, sampleValues: [] }))).map(({ id }) => id);
+    const possible = (...columns: [string, ColumnProfile['inferredType']][]) => TemplateRegistry.getPossible(columns.map(([name, inferredType]) => profile(name, inferredType))).map(({ id }) => id);
 
     it('have a column for every role', () => {
       expect(possible(['arm', 'categorical'], ['score', 'numerical'])).toEqual(expect.arrayContaining(['bar-chart', 'box-plot', 'violin-plot']));
@@ -55,6 +57,24 @@ describe('TemplateRegistry', () => {
       const start = performance.now();
       expect(possible(...samples)).not.toContain('forest-plot');
       expect(performance.now() - start).toBeLessThan(500);
+    });
+
+    it('need numbers or shares such as 12/345 for the ratio of a pathway', () => {
+      const text = (name: string, value: string) => profile(name, 'text', [value]);
+      const possible = (columns: ColumnProfile[]) => TemplateRegistry.getPossible(columns).map(({ id }) => id);
+      expect(possible([text('gene', 'BRCA1'), text('comment', 'checked')])).not.toContain('enrichment-dot-plot');
+      expect(possible([text('term', 'DNA repair'), text('GeneRatio', '12/345')])).toContain('enrichment-dot-plot');
+    });
+
+    it('are no family tree for measurements with fractions', () => {
+      const possible = (value: number) => TemplateRegistry.getPossible(['x', 'y', 'z'].map((name) => profile(name, 'numerical', [value]))).map(({ id }) => id);
+      expect(possible(1.2)).not.toContain('pedigree-tree');
+      expect(possible(2)).toContain('pedigree-tree');
+    });
+
+    it('include a heatmap with a yes or no beside the genes', () => {
+      const columns = [profile('gene', 'genomic_id'), profile('treated', 'boolean'), profile('expression', 'numerical')];
+      expect(TemplateRegistry.getPossible(columns).map(({ id }) => id)).toContain('heatmap');
     });
 
     it('can use the second kind of table of a chart', () => {

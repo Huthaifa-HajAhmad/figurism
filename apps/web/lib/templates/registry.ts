@@ -40,6 +40,12 @@ function canFill([slot, ...others]: TemplateSlot[], free: Map<ColumnType, number
   return [...free].some(([type, count]) => count > 0 && isTypeCompatible(type, slot.acceptedTypes) && canFill(others, new Map(free).set(type, count - 1)));
 }
 
+/** What the types of the columns cannot say: a text can be a ratio such as "12/345", and a number can be a name such as 7. */
+const VALUE_CHECKS: Record<string, (columns: ColumnProfile[]) => boolean> = {
+  'enrichment-dot-plot': (columns) => columns.some(({ inferredType, sampleValues }) => inferredType === 'numerical' || sampleValues.some((value) => /^\s*\d+\s*\/\s*\d+\s*$/.test(String(value)))),
+  'pedigree-tree': (columns) => columns.filter(({ inferredType, sampleValues }) => inferredType !== 'numerical' || sampleValues.every((value) => Number.isInteger(Number(value)))).length >= 3,
+};
+
 export class TemplateRegistry {
   static getAll(): TemplateConfig[] {
     return templates;
@@ -66,8 +72,8 @@ export class TemplateRegistry {
   /** The templates that have a different column of the right type for every role. It says nothing about how well they fit. */
   static getPossible(columns: ColumnProfile[]): TemplateConfig[] {
     const free = rollup(columns, (same) => same.length, ({ inferredType }) => inferredType);
-    return templates.filter(({ dataRequirements: { minColumns, requiredSlots, alternativeSlots } }) =>
-      columns.length >= minColumns &&
+    return templates.filter(({ id, dataRequirements: { minColumns, requiredSlots, alternativeSlots } }) =>
+      columns.length >= minColumns && (VALUE_CHECKS[id]?.(columns) ?? true) &&
       (canFill(requiredSlots, free) || (alternativeSlots.length > 0 && canFill(alternativeSlots, free)))
     );
   }

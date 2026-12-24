@@ -159,5 +159,85 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
     rows: range(8).flatMap((p) => [0, 7, 14].map((day) => ({ patient_id: `P-${p * 3 + 11}`, day, status: (p + day) % 2, crp: around(20 - day, 9, p * 20 + day) }))),
     accepted: ['line-chart'], never: FAMILY_AND_GENOME,
   },
+  {
+    name: 'two plain numbers named x and y',
+    rows: range(8).map((i) => ({ x: i + 1, y: Number((0.1 + i * 0.11).toFixed(2)) })),
+    accepted: ['scatter-plot', 'line-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'patients with a body mass index',
+    rows: range(20).map((i) => ({ id: `P-${i * 3 + 11}`, sex: i % 2 ? 'F' : 'M', disease: i % 3 ? 'yes' : 'no', body_mass_index: around(26, 10, i), crp: around(9, 8, i + 30) })),
+    accepted: ['scatter-plot', 'box-plot', 'bar-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'odds ratios of risk factors',
+    rows: ['Smoking', 'Age', 'Diabetes', 'Sex'].map((name, i) => ({ name, odds_ratio: 1.2 + i / 2, ci_lower: 0.9 + i / 3, ci_upper: 1.9 + i, pvalue: 0.01 * (i + 1) })),
+    accepted: ['forest-plot'], never: ['enrichment-dot-plot'],
+  },
+  {
+    name: 'replicates counted in every group',
+    rows: ['Control', 'Drug'].flatMap((treatment, t) => range(10).map((i) => ({ treatment, replicate: i + 1, tumor_volume: around(20 - t * 6, 8, t * 30 + i) }))),
+    accepted: ['box-plot'], never: ['line-chart', 'scatter-plot', ...FAMILY_AND_GENOME],
+  },
+  {
+    name: 'a treatment written as 0 and 1',
+    rows: range(20).map((i) => ({ treatment: i % 2, tumor_volume: around(20 - (i % 2) * 6, 8, i) })),
+    accepted: ['box-plot'], never: ['scatter-plot', ...FAMILY_AND_GENOME],
+  },
+  {
+    name: 'cohorts written as 1, 2 and 3',
+    rows: range(30).map((i) => ({ cohort: (i % 3) + 1, biomarker: around(20 + (i % 3) * 6, 8, i) })),
+    accepted: ['box-plot', 'violin-plot'], never: ['scatter-plot', ...FAMILY_AND_GENOME],
+  },
+  {
+    name: 'pairs with a plain id',
+    rows: ['before', 'after'].flatMap((condition, c) => range(12).map((i) => ({ id: `P-${i * 7 + 3}`, condition, crp: around(20 - c * 8, 9, c * 50 + i) }))),
+    accepted: ['box-plot'], never: ['heatmap', ...FAMILY_AND_GENOME],
+  },
+  {
+    name: 'drug sensitivity in whole numbers',
+    rows: ['HeLa', 'MCF7', 'A549'].flatMap((cell_line, c) => ['Cisplatin', 'Doxorubicin', 'Paclitaxel'].map((drug, d) => ({ cell_line, drug, ic50_nM: 15 + c * 40 + d * 11 }))),
+    accepted: ['heatmap', 'bar-chart'], never: ['composition-breakdown', ...FAMILY_AND_GENOME],
+  },
+  {
+    name: 'patients who came on different dates',
+    rows: range(20).map((i) => ({ patient_id: `P-${i * 7 + 3}`, admission_date: `2024-03-${String(i + 1).padStart(2, '0')}`, ward: i % 2 ? 'A' : 'B', crp: around(12, 9, i) })),
+    accepted: ['box-plot'], never: ['line-chart', ...FAMILY_AND_GENOME],
+  },
+  {
+    name: 'weight over days with an empty cell',
+    rows: ['control', 'drug'].flatMap((arm, a) => range(0, 29, 7).map((day) => ({ day, weight: around(20 + day * (0.2 - a * 0.1), 1, day + a * 50), arm: a === 1 && day === 14 ? '' : arm }))),
+    accepted: ['line-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'diagnoses with three degrees',
+    rows: range(20).map((i) => ({ score: i / 20, outcome: i === 3 ? 'Positive' : i === 9 ? 'Negative' : ['Mild', 'Moderate', 'Severe'][i % 3] })),
+    accepted: ['box-plot', 'bar-chart'], never: ['roc-curve'],
+  },
+  {
+    name: 'numbers of samples at positions',
+    rows: range(4).map((i) => ({ position: i + 1, samples: 9 + i * 4 })),
+    accepted: ['scatter-plot', 'line-chart', 'bar-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'only limits in every group',
+    rows: range(6).map((i) => ({ treatment: i < 3 ? 'Control' : 'Drug', cytokine: i % 2 ? '<0.001' : '<0.005' })),
+    accepted: [], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'one biomarker mostly below its limit',
+    rows: range(8).map((i) => ({ biomarker_a: around(5, 6, i), biomarker_b: i < 6 ? '<0.01' : 0.2 + i / 10 })),
+    accepted: ['scatter-plot'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'a change that is not a p-value',
+    rows: grouped('group', 'p_change', ['A', 'B'], 8).map((row, i) => ({ ...row, p_change: around(0, 1.6, i) })),
+    accepted: ['box-plot'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'a note where the value is missing',
+    rows: grouped('group', 'crp', ['A', 'B'], 8).flatMap((row, i) => (i % 4 === 0 ? [{ ...row, crp: '', note: 'lost' }] : [{ ...row, note: '' }])),
+    accepted: ['box-plot'], never: FAMILY_AND_GENOME,
+  },
   { name: 'a list of names', rows: GENES.map((gene) => ({ gene, comment: `${gene} was checked twice` })), accepted: [], never: FAMILY_AND_GENOME },
 ];

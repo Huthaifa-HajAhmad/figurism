@@ -12,12 +12,12 @@
       {
         "name": "row",
         "label": "Row (e.g. Gene)",
-        "acceptedTypes": ["string"]
+        "acceptedTypes": ["string", "categorical"]
       },
       {
         "name": "col",
         "label": "Column (e.g. Sample)",
-        "acceptedTypes": ["string"]
+        "acceptedTypes": ["string", "categorical"]
       },
       {
         "name": "value",

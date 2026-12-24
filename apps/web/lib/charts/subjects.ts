@@ -86,14 +86,19 @@ function countSubjects({ column, groups, kind }: Candidate, areTimePoints: boole
  * A column with repeated entries comes first. A "sample" that is always new says nothing, because one patient can give several samples.
  */
 export function findSubjects(columns: string[], readGroups: (column: string) => ComparedGroup[], areTimePoints: boolean): SubjectFacts | null {
-  const candidates = columns
-    .map((column) => ({ column, kind: nameKindOf(column), groups: readGroups(column) }))
+  const kinds = columns.map((column) => ({ column, kind: nameKindOf(column) }));
+  // Reading a column takes time in a large table, so the columns with a clear name are read first.
+  const read = (wanted: Candidate['kind']): Candidate[] => kinds
+    .filter(({ kind }) => kind === wanted)
+    .map((found) => ({ ...found, groups: readGroups(found.column) }))
     .filter(({ groups }) => groups.some((group) => labelsOf(group).length > 0));
-  const named = (wanted: Candidate['kind']) => candidates.filter(({ kind }) => kind === wanted).map((candidate) => countSubjects(candidate, areTimePoints));
+  const count = (candidate: Candidate) => countSubjects(candidate, areTimePoints);
   const isRepeated = ({ inSeveralGroups, repeatedInGroup }: SubjectFacts) => inSeveralGroups + repeatedInGroup > 0;
-  const subjects = named('subject');
-  const repeated = [...subjects, ...named('unclear')].find(isRepeated);
+  const named = read('subject');
+  const subjects = named.map(count);
+  const unclear = subjects.some(isRepeated) ? [] : read('unclear');
+  const repeated = [...subjects, ...unclear.map(count)].find(isRepeated);
   if (repeated) return repeated;
-  const crossed = candidates.find(isCrossed);
-  return crossed ? countSubjects(crossed, areTimePoints) : subjects[0] ?? null;
+  const crossed = [...named, ...unclear, ...read(null)].find(isCrossed);
+  return crossed ? count(crossed) : subjects[0] ?? null;
 }

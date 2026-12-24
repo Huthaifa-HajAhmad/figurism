@@ -11,7 +11,7 @@ const rows: unknown[][] = Array.from({ length: 20 }, (_, i) => [
 ]);
 rows[3][2] = null;
 
-const summary = summarizeDataset(headers, rows, inferColumnTypes(headers, rows));
+const summary = summarizeDataset({ headers, rows, columns: inferColumnTypes(headers, rows) });
 const text = JSON.stringify(summary);
 
 it('reports facts that were counted in the data', () => {
@@ -25,7 +25,7 @@ it('reports facts that were counted in the data', () => {
 it('counts "<0.001" as a p-value of 0.05 or lower', () => {
   const names = ['gene', 'pvalue'];
   const table = [['A', '<0.001'], ['B', '<0.05'], ['C', '>0.01'], ['D', 0.3], ['E', null], ['F', '≤0.05'], ['G', 0.05]];
-  expect(JSON.stringify(summarizeDataset(names, table, inferColumnTypes(names, table)))).toContain('4 of 6 values in pvalue are 0.05 or lower');
+  expect(JSON.stringify(summarizeDataset({ headers: names, rows: table, columns: inferColumnTypes(names, table) }))).toContain('4 of 6 values in pvalue are 0.05 or lower');
 });
 
 it('finds the strongest correlation and gives its sample size', () => {
@@ -44,5 +44,10 @@ it('never names a gene or a biological process that is not in the data', () => {
 });
 
 it('does not fail on an empty table', () => {
-  expect(summarizeDataset([], [], []).datasetSummary).toContain('0 rows');
+  expect(summarizeDataset({ headers: [], rows: [], columns: [] }).datasetSummary).toContain('0 rows');
+});
+
+it('suggests the same figures as the rest of the page for a family drawing', () => {
+  const drawing = { headers: ['a'], rows: [[1]], columns: [], canvasData: { nodes: [], edges: [] } as never };
+  expect(summarizeDataset(drawing).suggestedFigures.map(({ templateId }) => templateId)).toEqual(['pedigree-tree']);
 });

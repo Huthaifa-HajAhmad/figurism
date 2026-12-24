@@ -36,18 +36,18 @@ export function RecommendationCard({ recommendation, onPreview }: Recommendation
         </div>
       </div>
       
-      <p className="text-sm text-text-secondary flex-grow line-clamp-3">
+      <p className="text-sm text-text-secondary flex-grow">
         {rationale}
       </p>
       
       <div className="flex gap-2 mt-auto pt-1">
-        <Button className="flex-1" onClick={onPreview}><Eye className="w-4 h-4" />Quick View</Button>
+        <Button className="flex-1" onClick={onPreview}><Eye className="w-4 h-4" />Quick View<span className="sr-only">: {templateName}</span></Button>
         <Link 
           href="/editor"
           onClick={() => selectTemplate({ id: templateId, name: templateName }, recommendation.suggestedMappings)}
           className={`${buttonClass('primary')} flex-1`}
         >
-          Select
+          Select<span className="sr-only">: {templateName}</span>
         </Link>
       </div>
     </div>

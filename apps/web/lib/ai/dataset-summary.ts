@@ -1,3 +1,4 @@
+import type { SuggestableTable } from '../templates/table-facts';
 import { mean, quantileSorted, sum } from 'd3';
 import { readMeasurement } from '../charts/limits';
 import type { ColumnProfile } from '../parser/types';
@@ -109,7 +110,8 @@ function describeQuality(columns: ColumnProfile[], numericColumns: NumericColumn
  * Describes a dataset with facts that are counted in it. It runs in the browser and uses no language
  * model, so it makes no claims about biology.
  */
-export function summarizeDataset(headers: string[], rows: unknown[][], columns: ColumnProfile[]): DatasetSummary {
+export function summarizeDataset(table: SuggestableTable): DatasetSummary {
+  const { headers, rows, columns } = table;
   const numericColumns = columns.flatMap((column, index): NumericColumn[] =>
     column.inferredType === 'numerical'
       ? [{ name: column.name, values: rows.map((row) => toNumber(row[index])), cells: rows.map((row) => row[index]) }]
@@ -124,6 +126,6 @@ export function summarizeDataset(headers: string[], rows: unknown[][], columns: 
       ...describeGroups(columns, rows),
       ...describeCorrelations(numericColumns),
     ],
-    suggestedFigures: getQuickRecommendations({ headers, rows, columns }),
+    suggestedFigures: getQuickRecommendations(table),
   };
 }

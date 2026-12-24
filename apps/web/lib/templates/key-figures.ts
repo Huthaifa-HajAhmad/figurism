@@ -1,8 +1,10 @@
 import { hasBothResults, readScoreGroups } from '../charts/roc';
 import { parseEvents } from '../charts/statistics';
-import { holdsLogarithms, readLabel, readNumber } from '../charts/values';
+import { readRatio } from '../charts/enrichment';
+import { holdsLogarithms, isPValueColumn, readLabel, readNumber } from '../charts/values';
 import { readMeasurement } from '../charts/limits';
-import type { TableFacts } from './table-facts';
+import { toWords } from './column-words';
+import { withRole, type TableFacts } from './table-facts';
 
 /**
  * Specialized figures need columns with a certain meaning. Their names were found already; these checks look at the values.
@@ -12,6 +14,8 @@ type Check = (facts: TableFacts, mappings: Record<string, string>) => string | n
 
 const read = ({ rows }: TableFacts, column: string) => rows.map((row) => readMeasurement(row[column])?.value ?? null).filter((value) => value !== null);
 const labels = ({ rows }: TableFacts, column: string) => rows.map((row) => readLabel(row[column])).filter((label) => label !== null);
+/** The rows that have a number in all of these columns, so a chart can draw them. */
+const countRows = ({ rows }: TableFacts, columns: string[]) => rows.filter((row) => columns.every((column) => readMeasurement(row[column]) !== null)).length;
 const isShare = (value: number) => value >= 0 && value <= 1;
 const isCount = (value: number) => Number.isInteger(value) && value > 0;
 const CHROMOSOME = /^(chr)?([1-9]|1\d|2[0-6]|x|y|xy|m|mt)$/i;
@@ -28,8 +32,9 @@ const survival: Check = (facts, { time, event }) => {
 
 const volcano: Check = (facts, { x, y }) => {
   const values = read(facts, y);
-  if (values.length === 0 || !(values.every(isShare) || (holdsLogarithms(y) && values.every((value) => value >= 0)))) return null;
-  return `"${x}" holds the change and "${y}" the p value of ${facts.rows.length} rows.`;
+  // A column named "y" with numbers below 1 can be anything.
+  if (values.length === 0 || !(isPValueColumn(y, values) || (holdsLogarithms(y) && values.every((value) => value >= 0)))) return null;
+  return `"${x}" holds the change and "${y}" the p-value of ${countRows(facts, [x, y])} rows.`;
 };
 
 const manhattan: Check = (facts, { chromosome, position, pvalue }) => {
@@ -38,7 +43,7 @@ const manhattan: Check = (facts, { chromosome, position, pvalue }) => {
   const values = read(facts, pvalue);
   if (!fits || !(values.every(isShare) || holdsLogarithms(pvalue))) return null;
   const count = new Set(names).size;
-  return `"${pvalue}" has ${values.length} p values at positions on ${count} ${count === 1 ? 'chromosome' : 'chromosomes'}.`;
+  return `"${pvalue}" has ${values.length} p-values at positions on ${count} ${count === 1 ? 'chromosome' : 'chromosomes'}.`;
 };
 
 const forest: Check = ({ rows }, { effect, ci_lower: lower, ci_upper: upper }) => {
@@ -49,30 +54,50 @@ const forest: Check = ({ rows }, { effect, ci_lower: lower, ci_upper: upper }) =
 
 const roc: Check = (facts, { fpr, tpr, score, outcome, group }) => {
   if (fpr && tpr) return [...read(facts, fpr), ...read(facts, tpr)].every(isShare) ? `"${fpr}" and "${tpr}" hold the rates of a ROC curve.` : null;
+  const known = parseEvents(facts.rows.map((row) => row[outcome])).filter((value) => value !== null).length;
+  if (known < 0.9 * labels(facts, outcome).length) return null;
   const groups = readScoreGroups(facts.rows, { score, outcome, group }).filter(hasBothResults);
   return groups.length > 0 ? `"${score}" is a number, and "${outcome}" says who has the event. A ROC curve shows how well the one tells the other.` : null;
 };
 
-const lollipop: Check = (facts, { pos, count }) => {
+/** A "position" can also be a place on a plate. Another column about the protein, or the name itself, makes it a place in a protein. */
+const isInProtein = ({ pos, count, ...others }: Record<string, string>) =>
+  Object.values(others).some(Boolean) || toWords(pos).some((word) => /^(aa|amino|residue|codon|protein)$/.test(word)) || toWords(count).some((word) => /^(mutations?|recurrence|variants?)$/.test(word));
+
+const lollipop: Check = (facts, mappings) => {
+  const { pos, count } = mappings;
   const [positions, counts] = [read(facts, pos), read(facts, count)];
-  return positions.length > 0 && positions.every(isCount) && counts.every(isCount) ? `"${count}" counts the changes at ${new Set(positions).size} positions in "${pos}".` : null;
+  return isInProtein(mappings) && positions.length > 0 && counts.length > 0 && positions.every(isCount) && counts.every(isCount) ? `"${count}" counts the changes at ${new Set(positions).size} positions in "${pos}".` : null;
 };
+
+/** The column marks a few rows and leaves the others empty or says "no". A row number and a body mass index do not. */
+function marksFirstPatient({ columns }: TableFacts, proband: string): boolean {
+  const { entries, filledCount } = columns.find(({ name }) => name === proband)!;
+  const hasMark = entries.some((entry) => !/^(0|no|n|false|f|-)$/i.test(entry));
+  return hasMark && entries.length <= 2 && (entries.length === 2 || filledCount === 1);
+}
 
 /** Sex and disease alone describe patients. Only a parent in the table, or the first patient of the family, makes them a family. */
 const pedigree: Check = (facts, { individualId, paternalId, maternalId, proband }) => {
   const names = labels(facts, individualId);
-  if (new Set(names).size < names.length) return null;
-  const parents = [paternalId, maternalId].filter((column) => column && labels(facts, column).some((name) => names.includes(name)));
+  const known = new Set(names);
+  if (known.size < names.length) return null;
+  const parents = [paternalId, maternalId].filter((column) => column && labels(facts, column).some((name) => known.has(name)));
   if (parents.length > 0) return `${parents.map((column) => `"${column}"`).join(' and ')} ${parents.length > 1 ? 'name' : 'names'} other rows of "${individualId}", so the rows are a family.`;
-  return proband ? `"${proband}" marks the first patient of a family.` : null;
+  return proband && marksFirstPatient(facts, proband) ? `"${proband}" marks the first patient of a family.` : null;
 };
 
-const embedding: Check = (facts, { dim1, dim2 }) => `"${dim1}" and "${dim2}" are the coordinates of ${facts.rows.length} samples or cells.`;
+const embedding: Check = (facts, { dim1, dim2 }) => {
+  const count = countRows(facts, [dim1, dim2]);
+  return count > 0 ? `"${dim1}" and "${dim2}" are the coordinates of ${count} samples or cells.` : null;
+};
 
-/** "name" and "odds_ratio" can be anything. Only the number of genes or the p-value makes them pathways. */
+/** "name" and "odds_ratio" can be anything. Only the number of genes or the p-value makes them pathways, and a confidence interval makes them effects of a study. */
 const enrichment: Check = (facts, { pathway, ratio, size, significance }) => {
   const names = labels(facts, pathway);
-  if (!(size || significance) || new Set(names).size < names.length) return null;
+  const ratios = facts.rows.filter((row) => readRatio(row[ratio]) !== null).length;
+  const hasInterval = withRole(facts, 'error').length >= 2;
+  if (!(size || significance) || hasInterval || new Set(names).size < names.length || ratios < 0.9 * names.length || ratios === 0) return null;
   return `"${pathway}" names ${names.length} pathways, with "${ratio}" and "${significance ?? size}" for each.`;
 };
 

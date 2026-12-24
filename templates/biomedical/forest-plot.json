@@ -40,7 +40,7 @@
   },
   "detectionRules": {
     "columnNameHints": {
-      "study": ["study", "trial", "author", "subgroup", "cohort"],
+      "study": ["study", "trial", "author", "subgroup", "cohort", "name", "variable", "factor", "predictor", "covariate", "term"],
       "effect": ["effect", "or", "hr", "rr", "odds_ratio", "hazard_ratio", "estimate"],
       "ci_lower": ["ci_lower", "lower", "lower_95", "ci_min", "ci95_low"],
       "ci_upper": ["ci_upper", "upper", "upper_95", "ci_max", "ci95_high"]

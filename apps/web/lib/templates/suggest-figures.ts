@@ -26,7 +26,7 @@ function suggestKeyFigures(facts: TableFacts, templates: TemplateConfig[]): Figu
     .sort((a, b) => Object.keys(b.mappings).length - Object.keys(a.mappings).length);
 }
 
-/** Several parts of a page ask for the same table, and a large one takes about a second. A changed table is always a new object. */
+/** Several parts of a page ask for the same table, and a large one takes a few seconds. A changed table is always a new object. */
 const known = new WeakMap<SuggestableTable, FigureSuggestion[]>();
 
 /**

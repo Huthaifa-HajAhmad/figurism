@@ -38,9 +38,10 @@ export function TemplateGallery() {
     // The suggested templates come first, then the ones that the user could also draw.
     const order = [...new Set([...suggested.map(({ template }) => template), ...possible])];
     const rankOf = (template: (typeof templates)[number]) => (order.includes(template) ? order.indexOf(template) : order.length);
-    return [...templates].sort((a, b) => rankOf(a) - rankOf(b)).map((template) => ({
-      template, isPossible: possible.includes(template), reason: suggested.find((figure) => figure.template === template)?.reason,
-    }));
+    return [...templates].sort((a, b) => rankOf(a) - rankOf(b)).map((template) => {
+      const found = suggested.find((figure) => figure.template === template);
+      return { template, isPossible: possible.includes(template), reason: found?.reason, mappings: found?.mappings };
+    });
   }, [templates, parsedData]);
 
   return (

@@ -2,8 +2,8 @@ import { ascending, deviation, pairs as neighbours, quantileSorted } from 'd3';
 import { toWords } from '../templates/column-words';
 import { comparisonColumns, groupNameOf, pairValues, readComparedGroups, type ComparedGroup } from './compared-groups';
 import { isLimit } from './limits';
-import { findSubjects, type SubjectFacts } from './subjects';
-import type { Row } from './values';
+import { findSubjects, nameKindOf, type SubjectFacts } from './subjects';
+import { readLabel, type Row } from './values';
 
 export interface GroupFact extends ComparedGroup {
   /** Values that lie far from the others. Strongly skewed data has them too. */
@@ -51,6 +51,17 @@ const findFarDifferences = (groups: ComparedGroup[]) => neighbours(groups).flatM
   return findFarValues(first.map((value, i) => second[i] - value));
 });
 
+/** The other columns that can name subjects. A table can have hundreds of columns with measurements, and their first value shows it. */
+function columnsOfNames(data: Row[], used: string[]): string[] {
+  const columns = new Set<string>();
+  for (const row of data) for (const column in row) columns.add(column);
+  const holdsNames = (column: string) => {
+    const first = data.find((row) => readLabel(row[column]) !== null);
+    return first !== undefined && !Number.isFinite(Number(readLabel(first[column])));
+  };
+  return [...columns].filter((column) => !used.includes(column) && (nameKindOf(column) !== null || holdsNames(column)));
+}
+
 /** Reads the facts that decide which test fits. null when the chart compares no groups or a column is missing. */
 export function readGroupFacts(templateId: string, data: Row[], mappings: Record<string, string>): GroupFacts | null {
   const columns = comparisonColumns(templateId, mappings);
@@ -59,9 +70,8 @@ export function readGroupFacts(templateId: string, data: Row[], mappings: Record
   const groups = readComparedGroups(data, columns);
   const limitedNames = data.filter((row) => isLimit(row[value])).map((row) => groupNameOf(row, names)).filter((name) => name !== null);
   const areTimePoints = names.length === 1 && groups.length > 0 && groups.every(({ name }) => isTimePoint(name));
-  const others = [...new Set(data.flatMap(Object.keys))].filter((column) => !Object.values(mappings).includes(column));
   const readWith = (column: string) => readComparedGroups(data, columns, column);
-  const subjects = groups.length > 1 ? findSubjects(others, readWith, areTimePoints) : null;
+  const subjects = groups.length > 1 ? findSubjects(columnsOfNames(data, Object.values(mappings)), readWith, areTimePoints) : null;
   return {
     groups: groups.map((group) => ({
       ...group,

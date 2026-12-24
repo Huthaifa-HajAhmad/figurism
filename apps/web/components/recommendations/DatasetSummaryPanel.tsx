@@ -26,7 +26,7 @@ function SummaryContent() {
   const { parsedData } = useDataStore();
   const { selectTemplate } = useTemplateStore();
   const summary = useMemo(
-    () => parsedData && summarizeDataset(parsedData.headers, parsedData.rows, parsedData.columns),
+    () => parsedData && summarizeDataset(parsedData),
     [parsedData]
   );
 

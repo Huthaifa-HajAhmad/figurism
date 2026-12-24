@@ -12,6 +12,8 @@ interface TemplateCardProps {
   template: TemplateConfig;
   /** Why the figure fits the open table. Only for suggested figures. */
   reason?: string;
+  /** The columns that the reason names. The figure then uses them. */
+  mappings?: Record<string, string>;
   /** True when the open table has columns of the right type. */
   isPossible?: boolean;
 }
@@ -26,14 +28,14 @@ const ICONS: Record<string, React.ReactNode> = {
   'heatmap': <Table className="w-5 h-5" />,
 };
 
-export function TemplateCard({ template, reason, isPossible }: TemplateCardProps) {
+export function TemplateCard({ template, reason, mappings, isPossible }: TemplateCardProps) {
   const router = useRouter();
   const { selectTemplate, selectedTemplateId } = useTemplateStore();
   
   const isSelected = selectedTemplateId === template.id;
 
   const handleSelect = () => {
-    selectTemplate(template);
+    selectTemplate(template, mappings);
     router.push('/editor');
   };
 
@@ -60,7 +62,7 @@ export function TemplateCard({ template, reason, isPossible }: TemplateCardProps
 
       {(reason || isPossible) && (
         <div className="mt-3 space-y-1">
-          <Badge tone={reason ? 'success' : 'warning'}>{reason ? 'Good fit for your data' : 'Possible with your data'}</Badge>
+          <Badge tone={reason ? 'success' : 'neutral'}>{reason ? 'Good fit for your data' : 'Possible with your data'}</Badge>
           {reason && <p className="text-xs text-text-secondary">{reason}</p>}
         </div>
       )}

@@ -53,6 +53,25 @@ describe('the reason', () => {
     expect(reasonFor('patients before and after a treatment')).toContain('The same 12 entries of "patient_id" are in every group');
   });
 
+  const reasonOf = (rows: Row[], id: string) => suggest(rows).find(({ template }) => template.id === id)!.reason;
+
+  it('counts the points of each line when they are not the same', () => {
+    const rows = [['Control', 5], ['Drug', 3]].flatMap(([arm, count]) => Array.from({ length: Number(count) }, (_, i) => ({ arm, day: i * 7, weight: 20.5 + i })));
+    expect(reasonOf(rows, 'line-chart')).toBe('"day" has 3 to 5 points in time for each of the 2 entries of "arm".');
+  });
+
+  it('counts the pairs of a grid that have a value', () => {
+    const rows = Array.from({ length: 16 }, (_, i) => ({ gene: `G${Math.floor(i / 4)}`, sample: `S${i % 4}`, expression: i % 3 === 0 ? '' : i + 0.5 }));
+    expect(reasonOf(rows, 'heatmap')).toBe('"expression" has values for 10 of the 16 pairs of "gene" (4) and "sample" (4).');
+  });
+
+  it('counts only the rows that a figure can draw', () => {
+    const genes = Array.from({ length: 10 }, (_, i) => ({ gene: `G${i}`, log2FoldChange: i < 4 ? '' : i - 6.5, padj: i < 4 ? '' : i / 100 }));
+    expect(reasonOf(genes, 'volcano-plot')).toBe('"log2FoldChange" holds the change and "padj" the p-value of 6 rows.');
+    const samples = Array.from({ length: 10 }, (_, i) => ({ sample: `S${i}`, PC1: i < 2 ? '' : i * 1.5, PC2: 3.5 - i }));
+    expect(reasonOf(samples, 'embedding-plot')).toBe('"PC1" and "PC2" are the coordinates of 8 samples or cells.');
+  });
+
   it('is different for every suggested figure', () => {
     for (const { rows } of EXAMPLE_TABLES) {
       const reasons = suggest(rows).map(({ reason }) => reason);
@@ -124,6 +143,7 @@ describe('names that promise more than the values hold', () => {
     ['chromosomes that do not exist', 'manhattan-plot', [1, 2, 3].map((i) => ({ chr: `plate ${i}`, position: i, pvalue: 0.1 }))],
     ['p values above 1', 'volcano-plot', [1, 2, 3].map((i) => ({ gene: `G${i}`, log2fc: i - 2, pvalue: i * 40 }))],
     ['a family without parents', 'pedigree-tree', [1, 2, 3].map((i) => ({ id: `P${i}`, sex: i % 2 ? 'M' : 'F', affected: i % 2 }))],
+    ['an overlap that lists genes', 'enrichment-dot-plot', [1, 2, 3].map((i) => ({ pathway: `Repair ${i}`, overlap: 'BRCA1, TP53', count: i + 9, padj: i / 100 }))],
     ['positions with fractions', 'mutation-lollipop', [1.5, 2.5, 3.5].map((pos) => ({ pos, count: 2 }))],
     ['rates above 1', 'roc-curve', [1, 2, 3].map((i) => ({ sensitivity: i * 30, fpr: i * 10 }))],
   ])('%s: no %s', (_name, id, rows) => {
@@ -134,6 +154,16 @@ describe('names that promise more than the values hold', () => {
 it('suggests a family tree for a family drawing', () => {
   const [first] = suggestFigures({ headers: ['a'], rows: [[1]], columns: [], canvasData: { nodes: [], edges: [] } as never });
   expect(first.template.id).toBe('pedigree-tree');
+});
+
+it('is fast for a table with many columns', () => {
+  const headers = ['group', ...Array.from({ length: 599 }, (_, c) => `gene_${c}`)];
+  const rows = Array.from({ length: 2000 }, (_, i) => headers.map((_, c) => (c === 0 ? `Group ${i % 10}` : ((i * 31 + c * 17) % 997) / 7)));
+  const table = { headers, rows, columns: inferColumnTypes(headers, rows) };
+  const start = performance.now();
+  expect(suggestFigures(table).length).toBeGreaterThan(0);
+  // It took 20 seconds when every column was compared with every group. The limit leaves room for a slow computer.
+  expect(performance.now() - start).toBeLessThan(6000);
 });
 
 it('suggests nothing without data', () => {
