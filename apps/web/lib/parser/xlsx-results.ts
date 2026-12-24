@@ -16,7 +16,9 @@ function findCellsWithoutResult(sheetXml: string): string[] {
   const found: string[] = [];
   for (const [, attributes, content] of sheetXml.matchAll(/<c ([^>]*)(?<!\/)>([\s\S]*?)<\/c>/g)) {
     const isError = /\bt="e"/.test(attributes);
-    const hasNoResult = /<f[ >/]/.test(content) && !/<v>[^<]/.test(content) && !/\bt="str"/.test(attributes);
+    // A text formula can have an empty text as its result. It then has an empty place for it.
+    const isEmptyText = /\bt="str"/.test(attributes) && /<v[ >/]/.test(content);
+    const hasNoResult = /<f[ >/]/.test(content) && !/<v>[^<]/.test(content) && !isEmptyText;
     if (isError || hasNoResult) found.push(/\br="([^"]*)"/.exec(attributes)?.[1] ?? '?');
   }
   return found;

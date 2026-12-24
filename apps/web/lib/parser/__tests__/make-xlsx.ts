@@ -1,17 +1,18 @@
 import { strToU8, zipSync } from 'fflate';
 
 /** The number formats of the test files. A cell uses the position in this list as its style. */
-const FORMAT_IDS = { general: 0, date: 14, dayMonth: 16, dateTime: 22, time: 21, duration: 46 };
+const FORMAT_IDS = { general: 0, date: 14, dayMonth: 16, dateTime: 22, time: 21, duration: 46, ownDayMonth: 164, ownDate: 165 };
 type Format = keyof typeof FORMAT_IDS;
 
 /** Excel stores a date as the number of days since 30 December 1899, plus a format that shows it as a date. */
-export type Cell = string | number | boolean | null | { serial: number; format: Format } | { formula: string; error?: string };
+export type Cell = string | number | boolean | null | { serial: number; format: Format } | { formula: string; error?: string; isText?: boolean; isEmptyText?: boolean };
 
 function cellXml(cell: Cell, address: string): string {
   if (cell === null) return '';
   if (typeof cell === 'string') return `<c r="${address}" t="inlineStr"><is><t>${cell}</t></is></c>`;
   if (typeof cell === 'number') return `<c r="${address}"><v>${cell}</v></c>`;
   if (typeof cell === 'boolean') return `<c r="${address}" t="b"><v>${Number(cell)}</v></c>`;
+  if ('formula' in cell && cell.isText) return `<c r="${address}" t="str"><f>${cell.formula}</f>${cell.isEmptyText ? '<v></v>' : ''}</c>`;
   if ('formula' in cell) {
     const [type, value] = cell.error ? [' t="e"', `<v>${cell.error}</v>`] : ['', '<v></v>'];
     return `<c r="${address}"${type}><f>${cell.formula}</f>${value}</c>`;
@@ -61,7 +62,7 @@ export function makeXlsx(sheets: Record<string, Cell[][]>, extras: Extras = {}):
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageRels}">${names
       .map((_, i) => `<Relationship Id="rId${i + 1}" Type="${office}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`)
       .join('')}<Relationship Id="rId99" Type="${office}/styles" Target="styles.xml"/></Relationships>`,
-    'xl/styles.xml': `<styleSheet xmlns="${main}"><cellXfs>${Object.values(FORMAT_IDS)
+    'xl/styles.xml': `<styleSheet xmlns="${main}"><numFmts><numFmt numFmtId="164" formatCode="d\\-mmm"/><numFmt numFmtId="165" formatCode="d\\-mmm\\-yyyy"/></numFmts><cellXfs>${Object.values(FORMAT_IDS)
       .map((id) => `<xf numFmtId="${id}" applyNumberFormat="1"/>`)
       .join('')}</cellXfs></styleSheet>`,
   };

@@ -175,7 +175,9 @@ export function parseEvents(values: unknown[]): (boolean | null)[] {
       const number = readNumber(value);
       return number === 2 ? true : number === 1 ? false : null;
     }
-    const text = String(value ?? '').trim().toLowerCase().replace(/^([01]):.*$/, '$1');
+    const [, code, word] = /^(?:(\d):)?([\s\S]*)$/.exec(String(value ?? '').trim().toLowerCase())!;
+    // The word is clearer than the number, because the numbers have two codings.
+    const text = code && !EVENT_WORDS.test(word) && !CENSORED_WORDS.test(word) ? code : word;
     if (EVENT_WORDS.test(text)) return true;
     return CENSORED_WORDS.test(text) ? false : null;
   });

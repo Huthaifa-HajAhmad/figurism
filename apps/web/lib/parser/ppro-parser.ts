@@ -1,5 +1,5 @@
 import { computeAutoLayout } from '@/components/charts/pedigree/auto-layout';
-import { readSex } from '@/components/charts/pedigree/clinical-values';
+import { readSex, readYesNo } from '@/components/charts/pedigree/clinical-values';
 import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation } from '@/components/charts/pedigree/types';
 import { keepDrawnParts } from './ppro-drawing';
 
@@ -52,6 +52,18 @@ export function isPproObject(obj: unknown): boolean {
   return false;
 }
 
+/** The entries of a list. Files made by hand can hold empty entries, or no list at all. */
+const listOf = <Entry extends object>(list: unknown): Entry[] =>
+  Array.isArray(list) ? list.filter((entry) => typeof entry === 'object' && entry !== null) : [];
+
+const FLAGS = ['affected', 'carrier', 'deceased', 'proband'] as const;
+
+/** Some programs write "false" or "no" as a text, or the name of the flag for yes. */
+function readFlags(node: PproNode): PproNode {
+  const flags = FLAGS.map((flag) => [flag, readYesNo(node[flag]) || String(node[flag] ?? '').toLowerCase() === flag]);
+  return { ...node, ...Object.fromEntries(flags) };
+}
+
 /**
  * Parses a .ppro JSON string or object into normalized tabular rows and node/edge graphs
  * with resolved parentage (paternalId, maternalId), couple relations, and generation tiers.
@@ -87,14 +99,14 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
   }
 
   const canvasData = data.pedigree?.canvas_data || data.canvas_data || { nodes: [], edges: [] };
-  const rawNodes: PproNode[] = Array.isArray(canvasData.nodes) ? canvasData.nodes : [];
-  const edges: PproEdge[] = Array.isArray(canvasData.edges) ? canvasData.edges : [];
+  const rawNodes = listOf<PproNode>(canvasData.nodes).map(readFlags);
+  const edges = listOf<PproEdge>(canvasData.edges);
   const title = data.pedigree?.title || 'Pedigree PRO Family';
 
   // Build node lookup map
   const nodeMap = new Map<string, PproNode>();
   rawNodes.forEach((node) => {
-    nodeMap.set(node.id, { ...node });
+    nodeMap.set(node.id, node);
   });
 
   // Resolve parent-child and couple edges
@@ -226,10 +238,10 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
       node.paternalId || '',
       node.maternalId || '',
       readSex(node.sex || node.type),
-      Boolean(node.affected),
-      Boolean(node.carrier),
-      Boolean(node.deceased),
-      Boolean(node.proband),
+      node.affected,
+      node.carrier,
+      node.deceased,
+      node.proband,
       genotype || '',
       node.age !== undefined ? String(node.age) : '',
       node.condition || '',
@@ -250,7 +262,8 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
 
   // A file made by hand or by another tool may have no positions. Those people would all be
   // drawn on top of each other, so the layout is calculated from the family relations.
-  const hasPositions = nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y));
+  const areApart = nodes.length < 2 || new Set(nodes.map(({ x, y }) => `${x},${y}`)).size > 1;
+  const hasPositions = areApart && nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y));
   const layout = hasPositions
     ? { nodes: drawableNodes, edges: drawableEdges }
     : computeAutoLayout(drawableNodes, drawableEdges);

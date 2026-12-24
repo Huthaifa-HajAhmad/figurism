@@ -1,5 +1,6 @@
 import readExcelFile, { type Cell, type DetailedSheet } from 'read-excel-file/universal-single-thread';
 import type { ParsedData, ParseError } from './types';
+import { describeRenamed } from './column-names';
 import { inferColumnTypes } from './column-inference';
 import { inspectWorkbook, RefusedFileError, type SheetFacts } from './xlsx-facts';
 import { checkResults, listCells } from './xlsx-results';
@@ -60,6 +61,14 @@ const createCellReader = (uses1904: boolean): ReadCell => (cell) => {
   return cell.value instanceof Date ? dateText(cell.value, cell, uses1904) : cell.value;
 };
 
+/** True for a date that Excel shows without a year or without a day, such as "2-Sep" or "Sep-24". */
+function isShortDate({ cell }: PlacedCell): boolean {
+  if (SHORT_DATE_FORMATS.includes(cell?.formatId ?? 0)) return true;
+  // A format can hold a language in brackets, and fixed words in quotation marks.
+  const format = (cell?.format ?? '').toLowerCase().replace(/\[[^\]]*\]|"[^"]*"/g, '');
+  return /m/.test(format) && /d/.test(format) !== /y/.test(format);
+}
+
 /**
  * Excel turns some names and ranges into dates while the user types, for example the gene SEPT2 or the range 1-2.
  * The original text is lost, so it cannot be restored here. Two signs show that it may have happened:
@@ -69,14 +78,17 @@ function findSuspiciousDates(cells: PlacedCell[]): PlacedCell[] {
   const filled = cells.filter(({ cell }) => cell && cell.value !== null);
   const dates = filled.filter(({ cell }) => cell?.value instanceof Date);
   if (dates.length < filled.length) return dates;
-  return dates.filter(({ cell }) => SHORT_DATE_FORMATS.includes(cell?.formatId ?? 0));
+  return dates.filter(isShortDate);
 }
 
 function checkDates(name: string, cells: PlacedCell[], cellValue: ReadCell): ParseError[] {
-  const dates = findSuspiciousDates(cells);
+  return describeDates(`Column "${name}"`, findSuspiciousDates(cells), cellValue);
+}
+
+function describeDates(place: string, dates: PlacedCell[], cellValue: ReadCell): ParseError[] {
   if (dates.length === 0) return [];
   const message =
-    `Column "${name}": Excel stored ${listCells(dates.map(cellAddress))} as a date (${cellValue(dates[0].cell)}). ` +
+    `${place}: Excel stored ${listCells(dates.map(cellAddress))} as a date (${cellValue(dates[0].cell)}). ` +
     'Excel does this to some gene names and ranges. The values were not changed back. If they are wrong, correct them in the file.';
   return [{ row: -1, message }];
 }
@@ -101,10 +113,7 @@ function nameColumns(titles: (string | null)[]): { headers: string[]; parseError
       message: `Some columns have no name in the first row. They are now called ${unnamed.join(', ')}. If the table starts lower, delete the rows above it.`,
     });
   }
-  if (repeated.length > 0) {
-    parseErrors.push({ row: -1, message: `Some column names are used more than once. The later ones are now called ${repeated.join(', ')}.` });
-  }
-  return { headers, parseErrors };
+  return { headers, parseErrors: [...parseErrors, ...describeRenamed(repeated)] };
 }
 
 /** Says what the user sees differently in Excel. */
@@ -140,6 +149,9 @@ function readSheet({ sheet, cells }: DetailedSheet, fileName: string, cellValue:
   const { headers, parseErrors } = nameColumns(titles);
   const rows = dataRows.map(({ row }) => columns.map((column) => cellValue(row[column] ?? null)));
 
+  const titleCells = columns.map((column) => ({ row: titleRow.index, column, cell: titleRow.row[column] ?? null }));
+  // Full dates are usual names for the columns of a study over time.
+  parseErrors.push(...describeDates('Column names', titleCells.filter((title) => title.cell?.value instanceof Date && isShortDate(title)), cellValue));
   columns.forEach((column, position) => {
     const placed = dataRows.map(({ row, index }) => ({ row: index, column, cell: row[column] ?? null }));
     parseErrors.push(...checkDates(headers[position], placed, cellValue));

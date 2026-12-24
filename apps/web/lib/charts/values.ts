@@ -46,6 +46,8 @@ export function holdsLogarithms(name: string): boolean {
 /** Names of p-values that are corrected for many tests, such as "padj", "q_value", "FDR_BH" or "Bonferroni". */
 export function isCorrectedPValue(name: string): boolean {
   const words = toWords(name);
+  // A "q_score" is the quality of a read.
+  if (words.some((word) => /^(score|quality|phred|cutoff|threshold|filter)$/.test(word))) return false;
   // "adjusted" alone is not enough: "adjusted_mean" is not a p-value.
   const isPValue = words.some((word) => /^p(val(ue)?)?$/.test(word));
   return words.some((word) => /^(padj(ust(ed)?)?|q|qval(ue)?|fdr|bh|bonferroni|holm)$/.test(word) || (isPValue && /^(adj(ust(ed)?)?|corrected)$/.test(word)));

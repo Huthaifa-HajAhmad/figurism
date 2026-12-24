@@ -100,6 +100,10 @@ describe('parseEvents', () => {
     [[true, false], [true, false]],
     [['Died', 'alive', 'censored', 'Dead'], [true, false, false, true]],
     [['1:DECEASED', '0:LIVING'], [true, false]],
+    // The word is clear, and the number can have another coding.
+    [['1:ALIVE', '2:DECEASED'], [false, true]],
+    [['1:LIVING', '0:DECEASED'], [false, true]],
+    [['1:Recurred', '0:DiseaseFree', '2:Unknown'], [true, false, null]],
     [['yes', 'no', '', null, 'unclear'], [true, false, null, null, null]],
   ])('reads %j', (values, expected) => {
     expect(parseEvents(values)).toEqual(expected);
