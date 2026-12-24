@@ -12,6 +12,7 @@ describe('assembleCompositeSvg', () => {
     slot0.setAttribute('data-slot-index', '0');
     const svg0 = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg0.setAttribute('data-figure', 'true');
+    svg0.setAttribute('aria-label', 'Scatter plot with 4 points.');
     const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     circle.setAttribute('cx', '50');
     circle.setAttribute('cy', '50');
@@ -64,6 +65,8 @@ describe('assembleCompositeSvg', () => {
     expect(compositeSvg.tagName.toLowerCase()).toBe('svg');
     expect(compositeSvg.getAttribute('width')).toBe('600');
     expect(compositeSvg.getAttribute('height')).toBe('300');
+
+    expect(compositeSvg.getAttribute('aria-label')).toBe('A: Scatter plot with 4 points.');
 
     // Should contain 2 panel groups
     const groups = compositeSvg.querySelectorAll('g');
