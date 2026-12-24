@@ -2,7 +2,8 @@ import * as d3 from "d3";
 import { BODY_FONT, TITLE_FONT } from "@/lib/charts/fonts";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { EditorStyles } from "@/lib/figures/types";
-import { breakIntoLines, NOTE_LINE } from "./chart-notes";
+import { legendRoom, placeAbove, placeBeside, SMALLEST_PLOT, type LegendItem, type LegendPlace } from "./chart-legend";
+import { breakIntoLines, NOTE_LINE, textWidth } from "./chart-notes";
 
 /**
  * The parts that charts share around the data: margins, axes, titles, limits and messages.
@@ -31,11 +32,8 @@ export interface Frame {
   margin: { top: number; right: number; bottom: number; left: number };
   /** The space for the figure title, at the top. Notes and other marks between the title and the plot come below it. */
   titleHeight: number;
-}
-
-/** A rough width of text in pixels. The browser can only measure text that is already on screen. */
-export function textWidth(texts: string[], fontSize = 11): number {
-  return (d3.max(texts, (text) => text.length) ?? 0) * fontSize * 0.6;
+  /** The place of each legend item, inside "g". drawLegend uses it. */
+  legend: LegendPlace[];
 }
 
 /** Tilts category names that are too long to stand next to each other. */
@@ -55,6 +53,8 @@ interface NeededSpace {
   bottom?: number;
   /** Short explanations above the plot, for example which error the bars show. Empty texts are skipped. */
   notes?: string[];
+  /** The names and colours of the groups. The legend stands on the right side, or above the plot when there is too little room. */
+  legend?: LegendItem[];
 }
 
 /**
@@ -74,18 +74,27 @@ export function createFrame(
     bottom: Math.max(styles?.marginBottom ?? 55, needed.bottom ?? 0),
     left: Math.max(styles?.marginLeft ?? 65, needed.left ?? 0),
   };
+  const legend = needed.legend ?? [];
+  const roomBeside = legendRoom(legend, size.width, margin.left);
+  margin.right = Math.max(margin.right, roomBeside);
   // Long labels in a small thumbnail must not use up the whole chart.
-  const innerWidth = Math.max(size.width * 0.3, size.width - margin.left - margin.right);
+  const innerWidth = Math.max(size.width * SMALLEST_PLOT, size.width - margin.left - margin.right);
   margin.left = Math.min(margin.left, size.width - innerWidth);
   const notes = (needed.notes ?? []).filter(Boolean).map((text) => ({ text, lines: breakIntoLines(text, margin.left + innerWidth - 8) }));
   // One line fits between the title and the plot. More lines move the plot down.
   margin.top += Math.max(0, notes.flatMap(({ lines }) => lines).length - 1) * NOTE_LINE;
+  const above = roomBeside === 0 ? placeAbove(legend, size.width) : { places: [], height: 0 };
+  margin.top += above.height;
+  const innerHeight = Math.max(20, size.height - margin.top - margin.bottom);
   const frame = {
     g: svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`),
     innerWidth,
-    innerHeight: Math.max(20, size.height - margin.top - margin.bottom),
+    innerHeight,
     margin,
     titleHeight,
+    legend: roomBeside > 0
+      ? placeBeside(legend, innerWidth, innerHeight + margin.bottom)
+      : above.places.map((place) => ({ ...place, x: place.x - margin.left, y: place.y - above.height })),
   };
   drawNotes(frame, notes, styles);
   return frame;
@@ -184,16 +193,22 @@ export function drawYAxis(frame: Frame, axis: d3.Axis<any>, title: string, style
     .attr("font-size", styles?.yTickFontSize || 11)
     .attr("fill", styles?.yTickColor || "#4B5563");
 
+  const text = styles?.yAxisTitle || title;
+  const fontSize = styles?.yAxisFontSize || 12;
+  // A title that is longer than the plot is high goes further down, not up into the legend and the notes.
+  const half = textWidth([text], fontSize) / 2;
+  const middle = Math.max(innerHeight / 2, Math.min(half, innerHeight + margin.bottom - half));
+
   g.append("text")
     .attr("transform", "rotate(-90)")
-    .attr("x", -innerHeight / 2)
+    .attr("x", -middle)
     .attr("y", -margin.left + 16)
     .attr("text-anchor", "middle")
     .attr("font-family", styles?.fontFamily || BODY_FONT)
-    .attr("font-size", styles?.yAxisFontSize || 12)
+    .attr("font-size", fontSize)
     .attr("font-weight", "600")
     .attr("fill", styles?.yAxisColor || "#374151")
-    .text(styles?.yAxisTitle || title);
+    .text(text);
 }
 
 /** Draws the figure title and the panel letter, for example "(A)". */
@@ -252,25 +267,6 @@ export function drawLimit(g: Group, from: [number, number], to: [number, number]
     .attr("stroke", color)
     .attr("stroke-dasharray", "4,4");
 }
-
-/** Lists the groups with their colours, to the right of the plot. */
-export function drawLegend({ g, innerWidth }: Frame, items: { label: string; color: string }[], styles?: EditorStyles) {
-  items.forEach(({ label, color }, index) => {
-    const item = g.append("g").attr("class", "legend-item").attr("transform", `translate(${innerWidth + 12},${index * 18 + 8})`);
-    item.append("line").attr("x2", 14).attr("stroke", color).attr("stroke-width", 3);
-    item
-      .append("text")
-      .attr("x", 19)
-      .attr("y", 4)
-      .attr("font-family", styles?.fontFamily || BODY_FONT)
-      .attr("font-size", 11)
-      .attr("fill", "#374151")
-      .text(label);
-  });
-}
-
-/** The space that drawLegend needs on the right side. */
-export const legendWidth = (labels: string[]) => 36 + textWidth(labels);
 
 /** Replaces the chart with an explanation. An empty or wrong chart would leave the user guessing. */
 export function drawMessage(svg: Svg, size: { width: number; height: number }, message: string) {

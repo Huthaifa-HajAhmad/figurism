@@ -5,9 +5,8 @@ import * as d3 from "d3";
 import { createXReader, findXKind, readLinePoints, type Point, type XKind } from "@/lib/charts/line-points";
 import { pickColumn, readLabel, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import {
-  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth,
-} from "../chart-frame";
+import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor } from "../chart-frame";
+import { drawLegend } from "../chart-legend";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -48,7 +47,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const isAveraged = d3.sum(lines, (line) => line.points.length) < points.length;
   const legend = styles?.groupColors ? [] : lines.filter((line) => line.label);
 
-  const frame = createFrame(svg, size, styles, { right: legend.length ? legendWidth(legend.map((l) => l.label)) : 0, notes });
+  const frame = createFrame(svg, size, styles, { legend, notes });
   const { g, innerWidth, innerHeight } = frame;
   const x = createXScale(kind, points, innerWidth);
   const drawn = lines.flatMap((line) => line.points);
@@ -79,7 +78,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("r", 2.5)
       .attr("fill", line.color);
   }
-  drawLegend(frame, legend, styles);
+  drawLegend(frame, styles);
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: drawn, xKey: "x", yKey: "y" });
   drawTitles(svg, frame, size.width, styles, config);
 };

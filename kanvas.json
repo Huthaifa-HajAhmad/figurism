@@ -350,7 +350,7 @@
     {
       "id": "FG-10",
       "title": "Keep the legend of a survival curve inside a one-column figure",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T11:10:08Z",
       "by": "claude-code",
@@ -360,6 +360,11 @@
           "at": "2026-12-24T11:25:15Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:03:48Z",
+          "by": "claude-code",
+          "text": "A legend that does not fit beside the plot now stands above it, over the whole width, so long group names are complete at 83 to 89 mm. This holds for all seven charts with a legend. In the survival curve, long names in the table of numbers at risk stand above their numbers, and the log-rank result gets several lines. 900 tests pass; six one-column figures checked as pictures."
         }
       ],
       "started": {

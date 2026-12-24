@@ -6,9 +6,8 @@ import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
 import { pickColumn, readLabel } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import {
-  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, legendWidth,
-} from "../chart-frame";
+import { createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor } from "../chart-frame";
+import { drawLegend } from "../chart-legend";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -32,7 +31,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const legend = styles?.groupColors ? [] : groups.filter((label) => label).map((label) => ({ label, color: color.get(label)! }));
 
   const frame = createFrame(svg, size, styles, {
-    right: legend.length ? legendWidth(groups) : 0,
+    legend,
     notes: [describeUnusableRows(data.length - rows.length, [xKey, yKey]), describeLimits(rows, [xKey, yKey], "drawn")],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -52,7 +51,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("opacity", styles?.pointOpacity ?? 0.8);
 
   drawUserLimits(frame, styles, { x, y });
-  drawLegend(frame, legend, styles);
+  drawLegend(frame, styles);
   renderAnnotations(g, annotations, {
     xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey, yKey, labelKey: pickColumn(points, config?.mappings?.label, ["label"]),
   });

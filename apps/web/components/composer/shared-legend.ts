@@ -1,4 +1,4 @@
-import { textWidth } from "@/components/charts/chart-frame";
+import { textWidth } from "@/components/charts/chart-notes";
 import { chartGroups } from "@/lib/charts/groups";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { CompositePanelSlot } from "@/lib/figures/types";

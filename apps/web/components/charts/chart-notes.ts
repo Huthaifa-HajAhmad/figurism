@@ -1,15 +1,21 @@
+import { max } from "d3";
 import type { ChartText } from "./chart-description";
 
 /** The height of one line of a note, and a careful guess of the width of one letter, in pixels. */
 export const NOTE_LINE = 12;
 const LETTER_WIDTH = 6;
 
+/** A rough width of text in pixels. The browser can only measure text that is already on screen. */
+export function textWidth(texts: string[], fontSize = 11): number {
+  return (max(texts, (text) => text.length) ?? 0) * fontSize * 0.6;
+}
+
 /** Breaks a text into lines between its words. SVG text has no line breaks of its own. */
-export function breakIntoLines(text: string, width: number): string[] {
+export function breakIntoLines(text: string, width: number, letterWidth = LETTER_WIDTH): string[] {
   const lines: string[] = [];
   for (const word of text.split(" ")) {
     const longer = lines.length > 0 ? `${lines[lines.length - 1]} ${word}` : word;
-    if (lines.length === 0 || longer.length * LETTER_WIDTH > width) lines.push(word);
+    if (lines.length === 0 || longer.length * letterWidth > width) lines.push(word);
     else lines[lines.length - 1] = longer;
   }
   return lines;
