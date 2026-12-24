@@ -53,6 +53,7 @@ export function XAxisPanel({ styles, updateStyles }: AxisPanelProps) {
       <PanelHeader title="X Axis">Horizontal</PanelHeader>
       <TextField
         label="Custom Title"
+        name="xAxisTitle"
         value={styles.xAxisTitle || ''}
         placeholder="e.g. Log2 Fold Change"
         onChange={(xAxisTitle) => updateStyles({ xAxisTitle })}
@@ -83,6 +84,7 @@ export function YAxisPanel({ styles, updateStyles }: AxisPanelProps) {
       <PanelHeader title="Y Axis">Vertical</PanelHeader>
       <TextField
         label="Custom Title"
+        name="yAxisTitle"
         value={styles.yAxisTitle || ''}
         placeholder="e.g. -Log10 P-Value"
         onChange={(yAxisTitle) => updateStyles({ yAxisTitle })}

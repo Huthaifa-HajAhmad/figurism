@@ -17,6 +17,7 @@ export function figureDestinations(
   const nameColumn = [...columnRoles(editor.template, editor.mappings)].find(([, { kind }]) => kind === 'name')?.[0];
   return [
     { name: 'Table', detail: 'Tool', go: () => toggle('table') },
+    { name: 'Fixes', detail: 'Tool', go: () => toggle('fixes') },
     { name: 'Settings', detail: 'Tool', go: () => toggle('settings') },
     { name: 'Focus', detail: 'Tool', go: toggleFocus },
     ...editorParts(editor.chartType).map(({ id, content }) => ({ name: content, detail: 'Settings', go: () => showPart(id) })),

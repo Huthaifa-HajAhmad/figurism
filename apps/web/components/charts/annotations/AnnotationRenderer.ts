@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
+import { connectName } from "../movable-parts";
 import { 
   FigureAnnotation, 
   SignificanceBracketAnnotation, 
@@ -197,7 +198,7 @@ function renderCallout(
   const textAnchor = dx >= 0 ? "start" : "end";
   const textOffset = dx >= 0 ? 5 : -5;
 
-  calloutGroup
+  const name = calloutGroup
     .append("text")
     .attr("x", lx + textOffset)
     .attr("y", ly + 3.5)
@@ -207,6 +208,7 @@ function renderCallout(
     .attr("font-weight", "600")
     .attr("fill", "#111827")
     .text(labelText);
+  connectName(name, { owner: { pin: ann.id }, point: [cx, cy] });
 }
 
 function renderText(

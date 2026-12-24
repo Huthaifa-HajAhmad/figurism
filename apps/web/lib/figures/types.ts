@@ -84,6 +84,11 @@ export interface EditorStyles {
   thresholdX?: number; // e.g. 1.0 for 2-fold change
   thresholdColor?: string;
   showThresholds?: boolean;
+  /**
+   * Where the user moved the names that the chart writes itself, such as gene names. In pixels, from the point
+   * to the middle of the name.
+   */
+  nameOffsets?: Record<string, [x: number, y: number]>;
 
   // Margins
   marginTop?: number;

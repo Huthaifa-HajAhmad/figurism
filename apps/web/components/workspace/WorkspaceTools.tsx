@@ -9,20 +9,20 @@ import { useWorkspaceKeys } from './useWorkspaceKeys';
 
 interface WorkspaceToolsProps {
   workspace: Workspace;
-  /** The tool that only this page has. */
-  ownTool: DockTool;
+  /** The tools that only this page has. */
+  ownTools: DockTool[];
   /** Called when "Go to" opens, because the list can be long. */
   findDestinations: () => Destination[];
 }
 
 /** The dock, the keys that do the same, and "Go to". */
-export function WorkspaceTools({ workspace, ownTool, findDestinations }: WorkspaceToolsProps) {
+export function WorkspaceTools({ workspace, ownTools, findDestinations }: WorkspaceToolsProps) {
   const { view, toggle, toggleFocus, back } = workspace;
   const [destinations, setDestinations] = useState<Destination[] | null>(null);
   const [areKeysOn, setAreKeysOn] = useKeySwitch();
 
   const tools: DockTool[] = [
-    ownTool,
+    ...ownTools,
     { id: 'settings', name: 'Settings', icon: SlidersHorizontal, shortcut: 'S', isOn: view.side === 'settings', onPress: () => toggle('settings') },
     { id: 'focus', name: 'Focus', icon: Focus, shortcut: 'F', isOn: view.isFocused, onPress: toggleFocus },
     { id: 'goto', name: 'Go to', icon: Search, shortcut: '/', onPress: () => setDestinations(findDestinations()) },

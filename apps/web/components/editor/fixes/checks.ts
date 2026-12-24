@@ -1,0 +1,123 @@
+import type { FigureEditor } from '../useFigureEditor';
+import type { EditorTab } from '../TabBar';
+import type { DrawingFacts, Spot } from './read-drawing';
+
+export interface Check {
+  id: string;
+  name: string;
+  isOk: boolean;
+  /** What is wrong, or what was checked. */
+  text: string;
+  /** The place in the figure. A check of the whole figure has none. */
+  spot?: Spot;
+  actions?: { label: string; run: () => void }[];
+}
+
+/** What an action can do. */
+export interface FixTools {
+  showPart: (part: EditorTab) => void;
+  writeAxisTitle: (axis: 'x' | 'y') => void;
+  showLeftOut: () => void;
+  moveNames: FigureEditor['moveNames'];
+  uploadData: () => void;
+}
+
+export interface FigureContext extends Pick<FigureEditor, 'isExample' | 'headers'> {
+  rowCount: number;
+  /** In millimetres. */
+  width: number;
+}
+
+/** Below this size, in points, most journals do not print a text, because nobody can read it. */
+export const SMALLEST_TEXT = 5;
+
+/** "log2FoldChange" and "tumor_size" are names for a computer. "age" and "mRNA" are also names for a reader. */
+export const isRawName = (name: string) => /_|[a-z]{2}[A-Z]/.test(name);
+
+const listed = (names: string[]) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const quoted = (text: string) => `"${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`;
+
+function checkData({ message }: DrawingFacts, { isExample }: FigureContext, tools: FixTools): Check[] {
+  return [
+    ...(isExample ? [{
+      id: 'example', name: 'Use your own data', isOk: false, text: 'This figure shows example data. Nobody measured these values.',
+      actions: [{ label: 'Upload your data', run: tools.uploadData }],
+    }] : []),
+    ...(message ? [{
+      id: 'columns', name: 'Complete the chart', isOk: false, text: message,
+      actions: [{ label: 'Open the data settings', run: () => tools.showPart('data') }],
+    }] : []),
+  ];
+}
+
+function checkLeftOut({ notes, markCount }: DrawingFacts, { rowCount }: FigureContext, { showLeftOut }: FixTools): Check[] {
+  const count = markCount > 0 ? rowCount - markCount : 0;
+  const isSaid = notes.some((note) => note.includes('left out'));
+  if (count <= 0) return isSaid ? [{ id: 'rows', name: 'Rows without a mark', isOk: true, text: 'The figure says what is left out.' }] : [];
+  const rows = count === 1 ? '1 row is' : `${count} rows are`;
+  return [{
+    id: 'rows', name: 'Rows without a mark', isOk: isSaid,
+    text: `${rows} not in the figure, and the figure ${isSaid ? 'says so' : 'does not say so'}.`,
+    actions: [{ label: 'Show the rows', run: showLeftOut }],
+  }];
+}
+
+function checkNames({ covering, hasNames }: DrawingFacts, { moveNames }: FixTools): Check[] {
+  if (!hasNames) return [];
+  const moves = covering.flatMap(({ move }) => move ?? []);
+  return [{
+    id: 'names', name: 'Keep names readable', isOk: covering.length === 0, spot: covering[0]?.spot,
+    text: covering.length === 0
+      ? 'No name covers a mark or another text.'
+      : `${listed(covering.map(({ text }) => text))} ${covering.length === 1 ? 'covers' : 'cover'} a mark or another text. You can also drag a name.`,
+    actions: moves.length > 0 ? [{ label: 'Find a free place', run: () => moveNames(moves) }] : [],
+  }];
+}
+
+function checkAxisTitles({ axisTitles }: DrawingFacts, { headers }: FigureContext, { writeAxisTitle }: FixTools): Check[] {
+  return axisTitles.filter(({ text }) => headers.includes(text) && isRawName(text)).map(({ axis, text, spot }) => ({
+    id: `axis-${axis}`, name: 'Name the axis for readers', isOk: false, spot,
+    text: `${quoted(text)} is the name of a column, not a name with a unit.`,
+    actions: [{ label: 'Write a name', run: () => writeAxisTitle(axis) }],
+  }));
+}
+
+function checkTexts({ smallestText, cutOff }: DrawingFacts, { showPart }: FixTools): Check[] {
+  if (!smallestText) return [];
+  const { spot } = smallestText;
+  // Rounded down, so that 4.96 does not look like enough.
+  const points = Math.floor(smallestText.points * 10 + 0.01) / 10;
+  const isLarge = points >= SMALLEST_TEXT;
+  const size = `The smallest text is ${points.toFixed(1)} pt.`;
+  return [
+    {
+      id: 'cut-off', name: 'Keep texts on the page', isOk: cutOff.length === 0, spot: cutOff[0]?.spot,
+      text: cutOff.length === 0
+        ? 'No text is cut off at the edge.'
+        : `${quoted(cutOff[0].text)}${cutOff.length > 1 ? ` and ${cutOff.length - 1} more` : ''} ${cutOff.length > 1 ? 'are' : 'is'} cut off at the edge.`,
+      actions: [{ label: 'Open the margins', run: () => showPart('margins') }],
+    },
+    {
+      id: 'text-size', name: 'Text size', isOk: isLarge, spot,
+      text: isLarge ? `${size} ${SMALLEST_TEXT} pt is the limit.` : `${size} It needs ${SMALLEST_TEXT} pt or more to be readable in print.`,
+      actions: [{ label: 'Open the text settings', run: () => showPart('axes') }],
+    },
+  ];
+}
+
+/** The widths that journals use are near 85, 115 and 180 mm. */
+const columnsOf = (width: number) => (width > 130 ? 'two columns' : width > 100 ? 'one and a half columns' : 'one column');
+
+/** Checks a figure before it goes to a journal. The checks that are not passed come with a way to repair them. */
+export function checkFigure(facts: DrawingFacts, context: FigureContext, tools: FixTools): Check[] {
+  return [
+    ...checkData(facts, context, tools),
+    ...(facts.message ? [] : [
+      ...checkLeftOut(facts, context, tools),
+      ...checkNames(facts, tools),
+      ...checkAxisTitles(facts, context, tools),
+      ...checkTexts(facts, tools),
+    ]),
+    { id: 'width', name: 'Width', isOk: true, text: `${context.width} mm, ${columnsOf(context.width)}` },
+  ];
+}

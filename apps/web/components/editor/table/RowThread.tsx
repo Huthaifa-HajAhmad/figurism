@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { threadPath } from '@/components/workspace/thread-path';
 
 interface RowThreadProps {
   /** The number of the row that the table shows. */
@@ -7,15 +8,6 @@ interface RowThreadProps {
 }
 
 const isInside = (y: number, { top, bottom }: DOMRect) => y > top && y < bottom;
-
-/** The path from the edge of the table to the mark. On a small screen the table stands below the figure. */
-function threadPath(row: DOMRect, table: DOMRect, mark: DOMRect): string {
-  const [markX, markY] = [(mark.left + mark.right) / 2, (mark.top + mark.bottom) / 2];
-  if (table.top > mark.bottom) return `M${table.width / 2} ${table.top} L${markX} ${mark.bottom}`;
-  const rowY = (row.top + row.bottom) / 2;
-  const middle = (table.right + mark.left) / 2;
-  return `M${table.right} ${rowY} C${middle} ${rowY} ${middle} ${markY} ${mark.left} ${markY}`;
-}
 
 /** A ring around a mark, and a thin line to its row in the table. It lies above the page and is not part of the figure. */
 export function RowThread({ row, mark }: RowThreadProps) {

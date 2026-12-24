@@ -48,6 +48,10 @@ function replaceInText(text: string, replaced: ReplacedValues): string | null {
 
 const TEXT_FIELDS = ['group1', 'group2', 'label', 'featureId', 'customLabel', 'text', 'xVal'];
 
+/** Places of names, without the names that were removed from the table. */
+export const removeNames = <Place>(places: Record<string, Place>, replaced: ReplacedValues): Record<string, Place> =>
+  Object.fromEntries(Object.entries(places).filter(([name]) => !replaced.has(name)));
+
 /** Writes the new values into the annotations of a figure. An annotation without a clear new value is removed. */
 export function replaceInAnnotations(annotations: FigureAnnotation[], replaced: ReplacedValues): FigureAnnotation[] {
   return annotations.flatMap((annotation) => {

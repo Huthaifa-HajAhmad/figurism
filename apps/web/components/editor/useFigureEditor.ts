@@ -7,6 +7,7 @@ import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { useDataStore } from '@/stores/data-store';
 import { DEFAULT_STYLES } from './default-styles';
+import { moveNames, type NameMove } from './name-moves';
 import { useChartData } from './useChartData';
 import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
 import { useUndoKeys } from './useUndoKeys';
@@ -67,7 +68,7 @@ const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> 
   columnMappings: {},
   annotations: [],
   styles: {
-    ...styles, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined,
+    ...styles, xAxisTitle: '', yAxisTitle: '', thresholdX: undefined, thresholdY: undefined, showThresholds: undefined, nameOffsets: undefined,
   },
 });
 
@@ -83,6 +84,7 @@ const createActions = (change: ChangeFigure) => ({
       const settings = Object.keys(changes) as (keyof EditorStyles)[];
       return settings.every((key) => styles[key] === changes[key]) ? {} : { styles: { ...styles, ...changes } };
     }, `styles: ${Object.keys(changes)}`, movement),
+  moveNames: (moves: NameMove[], movement?: string) => change((figure) => moveNames(figure, moves), movement && 'names', movement),
   addAnnotations: (added: FigureAnnotation[]) => change(({ annotations }) => ({ annotations: [...annotations, ...added] })),
   removeAnnotation: (id: string) =>
     change(({ annotations }) => ({ annotations: annotations.filter((item) => item.id !== id) })),

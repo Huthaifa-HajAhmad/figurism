@@ -27,7 +27,7 @@ export function Stage({ figure, zoom, onZoomChange, notice, children }: StagePro
         <div className="flex min-h-full min-w-max flex-col items-center px-7 pb-[122px] pt-7">
           {notice}
           <div
-            style={{ zoom: shownScale, viewTransitionName: 'sheet' }}
+            style={{ zoom: shownScale, '--shown-scale': shownScale, viewTransitionName: 'sheet' } as React.CSSProperties}
             className="flex-none overflow-hidden rounded-[3px] bg-surface-elevated shadow-lg"
           >
             {children}

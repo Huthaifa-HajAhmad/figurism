@@ -8,7 +8,7 @@ import type { Row } from '@/lib/charts/values';
 import { findPart } from './figure-parts';
 import type { EditorTab } from './TabBar';
 import type { FigureEditor } from './useFigureEditor';
-import { useLimitDrag } from './useLimitDrag';
+import { useFigureDrag } from './useFigureDrag';
 
 interface FigureStageProps {
   editor: FigureEditor;
@@ -20,9 +20,11 @@ interface FigureStageProps {
   onPointRow: (row: Row | null) => void;
   /** Undefined while the table is closed. A press on a mark then opens the settings of the marks. */
   onPressRow?: (row: Row) => void;
+  /** The numbers of the fixes. They lie on the sheet, outside of the exported figure. */
+  children: React.ReactNode;
 }
 
-export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow }: FigureStageProps) {
+export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
   const { isMissing, isExample, chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset } = editor;
   // A chart draws itself again whenever it gets a new object, so it keeps the same one until the figure changes.
   const chart = useMemo(() => (
@@ -35,7 +37,7 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
       journalPreset={journalPreset}
     />
   ), [chartType, data, figureTitle, mappings, canvasData, styles, annotations, journalPreset]);
-  const limits = useLimitDrag(canvasRef, editor.updateStyles);
+  const drag = useFigureDrag(canvasRef, editor);
   if (isMissing) {
     return (
       <p className="grid h-full place-items-center p-8 text-center text-sm text-text-secondary">
@@ -45,7 +47,7 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
   }
 
   const press = ({ target }: React.MouseEvent) => {
-    if (limits.endedNow() || !(target instanceof Element)) return;
+    if (drag.endedNow() || !(target instanceof Element)) return;
     const row = onPressRow && findRow(target);
     if (row) return onPressRow(row);
     const part = findPart(target);
@@ -64,15 +66,18 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
       )}
     >
       {/* The mouse has this short way. The keyboard opens the same settings with the list of parts. */}
-      <div
-        ref={canvasRef}
-        {...limits.handlers}
-        onClick={press}
-        onMouseOver={({ target }) => onPointRow(findRow(target as Element))}
-        onMouseLeave={() => onPointRow(null)}
-        className="figure-parts touch-pan-y"
-      >
-        {chart}
+      <div className="relative">
+        <div
+          ref={canvasRef}
+          {...drag.handlers}
+          onClick={press}
+          onMouseOver={({ target }) => onPointRow(findRow(target as Element))}
+          onMouseLeave={() => onPointRow(null)}
+          className="figure-parts touch-pan-y"
+        >
+          {chart}
+        </div>
+        {children}
       </div>
     </Stage>
   );

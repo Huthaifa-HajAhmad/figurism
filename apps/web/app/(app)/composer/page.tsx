@@ -70,7 +70,7 @@ export default function ComposerPage() {
             <CaptionDrawer composer={composer} isOpen={isCaptionOpen} onClose={() => setIsCaptionOpen(false)} />
             <WorkspaceTools
               workspace={workspace}
-              ownTool={{ id: "caption", name: "Caption", icon: FileText, shortcut: "C", isOn: isCaptionOpen, onPress: toggleCaption }}
+              ownTools={[{ id: "caption", name: "Caption", icon: FileText, shortcut: "C", isOn: isCaptionOpen, onPress: toggleCaption }]}
               findDestinations={() => composerDestinations(composer, workspace, { toggleCaption, assign: setSlotToAssign, open: router.push })}
             />
           </>

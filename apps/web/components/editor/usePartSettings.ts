@@ -12,11 +12,13 @@ export function usePartSettings({ view, showPart, closePart }: Workspace, canvas
     setPlace(element && element.getBoundingClientRect());
     showPart(part);
   };
+  /** For a button elsewhere on the page. */
+  const show = (part: EditorTab) => press(part, findPartElement(canvasRef.current, part));
   /** For the list of parts. A second press on the open part closes it. */
   const choose = (part: EditorTab) => {
     if (view.isPartFloating && view.part === part) closePart();
-    else press(part, findPartElement(canvasRef.current, part));
+    else show(part);
   };
 
-  return { place, press, choose };
+  return { place, press, choose, show };
 }

@@ -8,7 +8,8 @@ import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { recordsToRows } from '@/lib/parser/records';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { ChartRenderer } from '../ChartRenderer';
-import { findLimit, findMarks, findRow } from '../row-marks';
+import { findLimit } from '../movable-parts';
+import { findMarks, findRow } from '../row-marks';
 
 afterEach(cleanup);
 

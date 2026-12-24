@@ -15,10 +15,12 @@ const FORMATS = [
 interface ExportMenuProps {
   isExporting: boolean;
   onExport: (format: ExportFormat) => void;
+  /** What the user should know before the export. It does not stop the export. */
+  notice?: { text: string; action: string; onPress: () => void };
 }
 
 /** The export button of a figure and the window with the file formats. */
-export function ExportMenu({ isExporting, onExport }: ExportMenuProps) {
+export function ExportMenu({ isExporting, onExport, notice }: ExportMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const choose = (format: ExportFormat) => {
     setIsOpen(false);
@@ -37,6 +39,12 @@ export function ExportMenu({ isExporting, onExport }: ExportMenuProps) {
             <h2 className="text-h2 font-semibold">Export this figure</h2>
             <IconButton label="Close" onClick={() => setIsOpen(false)}><X className="h-4 w-4" /></IconButton>
           </div>
+          {notice && (
+            <p className="mx-6 mb-2 flex items-center justify-between gap-3 rounded-md bg-warning-light py-1.5 pl-3 pr-1.5 text-sm text-warning">
+              {notice.text}
+              <Button onClick={() => { setIsOpen(false); notice.onPress(); }}>{notice.action}</Button>
+            </p>
+          )}
           <div className="grid gap-1 px-3 pb-4">
             {FORMATS.map(({ format, use }) => (
               <button

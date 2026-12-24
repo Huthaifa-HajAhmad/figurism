@@ -31,17 +31,3 @@ export function findMarks(drawing: Element): Map<Row, Element> {
   });
   return new Map(marks);
 }
-
-/** A line for a limit that the user can move in the figure. */
-export interface MovableLimit {
-  setting: "thresholdX" | "thresholdY";
-  /** The value of the axis at a place inside the plot. */
-  valueAt: (point: { x: number; y: number }) => number;
-}
-
-const limitOfLine = new WeakMap<Element, MovableLimit>();
-
-export const connectLimit = (line: d3.Selection<SVGLineElement, any, any, any>, limit: MovableLimit) =>
-  void limitOfLine.set(line.node()!, limit);
-
-export const findLimit = (line: Element) => limitOfLine.get(line);

@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const press = (key: string) => fireEvent.keyDown(document.body, { key });
-const settings = () => screen.queryByRole('complementary', { name: 'Figure settings' });
+const settings = () => screen.queryByRole('complementary', { name: 'Fixes and settings' });
 const table = () => screen.queryByRole('region', { name: 'Table of this figure' });
 const goTo = () => screen.getByRole('combobox', { name: /^Go to/ });
 const list = () => screen.queryByRole('navigation', { name: 'Your figures' });

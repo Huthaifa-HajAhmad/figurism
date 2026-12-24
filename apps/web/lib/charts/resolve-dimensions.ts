@@ -26,6 +26,8 @@ const JOURNAL_SIZES_MM: Record<string, [width: number, height: number]> = {
 
 /** Browsers and SVG files count 96 pixels for each inch (25.4 mm). */
 const PIXELS_PER_MM = 96 / 25.4;
+/** Printers count 72 points for each inch. */
+export const PIXELS_PER_POINT = 96 / 72;
 
 export const pxToMm = (pixels: number) => Number((pixels / PIXELS_PER_MM).toFixed(2));
 

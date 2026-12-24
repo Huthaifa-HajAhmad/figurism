@@ -5,7 +5,7 @@ import type { RowFilter } from './table-rows';
 import { useRowMarks } from './useRowMarks';
 
 /** Connects the table and the figure: which row is chosen, which one is under the mouse, and which mark belongs to it. */
-export function useRowLink(data: Row[], { view, showRow, chooseRow }: Workspace, canvasRef: React.RefObject<HTMLElement | null>) {
+export function useRowLink(data: Row[], { view, toggle, showRow, chooseRow }: Workspace, canvasRef: React.RefObject<HTMLElement | null>) {
   const marks = useRowMarks(canvasRef, view.isTableOpen);
   const [filter, setFilter] = useState<RowFilter>('all');
   const [pointed, setPointed] = useState<number | null>(null);
@@ -25,6 +25,10 @@ export function useRowLink(data: Row[], { view, showRow, chooseRow }: Workspace,
     figure: {
       onPointRow: (row: Row | null) => setPointed(row && (numberOf.get(row) ?? null)),
       onPressRow: view.isTableOpen ? (row: Row) => showRow(numberOf.get(row)!) : undefined,
+    },
+    showLeftOut: () => {
+      setFilter('left-out');
+      if (!view.isTableOpen) toggle('table');
     },
     /** The row and the mark that the line connects now. */
     thread: view.isTableOpen && shown !== null && mark ? { row: shown, mark } : null,

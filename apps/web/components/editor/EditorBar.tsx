@@ -9,11 +9,13 @@ import type { FigureEditor } from './useFigureEditor';
 
 interface EditorBarProps {
   editor: FigureEditor;
+  fixCount: number;
+  onShowFixes: () => void;
   onSave: () => ReturnType<FigureEditor['save']>;
   canvasRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function EditorBar({ editor, onSave, canvasRef }: EditorBarProps) {
+export function EditorBar({ editor, onSave, canvasRef, ...fixes }: EditorBarProps) {
   const { isMissing, figureId, figureTitle, setFigureTitle, journalPreset } = editor;
   return (
     <WorkspaceBar
@@ -27,7 +29,7 @@ export function EditorBar({ editor, onSave, canvasRef }: EditorBarProps) {
     >
       <UndoButtons {...editor} />
       <SaveButton onSave={onSave} disabled={isMissing} />
-      <FigureExport canvasRef={canvasRef} fileName={`${toFileName(figureTitle)}-${journalPreset}`} />
+      <FigureExport canvasRef={canvasRef} fileName={`${toFileName(figureTitle)}-${journalPreset}`} {...fixes} />
     </WorkspaceBar>
   );
 }
