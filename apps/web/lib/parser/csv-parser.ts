@@ -46,11 +46,11 @@ function parsePedText(text: string, fileName: string): ParsedData {
 }
 
 /** Says which columns look like numbers but stayed text, because 1,234 can be a decimal number or a thousand. */
-function describeUnreadNumbers(headers: string[], columns: unknown[][]): ParseError[] {
+function describeUnreadNumbers(headers: string[], columns: unknown[][]): string[] {
   return headers.flatMap((header, i) => {
     const example = findUnreadNumber(columns[i]);
     return example
-      ? [{ row: -1, message: `Column "${header}": numbers such as ${example} stay text, because it is not clear if this file uses a point or a comma as the decimal sign. Choose the decimal sign to read them.` }]
+      ? [`Column "${header}": numbers such as ${example} stay text, because it is not clear if this file uses a point or a comma as the decimal sign. Choose the decimal sign to read them.`]
       : [];
   });
 }
@@ -76,11 +76,12 @@ function parseTable(text: string, source: File | string, options: ParseOptions, 
     rows,
     rowCount: rows.length,
     columns: inferColumnTypes(headers, rows),
-    parseErrors: [
-      ...(options.decimal ? [] : describeUnreadNumbers(headers, columns)),
-      ...errors.map(({ row, message }) => ({ row: row ?? -1, message })),
-    ],
-    reading: { source, decimal, encoding, chosen: { decimal: options.decimal, encoding: options.encoding } },
+    parseErrors: errors.map(({ row, message }) => ({ row: row ?? -1, message })),
+    reading: {
+      source, decimal, encoding,
+      chosen: { decimal: options.decimal, encoding: options.encoding },
+      hints: options.decimal ? [] : describeUnreadNumbers(headers, columns),
+    },
   };
   return { parsed, isShortened: meta.truncated };
 }
@@ -93,7 +94,7 @@ async function parseTextFile(file: File, options: ParseOptions): Promise<ParsedD
   const encoding = options.encoding ?? findEncoding(bytes, isCut);
   const text = new TextDecoder(encoding).decode(bytes);
   // The last line of a cut file is not complete.
-  const lines = isCut ? text.slice(0, text.lastIndexOf('\n')) : text;
+  const lines = isCut ? text.slice(0, Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r'), 0)) : text;
 
   const { parsed, isShortened } = parseTable(lines, file, isLarge ? { ...options, maxRows: LARGE_FILE_ROWS } : options, encoding);
   if (isLarge && (isShortened || isCut)) {

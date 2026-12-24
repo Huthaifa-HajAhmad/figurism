@@ -19,6 +19,34 @@ it('does not count a cell that holds only spaces as a zero', () => {
   expect(parseText('dose;n\n  ;1\n4;2\n6;3\n5;4\n5;5\n5;6\n5;7').columns[0]).toMatchObject({ inferredType: 'numerical', min: 4 });
 });
 
+describe('a cell without a number', () => {
+  it('is never read as one, because "." often stands for a missing value', () => {
+    expect(column('score;n\n.;1\n-.;2\n.e5;3\n<.;4\n1.5;5')).toEqual(['.', '-.', '.e5', '<.', 1.5]);
+    expect(column('score;n\n,;1\n1,5;2')).toEqual([',', 1.5]);
+  });
+
+  it('keeps words that also have a meaning in JavaScript', () => {
+    expect(column('method\ntoString\nconstructor')).toEqual(['toString', 'constructor']);
+  });
+
+  it('stays text when it looks like a date that does not exist', () => {
+    expect(column('time\n2024-13-01T10:00:00Z')).toEqual(['2024-13-01T10:00:00Z']);
+  });
+
+  it('keeps a month with its year', () => {
+    const parsed = parseText('diagnosed;n\n03.2020;1\n10.2020;2');
+    expect(parsed.rows.map(([cell]) => cell)).toEqual(['03.2020', '10.2020']);
+    expect(parsed.columns[0].inferredType).not.toBe('numerical');
+  });
+});
+
+describe('very large numbers', () => {
+  it('are read when they have an exponent, and stay text when they are long identifiers', () => {
+    expect(column('molecules;n\n1,5e20;1\n2,3e20;2')).toEqual([1.5e20, 2.3e20]);
+    expect(column('id\n9007199254740991\n90071992547409931')).toEqual([9007199254740991, '90071992547409931']);
+  });
+});
+
 describe('the decimal sign', () => {
   it('is found when a file uses commas', () => {
     const parsed = parseText('gene;p;level\nTP53;<0,001;1.234,5\nKIT;0,04;-3,14\nMET;;12');
@@ -33,8 +61,13 @@ describe('the decimal sign', () => {
   it('is not guessed when 1,234 can also be a thousand, and the user is told', () => {
     const parsed = parseText('count;n\n1,234;1\n5,678;2');
     expect(parsed.rows[0][0]).toBe('1,234');
-    expect(parsed.parseErrors.map(({ message }) => message).join()).toMatch(/"count".*1,234.*decimal sign/);
+    expect(parsed.reading?.hints.join()).toMatch(/"count".*1,234.*decimal sign/);
     expect(parseText('count;n\n1,234;1\n5,678;2', { decimal: ',' }).rows[0][0]).toBe(1.234);
+  });
+
+  it('is also read after a plus sign, but a phone number stays text', () => {
+    expect(column('change;n\n+1,5;1\n-2,3;2')).toEqual([1.5, -2.3]);
+    expect(column('phone\n+491712345678')).toEqual(['+491712345678']);
   });
 
   it('stays the point when a file uses both signs', () => {
@@ -44,7 +77,7 @@ describe('the decimal sign', () => {
   it('does not turn 1.234 into a thousand only because another column has commas', () => {
     const parsed = parseText('exons;score\n1,2;1.234\n3,4;5.678');
     expect(parsed.rows.map(([, score]) => score)).toEqual(['1.234', '5.678']);
-    expect(parsed.parseErrors[0].message).toMatch(/"score".*1.234/);
+    expect(parsed.reading?.hints[0]).toMatch(/"score".*1.234/);
   });
 
   it('is the one that the user chooses', () => {
@@ -74,6 +107,13 @@ describe('the text encoding', () => {
     const utf16 = [0xff, 0xfe, ...ascii('name\nMüller\n').flatMap((code) => [code, 0])];
     const parsed = await parseFile(file(...utf16));
     expect([parsed.headers, parsed.rows]).toEqual([['name'], [['Müller']]]);
+  });
+
+  it('does not matter for the end of a file that is too large to be read completely', async () => {
+    const large = new File(['a,b\r1,2\r3,4\r5,6789'], 'old-mac.csv');
+    Object.defineProperty(large, 'size', { value: 101 * 1024 * 1024 });
+    // The last line may be cut in the middle of a number, so it is left out.
+    expect((await parseFile(large)).rows).toEqual([[1, 2], [3, 4]]);
   });
 
   it('is the one that the user chooses', async () => {

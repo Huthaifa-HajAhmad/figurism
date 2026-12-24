@@ -4,9 +4,9 @@ const OTHER_SIGN: Record<DecimalSign, DecimalSign> = { '.': ',', ',': '.' };
 /** A limit such as "<0,001" is no exact number, but its decimal sign is read in the same way. */
 const LIMIT = '([<>≤≥]=?\\s*)?';
 
-/** Numbers without a sign between the thousands, such as -3.14, .5 or 1e-5. */
+/** Numbers without a sign between the thousands, such as -3.14, .5 or 1e-5. There is always a digit: a single "." means "no value". */
 const plainNumber = (decimal: DecimalSign) =>
-  new RegExp(`^${LIMIT}(-?(?=[\\d${decimal}])\\d*)(?:[${decimal}](\\d*))?([eE][-+]?\\d+)?$`);
+  new RegExp(`^${LIMIT}([-+]?(?=[${decimal}]?\\d)\\d*)(?:[${decimal}](\\d*))?([eE][-+]?\\d+)?$`);
 /** Numbers with a sign between the thousands, such as 1,234.5. The first group never starts with a zero. */
 const groupedNumber = (decimal: DecimalSign) =>
   new RegExp(`^${LIMIT}(-?[1-9]\\d{0,2}(?:[${OTHER_SIGN[decimal]}]\\d{3})+)(?:[${decimal}](\\d+))?$`);
@@ -15,13 +15,13 @@ const PLAIN = { '.': plainNumber('.'), ',': plainNumber(',') };
 const GROUPED = { '.': groupedNumber('.'), ',': groupedNumber(',') };
 
 const DATE_WITH_TIME = /^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:[+-][0-2]\d:[0-5]\d|Z)$/;
-const TRUE_OR_FALSE: Record<string, boolean> = { true: true, TRUE: true, false: false, FALSE: false };
+const TRUE_OR_FALSE = new Map([['true', true], ['TRUE', true], ['false', false], ['FALSE', false]]);
 
 type Cell = string | undefined;
 
-/** A number never starts with a needless zero, so "007" is an identifier. Then its whole column holds identifiers. */
+/** A number never starts with a needless zero, so "007" is an identifier and "03.2020" is a month. Then the whole column holds such texts. */
 export const holdsIdentifiers = (cells: unknown[]) =>
-  cells.some((cell) => typeof cell === 'string' && /^\s*0\d+\s*$/.test(cell));
+  cells.some((cell) => typeof cell === 'string' && /^\s*0\d+(?:\.(?:19|20)\d\d)?\s*$/.test(cell));
 
 /** True for 3,14 when the comma is the decimal sign. 1,234 is not clear, because the comma can also separate thousands. */
 function usesClearly(cell: Cell, decimal: DecimalSign): boolean {
@@ -42,19 +42,21 @@ function toPointNumber(text: string, decimal: DecimalSign, areGroupsClear: boole
   const parts = PLAIN[decimal].exec(text) ?? (areGroupsClear ? GROUPED[decimal].exec(text) : null);
   if (!parts) return null;
   const [, limit = '', whole, fraction, exponent = ''] = parts;
+  if (whole.startsWith('+') && !fraction) return null; // A phone number.
   return `${limit}${whole.replace(/[.,]/g, '')}${fraction ? `.${fraction}` : ''}${exponent}`;
 }
 
 function readCell(cell: string, decimal: DecimalSign, areGroupsClear: boolean): unknown {
   if (cell === '') return null;
-  if (cell in TRUE_OR_FALSE) return TRUE_OR_FALSE[cell];
-  if (DATE_WITH_TIME.test(cell)) return new Date(cell);
+  const truth = TRUE_OR_FALSE.get(cell);
+  if (truth !== undefined) return truth;
+  if (DATE_WITH_TIME.test(cell)) return Number.isNaN(Date.parse(cell)) ? cell : new Date(cell);
   const text = toPointNumber(cell.trim(), decimal, areGroupsClear);
   if (text === null) return cell;
   const number = Number(text);
   if (Number.isNaN(number)) return text; // A limit such as "<0.001".
-  // Computers store whole numbers exactly only up to this size. A longer identifier would lose its last digits.
-  return Math.abs(number) < Number.MAX_SAFE_INTEGER ? number : cell;
+  // Computers store whole numbers exactly only up to a limit. A longer identifier would lose its last digits.
+  return /^-?\d+$/.test(text) && !Number.isSafeInteger(number) ? cell : number;
 }
 
 /**

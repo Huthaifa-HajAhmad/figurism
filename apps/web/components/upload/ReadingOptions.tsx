@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { readSource } from '@/lib/parser/csv-parser';
 import type { ReadingChoice } from '@/lib/parser/types';
 import { useDataStore } from '@/stores/data-store';
@@ -43,20 +43,32 @@ function Choice({ label, options, used, chosen, onChoose }: ChoiceProps) {
 /** Shows how the text of a table was read, and reads it again when the user chooses something else. */
 export function ReadingOptions() {
   const { parsedData, loadData, setError } = useDataStore();
+  const lastRequest = useRef(0);
   const reading = parsedData?.reading;
   if (!reading) return null;
 
-  const readAgain = (change: ReadingChoice) =>
-    readSource(reading.source, { ...reading.chosen, ...change }).then(
-      (table) => loadData({ ...table, fileName: parsedData.fileName }),
-      (error: Error) => setError(error.message)
-    );
+  const readAgain = async (change: ReadingChoice) => {
+    const request = ++lastRequest.current;
+    const table = await readSource(reading.source, { ...reading.chosen, ...change });
+    // Meanwhile the user can choose something else, open another file, or remove personal data that this table still has.
+    const isStillOpen = useDataStore.getState().parsedData?.reading?.source === reading.source;
+    if (request !== lastRequest.current || !isStillOpen) return;
+    if (table.rows.length === 0) setError('Read in this way, the file has no rows. The table below did not change.');
+    else loadData({ ...table, fileName: parsedData.fileName });
+  };
+  // The browser cannot read a file again after it was moved or changed.
+  const choose = (change: ReadingChoice) => readAgain(change).catch(() => setError('The file could not be read again. Please upload it again.'));
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Choice label="Decimal sign" options={DECIMAL_SIGNS} used={reading.decimal} chosen={reading.chosen.decimal} onChoose={(decimal) => readAgain({ decimal: decimal as ReadingChoice['decimal'] })} />
+      <Choice label="Decimal sign" options={DECIMAL_SIGNS} used={reading.decimal} chosen={reading.chosen.decimal} onChoose={(decimal) => choose({ decimal: decimal as ReadingChoice['decimal'] })} />
       {reading.encoding && (
-        <Choice label="Text encoding" options={ENCODINGS} used={reading.encoding} chosen={reading.chosen.encoding} onChoose={(encoding) => readAgain({ encoding })} />
+        <Choice label="Text encoding" options={ENCODINGS} used={reading.encoding} chosen={reading.chosen.encoding} onChoose={(encoding) => choose({ encoding })} />
+      )}
+      {reading.hints.length > 0 && (
+        <ul role="status" className="w-full p-3 text-sm bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">
+          {reading.hints.map((hint) => <li key={hint}>{hint}</li>)}
+        </ul>
       )}
     </div>
   );

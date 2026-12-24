@@ -57,6 +57,8 @@ export interface Reading {
   /** Pasted text has no encoding. */
   encoding?: string;
   chosen: ReadingChoice;
+  /** Why some numbers stayed text. They can repeat values of the table. */
+  hints: string[];
 }
 
 export interface ParseError {
