@@ -26,6 +26,19 @@ describe('messages of the editor', () => {
     expect(screen.queryByText(/example data, not your own/)).toBeNull();
   });
 
+  it('still says so after the example was saved and opened again', async () => {
+    render(<EditorClient />);
+    fireEvent.click(screen.getByTitle('Save figure to workspace'));
+    await screen.findByText('Saved in this browser');
+    cleanup();
+
+    const [saved] = JSON.parse(localStorage.getItem('figurism_saved_figures_v1')!);
+    useDataStore.getState().loadData(parseText('group,score\na,1\nb,2'));
+    render(<EditorClient figureId={saved.id} />);
+    expect(await screen.findByText(/example data, not your own/)).toBeTruthy();
+    expect(useDataStore.getState().parsedData).toBeNull();
+  });
+
   it('tells a guest that the figure is saved in this browser', async () => {
     render(<EditorClient />);
     fireEvent.click(screen.getByTitle('Save figure to workspace'));

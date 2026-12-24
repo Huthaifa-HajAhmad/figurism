@@ -124,6 +124,15 @@ describe('getFigureById', () => {
     expect((await getFigureById('a'))?.title).toBe('new');
   });
 
+  it('compares only times of the server after a save there, because the clock of this computer can be wrong', async () => {
+    const stored = { ...figure('a', '2020-01-01T00:00:00.000Z'), title: 'saved here' };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url === '/api/auth/session' ? { user: { id: 'u' } } : { persisted: true, figure: stored }))));
+    await saveFigure(figure('a'));
+    respondWith(200, { figure: { ...figure('a', '2020-01-02T00:00:00.000Z'), title: 'edited elsewhere' } });
+    expect((await getFigureById('a'))?.title).toBe('edited elsewhere');
+  });
+
   it('opens the copy of the server when that one is newer', async () => {
     respondWith(500);
     await saveFigure({ ...figure('a'), title: 'old' });

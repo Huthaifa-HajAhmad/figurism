@@ -1,9 +1,24 @@
 import type { CanvasData } from '@/components/charts/pedigree/types';
-import { detectPii } from './detector';
-import type { PiiMatch } from './types';
+import type { PiiMatch, PiiType } from './types';
 
 /** The column number of findings that are not in the table, but in the drawing of a family tree. */
 export const DRAWING_TEXT = -1;
+
+const MAX_SAMPLES = 3;
+
+/**
+ * People write whole notes next to a symbol, such as "born 12.03.1980". So these patterns search inside a text,
+ * while the patterns for tables compare a whole cell. The first type that fits wins.
+ */
+const PATTERNS: [PiiType, RegExp][] = [
+  ['EMAIL', /[^\s@]+@[^\s@]+\.[^\s@]+/],
+  ['MEDICAL_RECORD_NUMBER', /\bMRN\W*\d{4,}/i],
+  ['DATE', /(?<!\d)(?:\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?!\d)/],
+  // At least eight digits. Numbers of variants and genome positions follow a letter, "_" or ":".
+  ['PHONE', /(?<![\w:.])\+?\(?\d(?:[\s()-]*\d){7,}(?![\w.])/],
+  ['NAME', /\p{Lu}\p{Ll}+[ -]\p{Lu}\p{Ll}+/u],
+  ['FREE_TEXT', /^(?=(?:\S+\s+){5})[\s\S]{40,}$/],
+];
 
 /** Looks for personal data in the texts that a family tree shows next to and inside its symbols. */
 export function scanDrawing(drawing: CanvasData | undefined): PiiMatch[] {
@@ -11,8 +26,19 @@ export function scanDrawing(drawing: CanvasData | undefined): PiiMatch[] {
   const texts = [
     ...(drawing.annotations ?? []).map((annotation) => annotation.text),
     ...drawing.nodes.map((node) => node.insideText),
-  ];
-  // The word "label" in the name makes the scan look for names of people as well.
-  const { matches } = detectPii(['Label in the drawing'], texts.map((text) => [text]));
-  return matches.map((match) => ({ ...match, columnIndex: DRAWING_TEXT }));
+  ].map((text) => String(text ?? ''));
+
+  // The user decides about the drawing as a whole, so one finding is enough.
+  const found = PATTERNS.find(([, pattern]) => texts.some((text) => pattern.test(text)));
+  if (!found) return [];
+  const [piiType, pattern] = found;
+  return [{
+    columnIndex: DRAWING_TEXT,
+    columnName: 'Texts in the drawing',
+    piiType,
+    confidence: 0.7,
+    detectionMethod: 'value_pattern',
+    sampleMatches: texts.filter((text) => pattern.test(text)).slice(0, MAX_SAMPLES),
+    recommendation: 'flag_for_review',
+  }];
 }

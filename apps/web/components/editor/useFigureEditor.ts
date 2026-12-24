@@ -13,7 +13,7 @@ import { useUndoKeys } from './useUndoKeys';
 
 const createFigureId = () => `fig_${Math.random().toString(36).substring(2, 9)}_${Date.now().toString(36)}`;
 
-function toParsedData({ headers, rows, fileName, canvasData }: FigureDataSnapshot): ParsedData {
+function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed }: FigureDataSnapshot): ParsedData {
   return {
     headers,
     rows,
@@ -22,6 +22,7 @@ function toParsedData({ headers, rows, fileName, canvasData }: FigureDataSnapsho
     fileName,
     parseErrors: [],
     canvasData,
+    isPersonalDataReviewed,
   };
 }
 
@@ -38,7 +39,7 @@ function toFigure({ title, templateId, journalPreset, editorState }: SavedFigure
 
 /** Loads the saved figure of the page address. Returns true when there is no such figure. */
 function useSavedFigure(openedId: string | undefined, replace: (figure: Figure) => void): boolean {
-  const openSavedData = useDataStore((state) => state.openSavedData);
+  const { loadData, resetData } = useDataStore.getState();
   const [isMissing, setIsMissing] = useState(false);
 
   // The effect depends on the address only: saving a new figure also gives it an id,
@@ -51,9 +52,11 @@ function useSavedFigure(openedId: string | undefined, replace: (figure: Figure) 
         return;
       }
       replace(toFigure(saved));
-      openSavedData(toParsedData(saved.dataSnapshot), saved.dataSnapshot.isPersonalDataReviewed === true);
+      // Without a table, the editor shows the example data again and says so.
+      if (saved.dataSnapshot.isExample) resetData();
+      else loadData(toParsedData(saved.dataSnapshot));
     });
-  }, [openedId, replace, openSavedData]);
+  }, [openedId, replace, loadData, resetData]);
 
   return isMissing;
 }
@@ -120,7 +123,7 @@ export function useFigureEditor(openedId?: string) {
       createdAt: now,
       updatedAt: now,
       dataSnapshot: {
-        headers, rows, fileName: parsedData?.fileName, canvasData: parsedData?.canvasData, isPersonalDataReviewed,
+        headers, rows, fileName: parsedData?.fileName, canvasData: parsedData?.canvasData, isPersonalDataReviewed, isExample,
       },
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     });

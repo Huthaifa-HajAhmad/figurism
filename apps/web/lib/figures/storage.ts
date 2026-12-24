@@ -115,14 +115,18 @@ export async function saveFigure(figure: SavedFigure): Promise<SaveResult> {
     createdAt: existing?.createdAt ?? figure.createdAt,
     updatedAt: new Date().toISOString(),
   };
-  const savedLocally = setLocalFigures([updated, ...local.filter((f) => f.id !== updated.id)]);
+  const others = local.filter((f) => f.id !== updated.id);
+  const savedLocally = setLocalFigures([updated, ...others]);
 
   const result = await saveToAccount(updated).catch((err): SaveResult => {
     console.warn('Backend sync failed:', err);
     return { figure: updated, place: 'browser' };
   });
 
-  if (!savedLocally && result.place !== 'account') {
+  // The copy in this browser gets the time of the server. The clock of this computer can be wrong,
+  // and an old copy would then look newer than later changes from another computer.
+  if (result.place === 'account') setLocalFigures([result.figure, ...others]);
+  else if (!savedLocally) {
     throw new Error('The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.');
   }
   return result;

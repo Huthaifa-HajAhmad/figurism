@@ -30,7 +30,7 @@ interface PiiReviewDialogProps {
 }
 
 export function PiiReviewDialog({ isOpen, onClose, reason }: PiiReviewDialogProps) {
-  const { piiScanResult, applyPiiStripping, setPiiScanResult } = useDataStore();
+  const { piiScanResult, applyPiiStripping, keepPersonalData } = useDataStore();
   const [keptColumns, setKeptColumns] = useState<number[]>([]);
 
   if (!isOpen || !piiScanResult) return null;
@@ -41,7 +41,7 @@ export function PiiReviewDialog({ isOpen, onClose, reason }: PiiReviewDialogProp
   };
 
   const handleSkip = () => {
-    setPiiScanResult({ ...piiScanResult, matches: [], hasPii: false }); // effectively skips
+    keepPersonalData();
     onClose();
   };
 

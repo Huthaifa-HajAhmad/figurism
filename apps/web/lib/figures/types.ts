@@ -154,6 +154,8 @@ export interface FigureDataSnapshot {
   summaryStats?: Record<string, unknown>;
   /** True when the scan found no personal data, or when the user decided what happens with it. */
   isPersonalDataReviewed?: boolean;
+  /** True when the figure shows the example data of its chart type, and not a table of the user. */
+  isExample?: boolean;
 }
 
 export interface FigureEditorState {

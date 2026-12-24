@@ -14,17 +14,31 @@ interface DataState {
   isPiiStripped: boolean;
   isLoading: boolean;
   error: string | null;
-  /** Replaces the current dataset and looks for personal data in the new one. */
+  /** Replaces the current dataset and looks for personal data in the new one, unless the user already decided about it. */
   loadData: (data: ParsedData, sheets?: ParsedData[]) => void;
-  /** Opens the table of a saved figure. The scan runs again unless the user already decided about its findings. */
-  openSavedData: (data: ParsedData, isReviewed: boolean) => void;
   updateColumnType: (columnIndex: number, newType: ColumnType) => void;
-  setPiiScanResult: (result: PiiScanResult) => void;
+  /** The user wants to keep the values that were found. */
+  keepPersonalData: () => void;
   /** Strips the given findings. Without an argument it strips everything that was found. */
   applyPiiStripping: (matches?: PiiMatch[]) => void;
   resetData: () => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
+}
+
+/** Changes the open table. The list of sheets gets the change too, so that it is still there when the user comes back. */
+function changeTable({ parsedData, sheets }: DataState, changes: Partial<ParsedData>): Partial<DataState> {
+  if (!parsedData) return {};
+  const changed = { ...parsedData, ...changes };
+  return { parsedData: changed, sheets: sheets.map((sheet) => (sheet.sheetName === parsedData.sheetName ? changed : sheet)) };
+}
+
+/** Everything in the table and in the drawing that looks like personal data. */
+function findPersonalData(data: ParsedData): PiiScanResult | null {
+  if (data.isPersonalDataReviewed) return null;
+  const scan = detectPii(data.headers, data.rows);
+  const matches = [...scan.matches, ...scanDrawing(data.canvasData)];
+  return matches.length > 0 ? { ...scan, hasPii: true, matches } : null;
 }
 
 export const useDataStore = create<DataState>((set, get) => ({
@@ -39,29 +53,23 @@ export const useDataStore = create<DataState>((set, get) => ({
       set({ parsedData: null, sheets, piiScanResult: null, error: 'This table has no rows below its column names.' });
       return;
     }
-    const scan = detectPii(data.headers, data.rows);
-    const matches = [...scan.matches, ...scanDrawing(data.canvasData)];
     set({
       parsedData: data,
       sheets,
-      piiScanResult: matches.length > 0 ? { ...scan, hasPii: true, matches } : null,
+      piiScanResult: findPersonalData(data),
       isPiiStripped: false,
       error: null,
     });
-  },
-  openSavedData: (data, isReviewed) => {
-    get().loadData(data);
-    if (isReviewed) set({ piiScanResult: null });
   },
   updateColumnType: (columnIndex, newType) => {
     const { parsedData } = get();
     if (parsedData && parsedData.columns[columnIndex]) {
       const newColumns = [...parsedData.columns];
       newColumns[columnIndex] = { ...newColumns[columnIndex], inferredType: newType };
-      set({ parsedData: { ...parsedData, columns: newColumns } });
+      set((state) => changeTable(state, { columns: newColumns }));
     }
   },
-  setPiiScanResult: (result) => set({ piiScanResult: result }),
+  keepPersonalData: () => set((state) => ({ ...changeTable(state, { isPersonalDataReviewed: true }), piiScanResult: null })),
   applyPiiStripping: (selected) => {
     const { parsedData, piiScanResult } = get();
     if (!parsedData || !piiScanResult) return;
@@ -76,19 +84,19 @@ export const useDataStore = create<DataState>((set, get) => ({
     // A column profile holds example values, so profiles of stripped columns are made again.
     const newProfiles = inferColumnTypes(headers, rows);
 
-    set({
-      parsedData: {
-        ...parsedData,
+    set((state) => ({
+      ...changeTable(state, {
         headers,
         rows,
         columns: parsedData.columns.map((column, i) => (strippedColumns.has(i) ? newProfiles[i] : column)),
         // The original drawing of a pedigree file repeats names and birth dates.
         // Without it, the pedigree is drawn again from the stripped table.
         canvasData: matches.length > 0 ? undefined : parsedData.canvasData,
-      },
+        isPersonalDataReviewed: true,
+      }),
       isPiiStripped: matches.length === piiScanResult.matches.length,
       piiScanResult: null,
-    });
+    }));
   },
   resetData: () => set({
     parsedData: null,

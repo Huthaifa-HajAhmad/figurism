@@ -71,19 +71,51 @@ it('finds personal data in the text of a family drawing, and removes it on reque
   expect(everythingStored()).not.toContain('jane@hospital.org');
 });
 
+describe('an Excel file with several sheets', () => {
+  const sheet = (sheetName: string, text: string) => ({ ...parseText(text), sheetName });
+  const open = (index: number) => {
+    const { sheets, loadData } = useDataStore.getState();
+    loadData(sheets[index], sheets);
+  };
+
+  beforeEach(() => {
+    const sheets = [sheet('People', csv), sheet('Doses', 'dose\n1')];
+    useDataStore.getState().loadData(sheets[0], sheets);
+  });
+
+  it('does not bring back removed values when the user changes the sheet', () => {
+    useDataStore.getState().applyPiiStripping();
+    open(1);
+    open(0);
+    expect(useDataStore.getState().parsedData!.rows[0][0]).toBe('SUBJECT_001');
+    expect(useDataStore.getState().piiScanResult).toBeNull();
+    expect(everythingStored()).not.toContain('Jane Doe');
+  });
+
+  it('remembers the decision to keep the values, and a column type', () => {
+    useDataStore.getState().keepPersonalData();
+    useDataStore.getState().updateColumnType(3, 'categorical');
+    open(1);
+    open(0);
+    expect(useDataStore.getState().piiScanResult).toBeNull();
+    expect(useDataStore.getState().parsedData!.columns[3].inferredType).toBe('categorical');
+  });
+});
+
 describe('opening a saved figure', () => {
-  const saved = (text: string) => parseText(text);
+  const open = (text: string, isPersonalDataReviewed: boolean) =>
+    useDataStore.getState().loadData({ ...parseText(text), isPersonalDataReviewed });
 
   it('forgets the findings of the table that was open before', () => {
     load(csv);
-    useDataStore.getState().openSavedData(saved('group,score\na,1'), false);
+    open('group,score\na,1', false);
     expect(useDataStore.getState().piiScanResult).toBeNull();
   });
 
   it('asks again only when the user has not decided yet', () => {
-    useDataStore.getState().openSavedData(saved(csv), true);
+    open(csv, true);
     expect(useDataStore.getState().piiScanResult).toBeNull();
-    useDataStore.getState().openSavedData(saved(csv), false);
+    open(csv, false);
     expect(useDataStore.getState().piiScanResult?.matches).toHaveLength(3);
   });
 });
