@@ -7,6 +7,8 @@ export interface Bar {
   /** Empty when the chart has no group column. */
   group: string;
   mean: number;
+  /** The single values behind the mean. */
+  values: number[];
   n: number;
   error: number | null;
 }
@@ -35,10 +37,10 @@ export function readBars(data: Row[], columns: BarColumns, errorKind?: ErrorKind
       if (columns.error) {
         // The errors of several rows cannot be combined into the error of their mean. A negative error does not exist.
         const [{ error }] = list;
-        return { category, group: groupName, mean: mean(values)!, n: values.length, error: hasOneRowEach && error !== null && error >= 0 ? error : null };
+        return { category, group: groupName, values, mean: mean(values)!, n: values.length, error: hasOneRowEach && error !== null && error >= 0 ? error : null };
       }
       const summary = errorKind ? meanWithError(values, errorKind) : { mean: mean(values)!, n: values.length, error: null };
-      return { category, group: groupName, ...summary };
+      return { category, group: groupName, values, ...summary };
     })
   );
 }

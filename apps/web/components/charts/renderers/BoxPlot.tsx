@@ -10,6 +10,7 @@ import {
   categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, xAxisHeight,
   type Frame,
 } from "../chart-frame";
+import { drawSingleValues } from "../single-values";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -18,7 +19,7 @@ const LINE_COLOR = "#374151";
 
 function drawBox(
   g: Frame["g"], values: number[], y: d3.ScaleLinear<number, number>, center: number,
-  look: { width: number; radius: number; color: string }
+  look: { width: number; radius: number; color: string; showPoints?: boolean }
 ) {
   const { q1, median, q3, low, high, outliers } = boxSummary(values);
   const box = g.append("g").attr("class", "box").attr("transform", `translate(${center},0)`);
@@ -42,6 +43,8 @@ function drawBox(
   horizontal(low, look.width / 4, LINE_COLOR, 1);
   horizontal(high, look.width / 4, LINE_COLOR, 1);
 
+  // The points show the outliers too.
+  if (look.showPoints) return drawSingleValues(box, values, y, 0, look.width);
   box.selectAll(".outlier")
     .data(outliers)
     .join("circle")
@@ -83,7 +86,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const width = Math.min(40, x.bandwidth());
   groups.forEach(([name, list], i) =>
     drawBox(g, list.map((p) => p.y), y, x(name)! + x.bandwidth() / 2, {
-      width, radius: styles?.barRadius ?? 2, color: colorOf(name, i),
+      width, radius: styles?.barRadius ?? 2, color: colorOf(name, i), showPoints: styles?.showPoints,
     })
   );
 

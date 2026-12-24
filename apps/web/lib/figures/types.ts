@@ -61,6 +61,9 @@ export interface EditorStyles {
   /** What the fold changes of a volcano plot are. Without a choice, the chart decides from the column and says so. */
   foldChangeKind?: FoldChangeKind;
 
+  /** One point for every value on a bar, box or violin chart. */
+  showPoints?: boolean;
+
   // Lollipop
   /** The number of amino acids. Without it, the table can give the length. */
   proteinLength?: number;

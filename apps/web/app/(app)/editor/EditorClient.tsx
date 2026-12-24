@@ -13,7 +13,7 @@ import { MarksTab } from "@/components/editor/tabs/MarksTab";
 import { PiiReviewDialog } from "@/components/pii/PiiReviewDialog";
 import { TabPanel } from "@/components/ui/Tabs";
 import { useAnnotationDrafts } from "@/components/editor/useAnnotationDrafts";
-import { chartGroups } from "@/lib/charts/groups";
+import { chartGroups, smallestGroupSize } from "@/lib/charts/groups";
 import { useFigureEditor } from "@/components/editor/useFigureEditor";
 
 export default function EditorClient({ figureId }: { figureId?: string }) {
@@ -36,6 +36,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
               <MarksTab
                 {...editor}
                 groupCount={chartGroups(editor.chartType, editor.data, editor.mappings).length}
+                smallestGroup={smallestGroupSize(editor.chartType, editor.data, editor.mappings)}
                 errorColumn={editor.mappings.yError}
               />
             )}

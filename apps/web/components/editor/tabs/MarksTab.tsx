@@ -5,13 +5,14 @@ import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes } from '@/lib/color/scale-palettes';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
-import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
+import { hasFeaturePoints, isComparison, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
 import { LineWidthField } from '../fields/LineWidthField';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
+import { SingleValuesField } from './SingleValuesField';
 import { LollipopMarks } from './LollipopMarks';
 import type { StyleControlsProps } from './types';
 
@@ -20,6 +21,8 @@ interface MarksTabProps extends StyleControlsProps {
   canvasData?: CanvasData;
   /** The number of groups that get their own colour. */
   groupCount?: number;
+  /** The number of values in the smallest group, when the chart shows only a summary of each group. */
+  smallestGroup?: number | null;
   /** The column with the errors of a bar chart, when the table already holds them. */
   errorColumn?: string;
 }
@@ -122,7 +125,7 @@ function VolcanoMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartT
   );
 }
 
-function GeneralMarks({ chartType, styles, updateStyles, errorColumn }: MarksTabProps) {
+function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGroup }: MarksTabProps) {
   return (
     <>
       {hasFeaturePoints(chartType) && (
@@ -145,6 +148,7 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn }: MarksTab
         />
       )}
       {chartType === 'bar-chart' && <BarMarks styles={styles} updateStyles={updateStyles} errorColumn={errorColumn} />}
+      {isComparison(chartType) && <SingleValuesField styles={styles} updateStyles={updateStyles} smallestGroup={smallestGroup} />}
       {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'kaplan-meier' && (

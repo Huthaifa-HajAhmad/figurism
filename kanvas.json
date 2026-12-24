@@ -479,16 +479,27 @@
     {
       "id": "NW-02",
       "title": "Group figures into papers",
-      "state": "todo",
+      "state": "doing",
       "group": "NW",
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
-      "desc": "A paper holds its figures, one journal and one set of colours. This is the largest change below the surface: today each figure is saved on its own.\n\nTo decide: do existing figures go into one paper called \"Unsorted\", or does the user sort them once?\n\nFinished: figures belong to a paper, changing the colours of the paper changes all its figures, and no saved figure is lost."
+      "desc": "A paper holds its figures, one journal and one set of colours. This is the largest change below the surface: today each figure is saved on its own.\n\nTo decide: do existing figures go into one paper called \"Unsorted\", or does the user sort them once?\n\nFinished: figures belong to a paper, changing the colours of the paper changes all its figures, and no saved figure is lost.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:41:23Z",
+          "by": "claude-code",
+          "text": "Decided: figures that belong to no paper stay in a list called Unsorted. Built on the branch design/workspace-frame, now in code review."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:41:23Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-03",
       "title": "Build the workspace frame with the tool bar",
-      "state": "todo",
+      "state": "doing",
       "group": "NW",
       "deps": ["NW-01"],
       "at": "2026-12-24T11:33:34Z",
@@ -499,8 +510,17 @@
           "at": "2026-12-24T12:45:54Z",
           "by": "claude-code",
           "text": "Built on the branch design/workspace-frame: dock, focus, Go to, single keys with a switch, wide and small screens. It can be started and finished here once NW-01 is accepted."
+        },
+        {
+          "at": "2026-12-24T13:41:24Z",
+          "by": "claude-code",
+          "text": "NW-01 is accepted. Built on the branch design/workspace-frame, now in code review together with NW-02."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T13:41:24Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "NW-04",
@@ -616,20 +636,35 @@
     {
       "id": "FG-14",
       "title": "Show the single values on bar, box and violin charts",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Many journals ask for the single data points when groups are small. Today these charts show only the summary.\n\nFinished: the user can switch the points on, every value has one point, and points do not hide each other completely. For small groups the editor suggests it."
+      "desc": "Many journals ask for the single data points when groups are small. Today these charts show only the summary.\n\nFinished: the user can switch the points on, every value has one point, and points do not hide each other completely. For small groups the editor suggests it.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:43:32Z",
+          "by": "claude-code",
+          "text": "Bar, box and violin charts can show every value as a point. Points with similar values move sideways. A violin chart then shows median and quartiles as lines. The editor suggests the points when a group has fewer than 10 values. Tested in single-values.test.tsx and single-values-hint.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:38:39Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-15",
       "title": "Set axis limits, log scale, group order and group colours",
-      "state": "todo",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently."
+      "desc": "Today the axes always follow the data, groups follow the order of the table, and colours come only from a palette.\n\nFinished: the user can set the limits of an axis, choose a log scale, order the groups and give one group its own colour. A note says when a limit hides values, and a log scale refuses values of 0 or below instead of dropping them silently.",
+      "started": {
+        "at": "2026-12-24T13:43:32Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-16",

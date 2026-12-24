@@ -1,3 +1,5 @@
+import { group } from 'd3';
+import { readBars } from './bars';
 import { readMeasurement } from './limits';
 import { createXReader, findXKind, readLinePoints } from './line-points';
 import { parseEvents } from './statistics';
@@ -53,4 +55,19 @@ export function chartGroups(templateId: string, data: Row[], mappings: Record<st
     !(source.isPositive && source.numbers.some((slot) => readNumber(row[mappings[slot]])! < 0));
   const drawn = data.filter((row, i) => isDrawn(row) && events[i] !== null);
   return [...new Set(drawn.map((row) => readLabel(row[groupColumn])).filter((name) => name !== null))];
+}
+
+/** The number of values in the smallest group of a chart that shows only a summary of each group. Null for other charts. */
+export function smallestGroupSize(templateId: string, data: Row[], mappings: Record<string, string>): number | null {
+  const sizes = countValues(templateId, data, mappings);
+  return sizes.length > 0 && sizes.some((size) => size > 1) ? Math.min(...sizes) : null;
+}
+
+function countValues(templateId: string, data: Row[], { x, y, group: groupColumn, value }: Record<string, string>): number[] {
+  if (templateId === 'bar-chart') return readBars(data, { x, y, group: groupColumn }).map((bar) => bar.n);
+  const columns = { 'box-plot': [x, y], 'violin-plot': [groupColumn, value] }[templateId];
+  if (!columns) return [];
+  const [nameColumn, valueColumn] = columns;
+  const drawn = data.filter((row) => readLabel(row[nameColumn]) !== null && readNumber(row[valueColumn]) !== null);
+  return [...group(drawn, (row) => readLabel(row[nameColumn])).values()].map((rows) => rows.length);
 }
