@@ -57,6 +57,13 @@ const MARK_KINDS: MarkKind[] = [
   { selector: ".censored", name: "the + marks", words: /censor/i, explain: () => "Plus signs mark censored patients." },
   { selector: ".interval", name: "the squares and lines", words: /interval|limits?\b/i, explain: () => "Squares show the effect, and lines reach from its lower to its upper limit." },
   { selector: ".no-effect", name: "the dashed line", words: /no effect|dashed/i, explain: () => "The dashed line marks no effect." },
+  {
+    selector: ".enrichment-dot", name: "the dots", words: /(size|colou?r)s? of (the|a|each) dots?|dot (size|colou?r)/i,
+    explain: ({ columnMappings: { size, significance } }) => {
+      const parts = [size && `the size of a dot shows "${size}"`, significance && `the color of a dot shows "${significance}"`].filter(Boolean);
+      return parts.length > 0 ? `Each dot is one pathway; ${parts.join(", and ")}.` : "Each dot is one pathway; the size of the dots has no meaning.";
+    },
+  },
   { selector: ".chance-line", name: "the diagonal line", words: /chance|diagonal|random/i, explain: () => "The dashed diagonal shows a test that is no better than chance." },
   { selector: ".threshold", name: "the limit lines", words: /dashed|threshold|cut-?off|limit|\blines?:/i, explain: explainLimits },
 ];

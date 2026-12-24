@@ -1,0 +1,45 @@
+{
+  "id": "enrichment-dot-plot",
+  "name": "Pathway Enrichment Dot Plot",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["pathway", "enrichment", "gene-ontology", "kegg", "gsea"],
+  "description": "Shows enriched pathways as dots: the place is the gene ratio or score, the size is the number of genes, and the color is the p-value.",
+  "bestFor": "Summarizing the results of a GO, KEGG, Reactome or gene set enrichment analysis.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "pathway",
+        "label": "Pathway",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "ratio",
+        "label": "Gene Ratio or Score (such as 12/345 or NES)",
+        "acceptedTypes": ["numerical", "number", "float", "string"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "size",
+        "label": "Number of Genes",
+        "acceptedTypes": ["numerical", "number", "integer"]
+      },
+      {
+        "name": "significance",
+        "label": "Significance (P-value or P-adj)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "pathway": ["description", "pathway", "term_name", "term", "gene_set", "geneset", "name"],
+      "ratio": ["gene_ratio", "nes", "fold_enrichment", "rich_factor", "enrichment_ratio", "enrichment_score", "odds_ratio", "enrichment", "overlap"],
+      "size": ["count", "gene_count", "intersection_size", "genes_mapped"],
+      "significance": ["padj", "p.adjust", "fdr", "qval", "qvalue", "pvalue", "pval", "p_value"]
+    },
+    "confidenceBoost": 1.5
+  }
+}

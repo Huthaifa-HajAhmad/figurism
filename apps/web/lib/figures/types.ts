@@ -77,6 +77,11 @@ export interface EditorStyles {
   /** One point for every value on a bar, box or violin chart. */
   showPoints?: boolean;
 
+  /** The name of every sample beside its point in a PCA or UMAP plot. */
+  showNames?: boolean;
+  /** How many pathways an enrichment plot shows at most. */
+  maxPathways?: number;
+
   // Lollipop
   /** The number of amino acids. Without it, the table can give the length. */
   proteinLength?: number;

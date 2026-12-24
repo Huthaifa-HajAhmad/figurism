@@ -47,6 +47,9 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `lib/templates/column-matching.ts` connects columns to slots. The result reaches a renderer as `config.mappings`.
 - A renderer is a `draw` function that `useChart` calls. Margins, axes and titles come from `chart-frame.ts`, and legends from `chart-legend.ts`.
   Give the legend, and notes such as "2 values are left out", to `createFrame`, which makes room for them.
+- Scatter plots and PCA/UMAP plots share `components/charts/point-cloud.ts`. A PCA plot draws coordinates that are in the table and calculates none.
+  It shows the explained variance only from a column (`lib/charts/explained-variance.ts`).
+- `lib/charts/enrichment.ts` reads the rows of a pathway enrichment, and also ratios such as "12/345". `side-names.ts` fits long names beside the rows.
 - The family tree is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
   and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at the smallest size of the journal where the names leave room.
 - Figures use only the two fonts in `lib/charts/fonts.ts`, because journals ask for them. An SVG file names its fonts and does not contain them.

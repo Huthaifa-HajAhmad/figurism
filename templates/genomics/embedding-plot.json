@@ -1,0 +1,56 @@
+{
+  "id": "embedding-plot",
+  "name": "PCA / UMAP Plot",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["pca", "umap", "tsne", "single-cell", "rna-seq", "clusters"],
+  "description": "Draws samples or cells at the coordinates of a PCA, UMAP or t-SNE that is already in your table.",
+  "bestFor": "Showing which samples or cells are similar, and whether known groups separate.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "dim1",
+        "label": "First Coordinate (such as PC1)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      },
+      {
+        "name": "dim2",
+        "label": "Second Coordinate (such as PC2)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "color",
+        "label": "Color By (group or cluster)",
+        "acceptedTypes": ["categorical", "string", "boolean", "numerical"]
+      },
+      {
+        "name": "label",
+        "label": "Sample Name",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "dim1Variance",
+        "label": "Explained Variance 1 (same value in every row)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      },
+      {
+        "name": "dim2Variance",
+        "label": "Explained Variance 2 (same value in every row)",
+        "acceptedTypes": ["numerical", "number", "float"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "dim1": ["pc1", "umap1", "tsne1", "pca1", "dim1", "comp1", "mds1", "nmds1", "pco1"],
+      "dim2": ["pc2", "umap2", "tsne2", "pca2", "dim2", "comp2", "mds2", "nmds2", "pco2"],
+      "color": ["group", "condition", "cluster", "cell_type", "tissue", "cohort", "treatment", "batch"],
+      "label": ["sample", "sample_id", "sample_name", "cell", "barcode"],
+      "dim1Variance": ["pc1_variance", "variance_pc1", "pc1_explained", "pc1_var"],
+      "dim2Variance": ["pc2_variance", "variance_pc2", "pc2_explained", "pc2_var"]
+    }
+  }
+}

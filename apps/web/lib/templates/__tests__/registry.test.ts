@@ -44,9 +44,9 @@ describe('TemplateRegistry', () => {
     expect(['bar-chart', 'box-plot', 'violin-plot']).toContain(topResult.template.id);
   });
 
-  it('should contain all 15 scientific templates', () => {
+  it('should contain all 17 scientific templates', () => {
     const templates = TemplateRegistry.getAll();
-    expect(templates).toHaveLength(15);
+    expect(templates).toHaveLength(17);
     const ids = templates.map(t => t.id);
     expect(ids).toContain('volcano-plot');
     expect(ids).toContain('kaplan-meier');
@@ -58,6 +58,8 @@ describe('TemplateRegistry', () => {
     expect(ids).toContain('mutation-lollipop');
     expect(ids).toContain('radar-comparison');
     expect(ids).toContain('composition-breakdown');
+    expect(ids).toContain('embedding-plot');
+    expect(ids).toContain('enrichment-dot-plot');
   });
 
   it('should rank volcano plot highest for differential expression columns', () => {
@@ -69,5 +71,36 @@ describe('TemplateRegistry', () => {
 
     const results = TemplateRegistry.getCompatible(diffExpColumns);
     expect(results[0].template.id).toBe('volcano-plot');
+  });
+
+  const column = (name: string, inferredType: ColumnProfile['inferredType']): ColumnProfile =>
+    ({ name, inferredType, confidence: 1, uniqueCount: 9, nullCount: 0, totalCount: 9, sampleValues: [] });
+
+  it.each([
+    ['PC1', 'PC2'], ['UMAP_1', 'UMAP_2'], ['tSNE_1', 'tSNE_2'], ['PC1 (45.2%)', 'PC2 (12.1%)'], ['Dim.1', 'Dim.2'],
+  ])('finds the coordinates %s and %s', (first, second) => {
+    const [best] = TemplateRegistry.getCompatible([column('sample', 'text'), column(first, 'numerical'), column(second, 'numerical'), column('cluster', 'categorical')]);
+    expect(best.template.id).toBe('embedding-plot');
+    expect(best.mappings).toMatchObject({ dim1: first, dim2: second, color: 'cluster', label: 'sample' });
+  });
+
+  it('still offers a scatter plot first for two plain measurements', () => {
+    const ranked = TemplateRegistry.getCompatible([column('x', 'numerical'), column('y', 'numerical'), column('group', 'categorical'), column('label', 'text')]);
+    const placeOf = (id: string) => ranked.findIndex(({ template }) => template.id === id);
+    expect(placeOf('scatter-plot')).toBeLessThan(placeOf('embedding-plot'));
+  });
+
+  it('understands the tables of the usual enrichment programs', () => {
+    const table = (...columns: [string, ColumnProfile['inferredType']][]) => {
+      const [best] = TemplateRegistry.getCompatible(columns.map(([name, type]) => column(name, type)));
+      expect(best.template.id).toBe('enrichment-dot-plot');
+      return best.mappings;
+    };
+    expect(table(['ID', 'text'], ['Description', 'text'], ['GeneRatio', 'text'], ['BgRatio', 'text'], ['pvalue', 'numerical'], ['p.adjust', 'numerical'], ['qvalue', 'numerical'], ['Count', 'numerical']))
+      .toEqual({ pathway: 'Description', ratio: 'GeneRatio', size: 'Count', significance: 'p.adjust' });
+    expect(table(['pathway', 'text'], ['pval', 'numerical'], ['padj', 'numerical'], ['ES', 'numerical'], ['NES', 'numerical'], ['size', 'numerical']))
+      .toEqual({ pathway: 'pathway', ratio: 'NES', size: 'size', significance: 'padj' });
+    expect(table(['Term', 'text'], ['Overlap', 'text'], ['P-value', 'numerical'], ['Adjusted P-value', 'numerical'], ['Odds Ratio', 'numerical']))
+      .toMatchObject({ pathway: 'Term', ratio: 'Odds Ratio', significance: 'Adjusted P-value' });
   });
 });

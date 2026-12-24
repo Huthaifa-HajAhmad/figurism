@@ -24,6 +24,7 @@ const GROUP_SOURCES: Record<string, GroupSource> = {
   'box-plot': { slots: ['x'], numbers: ['y'] },
   'violin-plot': { slots: ['group'], numbers: ['value'] },
   'scatter-plot': { slots: ['color'], numbers: ['x', 'y'], drawsLimits: true },
+  'embedding-plot': { slots: ['color'], numbers: ['dim1', 'dim2'], drawsLimits: true },
   'kaplan-meier': { slots: ['group'], numbers: ['time'], isPositive: true },
   'roc-curve': { slots: ['group'], numbers: ['fpr', 'tpr'] },
   'radar-comparison': { slots: ['series'], numbers: ['value'], names: ['axis'] },

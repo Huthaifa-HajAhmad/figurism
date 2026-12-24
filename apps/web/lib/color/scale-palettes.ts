@@ -1,9 +1,14 @@
+import { isHeatmap } from '@/components/editor/chart-kind';
 import { COLOR_PALETTES, type ColorPalette } from './palettes';
 
 interface ScaleStyles {
   paletteId?: string;
   colorMidpoint?: number;
 }
+
+/** Only a heatmap has a middle point. The setting stays when the user changes to another chart. */
+export const scaleSettings = (chartType: string, { paletteId, colorMidpoint }: ScaleStyles): ScaleStyles =>
+  isHeatmap(chartType) ? { paletteId, colorMidpoint } : { paletteId };
 
 /**
  * The palettes for a chart that turns numbers into colours, such as a heatmap. Without a middle point the colours go

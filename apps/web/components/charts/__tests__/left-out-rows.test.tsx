@@ -5,6 +5,8 @@ import type { ChartProps } from '../renderers/BarChart';
 import { BarChart } from '../renderers/BarChart';
 import { CompositionBreakdown } from '../renderers/CompositionBreakdown';
 import { BoxPlot } from '../renderers/BoxPlot';
+import { EmbeddingPlot } from '../renderers/EmbeddingPlot';
+import { EnrichmentDotPlot } from '../renderers/EnrichmentDotPlot';
 import { ForestPlot } from '../renderers/ForestPlot';
 import { KaplanMeier } from '../renderers/KaplanMeier';
 import { LineChart } from '../renderers/LineChart';
@@ -32,6 +34,8 @@ const notesOf = (Chart: React.ComponentType<ChartProps>, data: object[], mapping
 const MARK_CHARTS: Case[] = [
   ['scatter', ScatterPlot, { x: 'x', y: 'v' }, (v, x) => ({ x, v })],
   ['line', LineChart, { x: 'x', y: 'v' }, (v, x) => ({ x, v })],
+  ['PCA', EmbeddingPlot, { dim1: 'x', dim2: 'v' }, (v, x) => ({ x, v })],
+  ['enrichment', EnrichmentDotPlot, { pathway: 'p', ratio: 'v' }, (v, x) => ({ p: `Pathway ${x}`, v })],
   ['volcano', VolcanoPlot, { x: 'log2fc', y: 'v' }, (v, x) => ({ log2fc: x, v })],
   ['Manhattan', ManhattanPlot, { chromosome: 'c', position: 'x', pvalue: 'v' }, (v, x) => ({ c: 1, x, v })],
   ['lollipop', MutationLollipop, { pos: 'x', count: 'v' }, (v, x) => ({ x, v, protein_length: 5 })],
