@@ -21,6 +21,7 @@ vi.mock('@/lib/prisma', () => ({ default: { figure } }));
 
 import { GET as listFigures, POST } from '../route';
 import { DELETE, GET, PUT } from '../[id]/route';
+import { MAX_FIGURE_BYTES } from '@/lib/figures/read-figure-input';
 
 const aliceFigure = {
   id: 'fig_alice',
@@ -118,10 +119,38 @@ describe('saving', () => {
     signInAs('alice');
     expect((await POST(request('POST', { title: 42 }))).status).toBe(400);
   });
+
+  it('answers 413 for a figure above the size limit, and does not store it', async () => {
+    signInAs('alice');
+    const large = { title: 'Large', dataSnapshot: { headers: ['a'], rows: [['x'.repeat(MAX_FIGURE_BYTES)]] } };
+    const post = await POST(request('POST', large));
+    const put = await PUT(request('PUT', large), context);
+    expect([post.status, put.status]).toEqual([413, 413]);
+    expect(figure.upsert).not.toHaveBeenCalled();
+    expect(figure.update).not.toHaveBeenCalled();
+  });
+
+  it('measures the size itself, because a request does not have to tell its length', async () => {
+    signInAs('alice');
+    const part = new TextEncoder().encode('x'.repeat(1024 * 1024));
+    let sent = 0;
+    const body = new ReadableStream({ pull: (controller) => { sent += 1; controller.enqueue(part); } });
+    const endless = new NextRequest('http://localhost/api/figures', { method: 'POST', body, duplex: 'half' } as ConstructorParameters<typeof NextRequest>[1]);
+    expect((await POST(endless)).status).toBe(413);
+    expect(sent).toBeLessThan(10);
+  });
 });
 
 it('reports a database failure instead of pretending the user has no figures', async () => {
   signInAs('alice');
   figure.findMany.mockRejectedValue(new Error('database is down'));
   expect((await listFigures()).status).toBe(500);
+});
+
+it('tells the browser whose figures these are, so that it can sort out its own copies', async () => {
+  signInAs('alice');
+  figure.findMany.mockResolvedValue([aliceFigure]);
+  expect(await (await listFigures()).json()).toMatchObject({ userId: 'alice', figures: [{ id: 'fig_alice' }] });
+  signInAs(null);
+  expect(await (await listFigures()).json()).toEqual({ userId: null, figures: [] });
 });

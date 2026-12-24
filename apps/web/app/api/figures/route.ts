@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { figureInputSchema, toFigureColumns, toSavedFigure } from '@/lib/figures/api-schema';
+import { toFigureColumns, toSavedFigure } from '@/lib/figures/api-schema';
+import { readFigureInput } from '@/lib/figures/read-figure-input';
 
 export async function GET() {
   const userId = (await auth())?.user?.id;
   if (!userId || !process.env.DATABASE_URL) {
-    return NextResponse.json({ figures: [] });
+    return NextResponse.json({ figures: [], userId: null });
   }
 
   try {
@@ -14,7 +15,7 @@ export async function GET() {
       where: { userId },
       orderBy: { updatedAt: 'desc' },
     });
-    return NextResponse.json({ figures: figures.map(toSavedFigure) });
+    return NextResponse.json({ figures: figures.map(toSavedFigure), userId });
   } catch (err) {
     console.error('Error fetching figures:', err);
     return NextResponse.json({ error: 'Could not load figures' }, { status: 500 });
@@ -22,11 +23,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const parsed = figureInputSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'The request does not contain a valid figure' }, { status: 400 });
-  }
-  const input = parsed.data;
+  const input = await readFigureInput(req);
+  if (input instanceof NextResponse) return input;
   const id = input.id ?? `fig_${crypto.randomUUID()}`;
 
   const userId = (await auth())?.user?.id;

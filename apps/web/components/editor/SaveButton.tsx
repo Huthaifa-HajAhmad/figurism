@@ -10,6 +10,7 @@ const STATES = {
   account: { text: 'Saved to your account', icon: Check, iconClass: 'w-3.5 h-3.5' },
   browser: SAVED_IN_BROWSER,
   'needs-review': SAVED_IN_BROWSER,
+  'too-large': { ...SAVED_IN_BROWSER, text: 'Too large for your account, saved in this browser' },
 };
 
 export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveResult['place']>; disabled: boolean }) {

@@ -185,11 +185,22 @@
     {
       "id": "AAL-01",
       "title": "Make saved figures safe before accounts go online",
-      "state": "todo",
+      "state": "review",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Needed before anyone else gets an account:\n\n- a size limit for a saved figure\n- a function to delete an account with all its data\n- a figure deleted on one computer must not appear again on another one\n- no copies stay in the browser after signing out"
+      "desc": "Needed before anyone else gets an account:\n\n- a size limit for a saved figure\n- a function to delete an account with all its data\n- a figure deleted on one computer must not appear again on another one\n- no copies stay in the browser after signing out",
+      "notes": [
+        {
+          "at": "2026-12-24T13:08:26Z",
+          "by": "claude-code",
+          "text": "Size limit of 4 MB for a saved figure, measured by the server. The menu with the user's name can delete the account with all its figures. Figures deleted on another computer do not come back. Signing out removes the account's figures from the browser, and asks first when some are not in the account yet. No change to the database tables. Not tested with a real database and Google sign-in: that is AAL-02."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:05:57Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "AAL-02",

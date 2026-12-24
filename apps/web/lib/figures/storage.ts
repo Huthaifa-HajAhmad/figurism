@@ -1,29 +1,5 @@
+import { readLocalCopies, removeLocalCopies, writeLocalCopy, type LocalCopy } from './local-copies';
 import { SavedFigure } from './types';
-
-const LOCAL_STORAGE_KEY = 'figurism_saved_figures_v1';
-
-function getLocalFigures(): SavedFigure[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (err) {
-    console.error('Failed to read from localStorage:', err);
-    return [];
-  }
-}
-
-/** Returns false when the browser refuses to store the figures, for example because its space is full. */
-function setLocalFigures(figures: SavedFigure[]): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(figures));
-    return true;
-  } catch (err) {
-    console.error('Failed to save to localStorage:', err);
-    return false;
-  }
-}
 
 export interface FigureList {
   figures: SavedFigure[];
@@ -31,62 +7,75 @@ export interface FigureList {
   isComplete: boolean;
 }
 
-async function getServerFigures(): Promise<FigureList> {
+interface ServerFigures extends FigureList {
+  /** The signed-in user, or null for a guest. It is missing when the server could not be asked. */
+  userId?: string | null;
+}
+
+async function getServerFigures(): Promise<ServerFigures> {
   try {
     const res = await fetch('/api/figures', { cache: 'no-store' });
-    if (res.ok) return { figures: (await res.json()).figures, isComplete: true };
+    if (res.ok) {
+      const { figures, userId = null } = await res.json();
+      return { figures, isComplete: true, userId };
+    }
     // 401 means "not signed in". Guests have no figures on the server.
-    return { figures: [], isComplete: res.status === 401 };
+    return res.status === 401 ? { figures: [], isComplete: true, userId: null } : { figures: [], isComplete: false };
   } catch {
     return { figures: [], isComplete: false }; // Offline: the figures in this browser are still available.
   }
 }
 
+/** Another user of this browser must not see the figures of an account. If we do not know who asks, all are shown. */
+const isShownTo = ({ owner }: LocalCopy, userId: string | null | undefined) =>
+  owner === undefined || userId === undefined || owner === userId;
+
 /** Lists figures from the server and this browser. When both have a figure, the newer copy wins. */
 export async function getSavedFigures(): Promise<FigureList> {
-  const { figures: serverFigures, isComplete } = await getServerFigures();
-  const newestById = new Map<string, SavedFigure>();
-  for (const figure of [...serverFigures, ...getLocalFigures()]) {
-    const known = newestById.get(figure.id);
-    if (!known || figure.updatedAt > known.updatedAt) newestById.set(figure.id, figure);
+  const { figures: serverFigures, isComplete, userId } = await getServerFigures();
+  const newestById = new Map<string, SavedFigure>(serverFigures.map((figure) => [figure.id, figure]));
+  // The account had this version and does not have it any more: the figure was deleted on another computer.
+  if (userId) removeLocalCopies(({ id, owner, isUploaded }) => owner === userId && Boolean(isUploaded) && !newestById.has(id));
+
+  for (const copy of readLocalCopies().filter((local) => isShownTo(local, userId))) {
+    const known = newestById.get(copy.id);
+    if (!known || copy.updatedAt > known.updatedAt) newestById.set(copy.id, copy);
   }
   const figures = [...newestById.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return { figures, isComplete };
 }
 
-async function getServerFigure(id: string): Promise<SavedFigure | null> {
+/** Gives null when the server says that it does not have the figure, and undefined when it could not be asked. */
+async function getServerFigure(id: string): Promise<SavedFigure | null | undefined> {
   try {
     const res = await fetch(`/api/figures/${id}`, { cache: 'no-store' });
-    return res.ok ? (await res.json()).figure ?? null : null;
+    if (res.ok) return (await res.json()).figure ?? null;
+    return res.status === 404 ? null : undefined;
   } catch {
-    return null; // Offline: the copy in this browser is still available.
+    return undefined; // Offline: the copy in this browser is still available.
   }
+}
+
+/** The copy in this browser, if this user may see it. */
+async function getOwnCopy(id: string): Promise<LocalCopy | null> {
+  const copy = readLocalCopies().find((local) => local.id === id);
+  if (!copy) return null;
+  const userId = copy.owner === undefined ? undefined : await getUserId().catch(() => undefined);
+  return isShownTo(copy, userId) ? copy : null;
 }
 
 /** Opens the newer copy, like the list: this browser can hold work that the server could not store. */
 export async function getFigureById(id: string): Promise<SavedFigure | null> {
-  const onServer = await getServerFigure(id);
-  const local = getLocalFigures().find((f) => f.id === id) ?? null;
+  const [onServer, local] = await Promise.all([getServerFigure(id), getOwnCopy(id)]);
+  if (local?.isUploaded && onServer === null) return null; // Deleted on another computer.
   if (!onServer || !local) return onServer ?? local;
   return local.updatedAt > onServer.updatedAt ? local : onServer;
 }
 
-/** The answer of NextAuth, the sign-in library. It is empty for guests. */
-async function isSignedIn(): Promise<boolean> {
+/** The signed-in user, or null for a guest. NextAuth, the sign-in library, answers this request. */
+async function getUserId(): Promise<string | null | undefined> {
   const res = await fetch('/api/auth/session', { cache: 'no-store' });
-  return res.ok && Boolean((await res.json())?.user);
-}
-
-/** Returns the figure as the server stored it, or null when it did not store the figure. */
-async function sendToServer(figure: SavedFigure): Promise<SavedFigure | null> {
-  const res = await fetch('/api/figures', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(figure),
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.persisted ? data.figure : null;
+  return res.ok ? (await res.json())?.user?.id ?? null : undefined;
 }
 
 export interface SaveResult {
@@ -94,39 +83,51 @@ export interface SaveResult {
   /**
    * "browser" for guests, and also when the server could not store the figure of a signed-in user.
    * "needs-review" is only in this browser too: the user must first decide about the personal data that was found.
+   * "too-large" is only in this browser because the server refuses figures of this size.
    */
-  place: 'account' | 'browser' | 'needs-review';
+  place: 'account' | 'browser' | 'needs-review' | 'too-large';
+}
+
+async function sendToServer(figure: SavedFigure): Promise<SaveResult> {
+  const res = await fetch('/api/figures', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(figure),
+  });
+  if (!res.ok) return { figure, place: res.status === 413 ? 'too-large' : 'browser' };
+  const data = await res.json();
+  return data.persisted ? { figure: data.figure, place: 'account' } : { figure, place: 'browser' };
 }
 
 /** A guest's data must not leave the browser, and neither must personal data that the user has not decided about. */
-async function saveToAccount(figure: SavedFigure): Promise<SaveResult> {
-  if (!(await isSignedIn())) return { figure, place: 'browser' };
+async function saveToAccount(figure: SavedFigure, userId: string | null | undefined): Promise<SaveResult> {
+  if (!userId) return { figure, place: 'browser' };
   if (!figure.dataSnapshot.isPersonalDataReviewed) return { figure, place: 'needs-review' };
-  const stored = await sendToServer(figure);
-  return stored ? { figure: stored, place: 'account' } : { figure, place: 'browser' };
+  return sendToServer(figure).catch((err): SaveResult => {
+    console.warn('Backend sync failed:', err);
+    return { figure, place: 'browser' };
+  });
 }
 
 /** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
 export async function saveFigure(figure: SavedFigure): Promise<SaveResult> {
-  const local = getLocalFigures();
-  const existing = local.find((f) => f.id === figure.id);
+  const existing = readLocalCopies().find((f) => f.id === figure.id);
   const updated: SavedFigure = {
     ...figure,
     createdAt: existing?.createdAt ?? figure.createdAt,
     updatedAt: new Date().toISOString(),
   };
-  const others = local.filter((f) => f.id !== updated.id);
-  const savedLocally = setLocalFigures([updated, ...others]);
+  // The copy is written before the first request, so that a slow server cannot lose the work.
+  writeLocalCopy(updated, { owner: existing?.owner });
 
-  const result = await saveToAccount(updated).catch((err): SaveResult => {
-    console.warn('Backend sync failed:', err);
-    return { figure: updated, place: 'browser' };
-  });
-
-  // The copy in this browser gets the time of the server. The clock of this computer can be wrong,
+  const userId = await getUserId().catch(() => undefined);
+  const result = await saveToAccount(updated, userId);
+  // After a save on the server, the copy gets the time of the server. The clock of this computer can be wrong,
   // and an old copy would then look newer than later changes from another computer.
-  if (result.place === 'account') setLocalFigures([result.figure, ...others]);
-  else if (!savedLocally) {
+  const owner = userId === undefined ? existing?.owner : userId ?? undefined;
+  const isUploaded = result.place === 'account';
+  const isInBrowser = writeLocalCopy(result.figure, { owner, isUploaded });
+  if (!isInBrowser && !isUploaded) {
     throw new Error('The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.');
   }
   return result;
@@ -138,7 +139,7 @@ export async function deleteFigure(id: string): Promise<void> {
   if (!res.ok && res.status !== 401 && res.status !== 404) {
     throw new Error('The figure could not be deleted from the server. Please try again.');
   }
-  setLocalFigures(getLocalFigures().filter((f) => f.id !== id));
+  removeLocalCopies((copy) => copy.id === id);
 }
 
 export async function duplicateFigure(id: string): Promise<SavedFigure | null> {

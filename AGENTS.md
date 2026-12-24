@@ -18,6 +18,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   (`useFigureHistory.ts`). Every change goes through `change`. View settings such as zoom stay in the components.
 - `stores/template-store.ts`: only what the user picked in the template gallery. The editor copies it once.
 - `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure.
+- `lib/figures/storage.ts`: saves and opens figures, in this browser and in an account. `local-copies.ts` marks each copy in the browser with its
+  account and whether the account has it. Copies of an account are removed when the user signs out.
 - Charts draw only what they get as props. They never read a store.
 
 ## Rules that protect the science

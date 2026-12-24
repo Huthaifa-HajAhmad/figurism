@@ -55,4 +55,6 @@ Use this section only when users can sign in.
 - When you save a figure while signed in, its table and settings are stored on our server as well.
   If Figurism found personal data in the table, you must first decide whether to remove it.
 - The database is run by [GAP: name of the database company] in [GAP: country].
-- Your data is kept until you delete it or your account. [GAP: describe how to delete an account. The app has no function for this yet.]
+- Your data is kept until you delete it or your account. To delete your account, open the menu with your name and choose "Delete account".
+  This deletes all figures of the account on our server and in this browser. [GAP: how long backups are kept, once the hosting provider is known.]
+- When you sign out, the figures of your account are removed from this browser. Figures that you saved without an account stay.
