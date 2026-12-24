@@ -5,7 +5,7 @@ import * as d3 from "d3";
 import { clusterMatrix, readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
-import { createFrame, drawMessage, drawNote, drawTitles, drawXAxis, drawYAxis, textWidth, xAxisHeight, type Frame } from "../chart-frame";
+import { createFrame, drawMessage, drawTitles, drawXAxis, drawYAxis, textWidth, xAxisHeight, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -62,27 +62,27 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
 
   const rowTreeWidth = rowTree ? TREE_SIZE : 0;
   const colTreeHeight = colTree ? TREE_SIZE : 0;
-  const titleHeight = styles?.marginTop ?? 45;
   const frame = createFrame(svg, size, styles, {
-    top: titleHeight + colTreeHeight,
+    top: (styles?.marginTop ?? 45) + colTreeHeight,
     left: textWidth(rows) + 32,
     right: 80 + rowTreeWidth,
     bottom: xAxisHeight(cols, -45),
+    notes: [matrix.note],
   });
-  const { g, innerWidth, innerHeight, margin } = frame;
+  const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(cols).range([0, innerWidth]).padding(0.05);
   const y = d3.scaleBand().domain(rows).range([0, innerHeight]).padding(0.05);
   const scale = createColorScale(numbers, styles);
 
   drawNames(frame, x, y, { row: rowKey, col: colKey }, styles);
   drawCells(frame, matrix, x, y, scale.color);
-  drawTree(g, "column-tree", colTree, (along, away) => [along * innerWidth, -2 - away * (TREE_SIZE - 6)]);
-  drawTree(g, "row-tree", rowTree, (along, away) => [innerWidth + 2 + away * (TREE_SIZE - 6), along * innerHeight]);
+  // Rows and columns without values stand after the grouped ones, and the tree does not reach them.
+  const [treeWidth, treeHeight] = [x.step() * (colTree?.leaves.length ?? 0), y.step() * (rowTree?.leaves.length ?? 0)];
+  drawTree(g, "column-tree", colTree, (along, away) => [along * treeWidth, -2 - away * (TREE_SIZE - 6)]);
+  drawTree(g, "row-tree", rowTree, (along, away) => [innerWidth + 2 + away * (TREE_SIZE - 6), along * treeHeight]);
   const hasMissing = numbers.length < rows.length * cols.length;
   drawColorLegend(frame, scale, innerWidth + rowTreeWidth + 18, matrix.isAveraged ? `Mean ${valueKey}` : valueKey, hasMissing);
-  if (matrix.note) drawNote(frame, matrix.note, styles, colTreeHeight + 5);
-  // The figure title keeps its place above the tree.
-  drawTitles(svg, { ...frame, margin: { ...margin, top: titleHeight } }, size.width, styles, config);
+  drawTitles(svg, frame, size.width, styles, config);
 };
 
 export function Heatmap(props: ChartProps) {

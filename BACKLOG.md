@@ -13,11 +13,13 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 4. Before accounts go online: limit the size of a figure in `api-schema.ts`. Add a function to delete an account. A figure deleted on one computer also stays in the
    storage of other browsers and is listed there again, and copies stay in the browser after signing out.
 
+5. A radar chart with a legend is very small at one journal column (85 mm), because the legend stands next to it.
+
 ## Features
 
-5. Move the family tree to the shared chart helpers, and split its files above 300 lines (`canvasUtils.ts`, `SibshipGroup.tsx`,
-   `NodeShape.tsx`).
-6. Bar chart: read the error from a column, for tables that already hold means.
+6. Move the family tree to the shared chart helpers, and split its files above 300 lines (`canvasUtils.ts`, `SibshipGroup.tsx`,
+   `NodeShape.tsx`). Break long notes into lines: now the whole tree gets smaller to make room for them.
+7. Bar chart: read the error from a column, for tables that already hold means.
 
 ## Waiting for a decision or access
 
@@ -26,3 +28,4 @@ Open work in the order it should be done. Remove an entry in the same commit tha
 - Hosting.
 - AI features: they need user consent and a personal-data check on the server first.
 - The font of the charts: `PRD.md` 9.2 asks for Arial or Times New Roman in most journals, but the charts use DM Sans and DM Serif Display.
+  An SVG file names these fonts but does not contain them, so it looks different on a computer without them.

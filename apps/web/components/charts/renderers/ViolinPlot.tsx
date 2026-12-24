@@ -7,7 +7,7 @@ import { boxSummary, densityCurve } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawMessage, drawNotes, drawTitles, drawXAxis, drawYAxis, groupColor, xAxisHeight, type Frame,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -80,7 +80,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const groups = [...d3.group(points, (point) => point.x)];
   const names = groups.map(([name]) => name);
   const rotation = categoryRotation(names, size.width);
-  const frame = createFrame(svg, size, styles, { bottom: xAxisHeight(names, rotation) });
+  const frame = createFrame(svg, size, styles, {
+    bottom: xAxisHeight(names, rotation), notes: [describeUnnamedValues(data, valueKey, [groupKey])],
+  });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.15);
   const y = d3.scaleLinear().domain(d3.extent(points, (p) => p.y) as [number, number]).nice().range([innerHeight, 0]);
@@ -95,7 +97,6 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   );
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });
-  drawNotes(frame, [describeUnnamedValues(data, valueKey, [groupKey])], styles);
   drawTitles(svg, frame, size.width, styles, config);
 };
 

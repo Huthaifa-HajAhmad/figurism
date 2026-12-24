@@ -41,95 +41,68 @@ export function getAnnotationBaseOffset(
   }
 }
 
-interface AnnotationLayerProps {
-  annotations: PedigreeAnnotation[];
-  nodes: PedigreeNode[];
-  config?: Partial<CanvasConfig>;
+const PADDING_X = 7;
+const PADDING_Y = 4;
+
+/** A note with the place of its box. x and y are the top left corner. */
+export interface PlacedNote {
+  annotation: PedigreeAnnotation;
+  fontSize: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
-export const AnnotationLayer = memo(function AnnotationLayer({
-  annotations,
-  nodes,
-  config,
-}: AnnotationLayerProps) {
+/** Finds the place of every note that is shown. Notes on the same side of a person stand next to each other. */
+export function placeNotes(annotations: PedigreeAnnotation[], nodes: PedigreeNode[], config?: Partial<CanvasConfig>): PlacedNote[] {
   const cfg = { ...DEFAULT_CANVAS_CONFIG, ...config };
-  const nodeById = new Map<string, PedigreeNode>();
-  for (const n of nodes) nodeById.set(n.id, n);
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const countBySide = new Map<string, number>();
 
-  const stackIndexById = new Map<string, number>();
-  const grouped = new Map<string, string[]>();
-  for (const a of annotations) {
-    if (!a.nodeId) continue;
-    const key = `${a.nodeId}|${a.position}`;
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push(a.id);
-  }
-  for (const ids of grouped.values()) {
-    ids.forEach((id, idx) => stackIndexById.set(id, idx));
-  }
+  return annotations.flatMap((annotation) => {
+    const side = `${annotation.nodeId}|${annotation.position}`;
+    const stackIndex = countBySide.get(side) ?? 0;
+    if (annotation.nodeId) countBySide.set(side, stackIndex + 1);
 
+    const node = nodeById.get(annotation.nodeId);
+    if (annotation.hidden || (annotation.nodeId && !node)) return [];
+    const fontSize = annotation.fontSize || 12;
+    const width = Math.max(24, annotation.text.length * fontSize * 0.62) + PADDING_X * 2;
+    const height = fontSize + PADDING_Y * 2;
+    const box = { annotation, fontSize, width, height };
+    if (!node) return [{ ...box, x: (annotation.x ?? 0) - width / 2, y: (annotation.y ?? 0) - height / 2 }];
+
+    const labelHeight = computeLabelBelowHeight(node, undefined, cfg);
+    const { dx, dy } = getAnnotationBaseOffset(annotation.position, width, height, cfg.nodeSize, stackIndex, labelHeight);
+    return [{ ...box, x: node.x + dx + (annotation.offsetX ?? 0), y: node.y + dy + (annotation.offsetY ?? 0) }];
+  });
+}
+
+export const AnnotationLayer = memo(function AnnotationLayer({ notes, config }: { notes: PlacedNote[]; config?: Partial<CanvasConfig> }) {
+  const cfg = { ...DEFAULT_CANVAS_CONFIG, ...config };
   return (
     <g>
-      {annotations.map((ann) => {
-        if (ann.hidden) return null;
-        const isFree = !ann.nodeId;
-        const node = isFree ? null : nodeById.get(ann.nodeId);
-        if (!isFree && !node) return null;
-
-        const fs = ann.fontSize || 12;
-        const charW = fs * 0.62;
-        const textW = Math.max(24, ann.text.length * charW);
-        const padX = 7;
-        const padY = 4;
-        const boxW = textW + padX * 2;
-        const boxH = fs + padY * 2;
-
-        let bx = 0;
-        let by = 0;
-
-        if (isFree) {
-          bx = (ann.x ?? 0) - boxW / 2;
-          by = (ann.y ?? 0) - boxH / 2;
-        } else if (node) {
-          const stackIndex = stackIndexById.get(ann.id) ?? 0;
-          const offset = getAnnotationBaseOffset(
-            ann.position,
-            boxW,
-            boxH,
-            cfg.nodeSize,
-            stackIndex,
-            computeLabelBelowHeight(node, undefined, cfg)
-          );
-          bx = node.x + offset.dx + (ann.offsetX ?? 0);
-          by = node.y + offset.dy + (ann.offsetY ?? 0);
-        }
-
-        const isBold = ann.bold ?? cfg.annBold;
-        const isUppercase = ann.uppercase ?? cfg.annUppercase;
-        const isItalic = ann.italic ?? false;
-        const text = isUppercase ? ann.text.toUpperCase() : ann.text;
-
-        return (
-          <g key={ann.id}>
-            <rect x={bx} y={by} width={boxW} height={boxH} rx={3} fill="transparent" stroke="none" />
-            <text
-              x={bx + padX}
-              y={by + padY + fs * 0.78}
-              fontSize={fs}
-              fill={ann.color || "#1F2937"}
-              style={{
-                fontFamily: cfg.annFontFamily || "Inter, sans-serif",
-                userSelect: "none",
-                pointerEvents: "none",
-                fontWeight: isBold ? 600 : 400,
-                fontStyle: isItalic ? "italic" : "normal",
-              }}
-            >
-              {text}
-            </text>
-          </g>
-        );
-      })}
+      {notes.map(({ annotation, fontSize, x, y, width, height }) => (
+        <g key={annotation.id}>
+          <rect x={x} y={y} width={width} height={height} rx={3} fill="transparent" stroke="none" />
+          <text
+            x={x + PADDING_X}
+            y={y + PADDING_Y + fontSize * 0.78}
+            fontSize={fontSize}
+            fill={annotation.color || "#1F2937"}
+            style={{
+              fontFamily: cfg.annFontFamily || "Inter, sans-serif",
+              userSelect: "none",
+              pointerEvents: "none",
+              fontWeight: annotation.bold ?? cfg.annBold ? 600 : 400,
+              fontStyle: annotation.italic ? "italic" : "normal",
+            }}
+          >
+            {annotation.uppercase ?? cfg.annUppercase ? annotation.text.toUpperCase() : annotation.text}
+          </text>
+        </g>
+      ))}
     </g>
   );
 });

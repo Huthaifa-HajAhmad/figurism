@@ -30,10 +30,11 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `templates/**/*.json` names the roles ("slots") of a chart and the column names that suggest them.
 - `lib/templates/column-matching.ts` connects columns to slots. The result reaches a renderer as `config.mappings`.
 - A renderer is a `draw` function that `useChart` calls. Margins, axes, titles and legends come from `chart-frame.ts`.
-  The family tree does not use these helpers yet.
+  Give notes such as "2 values are left out" to `createFrame`, which makes room for them. The family tree does not use these helpers yet.
 - Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
 - The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
-- The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element.
+- The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element,
+  and `useChart` adds the notes of the figure, or the message that stands in place of the chart.
 
 To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, write the renderer, add it to
 `ChartRenderer.tsx`, and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.

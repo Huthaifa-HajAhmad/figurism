@@ -1,5 +1,5 @@
 import React, { Suspense, useMemo } from "react";
-import { describeChart } from "@/lib/charts/describe-chart";
+import { describeChart, nameChart } from "@/lib/charts/describe-chart";
 import { ChartDescription } from "./chart-description";
 
 const BarChart = React.lazy(() => import("./renderers/BarChart").then(m => ({ default: m.BarChart })));
@@ -30,7 +30,10 @@ export interface ChartRendererProps {
 }
 
 export function ChartRenderer({ templateId, data, config, styles, annotations, journalPreset, width, height }: ChartRendererProps) {
-  const description = useMemo(() => describeChart(templateId, data ?? [], config ?? {}), [templateId, data, config]);
+  const description = useMemo(
+    () => ({ name: nameChart(templateId, config?.title), description: describeChart(templateId, data ?? [], config ?? {}) }),
+    [templateId, data, config]
+  );
   if (!data || data.length === 0) {
     return <div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-500">No data available</div>;
   }

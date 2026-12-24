@@ -8,7 +8,7 @@ import { describeUnnamedValues } from "@/lib/charts/left-out";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNotes, drawTitles, drawUserLimits, drawXAxis, drawYAxis,
+  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis,
   groupColor, legendWidth, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -94,14 +94,6 @@ function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>
     .text((bar) => bar.n);
 }
 
-/** Returns the explanation of the error bars, which the figure must show. */
-function drawErrors(frame: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, styles: EditorStyles): string {
-  const { text, showN } = describeErrors(bars, styles.errorBars!);
-  drawErrorBars(frame, bars, y, places);
-  if (showN) drawCounts(frame, bars, y, places);
-  return text;
-}
-
 /** Colours the groups, or the categories when there are no groups. Only groups need a legend. */
 function colorBars(bars: Bar[], names: string[], groups: string[], styles?: EditorStyles) {
   const colorOf = groupColor(styles);
@@ -126,9 +118,12 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const names = [...new Set(bars.map((bar) => bar.category))];
   const groups = [...new Set(bars.map((bar) => bar.group))];
   const { color, legend } = colorBars(bars, names, groups, styles);
-  const rotation = categoryRotation(names, size.width);
+  const errors = styles?.errorBars && describeErrors(bars, styles.errorBars);
+  const legendRoom = legend.length ? legendWidth(groups) : 0;
+  const rotation = categoryRotation(names, size.width - legendRoom);
   const frame = createFrame(svg, size, styles, {
-    bottom: xAxisHeight(names, rotation), right: legend.length ? legendWidth(groups) : 0,
+    bottom: xAxisHeight(names, rotation), right: legendRoom,
+    notes: [errors?.text ?? "", describeUnnamedValues(data, yKey, groupKey ? [xKey, groupKey] : [xKey])],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.25);
@@ -142,8 +137,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (y.domain()[0] < 0) {
     g.append("line").attr("x2", innerWidth).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#4B5563");
   }
-  const errorNote = styles?.errorBars ? drawErrors(frame, bars, y, places, styles) : "";
-  drawNotes(frame, [errorNote, describeUnnamedValues(data, yKey, groupKey ? [xKey, groupKey] : [xKey])], styles);
+  if (errors) drawErrorBars(frame, bars, y, places);
+  if (errors?.showN) drawCounts(frame, bars, y, places);
   drawLegend(frame, legend, styles);
   drawUserLimits(frame, styles, { y });
   renderAnnotations(g, annotations, {

@@ -43,6 +43,18 @@ describe('grouping of similar rows and columns', () => {
     expect(text).toContain('Rows grouped: 1 − Pearson correlation, complete linkage');
   });
 
+  it('leaves rows and columns without any value out of the tree, and puts them at the end', () => {
+    const table = { Empty: [null, null, null, null], G1: [0, null, 9, 1], G2: [10, null, 1, 10], G3: [1, null, 8, 0], G4: [9, null, 0, 11] };
+    const { container, labels, text } = draw(records(table), { clusterRows: true, clusterColumns: true });
+    expect(labels('y-axis')).toEqual(['G1', 'G3', 'G2', 'G4', 'Empty']);
+    expect(labels('x-axis')).toEqual(['S1', 'S4', 'S3', 'S2']);
+    expect(text).toContain('Rows and columns grouped');
+    // The tree ends at the last row that it groups.
+    const plotHeight = Number(/,([\d.]+)\)/.exec(container.querySelector('.x-axis')!.getAttribute('transform')!)![1]);
+    const ends = [...container.querySelectorAll('.row-tree line')].map((line) => Number(line.getAttribute('y2')));
+    expect(Math.max(...ends)).toBeLessThan(plotHeight * 0.8);
+  });
+
   it('says so when the rows cannot be compared', () => {
     const { container, labels, text } = draw(records({ G1: [1, null], G2: [null, 2] }), { clusterRows: true });
     expect(container.querySelector('.row-tree')).toBeNull();

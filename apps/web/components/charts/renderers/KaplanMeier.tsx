@@ -9,7 +9,8 @@ import {
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth, textWidth, type Frame,
+  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth, textWidth, xTickCount,
+  type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -111,7 +112,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const hasLegend = !styles?.groupColors || !showRiskTable;
   const legend = hasLegend ? groups.map(({ name, records, color }) => ({ label: `${name} (n = ${records.length})`, color })) : [];
 
+  const leftOut = data.length - patients.length;
   const frame = createFrame(svg, size, styles, {
+    notes: [leftOut > 0 ? describeLeftOut(leftOut, ["patient", "patients"], "a time, event or group") : ""],
     right: hasLegend ? legendWidth(legend.map((item) => item.label)) : 0,
     ...(showRiskTable && { bottom: riskTableHeight(groups.length), left: textWidth(groups.map((group) => group.name), 10) + 22 }),
   });
@@ -120,17 +123,15 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const y = d3.scaleLinear().domain([0, 1]).range([innerHeight, 0]);
 
   drawGrid(frame, y, styles, config);
+  const ticks = xTickCount(x, innerWidth, styles?.xTickFontSize, groups.map(({ records }) => String(records.length)));
   // The axis title stays close to the axis, and the table follows below it.
-  drawXAxis(showRiskTable ? { ...frame, margin: { ...margin, bottom: AXIS_HEIGHT } } : frame, d3.axisBottom(x), timeKey, styles);
+  drawXAxis(showRiskTable ? { ...frame, margin: { ...margin, bottom: AXIS_HEIGHT } } : frame, d3.axisBottom(x).ticks(ticks), timeKey, styles);
   drawYAxis(frame, d3.axisLeft(y), "Survival probability", styles);
   for (const { records, color } of groups) drawCurve(frame, records, x, y, color, styles?.lineWidth || 2);
-  if (showRiskTable) drawRiskTable(frame, groups, x, x.ticks());
+  if (showRiskTable) drawRiskTable(frame, groups, x, x.ticks(ticks));
   if (styles?.showLogRank) drawLogRank(frame, groups);
   drawLegend(frame, legend, styles);
   renderAnnotations(frame.g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
-  if (patients.length < data.length) {
-    drawNote(frame, describeLeftOut(data.length - patients.length, ["patient", "patients"], "a time, event or group"), styles);
-  }
   drawTitles(svg, frame, size.width, styles, config);
 };
 

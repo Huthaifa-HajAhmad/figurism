@@ -15,6 +15,11 @@ function listGroups(groups: string[]): string {
   return groups.slice(0, MAX_GROUPS).join(', ') + (rest > 0 ? ` and ${rest} more` : '');
 }
 
+/** The kind of chart and its title. */
+export function nameChart(templateId: string, title?: string): string {
+  return `${TemplateRegistry.getById(templateId)?.name ?? 'Chart'}${title ? `: ${title}` : ''}.`;
+}
+
 /** The text alternative of a chart: only what the user's data and settings say, and no interpretation of the result. */
 export function describeChart(templateId: string, data: Row[], { title, mappings = {} }: ChartNames): string {
   const template = TemplateRegistry.getById(templateId);
@@ -25,7 +30,7 @@ export function describeChart(templateId: string, data: Row[], { title, mappings
   const groups = chartGroups(templateId, data, mappings);
 
   return [
-    `${template?.name ?? 'Chart'}${title ? `: ${title}` : ''}.`,
+    nameChart(templateId, title),
     columns.length > 0 && `${columns.join(', ')}.`,
     groups.length > 0 && `Groups: ${listGroups(groups)}.`,
   ].filter(Boolean).join(' ');

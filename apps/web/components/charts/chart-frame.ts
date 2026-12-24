@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import type { EditorStyles } from "@/lib/figures/types";
+import { breakIntoLines, NOTE_LINE } from "./chart-notes";
 
 /**
  * The parts that charts share around the data: margins, axes, titles, limits and messages.
@@ -29,6 +30,8 @@ export interface Frame {
   innerWidth: number;
   innerHeight: number;
   margin: { top: number; right: number; bottom: number; left: number };
+  /** The space for the figure title, at the top. Notes and other marks between the title and the plot come below it. */
+  titleHeight: number;
 }
 
 /** A rough width of text in pixels. The browser can only measure text that is already on screen. */
@@ -46,15 +49,28 @@ export function xAxisHeight(names: string[], rotation: number): number {
   return Math.sin((Math.abs(rotation) * Math.PI) / 180) * textWidth(names) + 40;
 }
 
-/** Creates the plotting area. "needed" is the space that labels need, even if the user set a smaller margin. */
+interface NeededSpace {
+  top?: number;
+  right?: number;
+  left?: number;
+  bottom?: number;
+  /** Short explanations above the plot, for example which error the bars show. Empty texts are skipped. */
+  notes?: string[];
+}
+
+/**
+ * Creates the plotting area and writes the notes above it. "needed" is the space that labels need,
+ * even if the user set a smaller margin.
+ */
 export function createFrame(
   svg: Svg,
   size: { width: number; height: number },
   styles: EditorStyles | undefined,
-  needed: { top?: number; right?: number; left?: number; bottom?: number } = {}
+  needed: NeededSpace = {}
 ): Frame {
+  const titleHeight = styles?.marginTop ?? 45;
   const margin = {
-    top: Math.max(styles?.marginTop ?? 45, needed.top ?? 0),
+    top: Math.max(titleHeight, needed.top ?? 0),
     right: Math.max(styles?.marginRight ?? 30, needed.right ?? 0),
     bottom: Math.max(styles?.marginBottom ?? 55, needed.bottom ?? 0),
     left: Math.max(styles?.marginLeft ?? 65, needed.left ?? 0),
@@ -62,12 +78,37 @@ export function createFrame(
   // Long labels in a small thumbnail must not use up the whole chart.
   const innerWidth = Math.max(size.width * 0.3, size.width - margin.left - margin.right);
   margin.left = Math.min(margin.left, size.width - innerWidth);
-  return {
+  const notes = (needed.notes ?? []).filter(Boolean).map((text) => ({ text, lines: breakIntoLines(text, margin.left + innerWidth - 8) }));
+  // One line fits between the title and the plot. More lines move the plot down.
+  margin.top += Math.max(0, notes.flatMap(({ lines }) => lines).length - 1) * NOTE_LINE;
+  const frame = {
     g: svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`),
     innerWidth,
     innerHeight: Math.max(20, size.height - margin.top - margin.bottom),
     margin,
+    titleHeight,
   };
+  drawNotes(frame, notes, styles);
+  return frame;
+}
+
+/** Writes the notes above the plot, on the right side. */
+function drawNotes({ g, innerWidth, margin, titleHeight }: Frame, notes: { text: string; lines: string[] }[], styles?: EditorStyles) {
+  let y = titleHeight - margin.top - 5;
+  for (const { text, lines } of notes) {
+    const note = g
+      .append("text")
+      .attr("class", "note")
+      .attr("data-text", text)
+      .attr("text-anchor", "end")
+      .attr("font-family", styles?.fontFamily || BODY_FONT)
+      .attr("font-size", 10)
+      .attr("fill", "#4B5563");
+    for (const line of lines) {
+      note.append("tspan").attr("x", innerWidth).attr("y", y).text(line);
+      y += NOTE_LINE;
+    }
+  }
 }
 
 /** About one number for every 24 pixels, so that the numbers of a low plot do not cover each other. */
@@ -86,9 +127,24 @@ export function drawGrid({ g, innerWidth, innerHeight }: Frame, yScale: d3.AxisS
     .attr("stroke-dasharray", styles?.gridStyle === "solid" ? "none" : "3,3");
 }
 
+type NumberScale = Pick<d3.ScaleLinear<number, number>, "ticks" | "tickFormat">;
+
+/** How many numbers, up to 10, stand next to each other below the plot. "others" are texts at the same places. */
+export function xTickCount(scale: NumberScale, innerWidth: number, fontSize = 11, others: string[] = []): number {
+  const fits = (count: number) => {
+    const labels = scale.ticks(count).map(scale.tickFormat(count));
+    return labels.length * (textWidth([...labels, ...others], fontSize) + 8) <= innerWidth;
+  };
+  return d3.range(10, 2, -1).find(fits) ?? 2;
+}
+
 export function drawXAxis(frame: Frame, axis: d3.Axis<any>, title: string, styles?: EditorStyles, defaultRotation = 0) {
   const { g, innerWidth, innerHeight, margin } = frame;
   const rotation = styles?.xTickRotation || defaultRotation;
+  // An axis with names has no choice of ticks. Some charts choose the ticks themselves.
+  const scale = axis.scale<d3.AxisScale<any> & Partial<NumberScale>>();
+  const isOpen = axis.tickValues() === null && axis.tickArguments().length === 0;
+  if (isOpen && scale.ticks) axis.ticks(xTickCount(scale as NumberScale, innerWidth, styles?.xTickFontSize));
   const labels = g
     .append("g")
     .attr("class", "x-axis")
@@ -162,7 +218,7 @@ export function drawTitles(svg: Svg, frame: Frame, width: number, styles?: Edito
   svg
     .append("text")
     .attr("x", width / 2)
-    .attr("y", frame.margin.top / 2 + 5)
+    .attr("y", frame.titleHeight / 2 + 5)
     .attr("text-anchor", "middle")
     .attr("font-family", TITLE_FONT)
     .attr("font-size", Math.max(9, Math.min(styles?.titleFontSize || 16, widestFontSize)))
@@ -221,6 +277,7 @@ export const legendWidth = (labels: string[]) => 36 + textWidth(labels);
 export function drawMessage(svg: Svg, size: { width: number; height: number }, message: string) {
   svg
     .append("text")
+    .attr("class", "message")
     .attr("x", size.width / 2)
     .attr("y", size.height / 2)
     .attr("text-anchor", "middle")
@@ -228,22 +285,4 @@ export function drawMessage(svg: Svg, size: { width: number; height: number }, m
     .attr("font-size", 12)
     .attr("fill", "#6B7280")
     .text(message);
-}
-
-/** Writes several explanations above the plot, the first one closest to it. Empty texts are skipped. */
-export function drawNotes(frame: Frame, texts: string[], styles?: EditorStyles) {
-  texts.filter(Boolean).forEach((text, line) => drawNote(frame, text, styles, 5 + line * 12));
-}
-
-/** Writes a short explanation above the plot, on the right side, for example which error the bars show. */
-export function drawNote({ g, innerWidth }: Frame, text: string, styles?: EditorStyles, distance = 5) {
-  g.append("text")
-    .attr("class", "note")
-    .attr("x", innerWidth)
-    .attr("y", -distance)
-    .attr("text-anchor", "end")
-    .attr("font-family", styles?.fontFamily || BODY_FONT)
-    .attr("font-size", 10)
-    .attr("fill", "#4B5563")
-    .text(text);
 }

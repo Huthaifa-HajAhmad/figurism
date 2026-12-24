@@ -1,6 +1,6 @@
 import { mean, rollup, transpose } from 'd3';
 import type { EditorStyles } from '@/lib/figures/types';
-import { clusterRows, type ClusterNode } from './clustering';
+import { clusterRows, type ClusterDistance, type ClusterLinkage, type ClusterNode } from './clustering';
 import { readLabel, readNumber, type Row } from './values';
 
 export interface Matrix {
@@ -34,10 +34,21 @@ const MOST_CLUSTERED = 1000;
 const DISTANCE_NAMES = { euclidean: 'Euclidean distance', correlation: '1 − Pearson correlation' };
 
 export interface ClusteredMatrix extends Matrix {
+  /** The numbers in the trees count only the rows and columns that have values. */
   rowTree: ClusterNode | null;
   colTree: ClusterNode | null;
   /** States the method, or why there is no tree. A tree without its method cannot be interpreted. */
   note: string;
+}
+
+/** Rows without any value cannot be compared with others. They come after the grouped rows, and the tree leaves them out. */
+function clusterFilled(rows: Matrix["values"], distance: ClusterDistance, linkage: ClusterLinkage): { tree: ClusterNode | null; order: number[] } {
+  const isFilled = (index: number) => rows[index].some((value) => value !== null);
+  const all = [...rows.keys()];
+  const filled = all.filter(isFilled);
+  const tree = clusterRows(filled.map((index) => rows[index]), distance, linkage);
+  if (!tree) return { tree, order: all };
+  return { tree, order: [...tree.leaves.map((leaf) => filled[leaf]), ...all.filter((index) => !isFilled(index))] };
 }
 
 /** Puts similar rows and columns next to each other, if the user switched that on. */
@@ -47,11 +58,9 @@ export function clusterMatrix(matrix: Matrix, styles: EditorStyles = {}): Cluste
     { name: 'rows', isOn: styles.clusterRows, labels: matrix.rows, vectors: () => matrix.values },
     { name: 'columns', isOn: styles.clusterColumns, labels: matrix.cols, vectors: () => transpose<number | null>(matrix.values) },
   ];
-  const [rowTree, colTree] = wanted.map(({ isOn, labels, vectors }) =>
-    isOn && labels.length <= MOST_CLUSTERED ? clusterRows(vectors(), distance, linkage) : null
+  const [{ tree: rowTree, order: rowOrder }, { tree: colTree, order: colOrder }] = wanted.map(({ isOn, labels, vectors }) =>
+    isOn && labels.length <= MOST_CLUSTERED ? clusterFilled(vectors(), distance, linkage) : { tree: null, order: [...labels.keys()] }
   );
-  const rowOrder = rowTree?.leaves ?? matrix.rows.map((_, i) => i);
-  const colOrder = colTree?.leaves ?? matrix.cols.map((_, i) => i);
 
   const grouped = wanted.filter((_, i) => [rowTree, colTree][i]).map(({ name }) => name);
   const failed = wanted.filter(({ isOn, name }) => isOn && !grouped.includes(name));

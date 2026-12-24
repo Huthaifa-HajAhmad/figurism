@@ -41,3 +41,10 @@ it('names a group without values in the legend of the radar chart', () => {
   const data = ['speed', 'cost', 'accuracy'].flatMap((m) => [{ m, s: 'ours', v: 0.5 }, { m, s: 'baseline', v: null }]);
   expect(textOf(RadarChart, data, { axis: 'm', series: 's', value: 'v' })).toContain('baseline (no values)');
 });
+
+it('names the groups without values in the radar chart itself when all panels share one legend', () => {
+  const data = ['speed', 'cost', 'accuracy'].flatMap((m) => [{ m, s: 'ours', v: 0.5 }, { m, s: 'baseline', v: null }]);
+  const config = { mappings: { axis: 'm', series: 's', value: 'v' } };
+  const { container } = render(<RadarChart data={data} config={config} styles={{ groupColors: { ours: '#000000' } }} width={600} height={400} />);
+  expect(container.textContent).toContain('No values: baseline');
+});

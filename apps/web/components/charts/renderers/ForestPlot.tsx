@@ -31,6 +31,18 @@ function createXScale(studies: Study[], width: number) {
   return { x, noEffect, isRatio };
 }
 
+/** Smaller text is not readable in print. */
+const SMALLEST_FONT = 6;
+
+/** The text on both sides leaves at least 30% of the width for the plot, so it gets smaller in a narrow figure. */
+function sideText(names: string[], results: string[], width: number, wantedSize: number) {
+  const room = width * 0.7 - 44;
+  const fontSize = Math.max(SMALLEST_FONT, Math.min(wantedSize, room / (textWidth(names, 1) + textWidth(results, 1))));
+  const right = textWidth(results, fontSize) + 24;
+  // Names that are still too long are cut off, and not the results.
+  return { fontSize, right, left: Math.min(textWidth(names, fontSize) + 20, width * 0.7 - right) };
+}
+
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const studyKey = pickColumn(data, mappings?.study, ["study", "label"]);
@@ -53,10 +65,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
 
   const results = studies.map((s) => `${s.effect.toFixed(2)} (${s.lower.toFixed(2)}–${s.upper.toFixed(2)})`);
-  const frame = createFrame(svg, size, styles, {
-    left: textWidth(studies.map((study) => study.name)) + 20,
-    right: textWidth(results) + 24,
-  });
+  const { fontSize, ...sides } = sideText(studies.map((study) => study.name), results, size.width, styles?.yTickFontSize || 11);
+  const frame = createFrame(svg, size, styles, sides);
   const { g, innerWidth, innerHeight } = frame;
   const { x, noEffect, isRatio } = createXScale(studies, innerWidth);
   // Two rows can have the same study name, so the rows are placed by number.
@@ -78,7 +88,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("y", middle(index) + 4)
       .attr("text-anchor", anchor)
       .attr("font-family", styles?.fontFamily || "DM Sans, sans-serif")
-      .attr("font-size", styles?.yTickFontSize || 11)
+      .attr("font-size", fontSize)
       .attr("fill", styles?.yTickColor || "#374151")
       .text(text);
 

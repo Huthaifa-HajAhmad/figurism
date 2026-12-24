@@ -5,7 +5,7 @@ import * as d3 from "d3";
 import { readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
-import { createFrame, drawLegend, drawMessage, drawNote, drawTitles, groupColor, legendWidth, textWidth, type Frame } from "../chart-frame";
+import { createFrame, drawLegend, drawMessage, drawTitles, groupColor, legendWidth, textWidth, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -102,11 +102,17 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   if (d3.min(numbers)! < 0) return drawMessage(svg, size, "A radar chart cannot show values below 0. A bar chart can.");
 
   const colorOf = groupColor(styles);
-  const nameOf = (label: string, i: number) => (matrix.values[i].every((value) => value === null) ? `${label} (no values)` : label);
-  const legend = styles?.groupColors ? [] : matrix.rows.map((label, i) => ({ label: nameOf(label, i), color: colorOf(label, i) }));
+  const empty = matrix.rows.filter((_, i) => matrix.values[i].every((value) => value === null));
+  const legend = styles?.groupColors ? [] : matrix.rows.map((label, i) => ({
+    label: empty.includes(label) ? `${label} (no values)` : label, color: colorOf(label, i),
+  }));
   // There is no axis title at the left and at the bottom, so these sides need little space.
   const margins = { marginLeft: styles?.marginLeft ?? 15, marginRight: styles?.marginRight ?? 15, marginBottom: styles?.marginBottom ?? 15 };
-  const frame = createFrame(svg, size, { ...styles, ...margins }, { right: legend.length ? legendWidth(legend.map((item) => item.label)) : 0 });
+  const frame = createFrame(svg, size, { ...styles, ...margins }, {
+    right: legend.length ? legendWidth(legend.map((item) => item.label)) : 0,
+    // The shared legend of a composed figure names only groups with values.
+    notes: [matrix.isAveraged ? "Mean of repeated values" : "", styles?.groupColors && empty.length ? `No values: ${empty.join(", ")}` : ""],
+  });
   const { g, innerWidth, innerHeight } = frame;
 
   const fontSize = styles?.xTickFontSize || 11;
@@ -123,7 +129,6 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   drawShapes(center, matrix, place, styles);
 
   drawLegend(frame, legend, styles);
-  if (matrix.isAveraged) drawNote(frame, "Mean of repeated values", styles);
   drawTitles(svg, frame, size.width, styles, config);
 };
 

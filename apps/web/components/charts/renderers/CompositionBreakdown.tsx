@@ -7,7 +7,7 @@ import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawXAxis, drawYAxis,
+  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis,
   groupColor, legendWidth, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -109,9 +109,13 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const color = (name: string) => colorOf(name, segments.indexOf(name));
   const legend = styles?.groupColors ? [] : segments.map((label) => ({ label, color: color(label) }));
 
-  const rotation = categoryRotation(names, size.width);
+  // Without this note, a percentage could look complete although a part of the whole is unknown.
+  const leftOut = data.length - parts.length;
+  const legendRoom = legend.length ? legendWidth(segments) : 0;
+  const rotation = categoryRotation(names, size.width - legendRoom);
   const frame = createFrame(svg, size, styles, {
-    bottom: xAxisHeight(names, rotation), right: legend.length ? legendWidth(segments) : 0,
+    bottom: xAxisHeight(names, rotation), right: legendRoom,
+    notes: [leftOut > 0 ? describeLeftOut(leftOut, ["row", "rows"], "a usable value") : ""],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.35);
@@ -124,10 +128,6 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawYAxis(frame, d3.axisLeft(y).tickFormat((tick) => `${tick}${unit}`), asPercent ? "Proportion (%)" : `Total ${value}`, styles);
   drawPieces(g, pieces, x, y, { color, unit, styles });
   drawLegend(frame, legend, styles);
-
-  // Without this note, a percentage could look complete although a part of the whole is unknown.
-  const leftOut = data.length - parts.length;
-  if (leftOut > 0) drawNote(frame, describeLeftOut(leftOut, ["row", "rows"], "a usable value"), styles);
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data, xKey: category, yKey: value });
   drawTitles(svg, frame, size.width, styles, config);

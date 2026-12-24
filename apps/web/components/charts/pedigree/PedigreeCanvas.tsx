@@ -6,7 +6,7 @@ import { DEFAULT_CANVAS_CONFIG } from "./types";
 import { NodeShape } from "./NodeShape";
 import { EdgeLine } from "./EdgeLine";
 import { SibshipGroup } from "./SibshipGroup";
-import { AnnotationLayer } from "./AnnotationShape";
+import { AnnotationLayer, placeNotes, type PlacedNote } from "./AnnotationShape";
 import { findFamilies, groupIntoRows, makeRoomForLabels } from "./label-room";
 import { getActiveLegendItems, legendSize, PedigreeLegend } from "./PedigreeLegend";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
@@ -36,7 +36,8 @@ function computeLabelScale(nodes: PedigreeNode[]): number {
 export function computeViewBox(
   nodes: PedigreeNode[],
   title?: string,
-  legendItemCount = 0
+  legendItemCount = 0,
+  notes: PlacedNote[] = []
 ): { x: number; y: number; w: number; h: number; scaleFactor: number } {
   if (nodes.length === 0) return { x: 0, y: 0, w: 720, h: 480, scaleFactor: 1 };
   const scaleFactor = computeLabelScale(nodes);
@@ -57,12 +58,17 @@ export function computeViewBox(
   const legendRoom = legendItemCount > 0 ? legendSize(legendItemCount, scaleFactor).height + 18 * scaleFactor : 0;
   const padBottom = 80 * scaleFactor + legendRoom;
 
-  const boxMinX = minX - padX;
-  const boxMinY = minY - padTop;
-  const boxW = Math.max(rawW + padX * 2, 500 * scaleFactor);
-  const boxH = Math.max(rawH + padTop + padBottom, 320 * scaleFactor);
+  // Notes can reach further than the people. On the left they also need room for the number of the generation,
+  // at the top for the title, and at the bottom for the legend.
+  const boxMinX = Math.min(minX - padX, ...notes.map((note) => note.x - 46 * scaleFactor));
+  const boxMinY = Math.min(minY - padTop, ...notes.map((note) => note.y - (title ? 44 : 8) * scaleFactor));
+  const right = Math.max(minX - padX + Math.max(rawW + padX * 2, 500 * scaleFactor), ...notes.map((note) => note.x + note.width + 8 * scaleFactor));
+  const bottom = Math.max(
+    minY - padTop + Math.max(rawH + padTop + padBottom, 320 * scaleFactor),
+    ...notes.map((note) => note.y + note.height + 8 * scaleFactor + legendRoom)
+  );
 
-  return { x: boxMinX, y: boxMinY, w: boxW, h: boxH, scaleFactor };
+  return { x: boxMinX, y: boxMinY, w: right - boxMinX, h: bottom - boxMinY, scaleFactor };
 }
 
 export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProps>(function PedigreeCanvas(
@@ -106,7 +112,8 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
     [canvasData, mergedConfig, showAutoLabels, autoLabels]
   );
   const legendItems = showLegend && styles?.showLegend !== false ? getActiveLegendItems(canvasData) : [];
-  const { x, y, w, h, scaleFactor } = computeViewBox(nodes, effectiveTitle, legendItems.length);
+  const notes = useMemo(() => placeNotes(canvasData.annotations ?? [], nodes, mergedConfig), [canvasData.annotations, nodes, mergedConfig]);
+  const { x, y, w, h, scaleFactor } = computeViewBox(nodes, effectiveTitle, legendItems.length, notes);
   const legend = legendItems.length > 0 ? legendSize(legendItems.length, scaleFactor) : null;
   const generationRows = groupIntoRows(nodes);
 
@@ -139,7 +146,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
       ref={ref}
       data-figure="true"
       role="img"
-      aria-label={description}
+      aria-label={description?.description}
       width={resolvedW}
       height={resolvedH}
       viewBox={`${x} ${y} ${w} ${h}`}
@@ -243,13 +250,7 @@ export const PedigreeCanvas = React.forwardRef<SVGSVGElement, PedigreeCanvasProp
       </g>
 
       {/* Annotations Layer */}
-      {canvasData.annotations && canvasData.annotations.length > 0 && (
-        <AnnotationLayer
-          annotations={canvasData.annotations}
-          nodes={nodes}
-          config={mergedConfig}
-        />
-      )}
+      {notes.length > 0 && <AnnotationLayer notes={notes} config={mergedConfig} />}
 
       {legend && (
         <PedigreeLegend
