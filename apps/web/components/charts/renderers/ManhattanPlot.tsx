@@ -2,7 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
-import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
+import { describeLimits, describeUnusableRows, describeZeroPValues } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
 import { describeOutside, planAxis } from "@/lib/charts/value-axis";
 import { compareChromosomes, holdsLogarithms, negativeLog10, pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
@@ -66,16 +66,20 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     drawMessage(svg, size, problem);
     return;
   }
-  const toHeight = holdsLogarithms(pKey) ? (value: number) => value : negativeLog10;
+  const isLogarithm = holdsLogarithms(pKey);
 
   const readChromosome = (row: Row) => readLabel(row[chromosomeKey])?.replace(/^chr/i, "");
-  const rows = data.filter((row) => readChromosome(row) && readNumber(row[positionKey]) !== null && readMeasurement(row[pKey]));
-  const variants = rows.map((row): Variant => ({
-    chromosome: readChromosome(row)!,
-    position: readNumber(row[positionKey])!,
-    y: toHeight(readMeasurement(row[pKey])!.value),
-    label: labelKey ? String(row[labelKey]) : "",
-  }));
+  // A position below 0 would lie in the chromosome before.
+  const rows = data.filter((row) => readChromosome(row) && (readNumber(row[positionKey]) ?? -1) >= 0 && readMeasurement(row[pKey]));
+  const variants = rows.map((row): Variant => {
+    const { value } = readMeasurement(row[pKey])!;
+    return {
+      chromosome: readChromosome(row)!,
+      position: readNumber(row[positionKey])!,
+      y: isLogarithm ? value : negativeLog10(value),
+      label: (labelKey && readLabel(row[labelKey])) || "",
+    };
+  });
   if (variants.length === 0) {
     drawMessage(svg, size, "No row has a chromosome, a position and a p-value.");
     return;
@@ -86,7 +90,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const indexOf = new Map(chromosomes.map(({ name }, index) => [name, index]));
   const points = variants.map((variant) => ({ ...variant, x: startOf.get(variant.chromosome)! + variant.position }));
 
-  const usedLimits: number[] = styles?.thresholdY ? [styles.thresholdY] : [SUGGESTIVE, SIGNIFICANT];
+  const usedLimits: number[] = styles?.thresholdY !== undefined ? [styles.thresholdY] : [SUGGESTIVE, SIGNIFICANT];
   const limits = styles?.showThresholds === false ? [] : usedLimits;
   const highest = Math.max(d3.max(points, (point) => point.y) ?? 0, ...limits);
   const heights = points.map((point) => point.y);
@@ -99,6 +103,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     notes: [
       describeUnusableRows(data.length - rows.length, [chromosomeKey, positionKey, pKey]),
       describeLimits(rows, [pKey], "drawn"),
+      isLogarithm ? "" : describeZeroPValues(rows, pKey),
       describeOutside(heights.filter(yAxis.isOutside).length, "y"),
     ],
   });
@@ -122,7 +127,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     "Chromosome",
     styles
   );
-  drawYAxis(frame, d3.axisLeft(y), holdsLogarithms(pKey) ? pKey : `-log10(${pKey})`, styles);
+  drawYAxis(frame, d3.axisLeft(y), isLogarithm ? pKey : `-log10(${pKey})`, styles);
 
   const colors = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#3D405B"];
   const marks = g.selectAll("circle")

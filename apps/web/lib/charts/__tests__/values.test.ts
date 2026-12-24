@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdsLogarithms, isPValueColumn, pickColumn } from '../values';
+import { holdsLogarithms, isPValueColumn, negativeLog10, pickColumn } from '../values';
 
 describe('holdsLogarithms', () => {
   it.each(['neg_log10_p', '-log10(p)', 'neglog10p', 'nlog10p', 'log_p', 'logP', 'negLogP', 'mlogp', 'minus_log_pvalue', 'LOG10P', 'log10_padj', '-log10(FDR)', 'logFDR', '-logFDR', 'logQvalue', '-log10(logrank_p)'])(
@@ -13,6 +13,27 @@ describe('holdsLogarithms', () => {
 it.each(['BH', 'holm', 'Bonferroni', 'q', 'padj', 'p_corrected', 'pvalue'])('recognises the p-values in "%s"', (name) => {
   expect(isPValueColumn(name, [0.01, null, 1])).toBe(true);
   expect(isPValueColumn(name, [2, 12])).toBe(false);
+});
+
+it.each(['p', 'P.Value', 'adj.P.Val', 'p_val_adj', 'Pr(>F)', 'P>|t|', 'pval_nominal', 'p-values', 'pvalue_cc', 'GWASpval', 'logrank_p'])('recognises the usual name "%s"', (name) => {
+  expect(isPValueColumn(name, [0.01])).toBe(true);
+});
+
+it.each(['proportion', 'probability', 'power', 'percent', 'purity', 'position', 'group_value', 'quality', 'quantile'])('does not take "%s" for a p-value', (name) => {
+  expect(isPValueColumn(name, [0.01, 1])).toBe(false);
+});
+
+it('needs at least one value, and none below 0', () => {
+  expect(isPValueColumn('p', [null])).toBe(false);
+  expect(isPValueColumn('p', [0.1, -0.1])).toBe(false);
+});
+
+describe('negativeLog10', () => {
+  it('keeps the order of the smallest p-values that a computer can store', () => {
+    expect(negativeLog10(1e-315)).toBeCloseTo(315, 3);
+    expect(negativeLog10(0)).toBeGreaterThan(negativeLog10(1e-315));
+    expect(Number.isFinite(negativeLog10(0))).toBe(true);
+  });
 });
 
 describe('pickColumn', () => {

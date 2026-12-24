@@ -32,3 +32,8 @@ describe('readAffectedColumn', () => {
     expect(readAffectedColumn(['Affected', 'Unaffected', true, 'yes'])).toEqual([true, false, true, true]);
   });
 });
+
+it('finds "SAB" (a miscarriage) only as a word of its own', () => {
+  expect(readSex('SAB at 8 weeks')).toBe('sab');
+  expect(readSex('disabled')).toBe('unknown');
+});

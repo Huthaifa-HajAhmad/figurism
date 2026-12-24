@@ -1,7 +1,7 @@
 import { flatRollup } from 'd3';
 import { isDateValue } from '../parser/column-inference';
 import { createDateReader } from './dates';
-import { describeLimits, describeUnusableRows } from './left-out';
+import { describeLeftOut, describeLimits, describeUnusableRows } from './left-out';
 import { isLimit, readMeasurement } from './limits';
 import { readLabel, readNumber, type Row } from './values';
 
@@ -33,14 +33,18 @@ export function readLinePoints(
   readX: (value: unknown) => number | string | null,
   { x: xKey, y: yKey, group: groupKey }: { x: string; y: string; group?: string }
 ) {
-  const rows = data.filter((row) => readX(row[xKey]) !== null && readMeasurement(row[yKey]));
+  const readable = data.filter((row) => readX(row[xKey]) !== null && readMeasurement(row[yKey]));
   const groupOf = (row: Row) => (groupKey && readLabel(row[groupKey])) || '';
+  // Beside named lines, a line without a name would be a mystery. A column without any name means that there is one line.
+  const named = readable.filter(groupOf);
+  const rows = named.length > 0 ? named : readable;
   const isRepeated = flatRollup(rows, (list) => list.length, groupOf, (row) => readX(row[xKey])).length < rows.length;
   const used = isRepeated ? rows.filter((row) => !isLimit(row[yKey])) : rows;
   return {
     points: used.map((row) => ({ x: readX(row[xKey])!, y: readMeasurement(row[yKey])!.value, group: groupOf(row) })),
     notes: [
-      describeUnusableRows(data.length - rows.length, [xKey, yKey]),
+      describeUnusableRows(data.length - readable.length, [xKey, yKey]),
+      rows.length < readable.length ? describeLeftOut(readable.length - rows.length, ['value', 'values'], 'a group name') : '',
       describeLimits(rows, [yKey], isRepeated ? 'left out' : 'drawn'),
     ],
   };

@@ -6,7 +6,7 @@ export function readSex(value: unknown): PedigreeNode['type'] {
   if (text.includes('female') || text === '2' || text === 'f') return 'female';
   if (text.includes('male') || text === '1' || text === 'm') return 'male';
   if (text.includes('preg')) return 'pregnancy';
-  if (text.includes('sab') || text.includes('abort')) return 'sab';
+  if (/\bsab\b/.test(text) || text.includes('abort')) return 'sab';
   return 'unknown';
 }
 

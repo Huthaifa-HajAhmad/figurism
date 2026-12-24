@@ -100,8 +100,9 @@ export interface Anova {
   variance: number;
 }
 
-/** The classic one-way ANOVA: is any mean different? It assumes that all groups have a similar spread. */
-export function oneWayAnova(groups: number[][]): Anova | TestProblem {
+/** The classic one-way ANOVA: is any mean different? It assumes that all groups have a similar spread. Empty groups do not count. */
+export function oneWayAnova(allGroups: number[][]): Anova | TestProblem {
+  const groups = allGroups.filter((values) => values.length > 0);
   if (groups.length < 2) return { problem: 'there is only one group' };
   const all = groups.flat();
   const degrees: [number, number] = [groups.length - 1, all.length - groups.length];

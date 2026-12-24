@@ -1,7 +1,7 @@
 import { min } from 'd3';
 import type { FoldChangeKind } from '@/lib/figures/types';
 import { toWords } from '../templates/column-words';
-import { describeLimits, describeUnusableRows } from './left-out';
+import { describeLimits, describeUnusableRows, describeZeroPValues } from './left-out';
 import { readMeasurement } from './limits';
 import { isPValueColumn, negativeLog10, pickColumn, readLabel, type Row } from './values';
 
@@ -102,6 +102,11 @@ export function readGenes(data: Row[], { x: xKey, y: yKey, label: labelKey }: Vo
     /** The table row of each gene. */
     rows,
     yTitle: isPValue ? `-log10(${yKey})` : yKey,
-    notes: [note, describeUnusableRows(data.length - rows.length, [xKey, yKey]), describeLimits(rows, [xKey, yKey], 'drawn')],
+    notes: [
+      note,
+      describeUnusableRows(data.length - rows.length, [xKey, yKey]),
+      describeLimits(rows, [xKey, yKey], 'drawn'),
+      isPValue ? describeZeroPValues(rows, yKey) : '',
+    ],
   };
 }

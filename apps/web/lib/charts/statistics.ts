@@ -1,4 +1,5 @@
 import { ascending, deviation, extent, group, mean, quantileSorted, range, sum } from 'd3';
+import { normalTail } from './distributions';
 import { readNumber } from './values';
 
 export interface SurvivalRecord {
@@ -90,16 +91,15 @@ export function countAtRisk(records: SurvivalRecord[], times: number[]): number[
 export function chiSquareTail(value: number, degrees: number): number {
   const half = value / 2;
   const isOdd = degrees % 2 === 1;
-  // For 1 degree of freedom: Craig's integral of the normal distribution. It stays exact for very small results.
-  const steps = 200;
-  const angles = range(steps).map((i) => ((i + 0.5) * Math.PI) / (2 * steps));
-  let tail = isOdd ? mean(angles, (angle) => Math.exp(-half / Math.sin(angle) ** 2))! : Math.exp(-half);
+  // With 1 degree of freedom, it is the square of a value from the normal distribution.
+  let tail = isOdd ? normalTail(Math.sqrt(value)) : Math.exp(-half);
   let term = isOdd ? Math.exp(-half) * Math.sqrt(half) * (2 / Math.sqrt(Math.PI)) : Math.exp(-half) * half;
   for (let k = isOdd ? 1 : 2; k < degrees; k += 2) {
     tail += term;
     term *= half / (k / 2 + 1);
   }
-  return tail;
+  // Rounding can add up to a tiny bit more than 1.
+  return Math.min(1, tail);
 }
 
 /** Solves "matrix * x = right" with Gaussian elimination. null means that there is no single solution. */
@@ -164,12 +164,14 @@ const CENSORED_WORDS = /^(0|false|no|n|censored|alive|living)$/;
  * Reads an event column. It understands 1/0, true/false, words such as "died" and "alive",
  * TCGA values such as "1:DECEASED", and the 1/2 coding of the R package "survival".
  * Unknown values give null. A column with 2 and also another number, such as 0 or 3, gives only null: the 2 can be a competing event or a grade,
- * so a guess could turn patients with the event into censored ones.
+ * so a guess could turn patients with the event into censored ones. The same is true for a 2 beside words such as "yes".
  */
 export function parseEvents(values: unknown[]): (boolean | null)[] {
   const codes = new Set(values.map(readNumber));
   const usesOneAndTwo = codes.has(2);
-  if (usesOneAndTwo && [...codes].some((code) => code !== null && ![1, 2, ...MISSING_CODES].includes(code))) return values.map(() => null);
+  const isOtherCode = (code: number | null) => code !== null && ![1, 2, ...MISSING_CODES].includes(code);
+  const isWord = (value: unknown) => readNumber(value) === null && [EVENT_WORDS, CENSORED_WORDS].some((words) => words.test(String(value).trim().toLowerCase()));
+  if (usesOneAndTwo && ([...codes].some(isOtherCode) || values.some(isWord))) return values.map(() => null);
   return values.map((value) => {
     if (usesOneAndTwo) {
       const number = readNumber(value);

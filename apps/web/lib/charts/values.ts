@@ -53,19 +53,20 @@ export function isCorrectedPValue(name: string): boolean {
   return words.some((word) => /^(padj(ust(ed)?)?|q|qval(ue)?|fdr|bh|bonferroni|holm)$/.test(word) || (isPValue && /^(adj(ust(ed)?)?|corrected)$/.test(word)));
 }
 
-/** True for p-values. Columns that already hold -log10(p) say "log" in their name or have values above 1. */
+/**
+ * True for p-values. "p" must be a word of its own, as in "P.Value" or "Pr(>F)", because "power" and "proportion" also start with it.
+ * Columns that already hold -log10(p) say "log" in their name or have values above 1.
+ */
 export function isPValueColumn(name: string, values: (number | null)[]): boolean {
-  const isNamed = /(^|[^a-z])p|p.?val|padj|fdr|qval|^q/i.test(name) || isCorrectedPValue(name);
-  return isNamed && !holdsLogarithms(name) && values.every((value) => value === null || value <= 1);
+  const isNamed = /pval|padj|fdr|qval/i.test(name) || toWords(name).some((word) => word === 'p' || word === 'pr') || isCorrectedPValue(name);
+  const known = values.filter((value) => value !== null);
+  return isNamed && !holdsLogarithms(name) && known.length > 0 && known.every((value) => value >= 0 && value <= 1);
 }
 
-/** Below this, computers store a p-value as 0. Its logarithm would be infinite. */
-const SMALLEST_P_VALUE = 1e-308;
-
-/** Turns a p-value into -log10(p), so that a smaller p-value is drawn higher. */
+/** Turns a p-value into -log10(p), so that a smaller p-value is drawn higher. The logarithm of 0 is infinite, so 0 becomes the smallest number of a computer. */
 export function negativeLog10(p: number): number {
   // Adding 0 turns "-0" (the result for p = 1) into a plain 0.
-  return -Math.log10(Math.max(p, SMALLEST_P_VALUE)) + 0;
+  return -Math.log10(Math.max(p, Number.MIN_VALUE)) + 0;
 }
 
 /** Sorts chromosomes the way genomes are read: 1, 2, … 22, X, Y, MT. */

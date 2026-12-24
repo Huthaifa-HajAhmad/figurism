@@ -1,7 +1,11 @@
 const DAY_AND_MONTH = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(.*)$/;
 
+/**
+ * A date without a clock time means midnight on this computer. JavaScript does the same for most formats, but reads
+ * "2024-01-31" in the time zone of London (UTC), and an axis in America would show it as the day before.
+ */
 const toTime = (text: string) => {
-  const time = Date.parse(text);
+  const time = Date.parse(/^\d{4}(-\d{2}){0,2}$/.test(text) ? `${text}T00:00` : text);
   return Number.isNaN(time) ? null : time;
 };
 

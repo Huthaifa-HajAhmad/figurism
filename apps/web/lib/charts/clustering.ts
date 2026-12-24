@@ -49,14 +49,14 @@ function correlationDistance(a: Values, b: Values): number {
   return 1 - together / Math.sqrt(spreadA * spreadB);
 }
 
-/** All distances between rows, or null when two rows cannot be compared. */
+/** All distances between rows, or null when two rows cannot be compared or their distance is too large for a computer. */
 function distanceTable(rows: Values[], kind: ClusterDistance): Float64Array[] | null {
   const distanceBetween = kind === 'euclidean' ? euclidean : correlationDistance;
   const table = rows.map(() => new Float64Array(rows.length));
   for (let a = 0; a < rows.length; a++) {
     for (let b = 0; b < a; b++) {
       const distance = distanceBetween(rows[a], rows[b]);
-      if (Number.isNaN(distance)) return null;
+      if (!Number.isFinite(distance)) return null;
       table[a][b] = table[b][a] = distance;
     }
   }

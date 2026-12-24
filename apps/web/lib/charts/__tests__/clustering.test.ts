@@ -53,3 +53,7 @@ describe('treeSegments', () => {
     ]);
   });
 });
+
+it('has no tree when the distances are too large for a computer', () => {
+  expect(clusterRows([[1e200, 1], [-1e200, 2], [3, 4]], 'euclidean', 'average')).toBeNull();
+});

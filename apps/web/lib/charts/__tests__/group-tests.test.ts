@@ -112,3 +112,15 @@ describe('very large and very small values', () => {
     expect(oneWayAnova([a, b, c])).toEqual({ problem: 'the values are too large' });
   });
 });
+
+it('leaves empty groups out of an ANOVA', () => {
+  const [a, b] = [[1, 2, 3], [4, 5, 6]];
+  const anova = oneWayAnova([a, [], b]);
+  if ('problem' in anova) throw new Error(anova.problem);
+  // R: summary(aov(...)) and TukeyHSD(aov(...)). With two groups, both give the same p-value.
+  expect(anova).toMatchObject({ degrees: [1, 4], groupCount: 2 });
+  expect(anova.f).toBeCloseTo(13.5, 10);
+  expect(anova.p).toBeCloseTo(0.0213117, 5);
+  expect(tukeyTest(a, b, anova)).toBeCloseTo(0.0213117, 4);
+  expect(oneWayAnova([a, []])).toEqual({ problem: 'there is only one group' });
+});
