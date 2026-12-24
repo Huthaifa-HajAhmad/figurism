@@ -10,6 +10,16 @@ const columns = [
 ];
 
 describe('completeMappings', () => {
+  it.each([
+    ['DESeq2', ['pvalue', 'padj'], 'padj'],
+    ['limma', ['P.Value', 'adj.P.Val'], 'adj.P.Val'],
+    ['Seurat', ['p_val', 'p_val_adj'], 'p_val_adj'],
+    ['edgeR', ['PValue', 'FDR'], 'FDR'],
+  ])('prefers the p-value that is corrected for many tests: %s', (_tool, names, expected) => {
+    const table = ['log2FoldChange', ...names].map((name) => ({ name, inferredType: 'numerical' as const }));
+    expect(completeMappings(volcano, table, {}).y).toBe(expected);
+  });
+
   it('fills the roles that the user did not choose', () => {
     expect(completeMappings(volcano, columns, {})).toEqual({ x: 'log2FoldChange', y: 'padj', label: 'gene_symbol' });
   });

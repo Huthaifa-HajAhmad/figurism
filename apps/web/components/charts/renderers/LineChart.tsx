@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { createDateReader } from "@/lib/charts/dates";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { isDateValue } from "@/lib/parser/column-inference";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -25,11 +26,10 @@ function findXKind(values: unknown[]): XKind {
   return present.every((value) => isDateValue(value, String(value))) ? "date" : "category";
 }
 
-function readX(value: unknown, kind: XKind): number | string | null {
-  if (kind === "number") return readNumber(value);
-  if (kind === "category") return readLabel(value);
-  const time = value instanceof Date ? value.getTime() : Date.parse(String(value));
-  return Number.isNaN(time) ? null : time;
+/** The function that reads the x values, or null when the dates of the column can be read in two ways. */
+function createXReader(kind: XKind, values: unknown[]): ((value: unknown) => number | string | null) | null {
+  if (kind === "number") return readNumber;
+  return kind === "category" ? readLabel : createDateReader(values);
 }
 
 function createXScale(kind: XKind, points: Point[], width: number): any {
@@ -53,9 +53,13 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const groupKey = pickColumn(data, config?.mappings?.color, []);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for the x and y axis.");
 
-  const kind = findXKind(data.map((row: Row) => row[xKey]));
+  const xValues = data.map((row: Row) => row[xKey]);
+  const kind = findXKind(xValues);
+  const readX = createXReader(kind, xValues);
+  if (!readX) return drawMessage(svg, size, `Is "${xValues.find(readLabel)}" day/month or month/day? Write dates as year-month-day.`);
+
   const points = data.flatMap((row: Row) => {
-    const x = readX(row[xKey], kind);
+    const x = readX(row[xKey]);
     const y = readNumber(row[yKey]);
     return x === null || y === null ? [] : [{ x, y, group: (groupKey && readLabel(row[groupKey])) || "" }];
   });

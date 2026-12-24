@@ -10,7 +10,7 @@ import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
 
-const isRate = (value: number | null): value is number => value !== null && value >= 0 && value <= 1;
+const isRate = (value: number) => value >= 0 && value <= 1;
 
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
@@ -22,10 +22,18 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     return;
   }
 
+  const hasOtherNumbers = data.some((row) =>
+    [row[fprKey], row[tprKey]].map(readNumber).some((value) => value !== null && !isRate(value))
+  );
+  if (hasOtherNumbers) {
+    drawMessage(svg, size, "Choose columns with rates between 0 and 1. Percentages must be divided by 100.");
+    return;
+  }
+
   const points = data.flatMap((row) => {
     const fpr = readNumber(row[fprKey]);
     const tpr = readNumber(row[tprKey]);
-    return isRate(fpr) && isRate(tpr) ? [{ fpr, tpr, model: (groupKey && readLabel(row[groupKey])) || "" }] : [];
+    return fpr !== null && tpr !== null ? [{ fpr, tpr, model: (groupKey && readLabel(row[groupKey])) || "" }] : [];
   });
   if (points.length === 0) {
     drawMessage(svg, size, "Choose columns with rates between 0 and 1.");

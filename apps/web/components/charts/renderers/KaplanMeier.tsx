@@ -97,7 +97,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const patients = readPatients(data, timeKey, eventKey, pickColumn(data, config?.mappings?.group, ["group"]));
   if (patients.length === 0) {
-    drawMessage(svg, size, `Choose another event column: "${eventKey}" has no values such as 1/0 or died/alive.`);
+    drawMessage(svg, size, `Choose another event column: "${eventKey}" needs two values, such as 1/0 or died/alive.`);
     return;
   }
 

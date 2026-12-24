@@ -2,7 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
-import { compareChromosomes, negativeLog10, pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import { compareChromosomes, holdsLogarithms, negativeLog10, pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -37,6 +37,15 @@ function layOutGenome(variants: Variant[]) {
   return { chromosomes, total: start };
 }
 
+/** Says why a column cannot be drawn as significance. null means that it can. */
+function findProblem(data: Row[], column: string): string | null {
+  const values = data.map((row) => readNumber(row[column])).filter((value) => value !== null);
+  if (values.length === 0) return `Choose another p-value column: "${column}" has no numbers.`;
+  if (values.some((value) => value < 0)) return `Choose another p-value column: "${column}" has negative values.`;
+  const isTooLarge = !holdsLogarithms(column) && values.some((value) => value > 1);
+  return isTooLarge ? `"${column}" has values above 1, so these are not p-values. Choose another column.` : null;
+}
+
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const chromosomeKey = pickColumn(data, mappings?.chromosome, ["chromosome", "chr", "CHR"]);
@@ -48,15 +57,22 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     return;
   }
 
+  const problem = findProblem(data, pKey);
+  if (problem) {
+    drawMessage(svg, size, problem);
+    return;
+  }
+  const toHeight = holdsLogarithms(pKey) ? (value: number) => value : negativeLog10;
+
   const variants = data.flatMap((row): Variant[] => {
     const chromosome = readLabel(row[chromosomeKey])?.replace(/^chr/i, "");
     const position = readNumber(row[positionKey]);
     const p = readNumber(row[pKey]);
-    if (!chromosome || position === null || p === null || p < 0 || p > 1) return [];
-    return [{ chromosome, position, y: negativeLog10(p), label: labelKey ? String(row[labelKey]) : "" }];
+    if (!chromosome || position === null || p === null) return [];
+    return [{ chromosome, position, y: toHeight(p), label: labelKey ? String(row[labelKey]) : "" }];
   });
   if (variants.length === 0) {
-    drawMessage(svg, size, `Choose another p-value column: "${pKey}" has no values between 0 and 1.`);
+    drawMessage(svg, size, "No row has a chromosome, a position and a p-value.");
     return;
   }
 
@@ -89,7 +105,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     "Chromosome",
     styles
   );
-  drawYAxis(frame, d3.axisLeft(y), `-log10(${pKey})`, styles);
+  drawYAxis(frame, d3.axisLeft(y), holdsLogarithms(pKey) ? pKey : `-log10(${pKey})`, styles);
 
   const colors = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#3D405B"];
   g.selectAll("circle")

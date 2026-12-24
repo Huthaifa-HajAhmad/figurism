@@ -25,9 +25,14 @@ export function pickColumn(data: Row[], chosen: string | undefined, usualNames: 
   return usualNames.find((name) => name in data[0]);
 }
 
+/** True for a column that already holds logarithms, such as "neg_log10_p". "logistic_p" does not. */
+export function holdsLogarithms(name: string): boolean {
+  return /log(?!i)/i.test(name);
+}
+
 /** True for p-values. Columns that already hold -log10(p) say "log" in their name or have values above 1. */
 export function isPValueColumn(name: string, values: (number | null)[]): boolean {
-  return /(^|[^a-z])p|p.?val|padj|fdr|qval|^q/i.test(name) && !/log/i.test(name) && values.every((value) => value === null || value <= 1);
+  return /(^|[^a-z])p|p.?val|padj|fdr|qval|^q/i.test(name) && !holdsLogarithms(name) && values.every((value) => value === null || value <= 1);
 }
 
 /** Below this, computers store a p-value as 0. Its logarithm would be infinite. */

@@ -82,6 +82,10 @@ describe('parseEvents', () => {
   it('understands the coding 1 = censored, 2 = died of the R package "survival"', () => {
     expect(parseEvents([1, 2, 2, 1])).toEqual([false, true, true, false]);
   });
+
+  it('does not guess when 0, 1 and 2 are all used', () => {
+    expect(parseEvents([0, 1, 2])).toEqual([null, null, null]);
+  });
 });
 
 describe('boxSummary', () => {
