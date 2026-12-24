@@ -1,9 +1,6 @@
 import { crossingsOfDrop, crossingsOfLoop } from "./crossings";
 import type { Family, Tree } from "./tree-geometry";
-import type { PedigreeNode } from "./types";
-
-/** How far below the bar the lines to twins part. */
-const TWIN_DROP = 16;
+import { TWIN_DROP, type PedigreeNode } from "./types";
 
 /** A line down that jumps over the lines it crosses. */
 function drawDown(x: number, from: number, to: number, crossings: number[], radius: number): string {
@@ -25,7 +22,8 @@ function drawTwins(tree: Tree, members: PedigreeNode[], barY: number, down: Draw
   const middle = members.reduce((sum, { x }) => sum + x, 0) / members.length;
   const partY = barY + TWIN_DROP;
   const top = (node: PedigreeNode) => node.y - tree.config.nodeSize / 2;
-  const [first, last] = [members[0], members[members.length - 1]];
+  const inOrder = [...members].sort((a, b) => a.x - b.x);
+  const [first, last] = [inOrder[0], inOrder[inOrder.length - 1]];
   const isIdentical = tree.edges.some((edge) => edge.targetId === first.id && edge.twinGroup && edge.twinType === "m");
   const identicalY = (partY + top(first)) / 2;
   return [
@@ -53,7 +51,7 @@ export function drawFamily(tree: Tree, family: Family): string {
   const [only] = children;
 
   if (children.length === 1 && Math.abs(startX - only.x) < 1) return down(startX, startY, top(only), couple?.id);
-  if (children.length === 1 && family.isSingleParent) {
+  if (children.length === 1 && family.parents.length === 1) {
     return [down(startX, startY, barY), `M ${startX} ${barY} L ${only.x} ${barY}`, down(only.x, barY, top(only))].join(" ");
   }
   const center = (barLeft + barRight) / 2;

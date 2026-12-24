@@ -3,7 +3,7 @@ import { layoutLabels } from "./person-labels";
 import { notesHeight } from "./notes";
 import { isSameRow } from "./rows";
 import { assignTracks } from "./tracks";
-import type { PedigreeEdge, PedigreeNode, People } from "./types";
+import { TWIN_DROP, type PedigreeEdge, type PedigreeNode, type People } from "./types";
 
 /** The distances between parallel lines: between couples, and between groups of brothers and sisters. */
 const LOOP_STEP = 8;
@@ -32,10 +32,10 @@ export interface Loop {
 /** The lines from the parents to their children: down from the parents, a bar over the children, and down to each child. */
 export interface Family {
   key: string;
+  parents: PedigreeNode[];
   children: PedigreeNode[];
   /** Children of one pregnancy, two or more in each group. */
   twins: PedigreeNode[][];
-  isSingleParent: boolean;
   /** The line between the parents. */
   couple?: PedigreeEdge;
   loop?: Loop;
@@ -62,13 +62,13 @@ export const isCouple = (edge: PedigreeEdge) => edge.type !== "parent-child";
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const parentKey = (parentIds: string[]) => [...parentIds].sort().join("|");
 
-/** The parents of every child, one entry for each group of brothers and sisters. */
-function groupFamilies(edges: PedigreeEdge[]): FamilyGroup[] {
-  const parentsOf = new Map<string, string[]>();
-  for (const edge of edges) {
-    if (edge.type === "parent-child") parentsOf.set(edge.targetId, [...(parentsOf.get(edge.targetId) ?? []), edge.sourceId]);
+/** The parents of every child, one entry for each group of brothers and sisters. A file can name a parent twice, or one who is not in the tree. */
+function groupFamilies(edges: PedigreeEdge[], byId: Map<string, PedigreeNode>): FamilyGroup[] {
+  const parentsOf = new Map<string, Set<string>>();
+  for (const { type, sourceId, targetId } of edges) {
+    if (type === "parent-child" && byId.has(sourceId)) parentsOf.set(targetId, (parentsOf.get(targetId) ?? new Set()).add(sourceId));
   }
-  return groupFamiliesByParents(parentsOf);
+  return groupFamiliesByParents(new Map([...parentsOf].map(([id, parents]) => [id, [...parents]])));
 }
 
 /** The people of the same generation who stand between two others. */
@@ -122,7 +122,7 @@ function findLoops(people: People, byId: Map<string, PedigreeNode>): Loop[] {
 /** Bars over different families that overlap run above each other. Gives the track of this family, and the last track of the row. */
 function findBarTrack({ nodes, edges }: People, byId: Map<string, PedigreeNode>, key: string, childY: number) {
   const inRow = new Set(nodes.filter((node) => isSameRow(node.y, childY)).map(({ id }) => id));
-  const spans = groupFamilies(edges.filter((edge) => inRow.has(edge.targetId)))
+  const spans = groupFamilies(edges.filter((edge) => inRow.has(edge.targetId)), byId)
     .map(({ parentIds, childIds }) => {
       const parents = findPeople(parentIds, byId);
       const middle = parents.length === 2 ? [mean(parents.map(({ x }) => x))] : parents.slice(0, 1).map(({ x }) => x);
@@ -163,13 +163,19 @@ function describeFamily(people: People, byId: Map<string, PedigreeNode>, loops: 
   const [barLeft, barRight] = [Math.min(...xs), Math.max(...xs)];
   const { track, lastTrack } = findBarTrack(people, byId, key, children[0].y);
   const lastLoop = Math.max(0, ...loops.filter(({ left, right }) => isSameRow(left.y, rowY) && isSameRow(right.y, rowY)).map((loop) => loop.track));
-  const drop = Math.max(config.sibshipDropHeight, ...children.map((child) => notesHeight(child, "above", people) + 4));
+  const twinDrop = (child: PedigreeNode) => (twins.some((members) => members.includes(child)) ? TWIN_DROP : 0);
+  const drop = Math.max(config.sibshipDropHeight, ...children.map((child) => {
+    const height = notesHeight(child, "above", people);
+    return height > 0 ? height + 4 + twinDrop(child) : 0;
+  }));
   const childTop = Math.min(...children.map(({ y }) => y)) - config.nodeSize / 2;
   const barY = Math.max(childTop - drop - track * BAR_STEP, bottom + BAR_GAP + lastLoop * LOOP_STEP + (lastTrack - track) * BAR_STEP);
 
-  const isAside = start.startX < barLeft || start.startX > barRight;
+  // An only child of a single parent needs no extra step: the bar itself leads to the side.
+  const isOnlyPair = parents.length === 1 && children.length === 1;
+  const isAside = !isOnlyPair && (start.startX < barLeft || start.startX > barRight);
   return [{
-    key, children, twins, rowY, ...start, isSingleParent: parents.length === 1, barLeft, barRight, barY,
+    key, parents, children, twins, rowY, ...start, barLeft, barRight, barY,
     stepY: isAside ? barY - STEP_HEIGHT : undefined,
     missingRoom: Math.max(0, barY + drop - childTop),
   }];
@@ -179,7 +185,7 @@ function describeFamily(people: People, byId: Map<string, PedigreeNode>, loops: 
 export function describeTree(people: People, only: (child: PedigreeNode) => boolean = () => true): Tree {
   const byId = new Map(people.nodes.map((node) => [node.id, node]));
   const loops = findLoops(people, byId);
-  const groups = groupFamilies(people.edges).map(({ parentIds, childIds }) => ({
+  const groups = groupFamilies(people.edges, byId).map(({ parentIds, childIds }) => ({
     parentIds,
     childIds: findPeople(childIds, byId).filter(only).map(({ id }) => id),
   }));

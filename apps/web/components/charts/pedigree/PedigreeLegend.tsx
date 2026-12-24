@@ -1,8 +1,8 @@
 import React from "react";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import type { EditorStyles } from "@/lib/figures/types";
-import { LEGEND_FONT_SIZE, TEXT_START, type LegendPlace } from "../chart-legend";
-import type { PedigreeEdge, PedigreeNode } from "./types";
+import { LEGEND_FONT_SIZE, LINE_HEIGHT, TEXT_START, type LegendPlace } from "../chart-legend";
+import { STILLBIRTH_SIZE, type PedigreeEdge, type PedigreeNode } from "./types";
 
 type Family = { nodes: PedigreeNode[]; edges: PedigreeEdge[] };
 
@@ -16,8 +16,8 @@ interface Entry {
 const SIZE = 12;
 const HALF = SIZE / 2;
 
-const Square = ({ stroke, fill = "#FFFFFF" }: { stroke: string; fill?: string }) => (
-  <rect x={-HALF} y={-HALF} width={SIZE} height={SIZE} fill={fill} stroke={stroke} strokeWidth={1.5} />
+const Square = ({ stroke, fill = "#FFFFFF", size = SIZE }: { stroke: string; fill?: string; size?: number }) => (
+  <rect x={-size / 2} y={-size / 2} width={size} height={size} fill={fill} stroke={stroke} strokeWidth={1.5} />
 );
 const Circle = ({ stroke }: { stroke: string }) => <circle r={HALF} fill="#FFFFFF" stroke={stroke} strokeWidth={1.5} />;
 const Slash = ({ stroke }: { stroke: string }) => <line x1={-HALF - 2} y1={HALF + 2} x2={HALF + 2} y2={-HALF - 2} stroke={stroke} strokeWidth={1.5} />;
@@ -55,7 +55,7 @@ const ENTRIES: Entry[] = [
   {
     label: "Stillbirth (SB)",
     isShown: ({ nodes }) => nodes.some((node) => node.stillbirth || node.type === "sab"),
-    icon: (stroke) => <><Square stroke={stroke} /><Slash stroke={stroke} /></>,
+    icon: (stroke) => <><Square stroke={stroke} size={SIZE * STILLBIRTH_SIZE} /><Slash stroke={stroke} /></>,
   },
 ];
 
@@ -66,15 +66,14 @@ export const legendItems = (family: Family, color: string) => ENTRIES.filter(({ 
 export function PedigreeLegend({ places, styles }: { places: LegendPlace[]; styles?: EditorStyles }) {
   return (
     <g className="pedigree-publication-legend">
-      {places.map(({ lines, color, x, y }) => {
-        const label = lines.join(" ");
-        return (
-          <g key={label} transform={`translate(${x}, ${y})`}>
-            <g transform={`translate(${HALF + 1}, 0)`}>{ENTRIES.find((entry) => entry.label === label)!.icon(color)}</g>
-            <text x={TEXT_START} y={4} fontFamily={styles?.fontFamily || BODY_FONT} fontSize={LEGEND_FONT_SIZE} fill="#374151">{label}</text>
-          </g>
-        );
-      })}
+      {places.map(({ label, lines, color, x, y }) => (
+        <g key={label} transform={`translate(${x}, ${y})`}>
+          <g transform={`translate(${HALF + 1}, 0)`}>{ENTRIES.find((entry) => entry.label === label)!.icon(color)}</g>
+          <text fontFamily={styles?.fontFamily || BODY_FONT} fontSize={LEGEND_FONT_SIZE} fill="#374151">
+            {lines.map((line, i) => <tspan key={i} x={TEXT_START} y={4 + i * LINE_HEIGHT}>{line}</tspan>)}
+          </text>
+        </g>
+      ))}
     </g>
   );
 }
