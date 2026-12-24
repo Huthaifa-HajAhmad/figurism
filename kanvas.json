@@ -1,0 +1,126 @@
+{
+  "kanvas": 1,
+  "title": "Figurism",
+  "groups": [
+    {
+      "id": "FG",
+      "name": "Figures"
+    },
+    {
+      "id": "DAP",
+      "name": "Data and privacy"
+    },
+    {
+      "id": "AAL",
+      "name": "Accounts and launch"
+    },
+    {
+      "id": "MN",
+      "name": "Maintenance"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FG-01",
+      "title": "Say which studies a forest plot leaves out",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Bug. The forest plot leaves out studies without an effect or a limit and does not say so, so a reader can miss that a study is absent. Other charts write a note.\n\nFinished: the figure and its exported file say how many studies are left out, and why."
+    },
+    {
+      "id": "FG-02",
+      "title": "Make radar charts readable at one journal column",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Bug. A radar chart with a legend is very small at 85 mm, because the legend stands next to it.\n\nFinished: the chart uses the available width at 85 mm, with a readable legend."
+    },
+    {
+      "id": "FG-03",
+      "title": "Read bar chart errors from a column",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "For tables that already hold means: the user picks the column with the error (such as SD or SEM) instead of having it calculated.\n\nFinished: the bars show the errors from that column, and the figure says what they mean."
+    },
+    {
+      "id": "FG-04",
+      "title": "Move the family tree to the shared chart helpers",
+      "state": "proposed",
+      "group": "FG",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "The family tree has its own code for margins, titles and notes. Long notes make the whole tree smaller.\n\nFinished: the tree uses the same helpers as the other charts, long notes break into lines, and its files (canvasUtils.ts, SibshipGroup.tsx, NodeShape.tsx) have fewer than 300 lines each. Existing trees look the same apart from the notes."
+    },
+    {
+      "id": "DAP-01",
+      "title": "Find more personal data during upload",
+      "state": "proposed",
+      "group": "DAP",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Bug. The scan misses names in small letters in a column \"Name\", and columns with a date of death or diagnosis.\n\nFinished: the upload page reports both, without marking ordinary research columns by mistake."
+    },
+    {
+      "id": "AAL-01",
+      "title": "Make saved figures safe before accounts go online",
+      "state": "proposed",
+      "group": "AAL",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Needed before anyone else gets an account:\n\n- a size limit for a saved figure\n- a function to delete an account with all its data\n- a figure deleted on one computer must not appear again on another one\n- no copies stay in the browser after signing out"
+    },
+    {
+      "id": "AAL-02",
+      "title": "Test accounts with real Google sign-in and a database",
+      "state": "proposed",
+      "group": "AAL",
+      "deps": ["AAL-01"],
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Until now, accounts were tested only with a simulated sign-in.\n\nNeeds from you: Google sign-in keys and a PostgreSQL database.\n\nFinished: sign in, save, open and delete a figure work with the real services."
+    },
+    {
+      "id": "AAL-03",
+      "title": "Complete the privacy and terms pages",
+      "state": "proposed",
+      "group": "AAL",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Drafts are in docs/legal, with the missing details marked [GAP: ...]. No launch is planned soon, so this can wait.\n\nNeeds from you: the responsible person, a contact address, the country and the hosting provider."
+    },
+    {
+      "id": "AAL-04",
+      "title": "Choose the hosting and put Figurism online",
+      "state": "proposed",
+      "group": "AAL",
+      "deps": ["AAL-02", "AAL-03"],
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "No launch is planned soon, so this can wait.\n\nNeeds from you: the choice of the hosting provider."
+    },
+    {
+      "id": "AAL-05",
+      "title": "Add AI features with consent",
+      "state": "proposed",
+      "group": "AAL",
+      "deps": ["DAP-01"],
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "Not decided yet. AI features would send data to an outside service, so they need the user's consent and a check for personal data on the server first.\n\nNeeds from you: whether you want them, and which one first."
+    },
+    {
+      "id": "MN-01",
+      "title": "Update packages with known problems",
+      "state": "proposed",
+      "group": "MN",
+      "at": "2026-12-24T08:53:40Z",
+      "by": "claude-code",
+      "desc": "The security check of the installed packages (pnpm audit --prod) still lists zod 3, which needs the step to version 4, and tools that run only while the app is built (postcss, the Prisma command line). Those tools wait for new versions of next and prisma.\n\nFinished: zod 4 is in use, all checks pass, and the rest is updated or still waiting for its maker."
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 # Working on Figurism
 
-Read `README.md` for the setup and the folder overview, and `PRD.md` for the product rules. `BACKLOG.md` lists open bugs and the next features.
+Read `README.md` for the setup and the folder overview, and `PRD.md` for the product rules.
+
+Plan and track work on the Kanvas board; follow `.agents/skills/kanvas/SKILL.md`. It holds the open bugs and the next features.
+The board is in the repository: never put personal or research data in it.
 
 ## Commands
 

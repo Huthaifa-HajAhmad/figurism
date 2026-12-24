@@ -48,3 +48,6 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 .ruff_cache/
+
+# Copy of the Kanvas skill for Claude Code. The original is in .agents/skills/kanvas/
+/.claude/skills/kanvas/
