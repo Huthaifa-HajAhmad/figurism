@@ -18,7 +18,7 @@ This is enough to load data, edit figures and export them. You work as a guest, 
 
 1. Copy `.env.example` to `.env` and to `apps/web/.env.local`, and fill in the values.
 2. Start the database: `docker-compose up -d db`
-3. Create the tables: `pnpm db:generate` and `pnpm db:push`
+3. Create the tables: `pnpm db:push`
 
 ## Check your changes
 

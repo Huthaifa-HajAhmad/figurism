@@ -22,7 +22,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
 - An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
 - Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`), with a test against known values. Renderers only draw.
-- Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. Free text and personal data are left out by default (`lib/pii`).
+- Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. The upload page looks for personal data (`lib/pii`) and offers to remove it, but the user can continue without that.
+  A family drawing keeps only the parts that a figure shows (`lib/parser/ppro-drawing.ts`).
 
 ## How charts work
 

@@ -725,7 +725,7 @@ Figurism currently judges figure quality through the live preview and per-journa
 
 #### 9.4.2 Strict publication QA gate
 
-Run before final export as a client-side fast check plus an authoritative server-side check in the FastAPI export service. Produce a per-figure report. Rule precedence:
+Run in the browser before the final export. Produce a per-figure report. Rule precedence:
 
 1. **Journal preset (§9.2)** — highest precedence.
 2. **Workspace paper style (§9.4.1)** — colors and semantic roles.
@@ -758,7 +758,7 @@ Every finalized figure produces three linked artifacts, matching §5 Steps 4–5
 
 The editable source is the source of truth; vector masters and previews are regenerated from it, and re-exporting never modifies the source. This gives "save to workspace for future editing" (§5 Step 5) a concrete meaning and enables the drift audit in §9.4.1.
 
-**Integration points:** client-side pre-export check in the visual editor; authoritative check in `apps/api` export service; saved-figure schema gains `paperStyleId`, `paletteHash`, and `qaOverrides` fields.
+**Integration points:** pre-export check in the visual editor; saved-figure schema gains `paperStyleId`, `paletteHash`, and `qaOverrides` fields.
 
 **Phasing:** generic QA gate and three-artifact model in Phase 3 (with workspace save/load); paper-wide palette editor and cross-figure audit in v1.1 — no expansion of the v1 MVP scope.
 
