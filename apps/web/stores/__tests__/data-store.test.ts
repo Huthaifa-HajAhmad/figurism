@@ -36,7 +36,7 @@ it('describes the stripped data, so column names in the preview and the chart ag
   useDataStore.getState().applyPiiStripping();
   const { headers, columns } = useDataStore.getState().parsedData!;
   expect(columns.map((column) => column.name)).toEqual(headers);
-  expect(columns[1]).toMatchObject({ name: 'dob_AGE', inferredType: 'numerical' });
+  expect(columns[1]).toMatchObject({ name: 'dob_AGE_TODAY', inferredType: 'numerical' });
 });
 
 it('strips only the columns the user left selected, and then does not claim that all data is clean', () => {

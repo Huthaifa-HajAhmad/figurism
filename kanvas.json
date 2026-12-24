@@ -160,7 +160,7 @@
     {
       "id": "DAP-01",
       "title": "Find more personal data during upload",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -170,8 +170,17 @@
           "at": "2026-12-24T09:05:47Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:54:41Z",
+          "by": "claude-code",
+          "text": "The upload page now finds names in small letters in a column \"Name\", and dates in columns such as date_of_death or diagnosis_date, also when they are written as 12.03.98 or March 2019. A Name column counts when the table is about people (it has age, sex or similar) or when the names contain common first names. None of the 15 example tables gives a false alarm. Still not found: a table with only a Name column and rare first names in small letters."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T12:51:45Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "AAL-01",
@@ -369,11 +378,22 @@
     {
       "id": "DAP-03",
       "title": "Close gaps in the search for personal data",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. A column called \"Name\" with names in small letters is not found, and neither is a \"doctor\" column with values such as \"Dr. Ann Lee\". The replacement of a birth date by an age is also wrong in some cases: 28/02/1980 cannot be read, 05/01/1980 is read in the American order, and a birth date in the year 2090 gives an age of 64.\n\nFinished: these columns are found, day-first dates work, impossible dates are refused, and the app says that the age is the age today, not at the time of the study."
+      "desc": "Bug. A column called \"Name\" with names in small letters is not found, and neither is a \"doctor\" column with values such as \"Dr. Ann Lee\". The replacement of a birth date by an age is also wrong in some cases: 28/02/1980 cannot be read, 05/01/1980 is read in the American order, and a birth date in the year 2090 gives an age of 64.\n\nFinished: these columns are found, day-first dates work, impossible dates are refused, and the app says that the age is the age today, not at the time of the study.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:54:42Z",
+          "by": "claude-code",
+          "text": "Doctors are found, also as \"Dr. Ann Lee\" in any column. Dates of birth: the whole column decides whether the day or the month comes first. A date that does not exist, lies in the future or can mean two different ages becomes REDACTED instead of a wrong age. The dialog says that the age is the age today, and the new column is called dob_AGE_TODAY, so the figure says it too."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T12:51:46Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-10",
@@ -525,7 +545,7 @@
     {
       "id": "FG-12",
       "title": "Say when a lollipop figure guesses the protein length",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -534,7 +554,7 @@
     {
       "id": "FG-13",
       "title": "Use neutral names in the radar example",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -579,7 +599,7 @@
     {
       "id": "DAP-04",
       "title": "Say in the figure when a large file was cut",
-      "state": "proposed",
+      "state": "todo",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -588,7 +608,7 @@
     {
       "id": "DAP-05",
       "title": "Turn wide tables into the shape a chart needs",
-      "state": "proposed",
+      "state": "todo",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",

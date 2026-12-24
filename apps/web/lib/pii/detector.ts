@@ -1,11 +1,17 @@
 import type { PiiMatch, PiiScanResult, PiiType } from './types';
 import {
+  ANNOUNCES_DATE,
   COLUMN_NAME_PATTERNS,
+  EXCEL_DATE,
+  IS_NAME_COLUMN,
+  LOOSE_DATE,
   MAY_HOLD_PERSON_NAMES,
+  NAMES_DATED_EVENT,
   NAMES_SOMETHING_ELSE,
   PERSON_NAME,
   VALUE_PATTERNS,
 } from './patterns';
+import { holdsPersonNames, isTableAboutPeople } from './person-names';
 
 const RECOMMENDATION_MAP: Record<PiiType, PiiMatch['recommendation']> = {
   NAME: 'replace',
@@ -33,13 +39,21 @@ export function cellToText(value: unknown): string {
   return value instanceof Date ? value.toISOString() : String(value).trim();
 }
 
-/** The value patterns to try in one column. Person names count only where people are likely. */
+/** The value patterns to try in one column. Person names and short dates count only where the column name makes them likely. */
 function patternsFor(columnName: string): [PiiType, RegExp][] {
   const mayHoldNames = MAY_HOLD_PERSON_NAMES.test(columnName) && !NAMES_SOMETHING_ELSE.test(columnName);
-  return mayHoldNames ? [...VALUE_PATTERNS, ['NAME', PERSON_NAME]] : VALUE_PATTERNS;
+  const announcesDate = ANNOUNCES_DATE.test(columnName);
+  const extra: [PiiType, RegExp, boolean][] = [
+    ['NAME', PERSON_NAME, mayHoldNames],
+    ['DATE', LOOSE_DATE, announcesDate || NAMES_DATED_EVENT.test(columnName)],
+    ['DATE', EXCEL_DATE, announcesDate],
+  ];
+  return [...VALUE_PATTERNS, ...extra.filter(([, , isLikely]) => isLikely).map(([type, pattern]): [PiiType, RegExp] => [type, pattern])];
 }
 
-function scanColumn(header: string, columnIndex: number, rows: unknown[][]): PiiMatch | null {
+const ANY_TEXT = /\S/;
+
+function scanColumn(header: string, columnIndex: number, rows: unknown[][], isAboutPeople: boolean): PiiMatch | null {
   const name = splitColumnName(header);
   const typeFromName = COLUMN_NAME_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0];
 
@@ -48,6 +62,11 @@ function scanColumn(header: string, columnIndex: number, rows: unknown[][]): Pii
     // The name already decided the type. Values can only confirm it.
     const valueType = typeFromName === 'DATE_OF_BIRTH' ? 'DATE' : typeFromName;
     candidates = [...VALUE_PATTERNS, ['NAME', PERSON_NAME] as [PiiType, RegExp]].filter(([type]) => type === valueType);
+  }
+
+  if (!typeFromName && IS_NAME_COLUMN.test(name)) {
+    const texts = rows.map((row) => cellToText(row[columnIndex])).filter(Boolean);
+    if (holdsPersonNames(texts, isAboutPeople && /^names?$/i.test(name))) candidates = [['NAME', ANY_TEXT]];
   }
 
   let typeFromValues: PiiType | undefined;
@@ -82,7 +101,8 @@ function scanColumn(header: string, columnIndex: number, rows: unknown[][]): Pii
  */
 export function detectPii(headers: string[], rows: unknown[][]): PiiScanResult {
   const startTime = performance.now();
-  const matches = headers.flatMap((header, index) => scanColumn(header, index, rows) ?? []);
+  const isAboutPeople = isTableAboutPeople(headers.map(splitColumnName));
+  const matches = headers.flatMap((header, index) => scanColumn(header, index, rows, isAboutPeople) ?? []);
 
   return {
     hasPii: matches.length > 0,

@@ -42,7 +42,7 @@ describe('PII Stripper', () => {
     
     expect(typeof result.rows[0][1]).toBe('number'); // age
     expect(result.rows[1][1]).toBe('REDACTED'); // invalid date handling
-    expect(result.headers[1]).toBe('dob_AGE'); // header rename
+    expect(result.headers[1]).toBe('dob_AGE_TODAY'); // header rename
   });
 
   it('removes EMAIL, PHONE, SSN (replaces with empty string)', () => {

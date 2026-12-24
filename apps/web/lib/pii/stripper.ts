@@ -1,3 +1,4 @@
+import { agesToday } from './birth-dates';
 import { cellToText } from './detector';
 import type { PiiMatch, StrippedData, ReplacementLog, ReplacementStrategy, PiiType } from './types';
 
@@ -14,21 +15,9 @@ const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
   FREE_TEXT: { piiType: 'FREE_TEXT', method: 'remove' },
 };
 
-/**
- * Calculates age in years from a date of birth string.
- */
-function calculateAge(dobStr: string): number | 'REDACTED' {
-  const dob = new Date(dobStr);
-  if (isNaN(dob.getTime())) return 'REDACTED';
-  
-  const diffMs = Date.now() - dob.getTime();
-  const ageDate = new Date(diffMs);
-  return Math.abs(ageDate.getUTCFullYear() - 1970);
-}
-
 /** Keeps the four-digit year of a date in any order, such as 2024-02-28 or 28/02/2024. */
 function keepYear(dateStr: string): number | 'REDACTED' {
-  const year = dateStr.match(/(?:19|20)\d\d/)?.[0];
+  const year = dateStr.match(/(?<!\d)(?:19|20)\d\d(?!\d)/)?.[0];
   return year ? Number(year) : 'REDACTED';
 }
 
@@ -61,6 +50,8 @@ export function stripPii(
 
     const valueMap = new Map<string, string>();
     let seqCounter = 1;
+    // The dates of a column share one order, so they are read together.
+    const ages = strategy.method === 'age_from_dob' ? agesToday(rows.map((row) => cellToText(row[colIdx]))) : [];
 
     for (let rowIdx = 0; rowIdx < newRows.length; rowIdx++) {
       const originalValue = newRows[rowIdx][colIdx];
@@ -81,7 +72,7 @@ export function stripPii(
         }
         newRows[rowIdx][colIdx] = valueMap.get(strValue);
       } else if (strategy.method === 'age_from_dob') {
-        newRows[rowIdx][colIdx] = calculateAge(strValue);
+        newRows[rowIdx][colIdx] = ages[rowIdx];
       } else if (strategy.method === 'year_only') {
         newRows[rowIdx][colIdx] = keepYear(strValue);
       }
@@ -92,8 +83,8 @@ export function stripPii(
     } else {
       columnsReplaced.push(match.columnName);
       if (strategy.method === 'age_from_dob') {
-         // Rename column to indicate age
-         newHeaders[colIdx] = `${match.columnName}_AGE`;
+         // The figure must not show this age as the age at the time of the study.
+         newHeaders[colIdx] = `${match.columnName}_AGE_TODAY`;
       }
     }
 

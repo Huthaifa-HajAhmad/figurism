@@ -84,10 +84,24 @@ describe('PII Detector', () => {
       ['position', [91534298, 105716180, 21012529]],
       ['read_count', [1234567890, 2345678901]],
       ['disease_state', ['Control', 'Treated']],
+      ['name', ['cell cycle', 'breast cancer', 'heart failure']],
+      ['name', ['BRCA1', 'TP53', 'JUN', 'KIT']],
+      ['doctor_visits', [3, 5, 2]],
+      ['doctor', ['yes', 'no', 'yes']],
+      ['date_of_diagnosis', [2019, 2020]],
+      ['days_to_death', [25000, 31000]],
+      ['deaths', [25000, 31000]],
+      ['died', ['yes', 'no']],
+      ['update', ['1.2.10', '1.3.10']],
       ['sequence', ['ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT']],
     ])('does not flag %s', (header, values) => {
       expect(detectPii([header], values.map((value) => [value])).matches).toEqual([]);
     });
+  });
+
+  it('does not take the groups of a study for names, even when the table is about people', () => {
+    const rows = [['control', 40], ['control', 51], ['treated', 38], ['treated', 45], ['control', 60]];
+    expect(detectPii(['name', 'age'], rows).matches).toEqual([]);
   });
 
   describe('personal data in less obvious places', () => {
@@ -109,6 +123,23 @@ describe('PII Detector', () => {
     it.each(['name', 'participant', 'label'])('finds person names in a column called %s', (header) => {
       const rows = [['Jane Doe'], ["Liam O'Brien"], ['José Álvarez']];
       expect(detectPii([header], rows).matches[0]?.piiType).toBe('NAME');
+    });
+
+    it.each([
+      ['in a table about people', ['Name', 'sex'], [['ann', 'f'], ['liam', 'm'], ['zoltan', 'm']]],
+      ['with common first names', ['name', 'score'], [['jane doe', 1], ['doe, john', 2], ['xiu li', 3]]],
+      ['of doctors', ['doctor'], [['Dr. Ann Lee'], ['Prof. Tim Fox']]],
+      ['of doctors in small letters', ['treating_physician'], [['anna schmidt'], ['peter novak']]],
+      ['with a title in any column', ['seen_by'], [['Dr. Lee'], ['Dr. Fox']]],
+    ])('finds person names %s', (_, headers, rows) => {
+      expect(detectPii(headers, rows).matches.map(({ columnIndex, piiType }) => [columnIndex, piiType])).toEqual([[0, 'NAME']]);
+    });
+
+    it.each([
+      ['date_of_death', '12.03.98'], ['DiagnosisDate', '3/2019'], ['death date', '28 Feb 2019'], ['date of diagnosis', 'March 2019'],
+      ['dod', '12/3/19'], ['diagnosed', '2019-03'], ['date_of_surgery', 43525],
+    ])('finds dates in the column %s with values such as %s', (header, value) => {
+      expect(detectPii([header], [[value]]).matches[0]?.piiType).toBe('DATE');
     });
 
     it('treats other dates as dates, not as dates of birth', () => {
