@@ -72,9 +72,9 @@ function describePValues(columns: NumericColumn[]): string[] {
     .filter(({ name }) => P_VALUE_NAME.test(name))
     .map((column) => {
       const pValues = column.cells.map(readMeasurement).filter((p) => p !== null);
-      // "<0.05" is below 0.05. ">0.01" can be anything above it, so it does not count.
-      const small = pValues.filter(({ value, limit }) => limit !== '>' && (value < 0.05 || (limit === '<' && value === 0.05))).length;
-      return `${small} of ${pValues.length} values in ${column.name} are below 0.05.`;
+      // ">0.01" can be anything above 0.01, so it does not count.
+      const small = pValues.filter(({ value, limit }) => limit !== '>' && value <= 0.05).length;
+      return `${small} of ${pValues.length} values in ${column.name} are 0.05 or lower.`;
     });
 }
 

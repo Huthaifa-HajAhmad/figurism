@@ -3,14 +3,15 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import { describeLeftOut } from "@/lib/charts/left-out";
+import { describeUnusedValues } from "@/lib/charts/left-out";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis,
-  groupColor, legendWidth, xAxisHeight, type Frame,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, xAxisHeight,
+  type Frame,
 } from "../chart-frame";
+import { drawLegend, legendRoom } from "../chart-legend";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -111,12 +112,15 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const legend = styles?.groupColors ? [] : segments.map((label) => ({ label, color: color(label) }));
 
   // Without this note, a percentage could look complete although a part of the whole is unknown.
-  const leftOut = data.length - parts.length;
-  const legendRoom = legend.length ? legendWidth(segments) : 0;
-  const rotation = categoryRotation(names, size.width - legendRoom);
+  const possible = data.filter((row) => (readNumber(row[value]) ?? 0) >= 0);
+  const negative = data.length - possible.length;
+  const rotation = categoryRotation(names, size.width - legendRoom(legend, size.width, styles?.marginLeft ?? 65));
   const frame = createFrame(svg, size, styles, {
-    bottom: xAxisHeight(names, rotation), right: legendRoom,
-    notes: [leftOut > 0 ? describeLeftOut(leftOut, ["row", "rows"], "a usable value") : ""],
+    bottom: xAxisHeight(names, rotation), legend,
+    notes: [
+      negative > 0 ? `${negative} ${negative === 1 ? "row with a negative value is" : "rows with a negative value are"} left out` : "",
+      ...describeUnusedValues(possible, { values: [value], names: [category, segment] }, "a group or component name"),
+    ],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(names).range([0, innerWidth]).padding(0.35);
@@ -128,7 +132,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawXAxis(frame, d3.axisBottom(x).tickSizeOuter(0), category, styles, rotation);
   drawYAxis(frame, d3.axisLeft(y).tickFormat((tick) => `${tick}${unit}`), asPercent ? "Proportion (%)" : `Total ${value}`, styles);
   drawPieces(g, pieces, x, y, { color, unit, styles });
-  drawLegend(frame, legend, styles);
+  drawLegend(frame, styles);
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data, xKey: category, yKey: value });
   drawTitles(svg, frame, size.width, styles, config);

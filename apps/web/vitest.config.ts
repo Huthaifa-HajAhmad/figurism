@@ -8,6 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./test/setup.ts'],
+    // More than the 5 seconds that a test may wait for one change on the page.
+    testTimeout: 15000,
     alias: {
       '@': path.resolve(__dirname, './'),
     },

@@ -9,9 +9,10 @@ import { describeUnusedValues } from "@/lib/charts/left-out";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis,
-  groupColor, legendWidth, xAxisHeight, type Frame,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor,
+  xAxisHeight, type Frame,
 } from "../chart-frame";
+import { drawLegend, legendRoom } from "../chart-legend";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 
@@ -120,10 +121,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const groups = [...new Set(bars.map((bar) => bar.group))];
   const { color, legend } = colorBars(bars, names, groups, styles);
   const errors = styles?.errorBars && describeErrors(bars, styles.errorBars);
-  const legendRoom = legend.length ? legendWidth(groups) : 0;
-  const rotation = categoryRotation(names, size.width - legendRoom);
+  const rotation = categoryRotation(names, size.width - legendRoom(legend, size.width, styles?.marginLeft ?? 65));
   const frame = createFrame(svg, size, styles, {
-    bottom: xAxisHeight(names, rotation), right: legendRoom,
+    bottom: xAxisHeight(names, rotation), legend,
     notes: [errors?.text ?? "", ...describeUnusedValues(data, { values: [yKey], names: groupKey ? [xKey, groupKey] : [xKey] })],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -140,7 +140,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   }
   if (errors) drawErrorBars(frame, bars, y, places);
   if (errors?.showN) drawCounts(frame, bars, y, places);
-  drawLegend(frame, legend, styles);
+  drawLegend(frame, styles);
   drawUserLimits(frame, styles, { y });
   renderAnnotations(g, annotations, {
     xScale: annotationScale(x, bars, places), yScale: y, innerWidth, innerHeight, data: bars, xKey: "category", yKey: "mean",

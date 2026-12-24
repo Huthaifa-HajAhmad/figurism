@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ChartProps } from '../renderers/BarChart';
 import { BarChart } from '../renderers/BarChart';
+import { CompositionBreakdown } from '../renderers/CompositionBreakdown';
 import { BoxPlot } from '../renderers/BoxPlot';
 import { KaplanMeier } from '../renderers/KaplanMeier';
 import { LineChart } from '../renderers/LineChart';
@@ -41,6 +42,7 @@ const SUMMARY_CHARTS: Case[] = [
   ['box', BoxPlot, { x: 'g', y: 'v' }, (v) => ({ g: 'a', v })],
   ['violin', ViolinPlot, { group: 'g', value: 'v' }, (v) => ({ g: 'a', v })],
   ['ROC', RocCurve, { fpr: 'x', tpr: 'v' }, (v) => ({ x: 0.5, v })],
+  ['composition', CompositionBreakdown, { category: 'g', segment: 's', value: 'v' }, (v, i) => ({ g: `cohort ${i}`, s: 'A', v })],
   ['radar', RadarChart, { axis: 'g', series: 's', value: 'v' }, (v, i) => ({ g: `metric ${i}`, s: 'A', v })],
 ];
 
@@ -69,14 +71,14 @@ describe('a value such as "<0.001"', () => {
   });
 
   it.each(SUMMARY_CHARTS)('is not part of a calculation, and the figure says so: %s', (_name, Chart, mappings, toRow) => {
-    expect(notesOf(Chart, values.map(toRow), mappings).notes).toEqual(['1 value ("<0.001") is left out: only its limit is known']);
+    expect(notesOf(Chart, values.map(toRow), mappings).notes).toEqual(['1 row with only a limit ("<0.001") is left out']);
   });
 
   it('is not part of the mean of repeated measurements in a line chart', () => {
     const data = [{ x: 1, v: 40 }, { x: 1, v: 60 }, { x: 2, v: 30 }, { x: 2, v: '<20' }];
     const { container, notes } = notesOf(LineChart, data, { x: 'x', y: 'v' });
     expect(container.querySelectorAll('circle')).toHaveLength(2);
-    expect(notes).toEqual(['1 value ("<20") is left out: only its limit is known']);
+    expect(notes).toEqual(['1 row with only a limit ("<20") is left out']);
   });
 });
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { textWidth } from '@/components/charts/chart-notes';
 import ComposerPage from '@/app/(app)/composer/page';
 import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
 import type { CompositePanelSlot } from '@/lib/figures/types';
@@ -34,6 +35,16 @@ describe('createSharedLegend', () => {
     expect(new Set(wide.items.map((item) => item.y)).size).toBe(1);
     expect(new Set(narrow.items.map((item) => item.y)).size).toBeGreaterThan(1);
     expect(narrow.height).toBeGreaterThan(wide.height);
+  });
+
+  it('breaks a name that is wider than the figure into lines', () => {
+    const name = 'Carrier of a pathogenic variant in BRCA1 or BRCA2 with a positive family history';
+    const legend = createSharedLegend([panel(0, 'bar-chart', rows(name, 'Control'), { x: 'arm', y: 'level' })], ['#111111', '#222222'], 336)!;
+    const [long, control] = legend.items;
+    expect(long.lines.join(' ')).toBe(name);
+    for (const line of long.lines) expect(long.x + 16 + textWidth([line])).toBeLessThanOrEqual(336);
+    expect(control.y).toBeGreaterThanOrEqual(long.y + long.lines.length * 14);
+    expect(legend.height).toBeGreaterThan(control.y);
   });
 
   it('adds colours when the palette is too small', () => {

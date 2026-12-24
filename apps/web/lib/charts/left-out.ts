@@ -9,20 +9,21 @@ export function describeLeftOut(count: number, [one, many]: [string, string], mi
 /** Mentions rows that have no place in the figure, because a cell is empty or holds a text such as "NA". */
 export function describeUnusableRows(count: number, columns: string[]): string {
   if (count === 0) return '';
-  const names = columns.map((column) => `"${column}"`);
+  const names = [...new Set(columns)].map((column) => `"${column}"`);
   const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
   return describeLeftOut(count, ['row', 'rows'], `a usable value in ${listed}`);
 }
 
 /** Mentions limits such as "<0.001", with the first one as an example. The text is empty when all values are exact. */
 export function describeLimits(rows: Row[], columns: string[], fate: 'drawn' | 'left out'): string {
-  const limits = rows.flatMap((row) => columns.map((column) => row[column])).filter(isLimit);
+  const limits = rows.map((row) => [...new Set(columns)].map((column) => row[column]).filter(isLimit)).filter((found) => found.length > 0);
   if (limits.length === 0) return '';
-  const example = `"${String(limits[0]).trim()}"`;
-  if (limits.length === 1) {
-    return `1 value (${example}) ${fate === 'drawn' ? 'is drawn at its limit' : 'is left out: only its limit is known'}`;
+  const example = `"${String(limits[0][0]).trim()}"`;
+  if (fate === 'left out') {
+    return limits.length === 1 ? `1 row with only a limit (${example}) is left out` : `${limits.length} rows with only a limit, such as ${example}, are left out`;
   }
-  return `${limits.length} values such as ${example} ${fate === 'drawn' ? 'are drawn at their limits' : 'are left out: only their limits are known'}`;
+  const count = limits.flat().length;
+  return count === 1 ? `1 value (${example}) is drawn at its limit` : `${count} values such as ${example} are drawn at their limits`;
 }
 
 /**

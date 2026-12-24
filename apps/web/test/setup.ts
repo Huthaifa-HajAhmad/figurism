@@ -1,3 +1,4 @@
+import { configure } from '@testing-library/react';
 import { vi } from 'vitest';
 
 /**
@@ -23,3 +24,6 @@ if (typeof HTMLDialogElement !== 'undefined') {
 
 /** Pages ask Next.js for the router. In a test no Next.js runs, so moving to another page does nothing. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
+
+// Tests wait at most 1 second for a change on the page, unless this is set. That is too short when the whole suite runs.
+configure({ asyncUtilTimeout: 5000 });

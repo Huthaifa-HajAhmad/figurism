@@ -167,7 +167,7 @@
     {
       "id": "AAL-03",
       "title": "Complete the privacy and terms pages",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -176,7 +176,7 @@
     {
       "id": "AAL-04",
       "title": "Choose the hosting and put Figurism online",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "deps": ["AAL-02", "AAL-03"],
       "at": "2026-12-24T08:53:40Z",
@@ -350,7 +350,7 @@
     {
       "id": "FG-10",
       "title": "Keep the legend of a survival curve inside a one-column figure",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T11:10:08Z",
       "by": "claude-code",
@@ -360,6 +360,11 @@
           "at": "2026-12-24T11:25:15Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:03:48Z",
+          "by": "claude-code",
+          "text": "A legend that does not fit beside the plot now stands above it, over the whole width, so long group names are complete at 83 to 89 mm. This holds for all seven charts with a legend. In the survival curve, long names in the table of numbers at risk stand above their numbers, and the log-rank result gets several lines. 900 tests pass; six one-column figures checked as pictures."
         }
       ],
       "started": {
@@ -435,6 +440,26 @@
       "at": "2026-12-24T11:33:34Z",
       "by": "claude-code",
       "desc": "The figure is shown on a page of the journal in its real proportions, with its caption. Pressing a panel opens it for editing, and the page shows the change at once. This replaces the separate page for composed figures.\n\nFinished: composed figures that were saved before open on the new page and look the same."
+    },
+    {
+      "id": "FG-11",
+      "title": "Convert log10 and ln fold changes in the volcano plot",
+      "state": "review",
+      "group": "FG",
+      "at": "2026-12-24T12:00:17Z",
+      "by": "claude-code",
+      "desc": "Bug. A column named log10FC or lnFC is drawn as it is, but the axis says log2(Fold Change). A tenfold change then stands at 1 instead of 3.32.\n\nFinished: such columns are converted to log2, or the axis names the logarithm of the data.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:06:18Z",
+          "by": "claude-code",
+          "text": "Columns named log10 or ln are converted to log2, and the figure says so. The user can also choose the kind. A plain logFC still means log2, as in limma, edgeR and DESeq2. 905 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T12:05:17Z",
+        "by": "claude-code"
+      }
     }
   ]
 }

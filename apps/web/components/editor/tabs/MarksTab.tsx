@@ -117,6 +117,8 @@ function ForestMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartTy
 const FOLD_CHANGE_OPTIONS = [
   { value: '', label: 'Automatic' },
   { value: 'log2', label: 'log2 values (1 = doubled)' },
+  { value: 'log10', label: 'log10 values (1 = ten times)' },
+  { value: 'ln', label: 'Natural logarithms, ln (0.69 = doubled)' },
   { value: 'ratio', label: 'Ratios (2 = doubled)' },
 ];
 
@@ -127,7 +129,7 @@ function VolcanoMarks({ styles, updateStyles }: Omit<StyleControlsProps, 'chartT
       label="Fold Change Values"
       value={styles.foldChangeKind}
       options={FOLD_CHANGE_OPTIONS}
-      hint="Ratios are converted to log2. Automatic decides from the column name and the values. The figure says so when it is not certain."
+      hint="The figure always shows log2. Automatic decides from the column name and the values. The figure says so when it is not certain."
       onChange={(kind) => updateStyles({ foldChangeKind: kind as FoldChangeKind | undefined })}
     />
   );

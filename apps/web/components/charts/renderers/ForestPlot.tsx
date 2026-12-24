@@ -6,7 +6,8 @@ import { BODY_FONT } from "@/lib/charts/fonts";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import type { EditorStyles, EffectKind } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import { createFrame, drawMessage, drawTitles, drawXAxis, textWidth, type Frame } from "../chart-frame";
+import { createFrame, drawMessage, drawTitles, drawXAxis, type Frame } from "../chart-frame";
+import { textWidth } from "../chart-notes";
 import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -124,7 +125,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const results = studies.map((s) => `${s.effect.toFixed(2)} (${s.lower.toFixed(2)}–${s.upper.toFixed(2)})`);
   const { fontSize, ...sides } = sideText(studies.map((study) => study.name), results, size.width, styles?.yTickFontSize || 11);
-  const frame = createFrame(svg, size, styles, { ...sides, notes: [note] });
+  const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, { ...sides, notes: [note] });
   const { g, innerWidth, innerHeight } = frame;
   const { x, noEffect } = createXScale(studies, innerWidth, kind);
   // Two rows can have the same study name, so the rows are placed by number.

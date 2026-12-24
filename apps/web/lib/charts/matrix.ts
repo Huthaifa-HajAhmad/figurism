@@ -1,6 +1,7 @@
 import { mean, rollup, transpose } from 'd3';
 import type { EditorStyles } from '@/lib/figures/types';
 import { clusterRows, type ClusterDistance, type ClusterLinkage, type ClusterNode } from './clustering';
+import { readMeasurement } from './limits';
 import { readLabel, readNumber, type Row } from './values';
 
 export interface Matrix {
@@ -10,6 +11,8 @@ export interface Matrix {
   values: (number | null)[][];
   /** True when the table had several values for one cell. The matrix then holds their mean. */
   isAveraged: boolean;
+  /** Records without a usable value that no empty cell stands for: the cell shows other values, or a name is missing. */
+  hiddenGaps: number;
 }
 
 /** Turns a long table, with one record for each cell, into a matrix. */
@@ -25,7 +28,12 @@ export function readMatrix(data: Row[], keys: { row: string; col: string; value:
   const namesIn = (column: string) => [...new Set(data.map((record) => readLabel(record[column])).filter((name) => name !== null))];
   const [rows, cols] = [namesIn(keys.row), namesIn(keys.col)];
   const values = rows.map((row) => cols.map((col) => means.get(row)?.get(col) ?? null));
-  return { rows, cols, values, isAveraged: values.flat().filter((value) => value !== null).length < cells.length };
+  const hiddenGaps = data.filter((record) => {
+    if (readMeasurement(record[keys.value])) return false;
+    const [row, col] = [readLabel(record[keys.row]), readLabel(record[keys.col])];
+    return row === null || col === null || means.get(row)?.has(col);
+  }).length;
+  return { rows, cols, values, hiddenGaps, isAveraged: values.flat().filter((value) => value !== null).length < cells.length };
 }
 
 /** More rows than this would slow down every change in the editor, and nobody could read the tree. */

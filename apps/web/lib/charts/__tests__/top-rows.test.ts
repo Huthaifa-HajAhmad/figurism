@@ -12,6 +12,13 @@ describe('findTopRows', () => {
     expect(findTopRows(rows, 'p', 2)).toEqual([{ p: '<0.001' }, { p: 0.01 }]);
   });
 
+  it('leaves out a limit that says nothing about the rank', () => {
+    const pValues = [{ p: '>0.001' }, { p: 0.01 }, { p: 0.05 }];
+    expect(findTopRows(pValues, 'p', 2)).toEqual([{ p: 0.01 }, { p: 0.05 }]);
+    const counts = [{ count: '<100' }, { count: 50 }, { count: '>60' }];
+    expect(findTopRows(counts, 'count', 2)).toEqual([{ count: '>60' }, { count: 50 }]);
+  });
+
   it('takes the largest values of every other column', () => {
     const rows = [{ count: 5 }, { count: 62 }, { count: null }, { count: 48 }];
     expect(findTopRows(rows, 'count', 2)).toEqual([{ count: 62 }, { count: 48 }]);

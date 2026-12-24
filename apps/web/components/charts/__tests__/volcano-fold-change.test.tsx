@@ -31,10 +31,35 @@ describe('fold changes in a volcano plot', () => {
     expect(ratios.text).toContain('log2(Fold Change)');
   });
 
-  it.each(['log2FoldChange', 'logFC', 'avg_log2FC', 'lfc'])('need no note when the name says that they are logarithms: %s', (name) => {
+  it.each(['log2FoldChange', 'logFC', 'avg_log2FC', 'lfc', 'log2fc', 'logfoldchanges', 'L2FC', 'avg_L2FC', 'L2FoldChange'])('need no note when the name says that they are logarithms: %s', (name) => {
     const { places, notes } = draw(name, [1, 2, 3]);
     expect(places[1] - places[0]).toBeCloseTo(places[2] - places[1]);
     expect(notes).toEqual([]);
+  });
+
+  it.each(['FoldChange', 'FC', 'foldchange', 'biological_fold_change', 'homology_ratio'])('are ratios when the name says so: %s', (name) => {
+    expect(draw(name, [0.5, 1, 2]).notes).toEqual([`"${name}" is read as ratios and shown as log2`]);
+  });
+
+  it.each(['concentration', 'duration', 'migration'])('are no ratios because of a longer word: %s', (name) => {
+    expect(draw(name, [1, 2, 4]).notes).toEqual([`"${name}" is read as log2 values`]);
+  });
+
+  it.each([
+    ['log10FC', Math.log10, 'log10 values'], ['log_10_fold_change', Math.log10, 'log10 values'],
+    ['lnFC', Math.log, 'natural logarithms'], ['ln_ratio', Math.log, 'natural logarithms'],
+  ] as const)('with another base are converted to log2: %s', (name, log, kind) => {
+    const ratios = [0.1, 0.5, 2, 8];
+    const { places, fills, notes } = draw(name, ratios.map(log));
+    const log2 = draw('log2fc', ratios.map(Math.log2));
+    places.forEach((place, i) => expect(place).toBeCloseTo(log2.places[i]));
+    expect(fills).toEqual(log2.fills);
+    expect(notes).toEqual([`"${name}" is read as ${kind} and shown as log2`]);
+  });
+
+  it('are log2 values in a column with another base when the user says so', () => {
+    expect(draw('log10FC', [-1, 1], { foldChangeKind: 'log2' })).toEqual(draw('log2fc', [-1, 1], { foldChangeKind: 'log2' }));
+    expect(draw('logFC', [-1, 1], { foldChangeKind: 'ln' }).notes).toEqual(['"logFC" is read as natural logarithms and shown as log2']);
   });
 
   it('need no note when negative values show that they are no ratios', () => {

@@ -7,9 +7,8 @@ import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import {
-  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, legendWidth, type Frame,
-} from "../chart-frame";
+import { createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
+import { drawLegend } from "../chart-legend";
 import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -98,7 +97,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const colorOf = (type: string) => TYPE_COLORS[normalizeType(type)] ?? OTHER_TYPE_COLOR;
   const types = [...new Set(variants.map((v) => v.type))].filter((type) => type);
   const frame = createFrame(svg, size, styles, {
-    right: types.length ? legendWidth(types) : 0,
+    legend: types.map((type) => ({ label: type, color: colorOf(type) })),
     notes: [describeUnusableRows(data.length - rows.length, [posKey, countKey]), describeLimits(rows, [countKey], "drawn")],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -148,7 +147,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   connectMarks(g.selectAll<SVGCircleElement, unknown>(".lollipop-head"), rows);
 
   drawUserLimits(frame, styles, { y });
-  drawLegend(frame, types.map((type) => ({ label: type, color: colorOf(type) })), styles);
+  drawLegend(frame, styles);
   renderAnnotations(g, annotations, {
     xScale: x, yScale: y, innerWidth, innerHeight, data: variants, xKey: "pos", yKey: "count", labelKey: "name",
   });

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { autoFitMargins } from '../margin-presets';
 
 describe('autoFitMargins', () => {
-  it('leaves more room at both sides of a forest plot, where the study names and estimates stand', () => {
-    const standard = autoFitMargins('scatter-plot');
+  it('leaves more room at the right side of a forest plot, where the estimates stand', () => {
     const forest = autoFitMargins('forest-plot');
-    expect(forest.marginLeft).toBeGreaterThan(standard.marginLeft!);
-    expect(forest.marginRight).toBeGreaterThan(standard.marginRight!);
+    expect(forest.marginRight).toBeGreaterThan(autoFitMargins('scatter-plot').marginRight!);
+    // The study names decide the left side, so there is nothing to set.
+    expect(forest.marginLeft).toBeUndefined();
   });
 
   it('gives both names of the heatmap the same margins', () => {

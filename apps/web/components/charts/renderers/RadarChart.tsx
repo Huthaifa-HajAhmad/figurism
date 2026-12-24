@@ -8,7 +8,9 @@ import { readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import { createFrame, drawLegend, drawMessage, drawTitles, groupColor, legendWidth, textWidth, type Frame } from "../chart-frame";
+import { createFrame, drawMessage, drawTitles, groupColor, type Frame } from "../chart-frame";
+import { drawLegend } from "../chart-legend";
+import { textWidth } from "../chart-notes";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -112,7 +114,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   // There is no axis title at the left and at the bottom, so these sides need little space.
   const margins = { marginLeft: styles?.marginLeft ?? 15, marginRight: styles?.marginRight ?? 15, marginBottom: styles?.marginBottom ?? 15 };
   const frame = createFrame(svg, size, { ...styles, ...margins }, {
-    right: legend.length ? legendWidth(legend.map((item) => item.label)) : 0,
+    legend,
     // The shared legend of a composed figure names only groups with values.
     notes: [
       matrix.isAveraged ? "Mean of repeated values" : "",
@@ -135,7 +137,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawAxes(center, matrix.cols, scale.domain()[1], place, fontSize, styles);
   drawShapes(center, matrix, place, styles);
 
-  drawLegend(frame, legend, styles);
+  drawLegend(frame, styles);
   renderAnnotations(g, annotations, { xScale: scale, yScale: scale, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);
 };
