@@ -69,7 +69,21 @@
     display: none;
   }
 }
-@container (max-width: 610px) {
+/* The list of parts fills the whole width here, so the zoom stands above both. A phone does not show this list. */
+@media (min-width: 861px) {
+  @container (max-width: 559px) {
+    .stage-zoom {
+      bottom: 126px;
+    }
+  }
+}
+/* The dock is short now, so the zoom stands beside it. On a phone it stands above it again. */
+@container (min-width: 560px) and (max-width: 680px) {
+  .stage-zoom {
+    bottom: 16px;
+  }
+}
+@container (max-width: 680px) {
   .dock-word {
     position: absolute;
     width: 1px;
