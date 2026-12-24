@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { fixNotice } from '@/components/fixes/fix-notice';
+import type { FixView } from '@/components/fixes/useFixView';
 import { ExportMenu } from '@/components/ui/ExportMenu';
 import { saveFigureFile, type ExportFormat } from '@/lib/export/save-figure';
 import { findChartSvg } from '@/lib/export/svg-file';
@@ -6,12 +8,11 @@ import { findChartSvg } from '@/lib/export/svg-file';
 interface FigureExportProps {
   canvasRef: React.RefObject<HTMLDivElement | null>;
   fileName: string;
-  fixCount: number;
-  onShowFixes: () => void;
+  fixes: FixView;
 }
 
 /** Saves the figure that the canvas shows. */
-export function FigureExport({ canvasRef, fileName, fixCount, onShowFixes }: FigureExportProps) {
+export function FigureExport({ canvasRef, fileName, fixes }: FigureExportProps) {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async (format: ExportFormat) => {
@@ -31,8 +32,5 @@ export function FigureExport({ canvasRef, fileName, fixCount, onShowFixes }: Fig
     }
   };
 
-  const notice = fixCount > 0
-    ? { text: `${fixCount} ${fixCount === 1 ? 'thing' : 'things'} to fix. You can still export.`, action: 'Show the list', onPress: onShowFixes }
-    : undefined;
-  return <ExportMenu isExporting={isExporting} onExport={handleExport} notice={notice} />;
+  return <ExportMenu isExporting={isExporting} onExport={handleExport} notice={fixNotice(fixes)} />;
 }

@@ -31,9 +31,14 @@ One font for the interface (Schibsted Grotesk) and one for data, such as table c
 Use the parts in `components/ui`: `Button`, `IconButton`, `ChoiceGroup`, `CustomSelect`, `Dialog`, `Tabs`, `Notice`, `Badge`,
 and the class names in `field.ts` for input fields. They bring the keyboard behaviour and the names for screen readers.
 
+## The list of papers
+
+`/dashboard` shows each paper in one row: its title, journal and number of things to fix at the left, its figures at the right.
+All figures use one scale (1.42 pixels for each millimetre), so their real sizes can be compared.
+
 ## The workspace
 
-The editor and the composer have the same frame (`components/workspace`):
+The editor and the page of a figure have the same frame (`components/workspace`):
 
 - The figure stays in the middle, on a sheet of paper. Everything else comes and goes around it.
 - The dock at the bottom opens the tools. Each tool also has one key: T table, X fixes, S settings, C caption, F focus, / go to.
@@ -41,4 +46,5 @@ The editor and the composer have the same frame (`components/workspace`):
 - Focus hides everything except the figure. A press on a part of the figure then opens its settings beside it.
 - A thin line connects two things that belong together: a table row and its mark, or a point to fix and its number.
 - Numbers, rings and lines lie above the figure. They are never part of an exported file.
+- The bar shows the way: Papers, then the figure, then the chart. The panel at the left shows the whole paper.
 - Movement shows where a thing goes (`smoothly.ts`). It is off for people who asked their system for less movement.

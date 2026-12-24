@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { CHART_COLORS } from '@/components/charts/chart-frame';
 import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/components/charts/pedigree/types';
 import { distinctColors } from '@/lib/color/distinct-colors';
@@ -14,6 +15,14 @@ import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
 import type { StyleControlsProps } from './types';
 
+/** One set of colors for all charts of a paper. */
+export interface PaperColors {
+  colors: string[];
+  /** The figure on its page, where the colors of the paper can be changed. */
+  name: string;
+  address: string;
+}
+
 interface MarksTabProps extends StyleControlsProps {
   /** The drawing of a family tree file. It can bring its own settings. */
   canvasData?: CanvasData;
@@ -21,6 +30,8 @@ interface MarksTabProps extends StyleControlsProps {
   groupCount?: number;
   /** The column with the errors of a bar chart, when the table already holds them. */
   errorColumn?: string;
+  /** Undefined when the chart uses its own colors. */
+  paperColors?: PaperColors;
 }
 
 function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControlsProps, 'chartType'> & { label: string; max: number }) {
@@ -199,22 +210,35 @@ function MarkControls(props: MarksTabProps) {
   return <GeneralMarks {...props} />;
 }
 
+function PaletteChoice({ chartType, styles, updateStyles, paperColors }: MarksTabProps) {
+  if (isLollipop(chartType)) {
+    return <p className="text-xs text-text-secondary">The colors show the kind of mutation, so they stay the same in every figure.</p>;
+  }
+  if (paperColors) {
+    return (
+      <p className="text-xs text-text-secondary">
+        All charts of this paper have the same colors. Change them on the page of{' '}
+        <Link href={paperColors.address} className="font-semibold text-accent underline">{paperColors.name}</Link>.
+      </p>
+    );
+  }
+  return (
+    <PalettePicker
+      {...(isHeatmap(chartType) && { palettes: scalePalettes(styles) })}
+      selectedId={isHeatmap(chartType) ? scalePalette(styles).id : styles.paletteId}
+      onSelect={(paletteId, colors) => updateStyles({ paletteId, colors })}
+    />
+  );
+}
+
 export function MarksTab({ groupCount = 0, ...props }: MarksTabProps) {
-  const { styles } = props;
-  const sharesColors = groupCount > distinctColors(styles.colors?.length ? styles.colors : CHART_COLORS).length;
+  const colors = props.paperColors?.colors ?? props.styles.colors;
+  const sharesColors = groupCount > distinctColors(colors?.length ? colors : CHART_COLORS).length;
   return (
     <div className="space-y-5">
       <Panel>
         <PanelHeader title="Color Palette" />
-        {isLollipop(props.chartType) ? (
-          <p className="text-xs text-text-secondary">The colors show the kind of mutation, so they stay the same in every figure.</p>
-        ) : (
-          <PalettePicker
-            {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
-            selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
-            onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
-          />
-        )}
+        <PaletteChoice {...props} />
         {sharesColors && (
           <p role="status" className="text-xs text-text-secondary">
             There are {groupCount} groups, more than there are clearly different colors. Some groups share a color.

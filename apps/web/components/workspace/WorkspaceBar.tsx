@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 
 interface WorkspaceBarProps {
-  /** The page that the figure belongs to, when there is one. */
+  /** The figure of a paper that the open chart belongs to, when there is one. */
   parent?: { name: string; address: string };
-  /** The name of the open figure. */
+  /** The name of what is open. */
   title: React.ReactNode;
   /** Actions for the whole figure, such as save and export. */
   children: React.ReactNode;
@@ -26,7 +26,7 @@ export function WorkspaceBar({ parent, title, children }: WorkspaceBarProps) {
     <header className="flex h-[54px] flex-none items-center gap-2 border-b border-border bg-canvas pl-5 pr-3.5 max-tablet:px-2">
       <Link href="/dashboard" className="text-h2 font-bold tracking-tight max-tablet:hidden">Figurism</Link>
       <nav aria-label="Where you are" className="mr-auto flex min-w-0 items-center gap-1 pl-5 text-[15px] max-tablet:pl-0">
-        <Step name="Figures" address="/dashboard" className="max-tablet:hidden" />
+        <Step name="Papers" address="/dashboard" className="max-tablet:hidden" />
         {parent && <Step {...parent} />}
         {title}
       </nav>

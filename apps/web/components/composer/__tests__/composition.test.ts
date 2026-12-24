@@ -1,89 +1,68 @@
 import { describe, expect, it } from 'vitest';
-import type { CompositePanelSlot, SavedFigure } from '@/lib/figures/types';
-import {
-  assignPanel, createInitialComposition, createPanelFromFigure, removePanel, setCaptionNote, swapPanels,
-} from '../composition';
+import { createPanel, createPaperFigure, type PanelRef } from '@/lib/papers/paper';
+import { savedChart } from '@/test/papers';
+import { assignPanel, layOutFigure, removePanel, setCaptionNote, swapPanels } from '../composition';
 
-const panel = (id: string, slotIndex: number, letter: string): CompositePanelSlot => ({
-  id, slotIndex, letter, templateId: 'bar-chart', data: [], columnMappings: {}, styles: {},
-});
-const places = (panels: CompositePanelSlot[]) =>
-  Object.fromEntries(panels.map(({ id, slotIndex, letter }) => [id, `${slotIndex}${letter}`]));
+const panel = (id: string, slotIndex: number): PanelRef => ({ id, slotIndex });
+const places = (panels: PanelRef[]) => Object.fromEntries(panels.map(({ id, slotIndex }) => [id, slotIndex]));
 
-const first = panel('first', 0, 'A');
-const second = panel('second', 1, 'B');
+const first = panel('first', 0);
+const second = panel('second', 1);
 
-describe('assignPanel', () => {
-  it('replaces only the panel in the same slot', () => {
-    expect(places(assignPanel([first, second], panel('new', 1, 'B')))).toEqual({ first: '0A', new: '1B' });
-  });
-
-  it('fills an empty slot', () => {
-    expect(places(assignPanel([first], panel('new', 3, 'D')))).toEqual({ first: '0A', new: '3D' });
-  });
+it('a new panel replaces only the panel in the same slot', () => {
+  expect(places(assignPanel([first, second], panel('new', 1)))).toEqual({ first: 0, new: 1 });
+  expect(places(assignPanel([first], panel('new', 3)))).toEqual({ first: 0, new: 3 });
 });
 
-describe('removePanel', () => {
-  it('leaves the other panels in their slots', () => {
-    expect(places(removePanel([first, second], 0))).toEqual({ second: '1B' });
-  });
+it('the other panels stay in their slots when one is removed', () => {
+  expect(places(removePanel([first, second], 0))).toEqual({ second: 1 });
 });
 
-describe('swapPanels', () => {
-  it('exchanges the slots, and the letters follow the slots', () => {
-    const third = panel('third', 2, 'C');
-    expect(places(swapPanels([first, second, third], 0, 1))).toEqual({ first: '1B', second: '0A', third: '2C' });
-  });
-
-  it('moves a panel into an empty slot', () => {
-    expect(places(swapPanels([first], 0, 2))).toEqual({ first: '2C' });
-  });
-
-  it('does not change the panels it received', () => {
-    swapPanels([first, second], 0, 1);
-    expect(places([first, second])).toEqual({ first: '0A', second: '1B' });
-  });
+it('two panels change places, and a panel can also move into an empty slot', () => {
+  expect(places(swapPanels([first, second, panel('third', 2)], 0, 1))).toEqual({ first: 1, second: 0, third: 2 });
+  expect(places(swapPanels([first], 0, 2))).toEqual({ first: 2 });
+  expect(places([first, second])).toEqual({ first: 0, second: 1 });
 });
 
-describe('setCaptionNote', () => {
-  it('changes the note of one panel', () => {
-    const notes = setCaptionNote([first, second], 'second', 'Two groups').map((item) => item.captionNote);
-    expect(notes).toEqual([undefined, 'Two groups']);
-  });
+it('a note belongs to one panel', () => {
+  expect(setCaptionNote([first, second], 'second', 'Two groups').map((item) => item.captionNote)).toEqual([undefined, 'Two groups']);
 });
 
-describe('createPanelFromFigure', () => {
-  it('takes over the table, the column choices and the styles of a saved figure', () => {
-    const figure: SavedFigure = {
-      id: 'f1', title: 'Expression', templateId: 'bar-chart', journalPreset: 'ajhg', createdAt: '', updatedAt: '',
-      dataSnapshot: { headers: ['gene', 'level'], rows: [['TP53', 2]] },
-      editorState: { columnMappings: { x: 'gene', y: 'level' }, styles: { fontSize: 9 }, zoom: 100 },
-    };
-    expect(createPanelFromFigure(figure, 2)).toMatchObject({
-      slotIndex: 2, letter: 'C', figureId: 'f1', title: 'Expression', templateId: 'bar-chart',
-      data: [{ gene: 'TP53', level: 2 }], columnMappings: { x: 'gene', y: 'level' }, styles: { fontSize: 9 }, annotations: [],
-    });
+describe('layOutFigure', () => {
+  const paper = { journal: 'ajhg', paletteId: null } as const;
+  const figure = createPaperFigure({
+    layoutGrid: '1x2',
+    panels: [createPanel(2, { exampleId: 'heatmap' }), createPanel(1, { chartId: 'a' }), createPanel(0, { chartId: 'gone' })],
   });
-});
 
-describe('createInitialComposition', () => {
-  it('starts with two panels that are marked as examples', () => {
-    const { panels } = createInitialComposition();
-    expect(panels.map(({ templateId, slotIndex, letter }) => [templateId, slotIndex, letter])).toEqual([
-      ['volcano-plot', 0, 'A'], ['box-plot', 1, 'B'],
+  it('draws the saved chart with its own table and settings', () => {
+    const chart = savedChart('a', { templateId: 'bar-chart', editorState: { columnMappings: { x: 'dose' }, styles: { fontSize: 9 }, zoom: 100 } });
+    expect(layOutFigure(paper, figure, [chart]).visiblePanels).toMatchObject([
+      { slotIndex: 1, letter: 'B', figureId: 'a', title: 'Chart a', data: [{ dose: 1, effect: 2 }, { dose: 3, effect: 4 }], columnMappings: { x: 'dose' }, styles: { fontSize: 9 } },
     ]);
-    expect(panels.every(({ title }) => title?.includes('example'))).toBe(true);
   });
-});
 
-describe('a saved family tree', () => {
-  it('keeps its positions and relations in a panel', () => {
+  it('says which charts do not exist any more, and how many panels the layout hides', () => {
+    expect(layOutFigure(paper, figure, [savedChart('a')])).toMatchObject({ lostSlots: [0], hiddenCount: 1 });
+  });
+
+  it('has the width of the column that the journal prints', () => {
+    const widthOf = (columns: 'one' | 'two') => Math.round(layOutFigure(paper, { ...figure, columns }, []).canvasWidth / (96 / 25.4));
+    expect([widthOf('one'), widthOf('two')]).toEqual([85, 174]);
+  });
+
+  it('gives a chart the same table every time, so that it does not draw itself again', () => {
+    const charts = [savedChart('a')];
+    const [before, after] = ['', 'A note.'].map((captionNote) =>
+      layOutFigure(paper, { ...figure, panels: figure.panels.map((item) => ({ ...item, captionNote })) }, charts).visiblePanels[0]
+    );
+    expect(after.data).toBe(before.data);
+    expect(after.styles).toBe(before.styles);
+  });
+
+  it('keeps the positions of a family tree, and marks example data', () => {
     const canvasData = { nodes: [], edges: [], annotations: [] };
-    const figure: SavedFigure = {
-      id: 'f', title: 'Family', templateId: 'pedigree-tree', journalPreset: 'ajhg', createdAt: '', updatedAt: '',
-      dataSnapshot: { headers: [], rows: [], canvasData },
-      editorState: { columnMappings: {}, styles: {}, zoom: 100 },
-    };
-    expect(createPanelFromFigure(figure, 0).canvasData).toBe(canvasData);
+    const tree = savedChart('a', { templateId: 'pedigree-tree', dataSnapshot: { headers: [], rows: [], canvasData, isExample: true } });
+    expect(layOutFigure(paper, figure, [tree]).visiblePanels[0]).toMatchObject({ canvasData, isExample: true, title: 'Chart a (example)' });
   });
 });

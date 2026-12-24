@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getFigureById, saveFigure } from '@/lib/figures/storage';
+import { createFigureId, getFigureById, saveFigure } from '@/lib/figures/storage';
 import type { EditorStyles, FigureAnnotation, FigureDataSnapshot, SavedFigure } from '@/lib/figures/types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import type { ParsedData } from '@/lib/parser/types';
@@ -12,7 +12,7 @@ import { useChartData } from './useChartData';
 import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
 import { useUndoKeys } from './useUndoKeys';
 
-const createFigureId = () => `fig_${Math.random().toString(36).substring(2, 9)}_${Date.now().toString(36)}`;
+
 
 function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed }: FigureDataSnapshot): ParsedData {
   return {

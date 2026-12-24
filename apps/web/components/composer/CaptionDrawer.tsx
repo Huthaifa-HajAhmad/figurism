@@ -1,26 +1,19 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { FIELD_CLASS, INPUT_CLASS, LABEL_CLASS } from "@/components/ui/field";
+import { INPUT_CLASS, LABEL_CLASS } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { toFileName } from "@/lib/export/svg-file";
 import { captionToLatex, captionToMarkdown } from "@/lib/figures/caption";
-import { slotLetter } from "./composition";
+import { CaptionIntroduction } from "./CaptionIntroduction";
 import { formatPanelLetter } from "./layout-math";
 import type { Composer } from "./useComposer";
 
 type CaptionFormat = "md" | "latex";
 
-interface CaptionDrawerProps {
-  composer: Composer;
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps) {
-  const { composition, visiblePanels, change } = composer;
-  const introductionId = useId();
+/** Copies the caption, and remembers for two seconds that it worked. */
+function useCaptionCopy({ title, composition, visiblePanels }: Composer) {
   const [lastCopy, setLastCopy] = useState<{ format: CaptionFormat; isDone: boolean } | null>(null);
 
   // Every copy starts a new timer and stops the old one, so the mark always stays for two seconds.
@@ -30,70 +23,54 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
     return () => clearTimeout(timer);
   }, [lastCopy]);
 
-  if (!isOpen) return null;
-
-  const copyCaption = async (format: CaptionFormat) => {
-    const { title, captionIntroduction, panelLetterFormat } = composition;
-    const caption = { title, introduction: captionIntroduction, panels: visiblePanels, letterFormat: panelLetterFormat };
-    const textToCopy = format === "latex" ? captionToLatex(caption, toFileName(title)) : captionToMarkdown(caption);
-
+  const copy = async (format: CaptionFormat) => {
+    const caption = { title, introduction: composition.captionIntroduction, panels: visiblePanels, letterFormat: composition.panelLetterFormat };
+    const text = format === "latex" ? captionToLatex(caption, toFileName(title)) : captionToMarkdown(caption);
     // The browser refuses when the user did not allow it, or when the page has no secure connection.
     try {
-      await navigator.clipboard.writeText(textToCopy);
+      await navigator.clipboard.writeText(text);
       setLastCopy({ format, isDone: true });
     } catch {
       setLastCopy({ format, isDone: false });
     }
   };
 
-  const isCopied = (format: CaptionFormat) => lastCopy?.format === format && lastCopy.isDone;
+  return {
+    copy,
+    isCopied: (format: CaptionFormat) => lastCopy?.format === format && lastCopy.isDone,
+    hasFailed: lastCopy?.isDone === false,
+  };
+}
+
+interface CaptionDrawerProps {
+  composer: Composer;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps) {
+  const { copy, isCopied, hasFailed } = useCaptionCopy(composer);
+  if (!isOpen) return null;
 
   return (
-    <div className="max-h-72 w-full max-w-4xl overflow-y-auto rounded-[13px] bg-surface-elevated p-4 shadow-float">
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Publication Manuscript Caption Builder</h2>
-          <div className="flex items-center gap-2">
-            <CopyButton
-              label="Markdown"
-              title="Copy formatted markdown caption"
-              isCopied={isCopied("md")}
-              onClick={() => copyCaption("md")}
-            />
-            <CopyButton
-              label="LaTeX"
-              title="Copy LaTeX figure block"
-              isCopied={isCopied("latex")}
-              onClick={() => copyCaption("latex")}
-            />
-            <IconButton label="Close caption" onClick={onClose}>
-              <X className="w-4 h-4" />
-            </IconButton>
-          </div>
+    <div className="max-h-72 w-full max-w-4xl space-y-3 overflow-y-auto rounded-[13px] bg-surface-elevated p-4 shadow-float">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold">Caption of {composer.title}</h2>
+        <div className="flex items-center gap-2">
+          <CopyButton label="Markdown" title="Copy the caption as Markdown" isCopied={isCopied("md")} onClick={() => copy("md")} />
+          <CopyButton label="LaTeX" title="Copy the caption as LaTeX" isCopied={isCopied("latex")} onClick={() => copy("latex")} />
+          <IconButton label="Close caption" onClick={onClose}><X className="h-4 w-4" /></IconButton>
         </div>
-
-        {lastCopy && !lastCopy.isDone && (
-          <Notice tone="error" role="alert">
-            The caption could not be copied. Please allow this page to use the clipboard and try again.
-          </Notice>
-        )}
-
-        <div>
-          <label htmlFor={introductionId} className={LABEL_CLASS}>
-            Figure Overview & Context
-          </label>
-          <textarea
-            id={introductionId}
-            value={composition.captionIntroduction}
-            onChange={(e) => change({ captionIntroduction: e.target.value })}
-            rows={2}
-            className={`${FIELD_CLASS} p-2 resize-none`}
-            placeholder="Enter main figure overview description..."
-          />
-        </div>
-
-        <PanelNotes composer={composer} />
       </div>
+
+      {hasFailed && (
+        <Notice tone="error" role="alert">
+          The caption could not be copied. Please allow this page to use the clipboard and try again.
+        </Notice>
+      )}
+
+      <CaptionIntroduction composition={composer.composition} onChange={composer.change} />
+      <PanelNotes composer={composer} />
     </div>
   );
 }
@@ -108,29 +85,28 @@ interface CopyButtonProps {
 function CopyButton({ label, title, isCopied, onClick }: CopyButtonProps) {
   return (
     <Button onClick={onClick} title={title}>
-      {isCopied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+      {isCopied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
       {isCopied ? "Copied" : label}
     </Button>
   );
 }
 
 function PanelNotes({ composer: { composition, visiblePanels, setCaptionNote } }: { composer: Composer }) {
+  if (visiblePanels.length === 0) return null;
   return (
-    <div className="pt-1">
-      <span className={LABEL_CLASS}>Sub-panel Notes</span>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-        {visiblePanels.map((p) => (
-          <div key={p.id} className="flex items-center gap-2">
-            <span className="font-semibold text-xs">
-              {formatPanelLetter(p.letter || slotLetter(p.slotIndex), composition.panelLetterFormat)}
-            </span>
+    <div>
+      <span className={LABEL_CLASS}>About each panel</span>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {visiblePanels.map(({ id, letter, title, captionNote }) => (
+          <div key={id} className="flex items-center gap-2">
+            <span className="text-xs font-semibold">{formatPanelLetter(letter, composition.panelLetterFormat)}</span>
             <input
               type="text"
-              aria-label={`Note for panel ${p.letter || slotLetter(p.slotIndex)}`}
-              value={p.captionNote || ""}
-              onChange={(e) => setCaptionNote(p.id, e.target.value)}
+              aria-label={`Note for panel ${letter}`}
+              value={captionNote ?? ""}
+              onChange={(event) => setCaptionNote(id, event.target.value)}
               className={INPUT_CLASS}
-              placeholder={`Describe Panel ${p.letter}...`}
+              placeholder={title}
             />
           </div>
         ))}

@@ -1,122 +1,100 @@
-import type {
-  CompositePanelSlot,
-  MultiPanelLayoutGrid,
-  PanelLetterFormat,
-  SavedFigure,
-} from "@/lib/figures/types";
+import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
+import { getPalette } from "@/lib/color/palettes";
+import type { CompositePanelSlot, SavedFigure } from "@/lib/figures/types";
+import { sizeOf, type PanelRef, type Paper, type PaperFigure } from "@/lib/papers/paper";
 import { rowsToRecords } from "@/lib/parser/records";
 import { COMPOSER_EXAMPLES } from "@/lib/sample-data/composer-examples";
+import { computeCompositeLayout } from "./layout-math";
+import { createSharedLegend } from "./shared-legend";
 
-/** Everything that belongs to the figure itself. View settings such as the zoom are not part of it. */
-export interface Composition {
-  title: string;
-  layoutGrid: MultiPanelLayoutGrid;
-  journalPreset: string;
-  gap: number;
-  canvasHeight: number;
-  splitRatioRow: number;
-  splitRatioCol: number;
-  panelLetterFormat: PanelLetterFormat;
-  panelLetterFontSize: number;
-  panelLetterFontFamily: "serif" | "sans";
-  harmonizePalette: boolean;
-  sharedPaletteId: string;
-  /** One legend below the panels instead of one legend in each panel. */
-  sharedLegend: boolean;
-  captionIntroduction: string;
-  panels: CompositePanelSlot[];
-}
-
-/** Props of the components that edit the composition. */
+/** Props of the components that edit a figure on its page. */
 export interface CompositionControlProps {
-  composition: Composition;
-  onChange: (changes: Partial<Composition>) => void;
-}
-
-export type ComposerExample = (typeof COMPOSER_EXAMPLES)[number];
-
-export function createInitialComposition(): Composition {
-  return {
-    title: "Figure 1",
-    layoutGrid: "2x2",
-    journalPreset: "nature_double",
-    gap: 16,
-    canvasHeight: 520,
-    splitRatioRow: 0.5,
-    splitRatioCol: 0.5,
-    panelLetterFormat: "(A)",
-    panelLetterFontSize: 18,
-    panelLetterFontFamily: "serif",
-    harmonizePalette: false,
-    sharedPaletteId: "okabe_ito",
-    sharedLegend: false,
-    captionIntroduction: "",
-    panels: ["volcano-plot", "box-plot"].map((templateId, slotIndex) =>
-      createPanelFromExample(COMPOSER_EXAMPLES.find((example) => example.templateId === templateId)!, slotIndex)
-    ),
-  };
+  composition: PaperFigure;
+  onChange: (changes: Partial<PaperFigure>) => void;
 }
 
 /** Slot 0 is "A", slot 1 is "B" and so on. */
 export const slotLetter = (slotIndex: number) => String.fromCharCode(65 + slotIndex);
 
-const createPanelId = (slotIndex: number) => `panel_${Date.now()}_${slotIndex}`;
-
-export function createPanelFromExample(example: ComposerExample, slotIndex: number): CompositePanelSlot {
-  return {
-    ...example,
-    id: createPanelId(slotIndex),
-    slotIndex,
-    letter: slotLetter(slotIndex),
-    styles: { fontSize: 11 },
-  };
-}
-
-export function createPanelFromFigure(figure: SavedFigure, slotIndex: number): CompositePanelSlot {
-  return {
-    id: createPanelId(slotIndex),
-    slotIndex,
-    letter: slotLetter(slotIndex),
-    figureId: figure.id,
-    title: figure.dataSnapshot.isExample ? `${figure.title} (example)` : figure.title,
-    templateId: figure.templateId,
-    data: rowsToRecords(figure.dataSnapshot.headers, figure.dataSnapshot.rows),
-    canvasData: figure.dataSnapshot.canvasData,
-    columnMappings: figure.editorState?.columnMappings || {},
-    styles: figure.editorState?.styles || {},
-    annotations: figure.editorState?.annotations || [],
-  };
-}
-
-/** Shows the newest version of a saved figure. The place and the note in the caption belong to the panel and stay. */
-export function refreshPanel(panels: CompositePanelSlot[], figure: SavedFigure): CompositePanelSlot[] {
-  return panels.map((panel) =>
-    panel.figureId === figure.id
-      ? { ...createPanelFromFigure(figure, panel.slotIndex), id: panel.id, captionNote: panel.captionNote }
-      : panel
-  );
-}
-
-export function removePanel(panels: CompositePanelSlot[], slotIndex: number): CompositePanelSlot[] {
+export function removePanel(panels: PanelRef[], slotIndex: number): PanelRef[] {
   return panels.filter((panel) => panel.slotIndex !== slotIndex);
 }
 
 /** Puts a panel into its slot. A panel that was there before is replaced. */
-export function assignPanel(panels: CompositePanelSlot[], newPanel: CompositePanelSlot): CompositePanelSlot[] {
+export function assignPanel(panels: PanelRef[], newPanel: PanelRef): PanelRef[] {
   return [...removePanel(panels, newPanel.slotIndex), newPanel];
 }
 
-/** Exchanges two slots. Either slot may be empty. The letter belongs to the slot, so it does not move. */
-export function swapPanels(panels: CompositePanelSlot[], slotA: number, slotB: number): CompositePanelSlot[] {
-  const moveTo = (from: number, to: number) =>
-    panels
-      .filter((panel) => panel.slotIndex === from)
-      .map((panel) => ({ ...panel, slotIndex: to, letter: slotLetter(to) }));
-
-  const others = removePanel(removePanel(panels, slotA), slotB);
-  return [...others, ...moveTo(slotA, slotB), ...moveTo(slotB, slotA)];
+/** Exchanges two slots. Either slot may be empty. */
+export function swapPanels(panels: PanelRef[], slotA: number, slotB: number): PanelRef[] {
+  const places: Record<number, number> = { [slotA]: slotB, [slotB]: slotA };
+  return panels.map((panel) => ({ ...panel, slotIndex: places[panel.slotIndex] ?? panel.slotIndex }));
 }
 
-export function setCaptionNote(panels: CompositePanelSlot[], panelId: string, captionNote: string): CompositePanelSlot[] {
+export function setCaptionNote(panels: PanelRef[], panelId: string, captionNote: string): PanelRef[] {
   return panels.map((panel) => (panel.id === panelId ? { ...panel, captionNote } : panel));
 }
+
+/** What a panel draws. */
+export type PanelContent = Omit<CompositePanelSlot, "id" | "slotIndex" | "letter" | "captionNote">;
+
+/** A chart draws itself again when it gets a new object, so every chart is turned into a content only once. */
+const contents = new WeakMap<SavedFigure, PanelContent>();
+
+const EXAMPLES: Record<string, PanelContent> = Object.fromEntries(
+  COMPOSER_EXAMPLES.map((example) => [example.templateId, { ...example, isExample: true, styles: { fontSize: 11 } }])
+);
+
+export function readChart(chart: SavedFigure): PanelContent {
+  const known = contents.get(chart);
+  if (known) return known;
+  const { isExample, headers, rows, canvasData } = chart.dataSnapshot;
+  const content: PanelContent = {
+    figureId: chart.id,
+    title: isExample ? `${chart.title} (example)` : chart.title,
+    templateId: chart.templateId,
+    isExample: Boolean(isExample),
+    data: rowsToRecords(headers, rows),
+    canvasData,
+    columnMappings: chart.editorState?.columnMappings ?? {},
+    styles: chart.editorState?.styles ?? {},
+    annotations: chart.editorState?.annotations ?? [],
+  };
+  contents.set(chart, content);
+  return content;
+}
+
+function findContent({ chartId, exampleId }: PanelRef, charts: SavedFigure[]): PanelContent | undefined {
+  const chart = charts.find(({ id }) => id === chartId);
+  return chart ? readChart(chart) : EXAMPLES[exampleId ?? ""];
+}
+
+/** Everything that is needed to draw a figure of a paper: its places, its charts and its shared legend. */
+export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "paletteId">, figure: PaperFigure, charts: SavedFigure[]) {
+  const { layoutGrid, canvasHeight, gap, splitRatioRow, splitRatioCol } = figure;
+  const canvasWidth = resolveChartDimensions(sizeOf(journal, figure)).width;
+  const placesFor = (height: number) => computeCompositeLayout(layoutGrid, canvasWidth, height, gap, { splitRatioRow, splitRatioCol });
+
+  // A smaller layout hides the other panels. They stay in the paper, but not in the export, the caption or the legend.
+  const slotCount = placesFor(canvasHeight).length;
+  const shown = figure.panels.filter(({ slotIndex }) => slotIndex < slotCount).sort((a, b) => a.slotIndex - b.slotIndex);
+  const found = shown.map((panel) => ({ panel, content: findContent(panel, charts) }));
+  const visiblePanels = found.flatMap(({ panel: { id, slotIndex, captionNote }, content }): CompositePanelSlot[] =>
+    content ? [{ ...content, id, slotIndex, captionNote, letter: slotLetter(slotIndex) }] : []
+  );
+  const legend = figure.sharedLegend
+    ? createSharedLegend(visiblePanels, paletteId ? getPalette(paletteId).colors : undefined, canvasWidth)
+    : null;
+
+  return {
+    canvasWidth,
+    legend,
+    visiblePanels,
+    slots: placesFor(canvasHeight - (legend?.height ?? 0)),
+    /** The slots whose chart does not exist any more. */
+    lostSlots: found.filter(({ content }) => !content).map(({ panel }) => panel.slotIndex),
+    hiddenCount: figure.panels.length - shown.length,
+  };
+}
+
+export type FigureLayout = ReturnType<typeof layOutFigure>;

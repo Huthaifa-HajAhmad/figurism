@@ -3,11 +3,12 @@
 import React, { useState } from "react";
 import { EditorBar } from "@/components/editor/EditorBar";
 import { EditorDock } from "@/components/editor/EditorDock";
-import { EditorSide } from "@/components/editor/EditorSide";
+import { FigureSide } from "@/components/workspace/FigureSide";
 import { figureDestinations } from "@/components/editor/figure-destinations";
 import { FigureOutline } from "@/components/editor/FigureOutline";
-import { FixPins } from "@/components/editor/fixes/FixPins";
-import { FixThread } from "@/components/editor/fixes/FixThread";
+import { FixPins } from "@/components/fixes/FixPins";
+import { FixThread } from "@/components/fixes/FixThread";
+import { PaperOutline } from "@/components/papers/PaperOutline";
 import { FigureStage } from "@/components/editor/FigureStage";
 import { LeaveDialog } from "@/components/editor/LeaveDialog";
 import { PartSettings } from "@/components/editor/PartSettings";
@@ -21,6 +22,7 @@ import { PiiReviewDialog } from "@/components/pii/PiiReviewDialog";
 import { Divider } from "@/components/workspace/Divider";
 import { Popover } from "@/components/workspace/Popover";
 import { WorkspaceFrame } from "@/components/workspace/WorkspaceFrame";
+import { findUnsorted } from "@/lib/papers/paper";
 
 /** Asks what to do with personal data before the figure goes to the account. */
 function EditorReview({ isReviewOpen, closeReview, removeValues }: Pick<FigureEditor, "isReviewOpen" | "closeReview" | "removeValues">) {
@@ -34,44 +36,72 @@ function EditorReview({ isReviewOpen, closeReview, removeValues }: Pick<FigureEd
   );
 }
 
-export default function EditorClient({ figureId }: { figureId?: string }) {
-  const { canvasRef, editor, workspace, guard, parts, rows, fixes, zoom, setZoom, figures, save, saveAndLeave } = useEditorPage(figureId);
+type EditorPage = ReturnType<typeof useEditorPage>;
+
+/** The paper of the chart, or the other charts that are in no paper. */
+function EditorOutline({ editor, drawn: { place, library }, guard }: Pick<EditorPage, "editor" | "drawn" | "guard">) {
+  if (!place) return <FigureOutline {...editor} figures={findUnsorted(library.papers, library.charts)} />;
+  const { paper, figure, layout, change, addFigure } = place;
+  return (
+    <PaperOutline
+      paper={paper} onChange={change} figure={figure} layout={layout} chartId={editor.figureId}
+      onAddFigure={() => guard.open(addFigure())}
+    />
+  );
+}
+
+function ChartSettings({ editor, drawn: { place, styles }, ...part }: Pick<EditorPage, "editor" | "drawn"> & Omit<React.ComponentProps<typeof PartSettings>, "editor" | "paperColors">) {
+  // The paper gives no colors to a heatmap that needs a scale, and none when each chart keeps its own.
+  const paperColors = place && styles !== editor.styles ? { colors: styles.colors!, name: place.name, address: place.address } : undefined;
+  return <PartSettings editor={editor} paperColors={paperColors} {...part} />;
+}
+
+interface EditorClientProps {
+  figureId?: string;
+  /** The figure of a paper that the user comes from. */
+  pageId?: string;
+}
+
+export default function EditorClient({ figureId, pageId }: EditorClientProps) {
+  const { canvasRef, editor, drawn, workspace, guard, parts, rows, fixes, zoom, setZoom, save, saveAndLeave } = useEditorPage(figureId, pageId);
   const { view } = workspace;
   const drafts = useAnnotationDrafts();
   const [tableShare, setTableShare] = useState(42);
   const fixCount = fixes.list.open.length;
   const partList = (active: EditorTab | null) => <TabBar chartType={editor.chartType} activeTab={active} onChange={parts.choose} />;
 
+  const settings = <ChartSettings editor={editor} drawn={drawn} drafts={drafts} part={view.part} />;
+
   return (
     <div onClickCapture={guard.checkClick}>
       <h1 className="sr-only">Figure editor</h1>
       <WorkspaceFrame
-        bar={!view.isFocused && <EditorBar editor={editor} onSave={save} canvasRef={canvasRef} fixCount={fixCount} onShowFixes={fixes.showList} />}
+        bar={!view.isFocused && <EditorBar editor={editor} onSave={save} canvasRef={canvasRef} place={drawn.place} fixes={fixes} />}
         left={
           view.isTableOpen ? (
             <>
               <TablePane {...editor} {...rows.table} share={tableShare} onClose={() => workspace.toggle("table")} />
               <Divider share={tableShare} onChange={setTableShare} />
             </>
-          ) : !view.isFocused && <FigureOutline {...editor} figures={figures} />
+          ) : !view.isFocused && <EditorOutline editor={editor} drawn={drawn} guard={guard} />
         }
         right={view.side && (
-          <EditorSide side={view.side} onChange={workspace.toggle} fixes={fixes} parts={partList(view.part)}>
-            <PartSettings editor={editor} drafts={drafts} part={view.part} />
-          </EditorSide>
+          <FigureSide side={view.side} onChange={workspace.toggle} fixes={fixes} parts={partList(view.part)}>
+            {settings}
+          </FigureSide>
         )}
         dock={
-          <EditorDock workspace={workspace} fixCount={fixCount} findDestinations={() => figureDestinations(editor, workspace, figures, guard.open)}>
+          <EditorDock workspace={workspace} fixCount={fixCount} findDestinations={() => figureDestinations(editor, workspace, drawn, guard.open)}>
             {partList(view.isPartFloating ? view.part : null)}
           </EditorDock>
         }
       >
-        <FigureStage editor={editor} zoom={zoom} onZoomChange={setZoom} canvasRef={canvasRef} onPressPart={parts.press} {...rows.figure}>
+        <FigureStage editor={editor} drawn={drawn} zoom={zoom} onZoomChange={setZoom} canvasRef={canvasRef} onPressPart={parts.press} {...rows.figure}>
           <FixPins fixes={fixes.pins} onPress={fixes.choose} />
         </FigureStage>
         {view.isPartFloating && (
           <Popover label="Settings of the chosen part" place={parts.place} sheetRef={canvasRef} onClose={workspace.closePart}>
-            <PartSettings editor={editor} drafts={drafts} part={view.part} />
+            {settings}
           </Popover>
         )}
       </WorkspaceFrame>

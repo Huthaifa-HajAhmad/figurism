@@ -7,9 +7,8 @@ export interface Destination {
 
 /** The pages of the app. */
 export const PAGES = [
-  { name: 'All figures', address: '/dashboard' },
+  { name: 'Your papers', address: '/dashboard' },
   { name: 'Templates', address: '/templates' },
-  { name: 'Composer', address: '/composer' },
   { name: 'Upload data', address: '/upload' },
 ];
 

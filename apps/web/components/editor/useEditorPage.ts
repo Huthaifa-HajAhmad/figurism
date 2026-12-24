@@ -1,26 +1,49 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useFixView } from '@/components/fixes/useFixView';
+import { useChartPlace } from '@/components/papers/useChartPlace';
+import { useLibrary } from '@/components/papers/useLibrary';
 import { useWorkspace } from '@/components/workspace/useWorkspace';
-import { useFixView } from './fixes/useFixView';
+import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
+import { withPaperColors } from '@/lib/color/paper-colors';
 import { useRowLink } from './table/useRowLink';
 import { useFigureEditor } from './useFigureEditor';
+import { useFixes } from './useFixes';
 import { useLeaveGuard } from './useLeaveGuard';
 import { usePartSettings } from './usePartSettings';
-import { useSavedFigures } from './useSavedFigures';
 
-/** Connects the figure with everything that stands around it: the tools, the table, the fixes and the list of figures. */
-export function useEditorPage(figureId?: string) {
+/** The chart as it is drawn: a paper decides about its size and its colors. */
+function useDrawnChart({ figureId, chartType, styles, journalPreset }: ReturnType<typeof useFigureEditor>, pageId: string | undefined, saveCount: number) {
+  const library = useLibrary(saveCount);
+  const { place, isLoading } = useChartPlace(figureId, pageId, library);
+  const paletteId = place?.paper.paletteId;
+  return {
+    library, place,
+    /** Before the paper is known, the chart would appear in the wrong size and then jump. */
+    isReady: figureId === undefined || (library.isLoaded && !isLoading),
+    size: place?.size ?? resolveChartDimensions(journalPreset),
+    styles: useMemo(() => withPaperColors(chartType, styles, paletteId), [chartType, styles, paletteId]),
+  };
+}
+
+export type DrawnChart = ReturnType<typeof useDrawnChart>;
+
+/** Connects the chart with everything that stands around it: the tools, the table, the fixes and its paper. */
+export function useEditorPage(figureId?: string, pageId?: string) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const editor = useFigureEditor(figureId);
+  const [saveCount, setSaveCount] = useState(0);
+  const drawn = useDrawnChart(editor, pageId, saveCount);
   const workspace = useWorkspace();
   const guard = useLeaveGuard(editor.isUnsaved);
   const parts = usePartSettings(workspace, canvasRef);
   const rows = useRowLink(editor, workspace, canvasRef);
-  const fixes = useFixView(editor, workspace, canvasRef, {
+  const { place } = drawn;
+  const list = useFixes(editor, drawn, canvasRef, {
     showPart: parts.show, showLeftOut: rows.showLeftOut, uploadData: () => guard.open('/upload'),
+    enlargePanel: place ? { label: `Make ${place.name} larger`, run: () => guard.open(place.address) } : undefined,
   });
+  const fixes = useFixView(list, workspace);
   const [zoom, setZoom] = useState<number | null>(null);
-  const [saveCount, setSaveCount] = useState(0);
-  const figures = useSavedFigures(saveCount);
 
   const save = async () => {
     const savedIn = await editor.save(zoom ?? 100);
@@ -33,5 +56,5 @@ export function useEditorPage(figureId?: string) {
     else guard.leave();
   };
 
-  return { canvasRef, editor, workspace, guard, parts, rows, fixes, zoom, setZoom, figures, save, saveAndLeave };
+  return { canvasRef, editor, drawn, workspace, guard, parts, rows, fixes, zoom, setZoom, save, saveAndLeave };
 }

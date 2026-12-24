@@ -1,43 +1,62 @@
-import { Panel, PanelHeader } from "@/components/editor/fields/Panel";
+import { LABEL_CLASS } from "@/components/ui/field";
 import type { MultiPanelLayoutGrid } from "@/lib/figures/types";
 import type { CompositionControlProps } from "../composition";
+import { computeCompositeLayout } from "../layout-math";
 
-const GRID_OPTIONS: { value: MultiPanelLayoutGrid; label: string; description: string }[] = [
-  { value: "2x2", label: "2 × 2 Grid", description: "4 Quadrant Panels (A, B, C, D)" },
-  { value: "1_top_2_bottom", label: "1 Top + 2 Bottom", description: "Hero Panel A on Top, B & C Bottom" },
-  { value: "2_top_1_bottom", label: "2 Top + 1 Bottom", description: "Panels A & B Top, Hero C Bottom" },
-  { value: "1x2", label: "1 × 2 Row", description: "2 Horizontal Panels (A, B)" },
-  { value: "2x1", label: "2 × 1 Column", description: "2 Vertical Stacked Panels (A, B)" },
-  { value: "1x3", label: "1 × 3 Strip", description: "3 Horizontal Strip Panels (A, B, C)" },
-  { value: "3x1", label: "3 × 1 Stack", description: "3 Vertical Stacked Panels (A, B, C)" },
-  { value: "2x3", label: "2 × 3 Matrix", description: "6 Panels (2 rows × 3 cols)" },
-  { value: "3x2", label: "3 × 2 Matrix", description: "6 Panels (3 rows × 2 cols)" },
+const LAYOUTS: { value: MultiPanelLayoutGrid; label: string }[] = [
+  { value: "1x1", label: "One panel" },
+  { value: "1x2", label: "Side by side" },
+  { value: "2x1", label: "Two stacked" },
+  { value: "2x2", label: "Two by two" },
+  { value: "1_top_2_bottom", label: "One above two" },
+  { value: "2_top_1_bottom", label: "Two above one" },
+  { value: "1x3", label: "Three in a row" },
+  { value: "3x1", label: "Three stacked" },
+  { value: "2x3", label: "Two rows of three" },
+  { value: "3x2", label: "Three rows of two" },
 ];
+
+const countRows = (grid: MultiPanelLayoutGrid) => new Set(computeCompositeLayout(grid, 100, 100).map(({ y }) => y)).size;
+
+/** A good height for one, two and three rows of charts, in pixels. */
+const HEIGHTS = [330, 600, 780];
+
+/** With another number of rows, the old height would squeeze or stretch the charts. */
+function changeLayout(from: MultiPanelLayoutGrid, to: MultiPanelLayoutGrid) {
+  const rows = countRows(to);
+  return { layoutGrid: to, ...(rows !== countRows(from) && { canvasHeight: HEIGHTS[rows - 1] }) };
+}
+
+/** A small drawing of the layout, made by the same calculation as the figure. */
+function LayoutIcon({ grid }: { grid: MultiPanelLayoutGrid }) {
+  return (
+    <svg aria-hidden="true" width={36} height={26} className="flex-none fill-current">
+      {computeCompositeLayout(grid, 36, 26, 2).map(({ slotIndex, x, y, width, height }) => (
+        <rect key={slotIndex} x={x} y={y} width={width} height={height} rx={2} />
+      ))}
+    </svg>
+  );
+}
 
 export function LayoutSection({ composition, onChange }: CompositionControlProps) {
   return (
-    <Panel>
-      <PanelHeader title="Layout Template">{GRID_OPTIONS.length} Presets</PanelHeader>
-
-      <div className="grid grid-cols-2 gap-1.5">
-        {GRID_OPTIONS.map((opt) => (
+    <div role="group" aria-label="Layout">
+      <span className={LABEL_CLASS}>Layout</span>
+      <div className="-mx-2 grid grid-cols-2 gap-1">
+        {LAYOUTS.map(({ value, label }) => (
           <button
-            key={opt.value}
-            aria-pressed={composition.layoutGrid === opt.value}
-            onClick={() => onChange({ layoutGrid: opt.value })}
-            className={`p-2 rounded-md border text-left transition-colors ${
-              composition.layoutGrid === opt.value
-                ? "border-accent bg-accent-light"
-                : "border-border hover:border-accent bg-surface-elevated"
-            }`}
+            key={value}
+            type="button"
+            aria-pressed={composition.layoutGrid === value}
+            onClick={() => onChange(changeLayout(composition.layoutGrid, value))}
+            className="flex items-center gap-2.5 rounded-md px-2 py-2 text-left text-xs text-text-secondary transition-colors hover:bg-surface aria-pressed:bg-accent-light aria-pressed:font-semibold aria-pressed:text-accent-hover"
           >
-            <span className="text-xs font-semibold text-text-primary block">{opt.label}</span>
-            <span className="text-caption text-text-secondary block leading-tight mt-0.5">
-              {opt.description}
-            </span>
+            <LayoutIcon grid={value} />
+            <span className="text-text-primary">{label}</span>
           </button>
         ))}
       </div>
-    </Panel>
+      <p className="mt-2 text-xs text-text-secondary">Drag a panel onto another one to swap them.</p>
+    </div>
   );
 }

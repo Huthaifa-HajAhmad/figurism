@@ -53,6 +53,9 @@ export function computeCompositeLayout(
   const splitRatioCol = Math.min(0.8, Math.max(0.2, options?.splitRatioCol ?? 0.5));
 
   switch (layoutGrid) {
+    case '1x1':
+      return [{ slotIndex: 0, defaultLetter: 'A', x: 0, y: 0, width: totalWidth, height: totalHeight }];
+
     case '1x2': {
       const leftW = Math.round((totalWidth - safeGap) * splitRatioCol);
       const rightW = totalWidth - safeGap - leftW;

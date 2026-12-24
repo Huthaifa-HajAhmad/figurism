@@ -1,7 +1,7 @@
 # Figurism
 
 Figurism turns research tables (Excel `.xlsx`, CSV, TSV, PLINK `.ped`, `.ppro` family trees) into figures for scientific journals.
-It is made for genomics and clinical research. Parsing, statistics and exports happen in the browser. For guests, research data does not leave the computer. When a signed-in user saves a figure, its data is also stored in the server database.
+It is made for genomics and clinical research. Parsing, statistics and exports happen in the browser. For guests, research data does not leave the computer. When a signed-in user saves a figure, its data is also stored in the server database, and so are the titles, layouts and captions of the user's papers.
 
 ## Start
 
@@ -18,7 +18,7 @@ This is enough to load data, edit figures and export them. You work as a guest, 
 
 1. Copy `.env.example` to `.env` and to `apps/web/.env.local`, and fill in the values.
 2. Start the database: `docker-compose up -d db`
-3. Create the tables: `pnpm db:push`
+3. Create the tables: `pnpm db:push` (run it again when `prisma/schema.prisma` changed)
 
 ## Check your changes
 
@@ -36,7 +36,10 @@ Next.js there, and Next.js uses a slower one. The build itself is complete; run 
 | --- | --- |
 | `apps/web/app` | Pages and server routes (Next.js 15 App Router) |
 | `apps/web/components/workspace` | The frame around a figure: dock, panels, focus and "Go to" |
-| `apps/web/components/editor`, `composer` | One figure with its table, fixes and settings, and a figure of several panels on a journal page |
+| `apps/web/components/library` | The start page: all papers, and "Unsorted" for the charts that are in no paper |
+| `apps/web/components/papers`, `composer` | A paper with its list of figures, and one figure of several panels on a journal page |
+| `apps/web/components/editor` | One chart with its table, fixes and settings |
+| `apps/web/components/fixes` | The checks of a drawing and the list of what to fix |
 | `apps/web/components/charts` | One renderer per chart type, drawn with D3 |
 | `apps/web/lib/charts` | Statistics and reading of values, without drawing |
 | `apps/web/lib/parser` | File reading and column types |

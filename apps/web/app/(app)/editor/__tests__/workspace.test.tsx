@@ -6,7 +6,7 @@ import { useTemplateStore } from '@/stores/template-store';
 import { findProblems } from '@/test/accessibility';
 import EditorClient from '../EditorClient';
 
-const storage = vi.hoisted(() => ({ getFigureById: vi.fn(), getSavedFigures: vi.fn(), saveFigure: vi.fn() }));
+const storage = vi.hoisted(() => ({ createFigureId: () => 'new', getFigureById: vi.fn(), getSavedFigures: vi.fn(), saveFigure: vi.fn() }));
 vi.mock('@/lib/figures/storage', () => storage);
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -25,7 +25,7 @@ const press = (key: string) => fireEvent.keyDown(document.body, { key });
 const settings = () => screen.queryByRole('complementary', { name: 'Fixes and settings' });
 const table = () => screen.queryByRole('region', { name: 'Table of this figure' });
 const goTo = () => screen.getByRole('combobox', { name: /^Go to/ });
-const list = () => screen.queryByRole('navigation', { name: 'Your figures' });
+const list = () => screen.queryByRole('navigation', { name: 'Unsorted charts' });
 
 describe('the tools around the figure', () => {
   it('come and go with one key, and the figure stays', async () => {

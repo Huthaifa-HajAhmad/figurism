@@ -2,11 +2,8 @@
 const JOURNAL_SIZES_MM: Record<string, [width: number, height: number]> = {
   // Two columns
   nature_genetics_2col: [183, 122],
-  nature_double: [183, 122],
   ajhg_2col: [174, 118],
-  ajhg_double: [174, 118],
   gim_2col: [178, 117],
-  gim_double: [178, 117],
   ajmg_2col: [170, 116],
 
   // One and a half columns
@@ -18,7 +15,6 @@ const JOURNAL_SIZES_MM: Record<string, [width: number, height: number]> = {
 
   // One column
   nature_genetics: [89, 89],
-  single_column: [89, 89],
   ajhg: [85, 85],
   gim: [86, 86],
   ajmg: [83, 83],

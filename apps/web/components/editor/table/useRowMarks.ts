@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { findMarks } from '@/components/charts/row-marks';
 import type { FigureEditor } from '../useFigureEditor';
-import { useDrawing } from '../useDrawing';
+import { useDrawing } from '@/components/workspace/useDrawing';
 import type { RowMarks } from './table-rows';
 
 /** The marks that the figure shows now. */

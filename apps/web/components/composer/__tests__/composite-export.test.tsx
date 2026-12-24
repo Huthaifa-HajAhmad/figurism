@@ -3,6 +3,7 @@ import { cleanup, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
 import type { CompositePanelSlot } from '@/lib/figures/types';
+import { createPaperFigure } from '@/lib/papers/paper';
 import { CompositeCanvas } from '../CompositeCanvas';
 import { computeCompositeLayout } from '../layout-math';
 
@@ -11,9 +12,16 @@ const panels: CompositePanelSlot[] = [
   { id: 'b', slotIndex: 1, letter: 'B', templateId: 'pedigree-tree', data: [{ individualId: 'I-1', sex: 'male', affected: true }], columnMappings: {}, styles: {} },
 ];
 
-async function renderCanvas(extra = {}) {
+interface Changes { shown?: CompositePanelSlot[]; paletteId?: string; panelLetterFontFamily?: 'serif' | 'sans' }
+
+async function renderCanvas({ shown = panels, paletteId, panelLetterFontFamily = 'serif' }: Changes = {}) {
   const { container } = render(
-    <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} onOpenPanel={() => {}} onSlotClick={() => {}} onRemoveSlot={() => {}} onSwapSlots={() => {}} {...extra} />
+    <CompositeCanvas
+      layout={{ canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300, 16), visiblePanels: shown, legend: null, lostSlots: [], hiddenCount: 0 }}
+      figure={createPaperFigure({ canvasHeight: 300, panelLetterFontFamily, panelLetterFormat: '(A)' })}
+      paletteId={paletteId ?? null}
+      actions={{ onAssign: () => {}, onOpenPanel: () => {}, onRemovePanel: () => {}, onSwapPanels: () => {} }}
+    />
   );
   await waitFor(() => expect(container.querySelectorAll('svg[data-figure]')).toHaveLength(2), { timeout: 10000 });
   return container;
@@ -40,13 +48,13 @@ describe('exporting a figure with several panels', () => {
     expect(second.getAttribute('viewBox')).toBe(onScreen.getAttribute('viewBox'));
   });
 
-  it('keeps the palette of a heatmap when the shared one is made for separate groups', async () => {
+  it('keeps the palette of a heatmap when the colors of the paper are made for separate groups', async () => {
     const heatmap: CompositePanelSlot = {
       id: 'h', slotIndex: 0, letter: 'A', templateId: 'heatmap', styles: { paletteId: 'viridis' },
       data: [{ gene: 'A', sample: 's1', value: 0 }, { gene: 'A', sample: 's2', value: 1 }], columnMappings: {},
     };
-    const firstCell = async (sharedPaletteId: string) => {
-      const container = await renderCanvas({ panels: [heatmap, panels[1]], harmonizePalette: true, sharedPaletteId });
+    const firstCell = async (paletteId: string) => {
+      const container = await renderCanvas({ shown: [heatmap, panels[1]], paletteId });
       return container.querySelector('.cell')!.getAttribute('fill');
     };
     expect(await firstCell('okabe_ito')).toBe('rgb(68, 1, 84)');
@@ -54,8 +62,8 @@ describe('exporting a figure with several panels', () => {
     expect(await firstCell('sequential_teal')).toBe('rgb(230, 244, 241)');
   });
 
-  it('gives all panels the shared palette', async () => {
-    const container = await renderCanvas({ harmonizePalette: true, sharedPaletteId: 'okabe_ito' });
+  it('gives all panels the colors of the paper', async () => {
+    const container = await renderCanvas({ paletteId: 'okabe_ito' });
     expect(container.querySelector('.bar')!.getAttribute('fill')).not.toBe('#111111');
   });
 

@@ -2,16 +2,18 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { ChartRenderer } from '@/components/charts/ChartRenderer';
 import { Stage } from '@/components/workspace/Stage';
-import { describeSize, resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
+import { describeSize } from '@/lib/charts/resolve-dimensions';
 import { findRow } from '@/components/charts/row-marks';
 import type { Row } from '@/lib/charts/values';
 import { findPart } from './figure-parts';
 import type { EditorTab } from './TabBar';
+import type { DrawnChart } from './useEditorPage';
 import type { FigureEditor } from './useFigureEditor';
 import { useFigureDrag } from './useFigureDrag';
 
 interface FigureStageProps {
   editor: FigureEditor;
+  drawn: Pick<DrawnChart, 'size' | 'styles' | 'isReady'>;
   zoom: number | null;
   onZoomChange: (zoom: number | null) => void;
   canvasRef: React.RefObject<HTMLDivElement | null>;
@@ -25,7 +27,7 @@ interface FigureStageProps {
 }
 
 /** A chart draws itself again whenever it gets a new object, so it keeps the same one until the figure changes. */
-function useChartElement({ chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset }: FigureEditor) {
+function useChartElement({ chartType, data, canvasData, figureTitle, mappings, annotations }: FigureEditor, { styles, size: { width, height } }: FigureStageProps['drawn']) {
   return useMemo(() => (
     <ChartRenderer
       templateId={chartType}
@@ -33,14 +35,15 @@ function useChartElement({ chartType, data, canvasData, figureTitle, mappings, s
       config={{ title: figureTitle, mappings, canvasData, showGrid: styles.showGrid !== false }}
       styles={styles}
       annotations={annotations}
-      journalPreset={journalPreset}
+      width={width}
+      height={height}
     />
-  ), [chartType, data, figureTitle, mappings, canvasData, styles, annotations, journalPreset]);
+  ), [chartType, data, figureTitle, mappings, canvasData, styles, annotations, width, height]);
 }
 
-export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
-  const { isMissing, isExample, journalPreset } = editor;
-  const chart = useChartElement(editor);
+export function FigureStage({ editor, drawn, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
+  const { isMissing, isExample } = editor;
+  const chart = useChartElement(editor, drawn);
   const drag = useFigureDrag(canvasRef, editor);
   if (isMissing) {
     return (
@@ -58,11 +61,10 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
     if (part) onPressPart(part, target);
   };
 
-  const figure = resolveChartDimensions(journalPreset);
   return (
     <Stage
-      figure={figure}
-      size={describeSize(figure)}
+      figure={drawn.size}
+      size={describeSize(drawn.size)}
       zoom={zoom}
       onZoomChange={onZoomChange}
       notice={isExample && (
@@ -81,7 +83,7 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
           onMouseLeave={() => onPointRow(null)}
           className="figure-parts touch-pan-y overflow-hidden rounded-[3px]"
         >
-          {chart}
+          {drawn.isReady && chart}
         </div>
         {children}
       </div>

@@ -17,8 +17,11 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `components/editor/useFigureEditor.ts`: everything that belongs to a figure, with its undo history
   (`useFigureHistory.ts`). Every change goes through `change`. View settings such as zoom stay in the components.
 - `stores/template-store.ts`: only what the user picked in the template gallery. The editor copies it once.
-- `components/composer/useComposer.ts` and `composition.ts`: everything that belongs to a composed figure. It is kept in
-  `stores/composition-store.ts`, in memory only, so it is still there after a visit to the editor.
+- `lib/papers/schema.ts`: a paper with its journal, its colors and its numbered figures. A panel holds only the id of its chart, never a table,
+  so personal data has one place. "Unsorted" is not stored: it is every chart that no paper names (`findUnsorted`).
+- `components/papers/usePaper.ts`: one open paper with its undo history. It saves itself after every change (`change`).
+  `components/composer/useComposer.ts` changes one figure of it, and `composition.ts` (`layOutFigure`) finds everything that is needed to draw it.
+- `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The newer copy wins.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 
@@ -49,15 +52,18 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - When each row has a mark of its own, connect them with `connectMarks` (`components/charts/row-marks.ts`). The table beside the
   figure and the list of fixes read this. Lines and names that the user can drag use `movable-parts.ts`.
   Both keep the connection outside of the drawing: never write it into the SVG, because it would be exported.
-- `components/editor/fixes`: `read-drawing.ts` measures the finished drawing, `checks.ts` decides what to fix. A new check needs a test
-  and a way to repair the point.
+- `components/fixes`: `read-drawing.ts` measures the finished drawing, `checks.ts` decides what to fix. A new check needs a test
+  and a way to repair the point. `components/composer/page-checks.ts` checks all panels of a figure, and
+  `mark-explanations.ts` compares the marks in a drawing with the caption. Give a new kind of mark a class and an entry there.
+- In a paper, a chart gets its size from its panel and its colors from the paper (`lib/color/paper-colors.ts`). Both are applied
+  while drawing. The settings of the chart stay as the user made them.
 
 To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, write the renderer, add it to
 `ChartRenderer.tsx`, and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.
 
 ## Pages and controls
 
-`design-system.md` describes the look. Ordinary pages with the top bar are in `app/(app)/(pages)`. The editor and the composer use `components/workspace`.
+`design-system.md` describes the look. Ordinary pages with the top bar are in `app/(app)/(pages)`. The editor and the page of a figure use `components/workspace`.
 
 - Every field and icon button needs a name for screen readers. `app/(app)/__tests__/accessibility.test.tsx` checks all pages with axe-core.
 - Use `components/ui/Dialog.tsx` and `components/ui/Tabs.tsx`: they bring the keyboard behaviour. Do not remove the focus outline.

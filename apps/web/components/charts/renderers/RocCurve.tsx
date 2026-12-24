@@ -72,6 +72,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   // The diagonal shows a test that is no better than a coin toss.
   g.append("line")
+    .attr("class", "chance-line")
     .attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(1)).attr("y2", y(1))
     .attr("stroke", "#9CA3AF")
     .attr("stroke-dasharray", "4,4");

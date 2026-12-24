@@ -15,6 +15,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   figures   Figure[]
+  papers    Paper[]
   accounts  Account[]
   sessions  Session[]
 }
@@ -29,6 +30,17 @@ model Figure {
   updatedAt   DateTime @updatedAt
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Paper {
+  id        String   @id @default(cuid())
+  title     String
+  /// Journal, colours, and the figures with the ids of their charts
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Account {

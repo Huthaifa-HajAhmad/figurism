@@ -1,9 +1,7 @@
-import React from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import ComposerPage from '@/app/(app)/composer/page';
-import { useCompositionStore } from '@/stores/composition-store';
-import { createInitialComposition } from '../composition';
+import { createPanel } from '@/lib/papers/paper';
+import { openPaper, paperWith } from '@/test/papers';
 
 const respondWith = (status: number, body: unknown = {}) =>
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -13,7 +11,6 @@ const stubClipboard = (writeText: () => Promise<void>) =>
 
 beforeEach(() => {
   localStorage.clear();
-  useCompositionStore.setState({ composition: createInitialComposition() });
   respondWith(401);
 });
 afterEach(() => {
@@ -22,42 +19,41 @@ afterEach(() => {
 });
 
 describe('panels that a smaller layout hides', () => {
-  it('are not counted and not offered for caption notes, but the page says that they exist', async () => {
-    render(<ComposerPage />);
+  it('are not offered for caption notes, but the page says that they exist', async () => {
+    const panels = [0, 2].map((slotIndex) => createPanel(slotIndex, { exampleId: 'box-plot' }));
+    await openPaper(paperWith({ layoutGrid: '2x2', panels }));
     fireEvent.click(screen.getByText('Caption'));
-    expect(screen.getAllByPlaceholderText(/Describe Panel/)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/Note for panel/)).toHaveLength(2);
 
-    // Moves the panel of slot B to slot C. The layout 1 × 2 has no slot C.
-    fireEvent.click(screen.getAllByTitle('Cycle slot position')[1]!);
-    fireEvent.click(screen.getByText('1 × 2 Row'));
-
-    expect(screen.getByText('1 Assigned')).toBeTruthy();
-    expect(screen.getAllByPlaceholderText(/Describe Panel/)).toHaveLength(1);
+    fireEvent.click(screen.getByText('Side by side'));
+    expect(screen.getAllByLabelText(/Note for panel/)).toHaveLength(1);
     expect(screen.getByText(/1 more panel is hidden/i)).toBeTruthy();
   });
 });
 
-describe('the dialog that assigns a panel', () => {
-  const openDialog = () => fireEvent.click(screen.getByText('Assign Panel C'));
+describe('the window that chooses a panel', () => {
+  const open = async () => {
+    await openPaper(paperWith({ panels: [] }));
+    fireEvent.click(screen.getByText('Choose panel B'));
+  };
 
-  it('says so when the figures on the server could not be loaded', async () => {
+  it('says so when the charts on the server could not be loaded', async () => {
     respondWith(500);
-    render(<ComposerPage />);
-    openDialog();
-    expect(await screen.findByText(/could not be loaded/i)).toBeTruthy();
-    expect(screen.queryByText(/No saved figures found/i)).toBeNull();
+    await open();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText(/could not be loaded/i)).toBeTruthy();
+    expect(dialog.queryByText(/no saved charts/i)).toBeNull();
   });
 
-  it('says that there are no figures only when that is known', async () => {
-    render(<ComposerPage />);
-    openDialog();
-    expect(await screen.findByText(/No saved figures found/i)).toBeTruthy();
+  it('says that there are no charts only when that is known', async () => {
+    await open();
+    expect(screen.getByText(/no saved charts/i)).toBeTruthy();
     expect(screen.queryByText(/could not be loaded/i)).toBeNull();
   });
 });
 
 describe('copying the caption', () => {
-  const copyButton = () => screen.getByTitle('Copy formatted markdown caption');
+  const copyButton = () => screen.getByTitle('Copy the caption as Markdown');
   const isMarked = () => within(copyButton()).queryByText('Copied') !== null;
   const copy = async () => {
     await act(async () => { fireEvent.click(copyButton()); });
@@ -65,7 +61,7 @@ describe('copying the caption', () => {
 
   it('shows an error and no "copied" mark when the browser refuses', async () => {
     stubClipboard(async () => { throw new Error('NotAllowedError'); });
-    render(<ComposerPage />);
+    await openPaper(paperWith());
     fireEvent.click(screen.getByText('Caption'));
     await copy();
     expect(await screen.findByText(/could not be copied/i)).toBeTruthy();
@@ -74,7 +70,7 @@ describe('copying the caption', () => {
 
   it('keeps the mark for its full time after a second copy', async () => {
     stubClipboard(async () => {});
-    render(<ComposerPage />);
+    await openPaper(paperWith());
     fireEvent.click(screen.getByText('Caption'));
     vi.useFakeTimers();
     await copy();

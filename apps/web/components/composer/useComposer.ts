@@ -1,75 +1,34 @@
-import { useEffect } from "react";
-import { getFigureById } from "@/lib/figures/storage";
-import type { CompositePanelSlot, SavedFigure } from "@/lib/figures/types";
-import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
-import { getPalette } from "@/lib/color/palettes";
-import { useCompositionStore } from "@/stores/composition-store";
-import {
-  assignPanel,
-  createPanelFromExample,
-  createPanelFromFigure,
-  refreshPanel,
-  removePanel,
-  setCaptionNote,
-  swapPanels,
-  type ComposerExample,
-  type Composition,
-} from "./composition";
-import { computeCompositeLayout } from "./layout-math";
-import { createSharedLegend } from "./shared-legend";
+import { useMemo } from "react";
+import type { ChangePaper } from "@/components/papers/usePaper";
+import type { SavedFigure } from "@/lib/figures/types";
+import { createPanel, type PanelRef, type Paper, type PaperFigure } from "@/lib/papers/paper";
+import { assignPanel, layOutFigure, removePanel, setCaptionNote, swapPanels } from "./composition";
 
-/** The panels that the layout has a place for, in reading order. A smaller layout hides the others, but they stay in memory. */
-function findVisiblePanels({ panels, layoutGrid }: Composition): CompositePanelSlot[] {
-  const slotCount = computeCompositeLayout(layoutGrid, 100, 100).length;
-  return panels.filter((panel) => panel.slotIndex < slotCount).sort((a, b) => a.slotIndex - b.slotIndex);
-}
+/** One figure of a paper on its page. Every change of the figure goes through this hook. */
+export function useComposer(paper: Paper, composition: PaperFigure, charts: SavedFigure[], changePaper: ChangePaper) {
+  const { journal, paletteId } = paper;
+  const layout = useMemo(() => layOutFigure({ journal, paletteId }, composition, charts), [journal, paletteId, composition, charts]);
 
-function findSharedLegend({ sharedLegend, harmonizePalette, sharedPaletteId }: Composition, panels: CompositePanelSlot[], width: number) {
-  if (!sharedLegend) return null;
-  return createSharedLegend(panels, harmonizePalette ? getPalette(sharedPaletteId).colors : undefined, width);
-}
-
-/** The user can have changed a figure in the editor since the page was open. A deleted figure stays as it was. */
-function useNewestFigures() {
-  useEffect(() => {
-    const { composition, edit } = useCompositionStore.getState();
-    const ids = new Set(composition.panels.flatMap(({ figureId }) => figureId ?? []));
-    ids.forEach(async (id) => {
-      const figure = await getFigureById(id);
-      if (figure) edit(({ panels }) => ({ panels: refreshPanel(panels, figure) }));
-    });
-  }, []);
-}
-
-/** Owns the composition: every change of the figure goes through this hook. */
-export function useComposer() {
-  const { composition, edit } = useCompositionStore();
-  useNewestFigures();
-
-  const change = (changes: Partial<Composition>) => edit(() => changes);
-  const changePanels = (editPanels: (panels: CompositePanelSlot[]) => CompositePanelSlot[]) =>
-    edit(({ panels }) => ({ panels: editPanels(panels) }));
-  const assign = (newPanel: CompositePanelSlot) => changePanels((panels) => assignPanel(panels, newPanel));
-
-  const { layoutGrid, journalPreset, canvasHeight, gap, splitRatioRow, splitRatioCol } = composition;
-  const canvasWidth = resolveChartDimensions(journalPreset).width;
-  const visiblePanels = findVisiblePanels(composition);
-  const legend = findSharedLegend(composition, visiblePanels, canvasWidth);
-  const slots = computeCompositeLayout(layoutGrid, canvasWidth, canvasHeight - (legend?.height ?? 0), gap, { splitRatioRow, splitRatioCol });
+  const edit = (editFigure: (figure: PaperFigure) => Partial<PaperFigure>, group?: string) =>
+    changePaper(({ figures }) => ({
+      figures: figures.map((figure) => (figure.id === composition.id ? { ...figure, ...editFigure(figure) } : figure)),
+    }), group && `${composition.id} ${group}`);
+  const editPanels = (change: (panels: PanelRef[]) => PanelRef[], group?: string) =>
+    edit(({ panels }) => ({ panels: change(panels) }), group);
 
   return {
+    paper,
     composition,
-    canvasWidth,
-    slots,
-    legend,
-    // Hidden panels do not belong in the export, the caption or the legend.
-    visiblePanels,
-    change,
-    assignFigure: (slotIndex: number, figure: SavedFigure) => assign(createPanelFromFigure(figure, slotIndex)),
-    assignExample: (slotIndex: number, example: ComposerExample) => assign(createPanelFromExample(example, slotIndex)),
-    removePanel: (slotIndex: number) => changePanels((panels) => removePanel(panels, slotIndex)),
-    swapPanels: (slotA: number, slotB: number) => changePanels((panels) => swapPanels(panels, slotA, slotB)),
-    setCaptionNote: (panelId: string, note: string) => changePanels((panels) => setCaptionNote(panels, panelId, note)),
+    title: `Figure ${paper.figures.indexOf(composition) + 1}`,
+    ...layout,
+    /** The same object until something changes that the figure shows. */
+    layout,
+    change: (changes: Partial<PaperFigure>) => edit(() => changes, `${Object.keys(changes)}`),
+    assign: (slotIndex: number, source: Pick<PanelRef, "chartId" | "exampleId">) =>
+      editPanels((panels) => assignPanel(panels, createPanel(slotIndex, source))),
+    removePanel: (slotIndex: number) => editPanels((panels) => removePanel(panels, slotIndex)),
+    swapPanels: (slotA: number, slotB: number) => editPanels((panels) => swapPanels(panels, slotA, slotB)),
+    setCaptionNote: (panelId: string, note: string) => editPanels((panels) => setCaptionNote(panels, panelId, note), `note ${panelId}`),
   };
 }
 

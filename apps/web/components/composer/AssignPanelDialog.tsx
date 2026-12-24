@@ -1,164 +1,101 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { TabList, TabPanel } from "@/components/ui/Tabs";
-import { getSavedFigures, type FigureList } from "@/lib/figures/storage";
 import type { SavedFigure } from "@/lib/figures/types";
+import type { PanelRef } from "@/lib/papers/paper";
 import { COMPOSER_EXAMPLES } from "@/lib/sample-data/composer-examples";
-import { slotLetter, type ComposerExample } from "./composition";
+import { TemplateRegistry } from "@/lib/templates/registry";
+import { slotLetter } from "./composition";
 
 interface AssignPanelDialogProps {
   /** The slot that gets a new panel. The dialog is closed while this is null. */
   slotIndex: number | null;
-  onSelectFigure: (slotIndex: number, figure: SavedFigure) => void;
-  onSelectExample: (slotIndex: number, example: ComposerExample) => void;
+  charts: SavedFigure[];
+  /** False when the charts on the server could not be loaded. */
+  isComplete: boolean;
+  onChoose: (slotIndex: number, source: Pick<PanelRef, "chartId" | "exampleId">) => void;
   onClose: () => void;
 }
 
-/** Stays mounted while it is closed, so it remembers the last tab and loads the saved figures only once. */
-export function AssignPanelDialog({ slotIndex, onSelectFigure, onSelectExample, onClose }: AssignPanelDialogProps) {
-  const saved = useSavedFigures();
-  const [tab, setTab] = useState<"saved" | "templates">("saved");
+/** Stays mounted while it is closed, so it remembers the last tab. */
+export function AssignPanelDialog({ slotIndex, charts, isComplete, onChoose, onClose }: AssignPanelDialogProps) {
+  const [tab, setTab] = useState<"saved" | "examples">("saved");
   if (slotIndex === null) return null;
+  const title = `Choose panel ${slotLetter(slotIndex)}`;
 
   return (
-    <Dialog
-      label={`Assign Slot ${slotLetter(slotIndex)}`}
-      onClose={onClose}
-      className="max-w-xl"
-    >
-      <div className="px-6 pt-5 pb-2 flex items-start justify-between">
+    <Dialog label={title} onClose={onClose} className="max-w-xl">
+      <div className="flex items-start justify-between px-6 pb-2 pt-5">
         <div>
-          <h2 className="text-h2 font-semibold">Assign Slot {slotLetter(slotIndex)}</h2>
-          <p className="text-sm text-text-secondary">
-            Select an existing saved figure from your workspace or pick a standard template.
-          </p>
+          <h2 className="text-h2 font-semibold">{title}</h2>
+          <p className="text-sm text-text-secondary">Take one of your charts, or plan the figure with an example.</p>
         </div>
-        <IconButton label="Close" onClick={onClose}>
-          <X className="w-5 h-5" />
-        </IconButton>
+        <IconButton label="Close" onClick={onClose}><X className="h-5 w-5" /></IconButton>
       </div>
 
       <TabList
         name="assign"
         label="Source of the panel"
         tabs={[
-          { id: "saved", content: `Saved Figures (${saved?.figures.length ?? "…"})` },
-          { id: "templates", content: `Template Library (${COMPOSER_EXAMPLES.length})` },
+          { id: "saved", content: `Your charts (${charts.length})` },
+          { id: "examples", content: `Examples (${COMPOSER_EXAMPLES.length})` },
         ]}
         active={tab}
         onChange={setTab}
-        className="px-6 gap-5"
+        className="gap-5 px-6"
         tabClassName="py-2.5 text-sm"
       />
 
-      <TabPanel name="assign" active={tab} className="p-6 max-h-96 overflow-y-auto space-y-2">
-        {tab === "saved" ? (
-          <SavedFigureList saved={saved} onSelect={(figure) => onSelectFigure(slotIndex, figure)} />
-        ) : (
-          <ExampleList onSelect={(example) => onSelectExample(slotIndex, example)} />
-        )}
+      <TabPanel name="assign" active={tab} className="max-h-96 space-y-2 overflow-y-auto p-6">
+        {tab === "saved"
+          ? <ChartList charts={charts} isComplete={isComplete} onSelect={(chartId) => onChoose(slotIndex, { chartId })} />
+          : COMPOSER_EXAMPLES.map(({ templateId, title: name }) => (
+              <ChoiceRow key={templateId} title={name} onClick={() => onChoose(slotIndex, { exampleId: templateId })} />
+            ))}
       </TabPanel>
     </Dialog>
   );
 }
 
-/** Null until the list is loaded. */
-function useSavedFigures() {
-  const [saved, setSaved] = useState<FigureList | null>(null);
-
-  useEffect(() => {
-    getSavedFigures().then(setSaved);
-  }, []);
-
-  return saved;
+interface ChartListProps extends Pick<AssignPanelDialogProps, "charts" | "isComplete"> {
+  onSelect: (chartId: string) => void;
 }
 
-interface SavedFigureListProps {
-  saved: FigureList | null;
-  onSelect: (figure: SavedFigure) => void;
-}
-
-function SavedFigureList({ saved, onSelect }: SavedFigureListProps) {
-  if (!saved) return <p className="text-center py-8 text-xs text-text-secondary">Loading saved figures…</p>;
+function ChartList({ charts, isComplete, onSelect }: ChartListProps) {
   return (
     <>
-      {!saved.isComplete && (
+      {!isComplete && (
         <Notice tone="warning" role="status">
-          The figures on the server could not be loaded. This list shows only the figures saved in this browser.
+          The charts on the server could not be loaded. This list shows only the charts saved in this browser.
         </Notice>
       )}
-      <FigureRows figures={saved.figures} isComplete={saved.isComplete} onSelect={onSelect} />
+      {isComplete && charts.length === 0 && (
+        <p className="py-8 text-center text-sm text-text-secondary">You have no saved charts yet. An example can hold the place until then.</p>
+      )}
+      {charts.map(({ id, title, templateId, updatedAt }) => (
+        <ChoiceRow key={id} title={title} onClick={() => onSelect(id)}>
+          {TemplateRegistry.getById(templateId)?.name ?? templateId}, changed on {new Date(updatedAt).toLocaleDateString()}
+        </ChoiceRow>
+      ))}
     </>
   );
 }
 
-interface FigureRowsProps extends FigureList {
-  onSelect: (figure: SavedFigure) => void;
-}
-
-function FigureRows({ figures, isComplete, onSelect }: FigureRowsProps) {
-  if (figures.length === 0) {
-    if (!isComplete) return null;
-    return (
-      <div className="text-center py-8 text-text-secondary">
-        <p className="text-xs">No saved figures found in your workspace.</p>
-        <p className="text-caption text-text-secondary mt-1">
-          Choose from the Template Library tab to get started immediately.
-        </p>
-      </div>
-    );
-  }
-
-  return figures.map((figure) => (
-    <ChoiceRow key={figure.id} title={figure.title} action="Select" onClick={() => onSelect(figure)}>
-      <span className="flex items-center gap-2 mt-1">
-        <Badge>{figure.templateId}</Badge>
-        <span className="text-caption text-text-secondary">
-          {new Date(figure.updatedAt).toLocaleDateString()}
-        </span>
-      </span>
-    </ChoiceRow>
-  ));
-}
-
-function ExampleList({ onSelect }: { onSelect: (example: ComposerExample) => void }) {
-  return COMPOSER_EXAMPLES.map((example) => (
-    <ChoiceRow key={example.templateId} title={example.title} action="Use Template" onClick={() => onSelect(example)}>
-      <span className="text-caption text-text-secondary block mt-0.5">
-        Template: {example.templateId}
-      </span>
-    </ChoiceRow>
-  ));
-}
-
-interface ChoiceRowProps {
-  title: string;
-  /** Text that appears on the right while the pointer is over the row, or while the keyboard is on it. */
-  action: string;
-  onClick: () => void;
-  children: ReactNode;
-}
-
-function ChoiceRow({ title, action, onClick, children }: ChoiceRowProps) {
+function ChoiceRow({ title, onClick, children }: { title: string; onClick: () => void; children?: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full text-left flex items-center justify-between p-3 border border-border bg-surface-elevated hover:border-accent rounded-md hover:bg-accent-subtle transition-colors group"
+      className="group flex w-full items-center justify-between rounded-md border border-border bg-surface-elevated p-3 text-left transition-colors hover:border-accent hover:bg-accent-subtle"
     >
       <span>
-        <span className="text-sm font-semibold block">
-          {title}
-        </span>
-        {children}
+        <span className="block text-sm font-semibold">{title}</span>
+        {children && <span className="mt-0.5 block text-xs text-text-secondary">{children}</span>}
       </span>
-      <span className="flex items-center gap-1 text-xs font-semibold text-accent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-        {action} <ArrowRight className="w-4 h-4" />
-      </span>
+      <ArrowRight className="h-4 w-4 text-accent opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
     </button>
   );
 }

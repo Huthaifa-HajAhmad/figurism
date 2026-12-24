@@ -1,7 +1,9 @@
 import React from 'react';
 import { WorkspaceBar } from '@/components/workspace/WorkspaceBar';
 import { toFileName } from '@/lib/export/svg-file';
-import { useCompositionStore } from '@/stores/composition-store';
+import { SaveNote } from '@/components/papers/SaveNote';
+import type { ChartPlace } from '@/components/papers/useChartPlace';
+import type { FixView } from '@/components/fixes/useFixView';
 import { EditableTitle } from './EditableTitle';
 import { FigureExport } from './FigureExport';
 import { SaveButton } from './SaveButton';
@@ -10,19 +12,19 @@ import type { FigureEditor } from './useFigureEditor';
 
 interface EditorBarProps {
   editor: FigureEditor;
-  fixCount: number;
-  onShowFixes: () => void;
+  /** The paper of the chart, when it is in one. */
+  place: ChartPlace | null;
+  fixes: FixView;
   onSave: () => ReturnType<FigureEditor['save']>;
   canvasRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function EditorBar({ editor, onSave, canvasRef, ...fixes }: EditorBarProps) {
+export function EditorBar({ editor, place, fixes, onSave, canvasRef }: EditorBarProps) {
   const { isMissing, figureId, figureTitle, setFigureTitle, journalPreset } = editor;
-  const composition = useCompositionStore((state) => state.composition);
-  const isOnPage = figureId !== undefined && composition.panels.some((panel) => panel.figureId === figureId);
+  const fileName = place ? `${toFileName(place.name)}${place.letter ?? ''}-${toFileName(figureTitle)}` : `${toFileName(figureTitle)}-${journalPreset}`;
   return (
     <WorkspaceBar
-      parent={isOnPage ? { name: composition.title, address: '/composer' } : undefined}
+      parent={place ?? undefined}
       title={
         <EditableTitle
           title={figureTitle || (figureId ? `Figure ${figureId}` : 'New Figure')}
@@ -31,9 +33,10 @@ export function EditorBar({ editor, onSave, canvasRef, ...fixes }: EditorBarProp
         />
       }
     >
+      {place && <SaveNote state={place.saveState} />}
       <UndoButtons {...editor} />
       <SaveButton onSave={onSave} disabled={isMissing} />
-      <FigureExport canvasRef={canvasRef} fileName={`${toFileName(figureTitle)}-${journalPreset}`} {...fixes} />
+      <FigureExport canvasRef={canvasRef} fileName={fileName} fixes={fixes} />
     </WorkspaceBar>
   );
 }

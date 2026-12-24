@@ -2,12 +2,11 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textWidth } from '@/components/charts/chart-notes';
-import ComposerPage from '@/app/(app)/composer/page';
 import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
 import type { CompositePanelSlot } from '@/lib/figures/types';
-import { useCompositionStore } from '@/stores/composition-store';
+import { createPaperFigure } from '@/lib/papers/paper';
+import { openPaper, paperWith } from '@/test/papers';
 import { CompositeCanvas } from '../CompositeCanvas';
-import { createInitialComposition } from '../composition';
 import { computeCompositeLayout } from '../layout-math';
 import { createSharedLegend } from '../shared-legend';
 
@@ -80,7 +79,11 @@ describe('a figure with a shared legend', () => {
 
   async function renderCanvas() {
     const { container } = render(
-      <CompositeCanvas layoutGrid="1x2" width={600} height={300} panels={panels} legend={legend} onOpenPanel={() => {}} onSlotClick={() => {}} onRemoveSlot={() => {}} />
+      <CompositeCanvas
+        layout={{ canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300 - legend.height, 16), visiblePanels: panels, legend, lostSlots: [], hiddenCount: 0 }}
+        figure={createPaperFigure({ canvasHeight: 300 })}
+        paletteId={null}
+      />
     );
     await waitFor(() => expect(container.querySelectorAll('svg[data-figure]')).toHaveLength(2), { timeout: 10000 });
     return container;
@@ -106,10 +109,9 @@ describe('a figure with a shared legend', () => {
   });
 });
 
-describe('the composer page', () => {
+describe('the page of a figure', () => {
   beforeEach(() => {
     localStorage.clear();
-    useCompositionStore.setState({ composition: createInitialComposition() });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
   });
   afterEach(() => {
@@ -117,16 +119,16 @@ describe('the composer page', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the legend when the user switches it on', () => {
-    const { container } = render(<ComposerPage />);
+  it('shows the legend when the user switches it on', async () => {
+    const { container } = await openPaper(paperWith());
     expect(container.querySelector('[data-shared-legend]')).toBeNull();
     fireEvent.click(screen.getByLabelText('Shared legend'));
-    // The box plot of the start page compares these two groups.
+    // The box plot compares these two groups.
     expect(container.querySelector('[data-shared-legend]')!.textContent).toBe('ControlTreated');
   });
 
-  it('explains why there is no legend when no panel has groups', () => {
-    const { container } = render(<ComposerPage />);
+  it('explains why there is no legend when no panel has groups', async () => {
+    const { container } = await openPaper(paperWith());
     fireEvent.click(screen.getByLabelText('Shared legend'));
     fireEvent.click(screen.getAllByTitle('Remove panel')[1]!);
     expect(container.querySelector('[data-shared-legend]')).toBeNull();

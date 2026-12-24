@@ -3,15 +3,15 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MainNav } from '../MainNav';
 
-const path = vi.hoisted(() => ({ current: '/dashboard' }));
+const path = vi.hoisted(() => ({ current: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => path.current }));
 
 afterEach(cleanup);
 
 it('marks the page that is open', () => {
-  path.current = '/composer';
+  path.current = '/dashboard';
   render(<MainNav />);
-  expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Composer');
+  expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Papers');
 });
 
 it('marks nothing on a page that is not in the menu', () => {

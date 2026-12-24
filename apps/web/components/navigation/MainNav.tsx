@@ -3,12 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ScatterChart, LayoutDashboard, LayoutPanelTop, Table2 } from 'lucide-react';
+import { BookOpen, ScatterChart, Table2 } from 'lucide-react';
 
 const PAGES = [
-  { href: '/dashboard', name: 'Figures', icon: LayoutDashboard },
+  { href: '/dashboard', name: 'Papers', icon: BookOpen },
   { href: '/templates', name: 'Templates', icon: ScatterChart },
-  { href: '/composer', name: 'Composer', icon: LayoutPanelTop },
   { href: '/upload', name: 'Datasets', icon: Table2 },
 ];
 

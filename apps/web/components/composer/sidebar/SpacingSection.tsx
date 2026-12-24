@@ -1,4 +1,5 @@
 import { Panel, PanelHeader } from "@/components/editor/fields/Panel";
+import { pxToMm } from "@/lib/charts/resolve-dimensions";
 import type { CompositionControlProps } from "../composition";
 import { RangeField } from "./RangeField";
 
@@ -7,11 +8,11 @@ export function SpacingSection({ composition, onChange }: CompositionControlProp
 
   return (
     <Panel>
-      <PanelHeader title="Dimensions & Gap" />
+      <PanelHeader title="Height and gap" />
 
       <RangeField
-        label="Inter-Panel Gap"
-        display={`${gap}px`}
+        label="Gap between panels"
+        display={`${pxToMm(gap).toFixed(1)} mm`}
         min={6}
         max={32}
         value={gap}
@@ -19,10 +20,10 @@ export function SpacingSection({ composition, onChange }: CompositionControlProp
       />
 
       <RangeField
-        label="Total Height Budget"
-        display={`${canvasHeight}px`}
-        min={380}
-        max={780}
+        label="Height of the figure"
+        display={`${Math.round(pxToMm(canvasHeight))} mm`}
+        min={200}
+        max={930}
         step={10}
         value={canvasHeight}
         onChange={(value) => onChange({ canvasHeight: value })}

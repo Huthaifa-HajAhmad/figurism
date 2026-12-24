@@ -14,16 +14,16 @@ Email: [GAP: contact address of the project]
 Figurism reads your tables, calculates statistics, draws figures and creates export files in your browser.
 Your tables and figures are not sent to us.
 
-When you save a figure, your browser stores it together with its table on your own device. Other people who use the same
-browser profile can open it. You can delete figures in the dashboard. Deleting the website data in your browser removes all of them.
+When you save a figure, your browser stores it together with its table on your own device. It also stores your papers there: their titles, layouts and captions. Other people who use the same
+browser profile can open it. You can delete figures and papers on the page "Your papers". Deleting the website data in your browser removes all of them.
 
 Figurism looks for personal data in your tables and offers to remove it. This check also runs in your browser.
 It cannot find everything, so please remove data that identifies people before you load a table.
 
 ## What the server receives
 
-Your browser requests pages, fonts and example files from our server. When you open or delete a figure, it also sends the random
-number of that figure, but not its content.
+Your browser requests pages, fonts and example files from our server. When you open or delete a figure or a paper, it also sends the random
+number of it, but not its content.
 
 Our hosting company, [GAP: name and address of the hosting company], receives technical data with each request, such as the IP address
 (the number of your internet connection), the time, the page and the type of browser. This is needed to deliver and protect the website.

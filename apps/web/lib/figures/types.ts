@@ -193,7 +193,8 @@ export interface SavedFigure {
   userId?: string;
 }
 
-export type MultiPanelLayoutGrid = 
+export type MultiPanelLayoutGrid =
+  | '1x1'
   | '1x2' 
   | '2x1' 
   | '2x2' 
@@ -222,6 +223,8 @@ export interface CompositePanelSlot {
   figureId?: string;
   templateId: string;
   title?: string;
+  /** True for example data, which nobody measured. */
+  isExample?: boolean;
   captionNote?: string;
   data: any[];
   /** Positions and relations of a saved family tree. */
