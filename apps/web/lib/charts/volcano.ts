@@ -25,7 +25,7 @@ const KIND_WORDS: [FoldChangeKind, RegExp][] = [
   ['log10', /^log10(fc|fold\w*|ratios?)?$/],
   ['ln', /^(ln|loge)(fc|fold\w*|ratios?)?$/],
   // Without a base, "logFC" means log2 in the usual programs for gene expression.
-  ['log2', /^(log2?(fc|fold\w*|ratios?)?|l2?fc\w*)$/],
+  ['log2', /^(log2?(fc|fold\w*|ratios?)?|lfc\w*)$/],
   ['ratio', /^(fold\w*|fc|\w*ratios?)$/],
 ];
 
@@ -39,8 +39,8 @@ const TO_LOG2: Record<FoldChangeKind, { convert: (value: number) => number; name
 
 /** The kind that the name of a column speaks of. The logarithms come first, because "log10_ratio" holds no ratios. */
 function namedKind(column: string): FoldChangeKind | undefined {
-  // "log_10_fc" has the base as a word of its own.
-  const words = toWords(column.replace(/log[\W_]+(2|10)(?!\d)/i, 'log$1'));
+  // "log_10_fc" has the base as a word of its own, and "L2FC" is short for "log2 fold change".
+  const words = toWords(column.replace(/log[\W_]+(2|10)(?!\d)/i, 'log$1').replace(/(?<![a-z])l2[\W_]*(?=fc|fold)/i, 'log2_'));
   return KIND_WORDS.find(([, pattern]) => words.some((word) => pattern.test(word)))?.[0];
 }
 

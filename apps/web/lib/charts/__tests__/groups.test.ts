@@ -41,6 +41,15 @@ describe('chartGroups', () => {
     expect(chartGroups('line-chart', noDay, { x: 'day', y: 'level', color: 'arm' })).toEqual(['Drug']);
   });
 
+  it('leaves out rows that the chart cannot draw: negative parts and times, and bars without a name', () => {
+    const parts = [{ c: 'A', s: 'x', n: 4 }, { c: 'A', s: 'y', n: -3 }, { c: '', s: 'z', n: 2 }];
+    expect(chartGroups('composition-breakdown', parts, { category: 'c', segment: 's', value: 'n' })).toEqual(['x']);
+    const patients = [{ t: 1, dead: 1, arm: 'Drug' }, { t: -2, dead: 0, arm: 'Placebo' }];
+    expect(chartGroups('kaplan-meier', patients, { time: 't', event: 'dead', group: 'arm' })).toEqual(['Drug']);
+    const bars = [{ dose: 'low', arm: 'Drug', level: -1 }, { dose: '', arm: 'Placebo', level: 2 }];
+    expect(chartGroups('bar-chart', bars, { x: 'dose', y: 'level', group: 'arm' })).toEqual(['Drug']);
+  });
+
   it('is empty for charts without coloured groups', () => {
     expect(chartGroups('volcano-plot', [{ x: 1 }], { x: 'x' })).toEqual([]);
     expect(chartGroups('scatter-plot', [{ a: 1, b: 2 }], { x: 'a', y: 'b' })).toEqual([]);

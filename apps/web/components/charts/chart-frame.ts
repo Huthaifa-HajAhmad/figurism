@@ -194,10 +194,10 @@ export function drawYAxis(frame: Frame, axis: d3.Axis<any>, title: string, style
     .attr("fill", styles?.yTickColor || "#4B5563");
 
   const text = styles?.yAxisTitle || title;
-  const fontSize = styles?.yAxisFontSize || 12;
   // A title that is longer than the plot is high goes further down, not up into the legend and the notes.
-  const half = textWidth([text], fontSize) / 2;
-  const middle = Math.max(innerHeight / 2, Math.min(half, innerHeight + margin.bottom - half));
+  // It gets smaller when the space below is not enough either.
+  const fontSize = Math.min(styles?.yAxisFontSize || 12, (innerHeight + margin.bottom) / textWidth([text], 1));
+  const middle = Math.max(innerHeight / 2, textWidth([text], fontSize) / 2);
 
   g.append("text")
     .attr("transform", "rotate(-90)")

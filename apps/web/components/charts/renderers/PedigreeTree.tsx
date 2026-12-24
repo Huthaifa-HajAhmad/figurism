@@ -127,7 +127,7 @@ export function PedigreeTree({
           edgeWidthNormal: styles?.lineWidth || 1.75,
           nodeStrokeColor: styles?.colors?.[0] || "#111827",
           edgeColor: styles?.colors?.[0] || "#111827",
-          ...(styles?.showGenotypes === false && { showGenotypes: false }),
+          ...(styles?.showGenotypes !== undefined && { showGenotypes: styles.showGenotypes }),
         }}
         styles={styles}
         title={config?.title || styles?.title}

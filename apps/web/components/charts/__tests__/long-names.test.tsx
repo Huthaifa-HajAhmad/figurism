@@ -2,13 +2,14 @@ import React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EditorStyles } from '@/lib/figures/types';
-import { textWidth } from '../chart-notes';
+import { breakIntoLines, textWidth } from '../chart-notes';
 import type { ChartProps } from '../renderers/BarChart';
 import { BarChart } from '../renderers/BarChart';
 import { CompositionBreakdown } from '../renderers/CompositionBreakdown';
 import { KaplanMeier } from '../renderers/KaplanMeier';
 import { LineChart } from '../renderers/LineChart';
 import { MutationLollipop } from '../renderers/MutationLollipop';
+import { RocCurve } from '../renderers/RocCurve';
 import { RadarChart } from '../renderers/RadarChart';
 import { ScatterPlot } from '../renderers/ScatterPlot';
 
@@ -27,6 +28,7 @@ const NAMES = {
   short: ['Drug', 'Placebo'],
   usual: ['Variant carrier', 'Non-carrier'],
   long: ['Pathogenic variant carrier (BRCA1)', 'Family member without the variant', 'Not tested'],
+  unbroken: ['BRCA1_pathogenic_variant_carrier_with_high_risk_in_family', 'Control'],
   wide: ['Carrier of a pathogenic variant in BRCA1 or BRCA2 with a positive family history', 'Control'],
 };
 const rowsFor = (names: string[]) => names.flatMap((g, i) => [1, 2, 3].map((k) => ({ g, x: k, y: k + i, c: `c${k}`, e: k % 2 })));
@@ -56,7 +58,8 @@ describe.each(CHARTS)('the legend of a one-column figure: %s', (_name, Chart, ma
       const texts = legendOf(container);
       expect(texts).toHaveLength(names.length);
       texts.forEach((text, i) => {
-        expect(linesOf(text).map((line) => line.textContent).join(' ')).toContain(names[i]);
+        const written = linesOf(text).map((line) => line.textContent).join('');
+        expect(written.replace(/ /g, '')).toContain(names[i].replace(/ /g, ''));
         for (const line of linesOf(text)) {
           const { left } = placeOf(line);
           expect(left).toBeGreaterThanOrEqual(0);
@@ -103,17 +106,20 @@ it('keeps the legend of many groups inside the height of the figure', () => {
 describe('the texts of a survival curve in one column', () => {
   const [, , mappings] = CHARTS[0];
 
-  it.each(['usual', 'long'] as const)('show %s names completely in the table, and do not cover its numbers', (kind) => {
+  it.each(['usual', 'long', 'unbroken', 'wide'] as const)('show %s names completely in the table, and do not cover its numbers', (kind) => {
     const container = draw(KaplanMeier, mappings, NAMES[kind]);
     [...container.querySelectorAll('.risk-row')].forEach((row, i) => {
-      const [name, ...counts] = [...row.querySelectorAll('text')];
-      const width = textWidth([name.textContent!], 10);
-      const start = placeOf(name).left - (name.getAttribute('text-anchor') === 'end' ? width : 0);
-      expect(name.textContent).toBe(NAMES[kind][i]);
-      expect(start).toBeGreaterThanOrEqual(0);
-      expect(start + width).toBeLessThanOrEqual(321);
-      const sameLine = counts.filter((count) => placeOf(count).top === placeOf(name).top);
-      for (const count of sameLine) expect(placeOf(count).left).toBeGreaterThan(start + width);
+      const texts = [...row.querySelectorAll('text')];
+      const names = texts.filter((text) => text.getAttribute('text-anchor') !== 'middle');
+      expect(names.map((name) => name.textContent).join('').replace(/ /g, '')).toBe(NAMES[kind][i].replace(/ /g, ''));
+      for (const name of names) {
+        const width = textWidth([name.textContent!], 10);
+        const start = placeOf(name).left - (name.getAttribute('text-anchor') === 'end' ? width : 0);
+        expect(start).toBeGreaterThanOrEqual(0);
+        expect(start + width).toBeLessThanOrEqual(321);
+        const sameLine = texts.filter((text) => !names.includes(text) && placeOf(text).top === placeOf(name).top);
+        for (const count of sameLine) expect(placeOf(count).left).toBeGreaterThan(start + width);
+      }
     });
     const plot = Number(/H([\d.]+)/.exec(container.querySelector('.x-axis .domain')!.getAttribute('d')!)?.[1] ?? 0);
     expect(plot).toBeGreaterThan(321 * 0.45);
@@ -121,21 +127,47 @@ describe('the texts of a survival curve in one column', () => {
     expect(lowest).toBeLessThan(321);
   });
 
-  it('leave the legend free: the title of the y axis is longer than a low plot, and starts at its top', () => {
+  it('leave room for the title of the y axis between the legend and the table', () => {
     const container = draw(KaplanMeier, mappings, NAMES.long);
     const title = [...container.querySelectorAll('text')].find((text) => text.textContent === 'Survival probability')!;
     // The text is turned by 90 degrees, so its x is the distance from the top of the plot, with a minus sign.
     const middle = -Number(title.getAttribute('x'));
-    const half = textWidth(['Survival probability'], 12) / 2;
-    expect(middle - half).toBeGreaterThanOrEqual(0);
+    const half = textWidth(['Survival probability'], Number(title.getAttribute('font-size'))) / 2;
+    expect(middle - half).toBeGreaterThanOrEqual(-0.01);
     const plotTop = placeOf(container.querySelector('.grid')!).top;
-    expect(plotTop + middle + half).toBeLessThanOrEqual(321);
+    expect(plotTop + middle + half).toBeLessThan(placeOf(container.querySelector('.risk-row text')!).top - 9);
   });
 
   it('break the result of the log-rank test into lines', () => {
     const container = draw(KaplanMeier, mappings, NAMES.usual, 321, { showLogRank: true });
     const text = container.querySelector<SVGElement>('.log-rank')!;
     expect(text.dataset.text).toMatch(/^Log-rank test: χ² = .*, df = 1, p = /);
-    for (const line of linesOf(text)) expect(placeOf(line).left + textWidth([line.textContent!], 10)).toBeLessThanOrEqual(321);
+    for (const line of linesOf(text)) expect(placeOf(line).left + textWidth([line.textContent!])).toBeLessThanOrEqual(321);
+  });
+});
+
+it('keeps a value on the same line as its name', () => {
+  expect(breakIntoLines('Carrier (AUC = 0.79)', 80)).toEqual(['Carrier', '(AUC = 0.79)']);
+});
+
+it('makes a large title of the y axis smaller when it is longer than the figure is high', () => {
+  const [, Scatter, mappings] = CHARTS[1];
+  const container = draw(Scatter, mappings, NAMES.long, 321, { yAxisTitle: 'Normalized expression', yAxisFontSize: 20 });
+  const title = [...container.querySelectorAll('text')].find((text) => text.textContent === 'Normalized expression')!;
+  const half = textWidth(['Normalized expression'], Number(title.getAttribute('font-size'))) / 2;
+  expect(-Number(title.getAttribute('x')) - half).toBeGreaterThanOrEqual(-0.01);
+});
+
+describe('the names of the curves in a ROC figure', () => {
+  const rows = (names: readonly string[]) => names.flatMap((g) => [[0, 0], [0.2, 0.7], [1, 1]].map(([x, y]) => ({ g, x, y })));
+  const drawRoc = (names: readonly string[]) =>
+    render(<RocCurve data={rows(names)} config={{ mappings: { fpr: 'x', tpr: 'y', group: 'g' } }} width={321} height={321} />).container;
+
+  it('stand in the plot when they fit, and in the legend when they are too long', () => {
+    expect(legendOf(drawRoc(['CADD', 'REVEL']))).toHaveLength(0);
+    cleanup();
+    const container = drawRoc(NAMES.long);
+    expect(legendOf(container).map((text) => text.textContent)[2]).toBe('Not tested (AUC = 0.75)');
+    expect(container.textContent!.match(/AUC/g)).toHaveLength(3);
   });
 });

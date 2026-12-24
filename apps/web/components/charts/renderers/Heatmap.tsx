@@ -2,7 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
-import { describeUnusedValues } from "@/lib/charts/left-out";
+import { describeUnusableRows, describeUnusedValues } from "@/lib/charts/left-out";
 import { clusterMatrix, readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
@@ -65,7 +65,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const numbers = matrix.values.flat().filter((value) => value !== null);
   if (numbers.length === 0) return drawMessage(svg, size, `Choose another value column: "${valueKey}" has no numbers.`);
 
-  const [unnamed, unusable, limits] = describeUnusedValues(data, { values: [valueKey], names: [rowKey, colKey] }, "a row or column name");
+  const [unnamed, , limits] = describeUnusedValues(data, { values: [valueKey], names: [rowKey, colKey] }, "a row or column name");
   const rowTreeWidth = rowTree ? TREE_SIZE : 0;
   const colTreeHeight = colTree ? TREE_SIZE : 0;
   const frame = createFrame(svg, size, styles, {
@@ -73,8 +73,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     left: textWidth(rows, styles?.yTickFontSize ?? NAME_SIZE) + 32,
     right: 80 + rowTreeWidth,
     bottom: xAxisHeight(cols, -45, styles?.xTickFontSize ?? NAME_SIZE),
-    // An empty cell is grey, which the legend explains. Only the mean of a cell can hide that a value is missing.
-    notes: [matrix.note, unnamed, matrix.isAveraged ? unusable : "", limits],
+    // An empty cell is grey, which the legend explains. Only the other missing values need a note.
+    notes: [matrix.note, unnamed, describeUnusableRows(matrix.hiddenGaps, [valueKey]), limits],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleBand().domain(cols).range([0, innerWidth]).padding(0.05);

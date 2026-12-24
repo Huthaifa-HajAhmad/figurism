@@ -43,6 +43,12 @@ it('a family tree can hide the genotypes, and the ages and diagnoses', () => {
   const people = [{ individualId: 'I-1', sex: 'female', age: '52y', condition: 'Epilepsy', genotype: 'c.1A>G' }];
   expect(draw(PedigreeTree, people).textContent).toMatch(/52y.*Epilepsy.*c\.1A>G/);
   expect(draw(PedigreeTree, people, { showGenotypes: false }).textContent).not.toContain('c.1A>G');
+  // A Pedigree PRO file can hide them itself. The setting of the user comes first.
+  const canvasData = { nodes: [{ id: '1', type: 'female', x: 0, y: 0, genotype: 'c.2C>T' }], edges: [], settings: { config: { showGenotypes: false } } };
+  const fromFile = (styles: EditorStyles) =>
+    render(<PedigreeTree data={people} config={{ canvasData: canvasData as never }} styles={styles} width={600} height={400} />).container.textContent;
+  expect(fromFile({})).not.toContain('c.2C>T');
+  expect(fromFile({ showGenotypes: true })).toContain('c.2C>T');
   const withoutDetails = draw(PedigreeTree, people, { showPhenotypes: false }).textContent;
   expect(withoutDetails).not.toMatch(/52|Epilepsy/);
   expect(withoutDetails).toContain('c.1A>G');

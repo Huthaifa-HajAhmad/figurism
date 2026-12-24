@@ -8,9 +8,14 @@ import { rocCurve, type RocPoint } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor } from "../chart-frame";
+import { drawLegend } from "../chart-legend";
+import { textWidth } from "../chart-notes";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
+
+const LABEL_SIZE = 12;
+const LABEL_EDGE = 8;
 
 const isRate = (value: number) => value >= 0 && value <= 1;
 
@@ -42,8 +47,21 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     return;
   }
 
-  // The area under the curve needs exact values. A row without a model name still belongs to a curve.
-  const frame = createFrame(svg, size, styles, { notes: describeUnusedValues(data, { values: [fprKey, tprKey], names: [] }) });
+  const colorOf = groupColor(styles);
+  const curves = [...d3.group(points, (point) => point.model)].map(([model, list], i) => {
+    const curve = rocCurve(list.map(({ fpr, tpr }) => ({ fpr, tpr })));
+    const area = `AUC = ${curve.auc.toFixed(2)}`;
+    return { points: curve.points, color: colorOf(model, i), label: model ? `${model} (${area})` : area };
+  });
+  // The names stand in the free corner of the plot. Names that are too long for it become a legend.
+  const plotWidth = size.width - (styles?.marginLeft ?? 65) - (styles?.marginRight ?? 30);
+  const hasLegend = textWidth(curves.map(({ label }) => label), LABEL_SIZE) > plotWidth - 2 * LABEL_EDGE;
+
+  const frame = createFrame(svg, size, styles, {
+    legend: hasLegend ? curves : [],
+    // The area under the curve needs exact values. A row without a model name still belongs to a curve.
+    notes: describeUnusedValues(data, { values: [fprKey, tprKey], names: [] }),
+  });
   const { g, innerWidth, innerHeight } = frame;
   const x = d3.scaleLinear().domain([0, 1]).range([0, innerWidth]);
   const y = d3.scaleLinear().domain([0, 1]).range([innerHeight, 0]);
@@ -58,29 +76,25 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     .attr("stroke", "#9CA3AF")
     .attr("stroke-dasharray", "4,4");
 
-  const colorOf = groupColor(styles);
-  const models = [...d3.group(points, (point) => point.model)];
-  models.forEach(([model, list], i) => {
-    const color = colorOf(model, i);
-    const curve = rocCurve(list.map(({ fpr, tpr }) => ({ fpr, tpr })));
+  curves.forEach(({ points, color, label }, i) => {
     g.append("path")
       .attr("class", "roc-curve")
       .attr("fill", "none")
       .attr("stroke", color)
       .attr("stroke-width", styles?.lineWidth || 2.5)
-      .attr("d", d3.line<RocPoint>().x((p) => x(p.fpr)).y((p) => y(p.tpr))(curve.points));
-
-    const area = `AUC = ${curve.auc.toFixed(2)}`;
+      .attr("d", d3.line<RocPoint>().x((p) => x(p.fpr)).y((p) => y(p.tpr))(points));
+    if (hasLegend) return;
     g.append("text")
-      .attr("x", innerWidth - 8)
-      .attr("y", innerHeight - 12 - (models.length - 1 - i) * 16)
+      .attr("x", innerWidth - LABEL_EDGE)
+      .attr("y", innerHeight - 12 - (curves.length - 1 - i) * 16)
       .attr("text-anchor", "end")
       .attr("font-family", styles?.fontFamily || BODY_FONT)
-      .attr("font-size", 12)
+      .attr("font-size", LABEL_SIZE)
       .attr("font-weight", "600")
       .attr("fill", color)
-      .text(model ? `${model} (${area})` : area);
+      .text(label);
   });
+  drawLegend(frame, styles);
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);

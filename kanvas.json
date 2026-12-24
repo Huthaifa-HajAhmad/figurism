@@ -167,7 +167,7 @@
     {
       "id": "AAL-03",
       "title": "Complete the privacy and terms pages",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -176,7 +176,7 @@
     {
       "id": "AAL-04",
       "title": "Choose the hosting and put Figurism online",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "deps": ["AAL-02", "AAL-03"],
       "at": "2026-12-24T08:53:40Z",

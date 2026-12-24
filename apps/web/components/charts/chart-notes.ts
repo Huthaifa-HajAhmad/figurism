@@ -10,13 +10,22 @@ export function textWidth(texts: string[], fontSize = 11): number {
   return (max(texts, (text) => text.length) ?? 0) * fontSize * 0.6;
 }
 
-/** Breaks a text into lines between its words. SVG text has no line breaks of its own. */
+/**
+ * Breaks a text into lines between its words. SVG text has no line breaks of its own.
+ * A word that is wider than a line, such as a long name with "_", is broken where the line ends.
+ */
 export function breakIntoLines(text: string, width: number, letterWidth = LETTER_WIDTH): string[] {
   const lines: string[] = [];
-  for (const word of text.split(" ")) {
+  // No break around "=", so that "n = 48" stays together.
+  for (const word of text.split(/(?<!=) (?!=)/)) {
     const longer = lines.length > 0 ? `${lines[lines.length - 1]} ${word}` : word;
     if (lines.length === 0 || longer.length * letterWidth > width) lines.push(word);
     else lines[lines.length - 1] = longer;
+    const fitting = Math.max(1, Math.floor(width / letterWidth));
+    while (lines[lines.length - 1].length > fitting) {
+      const tooLong = lines.pop()!;
+      lines.push(tooLong.slice(0, fitting), tooLong.slice(fitting));
+    }
   }
   return lines;
 }

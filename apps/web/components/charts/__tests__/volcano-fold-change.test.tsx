@@ -31,7 +31,7 @@ describe('fold changes in a volcano plot', () => {
     expect(ratios.text).toContain('log2(Fold Change)');
   });
 
-  it.each(['log2FoldChange', 'logFC', 'avg_log2FC', 'lfc', 'log2fc', 'logfoldchanges'])('need no note when the name says that they are logarithms: %s', (name) => {
+  it.each(['log2FoldChange', 'logFC', 'avg_log2FC', 'lfc', 'log2fc', 'logfoldchanges', 'L2FC', 'avg_L2FC', 'L2FoldChange'])('need no note when the name says that they are logarithms: %s', (name) => {
     const { places, notes } = draw(name, [1, 2, 3]);
     expect(places[1] - places[0]).toBeCloseTo(places[2] - places[1]);
     expect(notes).toEqual([]);

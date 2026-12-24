@@ -128,4 +128,10 @@ describe('rows of the table that a heatmap cannot show', () => {
       '1 row without a usable value in "z" is left out',
     ]);
   });
+
+  it('are counted when the cell shows another value or no cell belongs to them', () => {
+    const note = ['1 row without a usable value in "z" is left out'];
+    expect(notes([...complete, { gene: 'G1', sample: 'S1', z: 'NA' }])).toEqual(note);
+    expect(notes([...complete, { gene: '', sample: 'S1', z: 'NA' }, { gene: 'G2', sample: 'S1', z: null }])).toEqual(note);
+  });
 });

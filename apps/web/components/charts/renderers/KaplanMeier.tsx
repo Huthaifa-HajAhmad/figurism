@@ -59,22 +59,30 @@ const AXIS_HEIGHT = 55;
 const LINE_HEIGHT = 14;
 const riskTableHeight = (lineCount: number) => AXIS_HEIGHT + (lineCount + 1) * LINE_HEIGHT + 8;
 const TABLE_FONT_SIZE = 10;
+const EDGE = 8;
 /** Names that need more than this part of the figure width stand above their numbers instead of next to them. */
 const WIDEST_NAMES = 0.36;
 
-/** Writes below each tick of the time axis how many patients of each group are still in the study. */
-function drawRiskTable({ g, innerHeight, margin }: Frame, groups: Group[], x: d3.ScaleLinear<number, number>, ticks: number[], hasWideNames: boolean) {
+/**
+ * Writes below each tick of the time axis how many patients of each group are still in the study.
+ * Wide names come as a list of lines, which stand above the numbers.
+ */
+function drawRiskTable({ g, innerHeight, margin }: Frame, groups: Group[], x: d3.ScaleLinear<number, number>, ticks: number[], wideNames: string[][] | null) {
   const table = g.append("g").attr("class", "risk-table").attr("font-family", BODY_FONT).attr("font-size", TABLE_FONT_SIZE);
   const lineY = (line: number) => innerHeight + AXIS_HEIGHT + 6 + line * LINE_HEIGHT;
   table.append("text").attr("x", 0).attr("y", lineY(0)).attr("font-weight", "600").attr("fill", "#374151").text("Number at risk");
+  let line = 1;
   groups.forEach(({ name, records, color }, index) => {
     const row = table.append("g").attr("class", "risk-row");
-    const line = hasWideNames ? index * 2 + 2 : index + 1;
-    const write = (text: string, line: number, left: number, anchor: string, fill: string) =>
+    const write = (text: string, left: number, anchor: string, fill: string) =>
       row.append("text").attr("x", left).attr("y", lineY(line)).attr("text-anchor", anchor).attr("fill", fill).text(text);
-    if (hasWideNames) write(name, line - 1, 8 - margin.left, "start", color);
-    else write(name, line, -14, "end", color);
-    countAtRisk(records, ticks).forEach((count, i) => write(String(count), line, x(ticks[i]), "middle", "#374151"));
+    if (!wideNames) write(name, -14, "end", color);
+    for (const part of wideNames?.[index] ?? []) {
+      write(part, EDGE - margin.left, "start", color);
+      line += 1;
+    }
+    countAtRisk(records, ticks).forEach((count, i) => write(String(count), x(ticks[i]), "middle", "#374151"));
+    line += 1;
   });
 }
 
@@ -87,7 +95,7 @@ function describeLogRank(groups: Group[]): string {
 
 function drawLogRank({ g, innerWidth, innerHeight }: Frame, groups: Group[]) {
   const result = describeLogRank(groups);
-  const lines = breakIntoLines(result, innerWidth - 8);
+  const lines = breakIntoLines(result, innerWidth - 8, textWidth(["m"]));
   const text = g
     .append("text")
     .attr("class", "log-rank")
@@ -122,12 +130,14 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const legend = hasLegend ? groups.map(({ name, records, color }) => ({ label: `${name} (n = ${records.length})`, color })) : [];
 
   const nameWidth = textWidth(groups.map((group) => group.name), TABLE_FONT_SIZE) + 22;
-  const hasWideNames = nameWidth > size.width * WIDEST_NAMES;
+  const wideNames = nameWidth > size.width * WIDEST_NAMES
+    ? groups.map(({ name }) => breakIntoLines(name, size.width - 2 * EDGE, textWidth(["m"], TABLE_FONT_SIZE)))
+    : null;
   const leftOut = data.length - patients.length;
   const frame = createFrame(svg, size, styles, {
     notes: [leftOut > 0 ? describeLeftOut(leftOut, ["patient", "patients"], "a time, event or group") : ""],
     legend,
-    ...(showRiskTable && { bottom: riskTableHeight(groups.length * (hasWideNames ? 2 : 1)), left: hasWideNames ? 0 : nameWidth }),
+    ...(showRiskTable && { bottom: riskTableHeight(groups.length + (wideNames?.flat().length ?? 0)), left: wideNames ? 0 : nameWidth }),
   });
   const { innerWidth, innerHeight, margin } = frame;
   const x = d3.scaleLinear().domain([0, d3.max(patients, (p) => p.time) || 1]).range([0, innerWidth]);
@@ -135,11 +145,12 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   drawGrid(frame, y, styles, config);
   const ticks = xTickCount(x, innerWidth, styles?.xTickFontSize, groups.map(({ records }) => String(records.length)));
-  // The axis title stays close to the axis, and the table follows below it.
-  drawXAxis(showRiskTable ? { ...frame, margin: { ...margin, bottom: AXIS_HEIGHT } } : frame, d3.axisBottom(x).ticks(ticks), timeKey, styles);
-  drawYAxis(frame, d3.axisLeft(y), "Survival probability", styles);
+  // The axis titles stay close to the axes, and the table follows below them.
+  const axisFrame = showRiskTable ? { ...frame, margin: { ...margin, bottom: AXIS_HEIGHT } } : frame;
+  drawXAxis(axisFrame, d3.axisBottom(x).ticks(ticks), timeKey, styles);
+  drawYAxis(axisFrame, d3.axisLeft(y), "Survival probability", styles);
   for (const { records, color } of groups) drawCurve(frame, records, x, y, color, styles?.lineWidth || 2);
-  if (showRiskTable) drawRiskTable(frame, groups, x, x.ticks(ticks), hasWideNames);
+  if (showRiskTable) drawRiskTable(frame, groups, x, x.ticks(ticks), wideNames);
   if (styles?.showLogRank) drawLogRank(frame, groups);
   drawLegend(frame, styles);
   renderAnnotations(frame.g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });

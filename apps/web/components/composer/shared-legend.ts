@@ -1,11 +1,11 @@
-import { textWidth } from "@/components/charts/chart-notes";
+import { breakIntoLines, textWidth } from "@/components/charts/chart-notes";
 import { chartGroups } from "@/lib/charts/groups";
 import { distinctColors } from "@/lib/color/distinct-colors";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 
 export interface SharedLegend {
   /** The place of each group. x and y are the top left corner of the item. */
-  items: { label: string; color: string; x: number; y: number }[];
+  items: { label: string; lines: string[]; color: string; x: number; y: number }[];
   height: number;
   /** The colour of each group, for the panels. */
   colors: Record<string, string>;
@@ -15,23 +15,32 @@ export interface SharedLegend {
 
 export const LEGEND_FONT_SIZE = 11;
 export const LEGEND_MARK_SIZE = 10;
-const LINE_HEIGHT = 18;
+const ROW_HEIGHT = 18;
+/** The distance between the lines of a name that is wider than the figure. */
+export const LEGEND_LINE_HEIGHT = 14;
 const SPACE_BETWEEN = 18;
 
-/** Fills lines from left to right and starts a new line when the next item does not fit. */
-function breakIntoLines(labels: string[], width: number): { label: string; width: number }[][] {
-  const lines: { label: string; width: number }[][] = [[]];
+interface PlacedLabel {
+  label: string;
+  lines: string[];
+  width: number;
+}
+
+/** Fills rows from left to right and starts a new row when the next item does not fit. */
+function fillRows(labels: string[], width: number): PlacedLabel[][] {
+  const rows: PlacedLabel[][] = [[]];
   let used = 0;
   for (const label of labels) {
-    const itemWidth = LEGEND_MARK_SIZE + 6 + textWidth([label], LEGEND_FONT_SIZE) + SPACE_BETWEEN;
+    const lines = breakIntoLines(label, width - LEGEND_MARK_SIZE - 6, textWidth(["m"], LEGEND_FONT_SIZE));
+    const itemWidth = LEGEND_MARK_SIZE + 6 + textWidth(lines, LEGEND_FONT_SIZE) + SPACE_BETWEEN;
     if (used > 0 && used + itemWidth > width) {
-      lines.push([]);
+      rows.push([]);
       used = 0;
     }
-    lines[lines.length - 1].push({ label, width: itemWidth });
+    rows[rows.length - 1].push({ label, lines, width: itemWidth });
     used += itemWidth;
   }
-  return lines;
+  return rows;
 }
 
 /**
@@ -45,15 +54,17 @@ export function createSharedLegend(panels: CompositePanelSlot[], palette: string
 
   const available = distinctColors(palette);
   const colors = Object.fromEntries(labels.map((label, i) => [label, available[i % available.length]]));
-  const lines = breakIntoLines(labels, width);
-  const items = lines.flatMap((line, lineIndex) => {
-    const lineWidth = line.reduce((sum, item) => sum + item.width, -SPACE_BETWEEN);
-    let x = Math.max(0, (width - lineWidth) / 2);
-    return line.map(({ label, width: itemWidth }) => {
-      const item = { label, color: colors[label], x, y: 8 + lineIndex * LINE_HEIGHT };
+  let top = 8;
+  const items = fillRows(labels, width).flatMap((row) => {
+    const rowWidth = row.reduce((sum, item) => sum + item.width, -SPACE_BETWEEN);
+    let x = Math.max(0, (width - rowWidth) / 2);
+    const y = top;
+    top += ROW_HEIGHT + (Math.max(...row.map(({ lines }) => lines.length)) - 1) * LEGEND_LINE_HEIGHT;
+    return row.map(({ label, lines, width: itemWidth }) => {
+      const item = { label, lines, color: colors[label], x, y };
       x += itemWidth;
       return item;
     });
   });
-  return { items, height: 12 + lines.length * LINE_HEIGHT, colors, hasRepeatedColors: labels.length > available.length };
+  return { items, height: top + 4, colors, hasRepeatedColors: labels.length > available.length };
 }
