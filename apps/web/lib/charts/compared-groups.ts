@@ -20,9 +20,9 @@ export interface ComparisonColumns {
 
 /** The columns of the charts that compare groups. null for other charts, and while a column is missing. */
 export function comparisonColumns(templateId: string, mappings: Record<string, string>): ComparisonColumns | null {
-  const { x, y, group: groupColumn, value, error } = mappings;
+  const { x, y, group: groupColumn, value, yError } = mappings;
   const found = {
-    'bar-chart': { names: groupColumn ? [x, groupColumn] : [x], value: y, error: error || undefined },
+    'bar-chart': { names: groupColumn ? [x, groupColumn] : [x], value: y, error: yError || undefined },
     'box-plot': { names: [x], value: y },
     'violin-plot': { names: [groupColumn], value },
   }[templateId];

@@ -38,7 +38,7 @@ describe('groups and values', () => {
   });
 
   it('says when the table already holds means', () => {
-    expect(readGroupFacts('bar-chart', [{ x: 'A', y: 1, sd: 0.2 }], { x: 'x', y: 'y', error: 'sd' })!.holdsMeans).toBe(true);
+    expect(readGroupFacts('bar-chart', [{ x: 'A', y: 1, sd: 0.2 }], { x: 'x', y: 'y', yError: 'sd' })!.holdsMeans).toBe(true);
   });
 
   it('gives nothing for charts that compare no groups, and without the columns', () => {

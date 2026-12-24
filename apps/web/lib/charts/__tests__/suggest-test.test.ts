@@ -132,7 +132,7 @@ describe('tables without a fitting test', () => {
   });
 
   it('suggests nothing for means', () => {
-    expect(suggest([{ x: 'A', y: 1, sd: 1 }, { x: 'B', y: 2, sd: 1 }], { x: 'x', y: 'y', error: 'sd' }, 'bar-chart')).toMatchObject({ choices: [] });
+    expect(suggest([{ x: 'A', y: 1, sd: 1 }, { x: 'B', y: 2, sd: 1 }], { x: 'x', y: 'y', yError: 'sd' }, 'bar-chart')).toMatchObject({ choices: [] });
   });
 });
 
