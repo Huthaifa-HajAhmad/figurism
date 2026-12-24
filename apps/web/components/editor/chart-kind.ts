@@ -13,7 +13,18 @@ export const isComparison = (chartType: string) => ['bar-chart', 'box-plot', 'vi
 export const hasFeaturePoints = (chartType: string) =>
   ['volcano-plot', 'manhattan-plot', 'mutation-lollipop', 'scatter-plot'].includes(chartType);
 
-export const isCartesian = (chartType: string) => !isPedigree(chartType) && !isHeatmap(chartType);
+export const isForest = (chartType: string) => chartType === 'forest-plot';
+
+export const isRadar = (chartType: string) => ['radar', 'radar-comparison'].includes(chartType);
+
+/** Charts with lines behind the data that help to read values. */
+export const hasGrid = (chartType: string) => !isPedigree(chartType) && !isHeatmap(chartType) && !isForest(chartType);
+
+/** Charts where a vertical line can mark a limit of the x values. */
+export const hasXCutoff = (chartType: string) => ['volcano-plot', 'scatter-plot'].includes(chartType);
+
+/** Charts that draw the usual limits of their field until the user switches them off. */
+export const hasUsualCutoffs = (chartType: string) => ['volcano-plot', 'manhattan-plot'].includes(chartType);
 
 /** Charts that need the full width of a journal page. */
 export const isWide = (chartType: string) =>

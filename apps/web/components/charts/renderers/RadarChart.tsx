@@ -7,6 +7,7 @@ import { describeUnusedValues } from "@/lib/charts/left-out";
 import { readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
+import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawLegend, drawMessage, drawTitles, groupColor, legendWidth, textWidth, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -90,7 +91,7 @@ function drawShapes(g: Frame["g"], { rows, values }: Matrix, place: Place, style
   });
 }
 
-const draw: DrawChart = (svg, { data, config, styles }, size) => {
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const axisKey = pickColumn(data, mappings?.axis, ["axis", "metric"]);
   const seriesKey = pickColumn(data, mappings?.series, ["series", "method", "model"]);
@@ -135,6 +136,7 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   drawShapes(center, matrix, place, styles);
 
   drawLegend(frame, legend, styles);
+  renderAnnotations(g, annotations, { xScale: scale, yScale: scale, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);
 };
 

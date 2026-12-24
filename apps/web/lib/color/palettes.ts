@@ -107,6 +107,12 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
 ];
 
+/** The light middle of a palette with two directions. */
+const MIDDLE_COLOR = '#F7F7F7';
+
+/** The palettes for charts with bars, lines or points. A group in a nearly white colour could not be seen. */
+export const GROUP_PALETTES = COLOR_PALETTES.filter(({ colors }) => !colors.includes(MIDDLE_COLOR));
+
 export function getPalette(id: string = 'okabe_ito'): ColorPalette {
   const norm = id.replace(/-/g, '_');
   return COLOR_PALETTES.find((p) => p.id === norm || p.id === id) || COLOR_PALETTES[0];

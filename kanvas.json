@@ -287,20 +287,40 @@
     {
       "id": "FG-08",
       "title": "Make every editor control work, or hide it",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. These controls change nothing in the figure:\n- Lollipop: palette, head radius, line width and both cutoffs\n- Heatmap and radar: text labels\n- Forest plot: y-axis title, y label size, grid and left margin\n- Radar: axis titles, label sizes and tick rotation\n- Family tree: left and top margin\n- Violin: opacity\n- Manhattan: X cutoff\n- Bar chart with tilted labels: a rotation of 0 degrees\n\nFinished: each control works or is not shown, and a test changes each control on each chart and checks that the figure changes."
+      "desc": "Bug. These controls change nothing in the figure:\n- Lollipop: palette, head radius, line width and both cutoffs\n- Heatmap and radar: text labels\n- Forest plot: y-axis title, y label size, grid and left margin\n- Radar: axis titles, label sizes and tick rotation\n- Family tree: left and top margin\n- Violin: opacity\n- Manhattan: X cutoff\n- Bar chart with tilted labels: a rotation of 0 degrees\n\nFinished: each control works or is not shown, and a test changes each control on each chart and checks that the figure changes.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:44:43Z",
+          "by": "claude-code",
+          "text": "Plan: first a test that opens every editor tab for every chart, moves each control and checks that the figure changes. Then each control that does nothing is connected, where it makes sense for that chart, or hidden."
+        },
+        {
+          "at": "2026-12-24T11:50:51Z",
+          "by": "claude-code",
+          "text": "Every setting that the editor shows for a chart now changes that chart, or the editor does not show it. A test operates every control of all 15 charts. 742 tests pass; six changed charts checked as pictures."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:44:43Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-09",
       "title": "Do not repeat colours for different groups without a warning",
-      "state": "todo",
+      "state": "doing",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. With nine groups, the default palette gives only six different colours, so three groups look the same as others.\n\nFinished: the figure uses different colours or marker shapes, or the editor warns that the palette is too small."
+      "desc": "Bug. With nine groups, the default palette gives only six different colours, so three groups look the same as others.\n\nFinished: the figure uses different colours or marker shapes, or the editor warns that the palette is too small.",
+      "started": {
+        "at": "2026-12-24T11:50:40Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "DAP-02",

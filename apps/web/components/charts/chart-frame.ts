@@ -43,8 +43,8 @@ export function categoryRotation(names: string[], chartWidth: number): number {
 }
 
 /** The space below the plot for the axis labels and the axis title. */
-export function xAxisHeight(names: string[], rotation: number): number {
-  return Math.sin((Math.abs(rotation) * Math.PI) / 180) * textWidth(names) + 40;
+export function xAxisHeight(names: string[], rotation: number, fontSize?: number): number {
+  return Math.sin((Math.abs(rotation) * Math.PI) / 180) * textWidth(names, fontSize) + 40;
 }
 
 interface NeededSpace {

@@ -7,6 +7,33 @@ import type { StyleControlsProps } from './types';
 
 type AxisPanelProps = Pick<StyleControlsProps, 'styles' | 'updateStyles'>;
 
+const TICK_FIELDS = {
+  x: { size: 'xTickFontSize', color: 'xTickColor' },
+  y: { size: 'yTickFontSize', color: 'yTickColor' },
+} as const;
+
+/** The size and colour of the texts along an axis. */
+export function TickFields({ axis, name = 'Tick', styles, updateStyles }: AxisPanelProps & { axis: 'x' | 'y'; name?: string }) {
+  const { size, color } = TICK_FIELDS[axis];
+  return (
+    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200/60">
+      <CompactSliderField
+        label={`${name} Size`}
+        min={8}
+        max={16}
+        value={styles[size] || 11}
+        onChange={(value) => updateStyles({ [size]: value })}
+      />
+      <ColorField
+        label={`${name} Color`}
+        value={styles[color] || '#4B5563'}
+        onChange={(value) => updateStyles({ [color]: value })}
+      />
+    </div>
+  );
+}
+
+/** 0 means automatic: the texts are horizontal, and charts with names tilt them when they do not fit. */
 const TICK_ROTATIONS = [0, -35, -45, -90];
 
 function TickRotation({ value, onChange }: { value: number; onChange: (degrees: number) => void }) {
@@ -25,7 +52,7 @@ function TickRotation({ value, onChange }: { value: number; onChange: (degrees: 
                 : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
             }`}
           >
-            {`${degrees}°`}
+            {degrees === 0 ? 'Auto' : `${degrees}°`}
           </button>
         ))}
       </div>
@@ -58,20 +85,7 @@ export function XAxisPanel({ styles, updateStyles }: AxisPanelProps) {
         />
       </div>
       <TickRotation value={styles.xTickRotation ?? 0} onChange={(xTickRotation) => updateStyles({ xTickRotation })} />
-      <div className="grid grid-cols-2 gap-2 pt-1">
-        <CompactSliderField
-          label="Tick Size"
-          min={8}
-          max={16}
-          value={styles.xTickFontSize || 11}
-          onChange={(xTickFontSize) => updateStyles({ xTickFontSize })}
-        />
-        <ColorField
-          label="Tick Color"
-          value={styles.xTickColor || '#4B5563'}
-          onChange={(xTickColor) => updateStyles({ xTickColor })}
-        />
-      </div>
+      <TickFields axis="x" styles={styles} updateStyles={updateStyles} />
     </Panel>
   );
 }
@@ -100,20 +114,7 @@ export function YAxisPanel({ styles, updateStyles }: AxisPanelProps) {
           onChange={(yAxisColor) => updateStyles({ yAxisColor })}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200/60">
-        <CompactSliderField
-          label="Tick Size"
-          min={8}
-          max={16}
-          value={styles.yTickFontSize || 11}
-          onChange={(yTickFontSize) => updateStyles({ yTickFontSize })}
-        />
-        <ColorField
-          label="Tick Color"
-          value={styles.yTickColor || '#4B5563'}
-          onChange={(yTickColor) => updateStyles({ yTickColor })}
-        />
-      </div>
+      <TickFields axis="y" styles={styles} updateStyles={updateStyles} />
     </Panel>
   );
 }

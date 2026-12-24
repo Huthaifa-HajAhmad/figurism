@@ -54,10 +54,10 @@ function LollipopMarks({ styles, updateStyles }: StyleControlsProps) {
   return (
     <>
       <SliderField
-        label="Lollipop Head Radius"
+        label="Lollipop Head Size"
         min={3}
         max={10}
-        value={styles.pointRadius || 5}
+        value={styles.pointRadius || 4}
         onChange={(pointRadius) => updateStyles({ pointRadius })}
       />
       <LineWidthField label="Pin Thickness" max={4} styles={styles} updateStyles={updateStyles} />
@@ -146,7 +146,7 @@ function GeneralMarks({ chartType, styles, updateStyles }: StyleControlsProps) {
       )}
       {(hasFeaturePoints(chartType) || chartType === 'violin-plot') && (
         <SliderField
-          label="Point Opacity (Alpha)"
+          label={chartType === 'violin-plot' ? 'Opacity' : 'Point Opacity (Alpha)'}
           unit="%"
           min={20}
           max={100}
@@ -190,11 +190,15 @@ export function MarksTab(props: StyleControlsProps) {
     <div className="space-y-5">
       <section className="space-y-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Color Palette</span>
-        <PalettePicker
-          {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
-          selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
-          onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
-        />
+        {isLollipop(props.chartType) ? (
+          <p className="text-xs text-gray-600">The colors show the kind of mutation, so they stay the same in every figure.</p>
+        ) : (
+          <PalettePicker
+            {...(isHeatmap(props.chartType) && { palettes: scalePalettes(props.styles) })}
+            selectedId={isHeatmap(props.chartType) ? scalePalette(props.styles).id : props.styles.paletteId}
+            onSelect={(paletteId, colors) => props.updateStyles({ paletteId, colors })}
+          />
+        )}
       </section>
       <section className="space-y-4 pt-3 border-t border-gray-100">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 block">Geometry Refinement</span>

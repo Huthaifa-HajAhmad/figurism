@@ -1,10 +1,10 @@
 import React from 'react';
-import { isHeatmap, isLollipop, isPedigree } from '../chart-kind';
+import { isForest, isHeatmap, isLollipop, isPedigree, isRadar } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { CompactSliderField } from '../fields/SliderFields';
 import { TextField } from '../fields/TextField';
-import { XAxisPanel, YAxisPanel } from './AxisPanels';
+import { TickFields, XAxisPanel, YAxisPanel } from './AxisPanels';
 import type { StyleControlsProps } from './types';
 
 type AxisControlsProps = Omit<StyleControlsProps, 'chartType'>;
@@ -79,10 +79,36 @@ function LollipopAxis({ styles, updateStyles }: AxisControlsProps) {
   );
 }
 
+/** A radar chart has an axis for each metric, so there are no titles for x and y. */
+function RadarAxes(controls: AxisControlsProps) {
+  return (
+    <Panel>
+      <PanelHeader title="Metrics & Scale" note="Radar" />
+      <TickFields axis="x" name="Metric Name" {...controls} />
+      <TickFields axis="y" name="Scale Number" {...controls} />
+    </Panel>
+  );
+}
+
+/** The y axis of a forest plot is the list of studies. */
+function ForestAxes(controls: AxisControlsProps) {
+  return (
+    <>
+      <XAxisPanel {...controls} />
+      <Panel>
+        <PanelHeader title="Studies" note="Vertical" />
+        <TickFields axis="y" name="Study Text" {...controls} />
+      </Panel>
+    </>
+  );
+}
+
 function AxisControls({ chartType, ...controls }: StyleControlsProps) {
   if (isPedigree(chartType)) return <PedigreeStructure {...controls} />;
   if (isHeatmap(chartType)) return <HeatmapLabels {...controls} />;
   if (isLollipop(chartType)) return <LollipopAxis {...controls} />;
+  if (isRadar(chartType)) return <RadarAxes {...controls} />;
+  if (isForest(chartType)) return <ForestAxes {...controls} />;
   return (
     <>
       <XAxisPanel {...controls} />

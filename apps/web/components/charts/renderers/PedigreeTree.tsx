@@ -111,14 +111,23 @@ export function PedigreeTree({
     };
   }, [data, config, annotations]);
 
+  // The people lose these texts before the layout, so that no empty space stays below them.
+  const shownData = useMemo(
+    () => styles?.showPhenotypes === false
+      ? { ...canvasData, nodes: canvasData.nodes.map((node) => ({ ...node, age: "", dob: undefined, condition: undefined })) }
+      : canvasData,
+    [canvasData, styles?.showPhenotypes]
+  );
+
   return (
     <div className="w-full h-full flex items-center justify-center overflow-visible">
       <PedigreeCanvas
-        canvasData={canvasData}
+        canvasData={shownData}
         config={{
           edgeWidthNormal: styles?.lineWidth || 1.75,
           nodeStrokeColor: styles?.colors?.[0] || "#111827",
           edgeColor: styles?.colors?.[0] || "#111827",
+          ...(styles?.showGenotypes === false && { showGenotypes: false }),
         }}
         styles={styles}
         title={config?.title || styles?.title}

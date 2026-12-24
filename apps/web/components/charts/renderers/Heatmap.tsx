@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import { clusterMatrix, readMatrix, type Matrix } from "@/lib/charts/matrix";
 import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
+import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawMessage, drawTitles, drawXAxis, drawYAxis, textWidth, xAxisHeight, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -14,6 +15,7 @@ import { createColorScale, drawColorLegend, drawTree, MISSING_COLOR } from "./he
 const TREE_SIZE = 40;
 /** Names on rows or columns that are closer together than this cover each other. */
 const SMALLEST_STEP = 7;
+const NAME_SIZE = 11;
 
 type Bands = d3.ScaleBand<string>;
 
@@ -39,16 +41,17 @@ function drawNames(frame: Frame, x: Bands, y: Bands, titles: { row: string; col:
     return {
       axis: create(scale).tickSize(0).tickValues(isHidden ? [] : names),
       title: isHidden ? `${title} (${names.length})` : title,
-      fontSize: Math.min(11, scale.step()),
+      /** The size that the user wants, unless the names would then cover each other. */
+      fontSize: (wanted = NAME_SIZE) => Math.min(wanted, scale.step()),
     };
   };
   const across = axis(x, d3.axisBottom, titles.col);
   const down = axis(y, d3.axisLeft, titles.row);
-  drawXAxis(frame, across.axis, across.title, { ...styles, xTickFontSize: Math.min(styles?.xTickFontSize ?? 11, across.fontSize) }, -45);
-  drawYAxis(frame, down.axis, down.title, { ...styles, yTickFontSize: Math.min(styles?.yTickFontSize ?? 11, down.fontSize) });
+  drawXAxis(frame, across.axis, across.title, { ...styles, xTickFontSize: across.fontSize(styles?.xTickFontSize) }, -45);
+  drawYAxis(frame, down.axis, down.title, { ...styles, yTickFontSize: down.fontSize(styles?.yTickFontSize) });
 }
 
-const draw: DrawChart = (svg, { data, config, styles }, size) => {
+const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const rowKey = pickColumn(data, mappings?.row, ["row", "gene"]);
   const colKey = pickColumn(data, mappings?.col, ["col", "sample"]);
@@ -64,9 +67,9 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   const colTreeHeight = colTree ? TREE_SIZE : 0;
   const frame = createFrame(svg, size, styles, {
     top: (styles?.marginTop ?? 45) + colTreeHeight,
-    left: textWidth(rows) + 32,
+    left: textWidth(rows, styles?.yTickFontSize ?? NAME_SIZE) + 32,
     right: 80 + rowTreeWidth,
-    bottom: xAxisHeight(cols, -45),
+    bottom: xAxisHeight(cols, -45, styles?.xTickFontSize ?? NAME_SIZE),
     notes: [matrix.note],
   });
   const { g, innerWidth, innerHeight } = frame;
@@ -82,6 +85,7 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   drawTree(g, "row-tree", rowTree, (along, away) => [innerWidth + 2 + away * (TREE_SIZE - 6), along * treeHeight]);
   const hasMissing = numbers.length < rows.length * cols.length;
   drawColorLegend(frame, scale, innerWidth + rowTreeWidth + 18, matrix.isAveraged ? `Mean ${valueKey}` : valueKey, hasMissing);
+  renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);
 };
 

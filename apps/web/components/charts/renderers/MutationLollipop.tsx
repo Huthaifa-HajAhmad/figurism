@@ -8,7 +8,7 @@ import { readMeasurement } from "@/lib/charts/limits";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, legendWidth, type Frame,
+  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, legendWidth, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -105,8 +105,11 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const maxCount = d3.max(variants, (v) => v.count)!;
   const proteinMiddle = innerHeight - PROTEIN_HEIGHT;
   const x = d3.scaleLinear().domain([1, d3.max(variants, (v) => v.pos)! * 1.05]).range([0, innerWidth]);
-  const y = d3.scaleLinear().domain([0, maxCount * 1.2]).range([proteinMiddle - PROTEIN_HEIGHT / 2, 0]);
-  const radius = d3.scaleSqrt().domain([0, maxCount]).range([3, 9.5]);
+  const limit = (styles?.showThresholds && styles.thresholdY) || 0;
+  const y = d3.scaleLinear().domain([0, Math.max(maxCount * 1.2, limit * 1.05)]).range([proteinMiddle - PROTEIN_HEIGHT / 2, 0]);
+  // The size of a head shows the count. The setting makes all heads larger or smaller together.
+  const headSize = styles?.pointRadius || 4;
+  const radius = d3.scaleSqrt().domain([0, maxCount]).range([headSize * 0.75, headSize * 2.375]);
 
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x).ticks(8), "Amino acid position", styles);
@@ -119,7 +122,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("x1", cx).attr("x2", cx)
       .attr("y1", y(0)).attr("y2", cy)
       .attr("stroke", "#6B7280")
-      .attr("stroke-width", 1.5);
+      .attr("stroke-width", styles?.lineWidth || 2);
     g.append("circle")
       .attr("class", "lollipop-head")
       .attr("cx", cx)
@@ -142,6 +145,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     }
   }
 
+  drawUserLimits(frame, styles, { y });
   drawLegend(frame, types.map((type) => ({ label: type, color: colorOf(type) })), styles);
   renderAnnotations(g, annotations, {
     xScale: x, yScale: y, innerWidth, innerHeight, data: variants, xKey: "pos", yKey: "count", labelKey: "name",
