@@ -21,13 +21,15 @@ const PATTERNS: [PiiType, RegExp][] = [
   ['FREE_TEXT', /^(?=(?:\S+\s+){5})[\s\S]{40,}$/],
 ];
 
+/** The texts that a family tree shows next to and inside its symbols. */
+export const textsOfDrawing = (drawing: CanvasData | undefined): string[] => [
+  ...(drawing?.annotations ?? []).map((annotation) => annotation.text),
+  ...(drawing?.nodes ?? []).map((node) => node.insideText),
+].map((text) => String(text ?? ''));
+
 /** Looks for personal data in the texts that a family tree shows next to and inside its symbols. */
 export function scanDrawing(drawing: CanvasData | undefined): PiiMatch[] {
-  if (!drawing) return [];
-  const texts = [
-    ...(drawing.annotations ?? []).map((annotation) => annotation.text),
-    ...drawing.nodes.map((node) => node.insideText),
-  ].map((text) => String(text ?? ''));
+  const texts = textsOfDrawing(drawing);
 
   // The user decides about the drawing as a whole, so one finding is enough.
   const found = PATTERNS.find(([, pattern]) => texts.some((text) => pattern.test(text)));

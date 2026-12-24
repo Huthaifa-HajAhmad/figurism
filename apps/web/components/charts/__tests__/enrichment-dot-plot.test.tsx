@@ -133,6 +133,11 @@ describe('long names', () => {
 });
 
 describe('a p-value of 0', () => {
+  it('is not mixed up with a very small one', () => {
+    const { notes } = draw([{ ...PATHWAYS[0], padj: 1e-315 }, PATHWAYS[1]]);
+    expect(notes).toEqual([]);
+  });
+
   it('gets the color of the smallest real p-value, and the figure says so', () => {
     const { dots, notes } = draw([{ ...PATHWAYS[0], padj: 0 }, { ...PATHWAYS[1], padj: 0.001 }, PATHWAYS[2]]);
     expect(dots[0].getAttribute('fill')).toBe(dots[1].getAttribute('fill'));

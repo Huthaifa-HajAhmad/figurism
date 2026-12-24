@@ -78,7 +78,8 @@ export function completeMappings(
   const kept = Object.fromEntries(allSlots(template)
     .filter((slot) => isValid(chosen[slot.name]))
     .map((slot) => [slot.name, chosen[slot.name]]));
-  return { ...followChoice(template, suggestMappings(template, columns), kept), ...kept };
+  const free = columns.filter(({ name }) => !Object.values(kept).includes(name));
+  return { ...followChoice(template, suggestMappings(template, free), kept), ...kept };
 }
 
 /** Suggests a column for each role of a template. */

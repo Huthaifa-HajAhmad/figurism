@@ -26,6 +26,13 @@ export function describeLimits(rows: Row[], columns: string[], fate: 'drawn' | '
   return count === 1 ? `1 value (${example}) is drawn at its limit` : `${count} values such as ${example} are drawn at their limits`;
 }
 
+/** Programs write 0 for p-values that are too small for them. On a logarithmic axis, 0 has no place of its own (see negativeLog10). */
+export function describeZeroPValues(rows: Row[], column: string): string {
+  const count = rows.filter((row) => readNumber(row[column]) === 0).length;
+  if (count === 0) return '';
+  return `${count === 1 ? '1 value' : `${count} values`} of 0 in "${column}" ${count === 1 ? 'is' : 'are'} drawn at ${Number.MIN_VALUE}, the smallest number of a computer`;
+}
+
 /**
  * The notes of a chart that calculates with its values, such as a mean or a box. Every row that is left out has one
  * reason: no usable value, only a limit, or no name. Merged cells in Excel often cause missing names.

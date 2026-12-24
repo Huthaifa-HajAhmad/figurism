@@ -27,6 +27,7 @@ describe('completeMappings', () => {
     ['Holm', ['pvalue', 'holm'], 'holm'],
     ['Benjamini-Hochberg', ['pvalue', 'BH'], 'BH'],
     ['corrected', ['pvalue', 'p_corrected'], 'p_corrected'],
+    ['a quality score', ['pvalue', 'q_score'], 'pvalue'],
     ['another adjusted value', ['pvalue', 'adjusted_mean'], 'pvalue'],
   ])('prefers the p-value that is corrected for many tests: %s', (_tool, names, expected) => {
     const table = ['log2FoldChange', ...names].map((name) => ({ name, inferredType: 'numerical' as const }));
@@ -39,6 +40,11 @@ describe('completeMappings', () => {
 
   it('keeps the choice of the user', () => {
     expect(completeMappings(volcano, columns, { y: 'log2FoldChange' }).y).toBe('log2FoldChange');
+  });
+
+  it('does not suggest a column that the user chose for another role', () => {
+    const table = ['a', 'b'].map((name) => ({ name, inferredType: 'numerical' as const }));
+    expect(completeMappings(TemplateRegistry.getById('scatter-plot')!, table, { y: 'a' })).toMatchObject({ x: 'b', y: 'a' });
   });
 
   it('keeps an optional role empty when the user emptied it', () => {

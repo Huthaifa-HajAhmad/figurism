@@ -63,7 +63,7 @@ function readCell(cell: string, decimal: DecimalSign, areGroupsClear: boolean): 
   if (Number.isNaN(number)) return text; // A limit such as "<0.001".
   if (!Number.isFinite(number)) return cell; // Too large for a computer, such as 1e400.
   // Computers store whole numbers exactly only up to a limit. A longer identifier would lose its last digits.
-  return /^-?\d+$/.test(text) && !Number.isSafeInteger(number) ? cell : number;
+  return /^-?\d+(\.0*)?$/.test(text) && !Number.isSafeInteger(number) ? cell : number;
 }
 
 /**

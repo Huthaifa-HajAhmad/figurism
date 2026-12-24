@@ -74,7 +74,7 @@ const keptColumns = ({ headers }: ParsedData, selected: number[]) => [...headers
 
 /** The name of the group column stays free of the other names. */
 const stemColumn = (data: ParsedData, { selected, nameColumn, valueColumn }: Reshape) =>
-  freeName('group', [...keptColumns(data, selected).map((i) => data.headers[i]), nameColumn, valueColumn]);
+  freeName('group', [...keptColumns(data, selected).map((i) => data.headers[i]), nameColumn.trim(), valueColumn.trim()]);
 
 /** The first suggestion, which the user can change. */
 export function startReshape(data: ParsedData): Reshape {
@@ -119,7 +119,7 @@ export function toLongTable(data: ParsedData, reshape: Reshape): ParsedData {
       const name = data.headers[column];
       return [...kept.map((i) => row[i]), name, ...(hasStems ? [stemOf(name)] : []), row[column]];
     }));
-  const headers = [...kept.map((i) => data.headers[i]), nameColumn, ...(hasStems ? [stemColumn(data, reshape)] : []), valueColumn];
+  const headers = [...kept.map((i) => data.headers[i]), nameColumn.trim(), ...(hasStems ? [stemColumn(data, reshape)] : []), valueColumn.trim()];
   return {
     ...data, headers, rows, rowCount: rows.length, columns: inferColumnTypes(headers, rows),
     // The old column names are values now, so the new columns are checked for personal data too.

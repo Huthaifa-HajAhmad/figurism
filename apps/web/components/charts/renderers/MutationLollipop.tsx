@@ -142,7 +142,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const typeKey = pickColumn(data, mappings?.mutation_type, ["mutation_type", "type"]);
   if (!posKey || !countKey) return drawMessage(svg, size, "Choose the columns for position and count.");
 
-  const rows = data.filter((row) => readNumber(row[posKey]) !== null && readMeasurement(row[countKey]));
+  const rows = data.filter((row) => readNumber(row[posKey]) !== null && (readMeasurement(row[countKey])?.value ?? -1) >= 0);
   const variants = rows.map((row): Variant => {
     const text = (key?: string) => (key && readLabel(row[key])) || "";
     return {
@@ -169,7 +169,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   });
   const { g, innerWidth, innerHeight } = frame;
 
-  const maxCount = d3.max(variants, (v) => v.count)!;
+  // Without any count above 0, the axis still needs a length.
+  const maxCount = d3.max(variants, (v) => v.count) || 1;
   const proteinMiddle = innerHeight - PROTEIN_HEIGHT;
   const x = d3.scaleLinear().domain([1, protein.end]).range([0, innerWidth]);
   const limit = (styles?.showThresholds && styles.thresholdY) || 0;

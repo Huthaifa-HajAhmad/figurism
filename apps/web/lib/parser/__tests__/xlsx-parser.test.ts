@@ -141,3 +141,18 @@ describe('readWorkbook', () => {
     await expect(readWorkbook(makeXlsx({ Empty: [] }))).rejects.toThrow(/no data/i);
   });
 });
+
+it('warns about dates without a year in formats that the user made, and in column names', async () => {
+  const short = (serial: number) => ({ serial, format: 'ownDayMonth' as const });
+  const full = (serial: number) => ({ serial, format: 'ownDate' as const });
+  const [genes] = await readWorkbook(makeXlsx({ S: [['gene', short(45537)], [short(45537), 1], [short(45352), 2]] }));
+  expect(messages(genes)).toMatch(/"gene".*A2, A3.*date/);
+  expect(messages(genes)).toMatch(/column names.*B1.*date/i);
+  const [visits] = await readWorkbook(makeXlsx({ S: [['visit', 'x'], [full(45537), 1], [full(45352), 2]] }));
+  expect(visits.parseErrors).toEqual([]);
+});
+
+it('reports a text formula without a stored result, but not one whose result is an empty text', async () => {
+  const [table] = await readWorkbook(makeXlsx({ S: [['a', 'b'], [{ formula: 'X1', isText: true }, 1], [{ formula: 'X2', isText: true, isEmptyText: true }, 2]] }));
+  expect(messages(table)).toMatch(/no result: 1 \(A2\)/);
+});

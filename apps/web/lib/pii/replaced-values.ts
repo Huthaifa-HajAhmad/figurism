@@ -5,7 +5,7 @@ import { cellToText } from './detector';
 export type ReplacedValues = Map<string, string | null>;
 
 /** An annotation holds the text that the page shows, and that differs from the table for a date. */
-const textsOf = (cell: unknown) => (cell instanceof Date ? [cellToText(cell), String(cell)] : [cellToText(cell)]);
+const textsOf = (cell: unknown) => (cell instanceof Date ? [cellToText(cell), cellToText(cell).slice(0, 10), String(cell)] : [cellToText(cell)]);
 
 /** Compares a table before and after personal data was removed. Both have the same rows and columns. */
 export function findReplacedValues(before: unknown[][], after: unknown[][]): ReplacedValues {
@@ -30,9 +30,12 @@ export function findReplacedValues(before: unknown[][], after: unknown[][]): Rep
 const SHORTEST_PART = 3;
 
 function containsWord(text: string, part: string): RegExp | null {
-  if (!text.includes(part) || (part.length < SHORTEST_PART && text !== part)) return null;
-  const word = new RegExp(`(?<![\\p{L}\\p{N}])${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu');
-  return word.test(text) ? word : null;
+  // "Max" is a name and "max" is not. A full name or an e-mail address means the same person in all letters.
+  const isClear = /[\s@]/.test(part);
+  const isIn = isClear ? text.toLowerCase().includes(part.toLowerCase()) : text.includes(part);
+  if (!isIn || (part.length < SHORTEST_PART && text !== part)) return null;
+  const word = new RegExp(`(?<![\\p{L}\\p{N}])${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, isClear ? 'giu' : 'gu');
+  return text.search(word) >= 0 ? word : null;
 }
 
 /** The text without removed values, or null when a value has no replacement. */
@@ -72,4 +75,30 @@ export function replaceInStyles(styles: EditorStyles, replaced: ReplacedValues):
     return newName === null ? [] : [[newName, color]];
   });
   return { ...styles, nameOrder: nameOrder && Object.fromEntries(orders), ownColors: ownColors && Object.fromEntries(colors) };
+}
+
+/** The parts of a figure that can repeat a text of the table. */
+interface FigureTexts {
+  title: string;
+  annotations: FigureAnnotation[];
+  columnMappings: Record<string, string>;
+  styles: EditorStyles;
+}
+
+const TITLES = ['title', 'subtitle', 'xAxisTitle', 'yAxisTitle'] as const;
+
+/** Removes the values from everything in a figure that can repeat them. A title without a clear new text becomes empty. */
+export function removeFromFigure<Figure extends FigureTexts>(figure: Figure, replaced: ReplacedValues): Figure {
+  const { title, annotations, columnMappings, styles } = figure;
+  const clean = (text: string) => replaceInText(text, replaced) ?? '';
+  const titles = TITLES.filter((name) => styles[name]).map((name) => [name, clean(styles[name]!)]);
+  // The new name of a column is known, so the figure still finds it.
+  const mappings = Object.entries(columnMappings).map(([slot, column]) => [slot, replaced.has(column) ? replaced.get(column) ?? '' : column]);
+  return {
+    ...figure,
+    title: clean(title),
+    annotations: replaceInAnnotations(annotations, replaced),
+    columnMappings: Object.fromEntries(mappings),
+    styles: { ...replaceInStyles(styles, replaced), ...Object.fromEntries(titles), nameOffsets: removeNames(styles.nameOffsets ?? {}, replaced) },
+  };
 }

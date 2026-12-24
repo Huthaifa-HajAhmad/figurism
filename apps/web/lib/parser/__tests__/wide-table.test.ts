@@ -97,6 +97,11 @@ describe('toLongTable', () => {
     expect(countDroppedCells(spaces, startReshape(spaces))).toBe(1);
   });
 
+  it('writes the new names without spaces around them', () => {
+    const table = toLongTable(genes, { ...startReshape(genes), nameColumn: 'group ', hasStems: true });
+    expect(table.headers).toEqual(['gene', 'length', 'group', 'group_2', 'value']);
+  });
+
   it('shows the first rows that have a value', () => {
     const late = { ...groups, rows: [...Array(10).fill([null, null, null]), [1, 2, 3]] };
     expect(firstRows(late, startReshape(late), 2)).toEqual([['Control', 1], ['Drug A', 2]]);

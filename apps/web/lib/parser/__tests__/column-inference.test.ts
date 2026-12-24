@@ -107,3 +107,17 @@ describe('Column Inference', () => {
     expect(inferColumnTypes(['gene'], rows)[0].inferredType).toBe('genomic_id');
   });
 });
+
+it('does not count words for a missing value against a column of numbers', () => {
+  const typeOf = (values: unknown[]) => inferColumnTypes(['x'], values.map((value) => [value]))[0].inferredType;
+  expect(typeOf([2, 'NA', 5, 7, 'n/a'])).toBe('numerical');
+  expect(typeOf(['.', 'NA', 3])).toBe('numerical');
+  expect(typeOf(['NA', 'NA'])).not.toBe('numerical');
+  expect(typeOf([2, 'high', 5, 'low'])).not.toBe('numerical');
+});
+
+it('does not take gene names such as SEP-2 for dates', () => {
+  const [marker] = inferColumnTypes(['marker'], [['SEP-2'], ['MAR-1'], ['DEC 1'], ['OCT-4']]);
+  expect(marker.inferredType).not.toBe('date');
+  expect(inferColumnTypes(['seen'], [['3 Mar 2019'], ['Mar 2020']])[0].inferredType).toBe('date');
+});

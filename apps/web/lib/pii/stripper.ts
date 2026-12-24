@@ -1,5 +1,6 @@
 import { agesToday } from './birth-dates';
 import { cellToText } from './detector';
+import { COLUMN_NAMES, findPeople } from './person-names';
 import type { PiiMatch, StrippedData, ReplacementLog, ReplacementStrategy, PiiType } from './types';
 
 const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
@@ -15,8 +16,13 @@ const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
   FREE_TEXT: { piiType: 'FREE_TEXT', method: 'remove' },
 };
 
+const subjectId = (number: number) => `SUBJECT_${String(number).padStart(3, '0')}`;
+
 /** Keeps the four-digit year of a date in any order, such as 2024-02-28 or 28/02/2024. */
 function keepYear(dateStr: string): number | 'REDACTED' {
+  // A text with more digits than a date and a time have other numbers, such as a phone number.
+  const [day] = dateStr.split(/[T ]\d\d:/);
+  if (day.replace(/\D/g, '').length > 8) return 'REDACTED';
   const year = dateStr.match(/(?<!\d)(?:19|20)\d\d(?!\d)/)?.[0];
   return year ? Number(year) : 'REDACTED';
 }
@@ -43,7 +49,11 @@ export function stripPii(
   const columnsRemoved: string[] = [];
   const columnsReplaced: string[] = [];
 
-  for (const match of matches) {
+  if (matches.some(({ columnIndex }) => columnIndex === COLUMN_NAMES)) {
+    findPeople(headers).forEach((name, i) => { newHeaders[headers.indexOf(name)] = subjectId(i + 1); });
+  }
+
+  for (const match of matches.filter(({ columnIndex }) => columnIndex !== COLUMN_NAMES)) {
     const colIdx = match.columnIndex;
     const strategy = DEFAULT_STRATEGIES[match.piiType];
     let affectedRows = 0;

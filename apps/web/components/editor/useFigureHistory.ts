@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
-import { removeNames, replaceInAnnotations, replaceInStyles, type ReplacedValues } from '@/lib/pii/replaced-values';
+import { removeFromFigure, type ReplacedValues } from '@/lib/pii/replaced-values';
 import { useTemplateStore } from '@/stores/template-store';
 import { isWide } from './chart-kind';
 import { DEFAULT_STYLES } from './default-styles';
@@ -47,12 +47,8 @@ export function useFigureHistory() {
     change,
     /** Replaces the figure, for example with a saved one. The steps before it belong to another figure. */
     replace: useCallback((figure: Figure) => setHistory(startHistory(figure)), []),
-    /** Annotations, the settings of groups and the places of names repeat values of the table. Values that were removed there must not stay in any step of the figure. */
-    removeValues: useCallback((replaced: ReplacedValues) => setHistory((current) => changeAllSteps(current, (figure) => ({
-      ...figure,
-      annotations: replaceInAnnotations(figure.annotations, replaced),
-      styles: { ...replaceInStyles(figure.styles, replaced), nameOffsets: removeNames(figure.styles.nameOffsets ?? {}, replaced) },
-    }))), []),
+    /** Values that were removed from the table must not stay in any step of the figure. */
+    removeValues: useCallback((replaced: ReplacedValues) => setHistory((current) => changeAllSteps(current, (figure) => removeFromFigure(figure, replaced))), []),
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
     canUndo: history.past.length > 0,

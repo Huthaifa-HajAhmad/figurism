@@ -3,6 +3,8 @@ import {
   ANNOUNCES_DATE,
   COLUMN_NAME_PATTERNS,
   EXCEL_DATE,
+  HOLDS_DESCRIPTIONS,
+  IS_ABOUT_GENES,
   IS_NAME_COLUMN,
   LOOSE_DATE,
   MAY_HOLD_PERSON_NAMES,
@@ -11,7 +13,7 @@ import {
   PERSON_NAME,
   VALUE_PATTERNS,
 } from './patterns';
-import { holdsPersonNames, isTableAboutPeople } from './person-names';
+import { COLUMN_NAMES, findPeople, holdsManyPeople, holdsPersonNames, isTableAboutPeople } from './person-names';
 
 const RECOMMENDATION_MAP: Record<PiiType, PiiMatch['recommendation']> = {
   NAME: 'replace',
@@ -53,33 +55,63 @@ function patternsFor(columnName: string): [PiiType, RegExp][] {
 
 const ANY_TEXT = /\S/;
 
-function scanColumn(header: string, columnIndex: number, rows: unknown[][], isAboutPeople: boolean): PiiMatch | null {
-  const name = splitColumnName(header);
-  const typeFromName = COLUMN_NAME_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0];
+type Pattern = [PiiType, RegExp];
 
-  let candidates = patternsFor(name);
+/** What the whole table is about. The same words mean different things in a list of patients and in a list of pathways. */
+interface TableTopic {
+  isAboutPeople: boolean;
+  isAboutGenes: boolean;
+}
+
+function typeOfName(name: string, { isAboutPeople }: TableTopic): PiiType | undefined {
+  if (isAboutPeople && /^description$/i.test(name)) return 'FREE_TEXT';
+  return COLUMN_NAME_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0];
+}
+
+/** True when the cells of a column are people, whatever their letters look like. */
+function areCellsPeople(name: string, texts: string[], { isAboutPeople }: TableTopic): boolean {
+  if (IS_NAME_COLUMN.test(name)) return holdsPersonNames(texts, isAboutPeople && /^names?$/i.test(name));
+  // A sample often has the name of its patient.
+  return (/^sample$/i.test(name) || !NAMES_SOMETHING_ELSE.test(name)) && holdsManyPeople(texts);
+}
+
+/** The patterns to try in the cells of a column. */
+function candidatesFor(name: string, typeFromName: PiiType | undefined, texts: string[], topic: TableTopic): Pattern[] {
   if (typeFromName) {
     // The name already decided the type. Values can only confirm it.
     const valueType = typeFromName === 'DATE_OF_BIRTH' ? 'DATE' : typeFromName;
-    candidates = [...VALUE_PATTERNS, ['NAME', PERSON_NAME] as [PiiType, RegExp]].filter(([type]) => type === valueType);
+    return [...VALUE_PATTERNS, ['NAME', PERSON_NAME] as Pattern].filter(([type]) => type === valueType);
   }
+  if (areCellsPeople(name, texts, topic)) return [['NAME', ANY_TEXT]];
+  const describesGenes = topic.isAboutGenes && !topic.isAboutPeople && HOLDS_DESCRIPTIONS.test(name);
+  return patternsFor(name).filter(([type]) => type !== 'FREE_TEXT' || !describesGenes);
+}
 
-  if (!typeFromName && IS_NAME_COLUMN.test(name)) {
-    const texts = rows.map((row) => cellToText(row[columnIndex])).filter(Boolean);
-    if (holdsPersonNames(texts, isAboutPeople && /^names?$/i.test(name))) candidates = [['NAME', ANY_TEXT]];
-  }
+/** Such values must be removed completely. A year or a number would not be enough. */
+const mustGo = (type: PiiType) => RECOMMENDATION_MAP[type] !== 'replace';
 
-  let typeFromValues: PiiType | undefined;
-  const sampleMatches = new Set<string>();
-  for (const row of rows) {
-    if (candidates.length === 0 || sampleMatches.size === MAX_SAMPLES) break;
-    const text = cellToText(row[columnIndex]);
-    const hit = text && candidates.find(([, pattern]) => pattern.test(text));
-    if (!hit) continue;
-    typeFromValues ??= hit[0];
-    candidates = [hit];
-    sampleMatches.add(text);
+/** Finds the kind of personal data in the cells. When a column holds several kinds, the one that must be removed counts. */
+function scanCells(texts: string[], candidates: Pattern[]): { type?: PiiType; samples: string[] } {
+  const found = new Map<PiiType, Set<string>>();
+  let open = candidates;
+  for (const text of texts) {
+    if (open.length === 0) break;
+    const type = open.find(([, pattern]) => pattern.test(text))?.[0];
+    if (!type) continue;
+    const samples = (found.get(type) ?? new Set()).add(text);
+    found.set(type, samples);
+    if (samples.size === MAX_SAMPLES) open = mustGo(type) ? [] : open.filter(([other]) => mustGo(other));
   }
+  const types = [...found.keys()];
+  const type = types.find(mustGo) ?? types[0];
+  return { type, samples: type ? [...found.get(type)!] : [] };
+}
+
+function scanColumn(header: string, columnIndex: number, rows: unknown[][], topic: TableTopic): PiiMatch | null {
+  const name = splitColumnName(header);
+  const typeFromName = typeOfName(name, topic);
+  const texts = rows.map((row) => cellToText(row[columnIndex])).filter(Boolean);
+  const { type: typeFromValues, samples } = scanCells(texts, candidatesFor(name, typeFromName, texts, topic));
 
   const piiType = typeFromName ?? typeFromValues;
   if (!piiType) return null;
@@ -90,9 +122,18 @@ function scanColumn(header: string, columnIndex: number, rows: unknown[][], isAb
     piiType,
     confidence: foundBothWays ? 0.95 : typeFromName ? 0.8 : 0.7,
     detectionMethod: foundBothWays ? 'both' : typeFromName ? 'column_name' : 'value_pattern',
-    sampleMatches: [...sampleMatches],
+    sampleMatches: samples,
     recommendation: RECOMMENDATION_MAP[piiType],
   };
+}
+
+function scanColumnNames(headers: string[]): PiiMatch[] {
+  const people = findPeople(headers);
+  if (people.length === 0) return [];
+  return [{
+    columnIndex: COLUMN_NAMES, columnName: 'Names of the columns', piiType: 'NAME', confidence: 0.7,
+    detectionMethod: 'column_name', sampleMatches: people.slice(0, MAX_SAMPLES), recommendation: 'replace',
+  }];
 }
 
 /**
@@ -101,8 +142,9 @@ function scanColumn(header: string, columnIndex: number, rows: unknown[][], isAb
  */
 export function detectPii(headers: string[], rows: unknown[][]): PiiScanResult {
   const startTime = performance.now();
-  const isAboutPeople = isTableAboutPeople(headers.map(splitColumnName));
-  const matches = headers.flatMap((header, index) => scanColumn(header, index, rows, isAboutPeople) ?? []);
+  const names = headers.map(splitColumnName);
+  const topic = { isAboutPeople: isTableAboutPeople(names), isAboutGenes: names.some((name) => IS_ABOUT_GENES.test(name)) };
+  const matches = [...scanColumnNames(headers), ...headers.flatMap((header, index) => scanColumn(header, index, rows, topic) ?? [])];
 
   return {
     hasPii: matches.length > 0,

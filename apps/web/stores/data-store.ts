@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { ParsedData, ColumnType } from '@/lib/parser/types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { detectPii } from '@/lib/pii/detector';
-import { DRAWING_TEXT, scanDrawing } from '@/lib/pii/drawing';
+import { DRAWING_TEXT, scanDrawing, textsOfDrawing } from '@/lib/pii/drawing';
 import { findReplacedValues, type ReplacedValues } from '@/lib/pii/replaced-values';
 import { PiiMatch, PiiScanResult } from '@/lib/pii/types';
 import { stripPii } from '@/lib/pii/stripper';
@@ -98,11 +98,13 @@ export const useDataStore = create<DataState>((set, get) => ({
       ...changeTable(state, {
         headers,
         rows,
-        columns: parsedData.columns.map((column, i) => (strippedColumns.has(i) ? newProfiles[i] : column)),
+        columns: parsedData.columns.map((column, i) => (strippedColumns.has(i) ? newProfiles[i] : { ...column, name: headers[i] })),
         // The original drawing of a pedigree file repeats names and birth dates.
         // Without it, the pedigree is drawn again from the stripped table.
         canvasData: matches.length > 0 ? undefined : parsedData.canvasData,
         isPersonalDataReviewed: true,
+        // A message about a stripped column can show one of its values.
+        parseErrors: parsedData.parseErrors.filter(({ message }) => !matches.some(({ columnName }) => message.startsWith(`Column "${columnName}"`))),
         // The original text and the original table still hold the values that were stripped.
         reading: undefined,
         original: undefined,
@@ -110,7 +112,12 @@ export const useDataStore = create<DataState>((set, get) => ({
       isPiiStripped: matches.length === piiScanResult.matches.length,
       piiScanResult: null,
     }));
-    return findReplacedValues(parsedData.rows, rows);
+    const replaced = findReplacedValues([parsedData.headers, ...parsedData.rows], [headers, ...rows]);
+    if (strippedColumns.has(DRAWING_TEXT)) {
+      const remaining = new Set(rows.flat().map(String));
+      textsOfDrawing(parsedData.canvasData).filter((text) => text && !remaining.has(text) && !replaced.has(text)).forEach((text) => replaced.set(text, null));
+    }
+    return replaced;
   },
   resetData: () => set({
     parsedData: null,

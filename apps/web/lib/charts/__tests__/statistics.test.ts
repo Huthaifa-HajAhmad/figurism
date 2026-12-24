@@ -69,6 +69,11 @@ describe('chiSquareTail', () => {
   });
 });
 
+it.each([[1e-6, 1, 0.999202115572], [1e-6, 3, 0.999999999734], [0, 3, 1]])('chiSquareTail(%d, %d) is exact for tiny values, as in R', (value, degrees, expected) => {
+  expect(chiSquareTail(value, degrees)).toBeCloseTo(expected, 9);
+  expect(chiSquareTail(value, degrees)).toBeLessThanOrEqual(1);
+});
+
 describe('logRankTest', () => {
   it('matches the published result for the leukaemia study', () => {
     // Textbooks and the R function survdiff give 16.79. SciPy and statsmodels give the same p-value.
@@ -100,6 +105,10 @@ describe('parseEvents', () => {
     [[true, false], [true, false]],
     [['Died', 'alive', 'censored', 'Dead'], [true, false, false, true]],
     [['1:DECEASED', '0:LIVING'], [true, false]],
+    // The word is clear, and the number can have another coding.
+    [['1:ALIVE', '2:DECEASED'], [false, true]],
+    [['1:LIVING', '0:DECEASED'], [false, true]],
+    [['1:Recurred', '0:DiseaseFree', '2:Unknown'], [true, false, null]],
     [['yes', 'no', '', null, 'unclear'], [true, false, null, null, null]],
   ])('reads %j', (values, expected) => {
     expect(parseEvents(values)).toEqual(expected);
@@ -115,6 +124,9 @@ describe('parseEvents', () => {
     expect(parseEvents([1, 2, 4])).toEqual([null, null, null]);
     expect(parseEvents([-1, 1, 2])).toEqual([null, null, null]);
     expect(parseEvents([1, 2, 2.5])).toEqual([null, null, null]);
+    // Words beside the 2: it is not the coding of "survival".
+    expect(parseEvents(['yes', 'no', '2'])).toEqual([null, null, null]);
+    expect(parseEvents([1, 2, 'NA'])).toEqual([false, true, null]);
     // 9 often stands for a missing answer.
     expect(parseEvents([1, 2, 9])).toEqual([false, true, null]);
   });

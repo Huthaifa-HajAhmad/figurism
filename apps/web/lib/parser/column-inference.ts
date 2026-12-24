@@ -22,13 +22,18 @@ const BOOLEAN_VALUES = new Set([
 const NUMERIC_DATE = /^(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/;
 const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
 
+/** Genes such as SEP-2 and MAR-1 look like a month with a day. */
+const GENE_LIKE_MONTH = /^[A-Z]{3,}[- ]?\d{1,2}$/;
+/** Words for a missing value. They say nothing about the kind of a column. */
+const MISSING_VALUE = /^(n\/?a|#n\/a|nan|null|\.|-)$/i;
+
 /**
  * Checks if a value looks like a date.
  * Date.parse alone is not enough: browsers read "Sample 1" as 1 January 2001.
  */
 export function isDateValue(value: unknown, text: string): boolean {
   if (value instanceof Date || NUMERIC_DATE.test(text)) return true;
-  return MONTH_NAME.test(text) && /\d/.test(text) && !isNaN(Date.parse(text));
+  return !GENE_LIKE_MONTH.test(text) && MONTH_NAME.test(text) && /\d/.test(text) && !isNaN(Date.parse(text));
 }
 
 /**
@@ -122,7 +127,8 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
     });
 
     // Ratios
-    const numRatio = numberCount / validCount;
+    const missingCount = nonNullValues.filter((value) => typeof value === 'string' && MISSING_VALUE.test(value.trim())).length;
+    const numRatio = numberCount / Math.max(1, validCount - missingCount);
     const boolRatio = booleanCount / validCount;
     const dateRatio = dateCount / validCount;
     const genomicRatio = genomicIdCount / validCount;

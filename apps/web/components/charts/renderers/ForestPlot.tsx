@@ -124,6 +124,18 @@ function drawStudies({ g, innerWidth }: Frame, studies: Study[], results: string
   });
 }
 
+/**
+ * For example "1.50 (1.10–2.00)". A row with small numbers gets more than two decimals, because a rounded
+ * "0.00 (0.00–0.01)" would show another result than the table.
+ */
+function writeResult({ effect, lower, upper }: Study): string {
+  const values = [...new Set([effect, lower, upper])];
+  const keepsValues = (texts: string[]) => new Set(texts).size === values.length && texts.every((text, i) => values[i] === 0 || Number(text) !== 0);
+  const decimals = d3.range(2, 7).find((count) => keepsValues(values.map((value) => value.toFixed(count))));
+  const write = (value: number) => (decimals === undefined ? String(value) : value.toFixed(decimals));
+  return `${write(effect)} (${write(lower)}–${write(upper)})`;
+}
+
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const studyKey = pickColumn(data, mappings?.study, ["study", "label"]);
@@ -151,7 +163,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     return;
   }
 
-  const results = studies.map((s) => `${s.effect.toFixed(2)} (${s.lower.toFixed(2)}–${s.upper.toFixed(2)})`);
+  const results = studies.map(writeResult);
   const side = sideText(studies.map((study) => study.name), results, size, styles?.yTickFontSize || 11);
   const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, {
     left: side.left, right: side.right,

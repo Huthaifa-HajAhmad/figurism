@@ -60,12 +60,12 @@ function keepTop(pathways: Pathway[], most: number, column: string | undefined, 
  * large that all other pathways got the same color.
  */
 function colorZeros(pathways: Pathway[], column: string): { pathways: Pathway[]; note: string } {
-  const zero = negativeLog10(0);
-  const count = pathways.filter(({ strength }) => strength === zero).length;
+  const isZero = ({ row }: Pathway) => readMeasurement(row[column])?.value === 0;
+  const count = pathways.filter(isZero).length;
   if (count === 0) return { pathways, note: '' };
-  const strongest = max(pathways.filter(({ strength }) => strength !== zero), ({ strength }) => strength!) ?? null;
+  const strongest = max(pathways.filter((pathway) => !isZero(pathway)), ({ strength }) => strength!) ?? null;
   return {
-    pathways: pathways.map((pathway) => (pathway.strength === zero || strongest === null ? { ...pathway, strength: strongest } : pathway)),
+    pathways: pathways.map((pathway) => (isZero(pathway) || strongest === null ? { ...pathway, strength: strongest } : pathway)),
     note: strongest === null
       ? `No color scale: every value in "${column}" is 0`
       : `${count === 1 ? '1 value' : `${count} values`} of 0 in "${column}" ${count === 1 ? 'has' : 'have'} the color of the smallest other value`,

@@ -1,7 +1,9 @@
 import Papa from 'papaparse';
-import type { ParsedData, ParseOptions, ParseError, ReadingChoice } from './types';
+import type { ParsedData, ParseOptions, ReadingChoice } from './types';
 import { findDecimalSign, findUnreadNumber, readColumn } from './cell-values';
 import { inferColumnTypes } from './column-inference';
+import { describeRenamed } from './column-names';
+import { parsePedText } from './ped-parser';
 import { parsePproData } from './ppro-parser';
 import { findEncoding, readBytes } from './text-encoding';
 
@@ -9,41 +11,6 @@ const LARGE_FILE_BYTES = 10 * 1024 * 1024;
 const LARGE_FILE_ROWS = 10_000;
 /** The browser loads at most this much of a file. */
 const MOST_BYTES = 100 * 1024 * 1024;
-
-const PED_HEADERS = ['familyId', 'individualId', 'paternalId', 'maternalId', 'sex', 'affected'];
-const PED_SEX: Record<string, string> = { '1': 'male', '2': 'female' };
-const PED_AFFECTED: Record<string, boolean> = { '1': false, '2': true };
-
-/**
- * Reads a PLINK pedigree file. It has no header row, and its first six columns are always the same:
- * family, person, father, mother, sex (1 = male, 2 = female) and phenotype (1 = healthy, 2 = affected).
- * "0" means that a parent is not in the file. Genotype columns after these six are ignored.
- */
-function parsePedText(text: string, fileName: string): ParsedData {
-  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '' && !line.startsWith('#'));
-  const parseErrors: ParseError[] = [];
-  const rows = lines.map((line, row): unknown[] => {
-    const cells = line.trim().split(/\s+/);
-    if (cells.length < 6) parseErrors.push({ row, message: `Expected 6 columns but found ${cells.length}` });
-    const [family, person, father, mother, sex, phenotype] = cells;
-    return [
-      family,
-      person,
-      father === '0' ? '' : father,
-      mother === '0' ? '' : mother,
-      PED_SEX[sex] ?? 'unknown',
-      PED_AFFECTED[phenotype] ?? null,
-    ];
-  });
-  return {
-    headers: PED_HEADERS,
-    rows,
-    rowCount: rows.length,
-    columns: inferColumnTypes(PED_HEADERS, rows),
-    fileName,
-    parseErrors,
-  };
-}
 
 /** Says which columns look like numbers but stayed text, because 1,234 can be a decimal number or a thousand. */
 function describeUnreadNumbers(headers: string[], columns: unknown[][]): string[] {
@@ -76,7 +43,7 @@ function parseTable(text: string, source: File | string, options: ParseOptions, 
     rows,
     rowCount: rows.length,
     columns: inferColumnTypes(headers, rows),
-    parseErrors: errors.map(({ row, message }) => ({ row: row ?? -1, message })),
+    parseErrors: [...describeRenamed(Object.keys(meta.renamedHeaders ?? {})), ...errors.map(({ row, message }) => ({ row: row ?? -1, message }))],
     reading: {
       source, decimal, encoding,
       chosen: { decimal: options.decimal, encoding: options.encoding },
@@ -86,26 +53,52 @@ function parseTable(text: string, source: File | string, options: ParseOptions, 
   return { parsed, isShortened: meta.truncated };
 }
 
+interface FileText {
+  text: string;
+  encoding: string;
+  /** True when the file is larger than the limit, so that its end is missing. */
+  isCut: boolean;
+}
+
+async function readText(file: File, chosenEncoding?: string): Promise<FileText> {
+  const isCut = file.size > MOST_BYTES;
+  const bytes = await readBytes(file, MOST_BYTES);
+  const encoding = chosenEncoding ?? findEncoding(bytes, isCut);
+  const text = new TextDecoder(encoding).decode(bytes);
+  // The last line of a cut file is not complete.
+  return { text: isCut ? text.slice(0, Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r'), 0)) : text, encoding, isCut };
+}
+
+/** Marks a table that has only the first rows of its file. */
+function markAsCut(table: ParsedData, limit: string): ParsedData {
+  const message = `The file is larger than ${limit}. Only the first ${table.rowCount.toLocaleString('en-US')} rows were read.`;
+  return { ...table, isCut: true, parseErrors: [{ row: -1, message }, ...table.parseErrors] };
+}
+
 /** Reads a text file. Of a very large file, only the first part is read, so that the browser stays fast. */
 async function parseTextFile(file: File, options: ParseOptions): Promise<ParsedData> {
   const isLarge = file.size > LARGE_FILE_BYTES && !options.maxRows;
-  const isCut = file.size > MOST_BYTES;
-  const bytes = await readBytes(file, MOST_BYTES);
-  const encoding = options.encoding ?? findEncoding(bytes, isCut);
-  const text = new TextDecoder(encoding).decode(bytes);
-  // The last line of a cut file is not complete.
-  const lines = isCut ? text.slice(0, Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r'), 0)) : text;
-
-  const { parsed, isShortened } = parseTable(lines, file, isLarge ? { ...options, maxRows: LARGE_FILE_ROWS } : options, encoding);
-  const hasMoreRows = isLarge && (isShortened || isCut);
-  if (hasMoreRows) {
-    parsed.parseErrors.unshift({
-      row: -1,
-      message: `The file is larger than 10 MB. Only the first ${parsed.rowCount.toLocaleString('en-US')} rows were read.`,
-    });
-  }
-  return { ...parsed, fileName: file.name, isCut: hasMoreRows };
+  const { text, encoding, isCut } = await readText(file, options.encoding);
+  const { parsed, isShortened } = parseTable(text, file, isLarge ? { ...options, maxRows: LARGE_FILE_ROWS } : options, encoding);
+  const table = { ...parsed, fileName: file.name, isCut: false };
+  return isLarge && (isShortened || isCut) ? markAsCut(table, '10 MB') : table;
 }
+
+async function parsePedFile(file: File): Promise<ParsedData> {
+  const { text, isCut } = await readText(file);
+  const table = parsePedText(text, file.name);
+  return isCut ? markAsCut(table, '100 MB') : table;
+}
+
+/** Reads a family tree of the program Pedigree PRO. Gives null for any other text. */
+function readFamilyTree(text: string, fileName?: string): ParsedData | null {
+  const { isPpro, headers, rows, canvasData } = parsePproData(text);
+  if (!isPpro) return null;
+  return { headers, rows, rowCount: rows.length, columns: inferColumnTypes(headers, rows), fileName, parseErrors: [], canvasData };
+}
+
+/** True for a text in the JSON format, which begins with a bracket. */
+const isJson = (text: string) => /^\s*[[{]/.test(text);
 
 /**
  * Parse a File object (useful for large files in the browser)
@@ -113,32 +106,13 @@ async function parseTextFile(file: File, options: ParseOptions): Promise<ParsedD
  * @param options Parsing options
  */
 export async function parseFile(file: File, options: ParseOptions = {}): Promise<ParsedData> {
-  // Check if file is a Pedigree PRO (.ppro) or JSON file
-  if (file.name.match(/\.(ppro|json)$/i)) {
-    try {
-      const text = await file.text();
-      const pproResult = parsePproData(text);
-      if (pproResult.isPpro) {
-        const columns = inferColumnTypes(pproResult.headers, pproResult.rows);
-        return {
-          headers: pproResult.headers,
-          rows: pproResult.rows,
-          rowCount: pproResult.rows.length,
-          columns,
-          fileName: file.name,
-          parseErrors: [],
-          canvasData: pproResult.canvasData,
-        };
-      }
-    } catch {
-      // Fall back to CSV parser if JSON parsing fails
-    }
+  if (/\.(ppro|json)$/i.test(file.name)) {
+    const { text } = await readText(file);
+    const tree = readFamilyTree(text, file.name);
+    if (tree) return tree;
+    if (isJson(text)) throw new Error('This file holds no family tree of Pedigree PRO, and other JSON files cannot be read. Save the table as a CSV or Excel file.');
   }
-
-  if (/\.(ped|fam)$/i.test(file.name)) {
-    return parsePedText(await file.text(), file.name);
-  }
-
+  if (/\.(ped|fam)$/i.test(file.name)) return parsePedFile(file);
   return parseTextFile(file, options);
 }
 
@@ -148,26 +122,7 @@ export async function parseFile(file: File, options: ParseOptions = {}): Promise
  * @param options Parsing options
  */
 export function parseText(text: string, options: ParseOptions = {}): ParsedData {
-  if (text.trim().startsWith('{')) {
-    try {
-      const pproResult = parsePproData(text);
-      if (pproResult.isPpro) {
-        const columns = inferColumnTypes(pproResult.headers, pproResult.rows);
-        return {
-          headers: pproResult.headers,
-          rows: pproResult.rows,
-          rowCount: pproResult.rows.length,
-          columns,
-          parseErrors: [],
-          canvasData: pproResult.canvasData,
-        };
-      }
-    } catch {
-      // Fall back to Papa parse
-    }
-  }
-
-  return parseTable(text, text, options).parsed;
+  return (isJson(text) && readFamilyTree(text)) || parseTable(text, text, options).parsed;
 }
 
 /** Reads a table again, for example with another decimal sign. */

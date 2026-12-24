@@ -159,6 +159,27 @@ describe('ppro-parser', () => {
     expect(positions.size).toBe(3);
   });
 
+  it('calculates positions when all people have the same one, and leaves out empty entries', () => {
+    const nodes = [{ id: 'dad', type: 'male', x: 0, y: 0 }, null, { id: 'kid', type: 'female', x: 0, y: 0 }];
+    const { canvasData, rows } = parsePproData({ export_type: 'pedigree', canvas_data: { nodes, edges: [null] } });
+    expect(rows).toHaveLength(2);
+    expect(new Set(canvasData!.nodes.map((node) => `${node.x},${node.y}`)).size).toBe(2);
+  });
+
+  it('reads "false" and "no" as no', () => {
+    const person = { id: 'I-1', type: 'male', x: 1, y: 1, affected: 'false', deceased: 'no', carrier: '0', proband: true };
+    const { headers, rows, canvasData } = parsePproData({ export_type: 'pedigree', canvas_data: { nodes: [person], edges: [] } });
+    const value = (name: string) => rows[0][headers.indexOf(name)];
+    expect(['affected', 'deceased', 'carrier', 'proband'].map(value)).toEqual([false, false, false, true]);
+    expect(canvasData!.nodes[0]).toMatchObject({ affected: false, deceased: false, carrier: false, proband: true });
+  });
+
+  it('keeps only the settings that the figure knows', () => {
+    const settings = { config: { nodeSize: 40, secretNote: 'Jane Doe' } };
+    const { canvasData } = parsePproData({ export_type: 'pedigree', canvas_data: { nodes: [{ id: 'a', x: 1, y: 1 }], edges: [], settings } });
+    expect(canvasData!.settings).toEqual({ config: { nodeSize: 40 } });
+  });
+
   it('does not mistake another JSON file for a pedigree', () => {
     expect(parsePproData({ format_version: '1.0', samples: [] }).isPpro).toBe(false);
   });
