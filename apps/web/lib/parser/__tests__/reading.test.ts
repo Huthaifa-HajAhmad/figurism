@@ -121,3 +121,15 @@ describe('the text encoding', () => {
     expect((await parseFile(polish, { encoding: 'windows-1250' })).rows).toEqual([['Łucja']]);
   });
 });
+
+it.each(['2024-02-31T10:00:00Z', '2025-02-29T10:00:00Z', '2024-04-31T23:00:00-05:00'])('leaves the date %s as text, because this day does not exist', (date) => {
+  expect(parseText(`time\n${date}\n2024-02-29T10:00:00Z`).rows).toEqual([[date], [new Date('2024-02-29T10:00:00Z')]]);
+});
+
+it('does not take the point in a month for a decimal sign', () => {
+  expect(parseText('month;value\n03.2020;3,14\n04.2020;2,71').rows).toEqual([['03.2020', 3.14], ['04.2020', 2.71]]);
+});
+
+it('leaves a number as text when it is too large for a computer', () => {
+  expect(parseText('code;value\n1e400;1\n-1e400;2').rows).toEqual([['1e400', 1], ['-1e400', 2]]);
+});

@@ -1,4 +1,4 @@
-import { breakIntoLines } from "../chart-notes";
+import { breakIntoLines, splitWords } from "../chart-notes";
 import { layoutLabels } from "./person-labels";
 import { isSameRow } from "./rows";
 import { NODE_GAP, type CanvasConfig, type PedigreeAnnotation, type PedigreeNode, type People } from "./types";
@@ -50,7 +50,7 @@ export function findLargestNoteScale(people: People): number {
   return Math.min(...people.annotations.filter(isShown).flatMap((note) => {
     const node = byId.get(note.nodeId ?? "");
     // One letter more than the longest word, because the number of letters in a line is rounded down.
-    const letters = 1 + Math.max(...note.text.split(/\s+/).map((word) => word.length));
+    const letters = 1 + Math.max(...note.text.split("\n").flatMap(splitWords).map((word) => word.length));
     return node ? [findRoomToNeighbour(node, note.position, people) / (letters * (note.fontSize || 12) * LETTER_WIDTH)] : [];
   }));
 }

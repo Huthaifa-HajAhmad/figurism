@@ -15,6 +15,12 @@ const PLAIN = { '.': plainNumber('.'), ',': plainNumber(',') };
 const GROUPED = { '.': groupedNumber('.'), ',': groupedNumber(',') };
 
 const DATE_WITH_TIME = /^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:[+-][0-2]\d:[0-5]\d|Z)$/;
+/** JavaScript reads 31 February as 2 March. Such a date must stay as it is in the file. */
+function isRealDate(text: string): boolean {
+  const [year, month, day] = text.slice(0, 10).split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return day <= daysInMonth && !Number.isNaN(Date.parse(text));
+}
 const TRUE_OR_FALSE = new Map([['true', true], ['TRUE', true], ['false', false], ['FALSE', false]]);
 
 type Cell = string | undefined;
@@ -33,7 +39,7 @@ function usesClearly(cell: Cell, decimal: DecimalSign): boolean {
 
 /** Finds the decimal sign of a table. It is the comma only when some numbers clearly have one and none has a point. */
 export function findDecimalSign(columns: Cell[][]): DecimalSign {
-  const isUsed = (decimal: DecimalSign) => columns.some((cells) => cells.some((cell) => usesClearly(cell, decimal)));
+  const isUsed = (decimal: DecimalSign) => columns.some((cells) => !holdsIdentifiers(cells) && cells.some((cell) => usesClearly(cell, decimal)));
   return isUsed(',') && !isUsed('.') ? ',' : '.';
 }
 
@@ -50,11 +56,12 @@ function readCell(cell: string, decimal: DecimalSign, areGroupsClear: boolean): 
   if (cell === '') return null;
   const truth = TRUE_OR_FALSE.get(cell);
   if (truth !== undefined) return truth;
-  if (DATE_WITH_TIME.test(cell)) return Number.isNaN(Date.parse(cell)) ? cell : new Date(cell);
+  if (DATE_WITH_TIME.test(cell)) return isRealDate(cell) ? new Date(cell) : cell;
   const text = toPointNumber(cell.trim(), decimal, areGroupsClear);
   if (text === null) return cell;
   const number = Number(text);
   if (Number.isNaN(number)) return text; // A limit such as "<0.001".
+  if (!Number.isFinite(number)) return cell; // Too large for a computer, such as 1e400.
   // Computers store whole numbers exactly only up to a limit. A longer identifier would lose its last digits.
   return /^-?\d+$/.test(text) && !Number.isSafeInteger(number) ? cell : number;
 }

@@ -120,3 +120,18 @@ it('connects all identical triplets, in any order of the file', () => {
   ));
   expect(drawFamily(tree, tree.families[0])).toMatch(/M 150 [\d.]+ L 250 [\d.]+/);
 });
+
+it('a line that goes down jumps only over lines that are drawn', () => {
+  const tree = describeTree(people(
+    [person('F', 50, 100), person('M', 150, 100, { type: 'female' }), person('A', 300, 300), person('B', 400, 300), person('P', 200, 100), person('D', 200, 300)],
+    [{ id: 'FM', type: 'consanguinity', sourceId: 'F', targetId: 'M' }, child('F', 'A'), child('M', 'A'), child('F', 'B'), child('M', 'B'), child('P', 'D')]
+  ));
+  const family = tree.families.find(({ stepY }) => stepY !== undefined)!;
+  expect(family.barLeft).toBeGreaterThan(200);
+  expect(crossingsOfDrop(tree, 200, 122, 278)).toEqual([family.stepY]);
+});
+
+it('"n = 1234" in a note stays together when the texts grow', () => {
+  const tree = people([person('F', 0, 0), person('M', 100, 0), person('Far', 2500, 0)], [], [note('F', 'below', 'n = 1234')]);
+  expect(fitTree(tree, COLUMN, {}, []).notes[0].lines).toEqual(['n = 1234']);
+});
