@@ -21,9 +21,10 @@ export function readMatrix(data: Row[], keys: { row: string; col: string; value:
     return row === null || col === null || value === null ? [] : [{ row, col, value }];
   });
   const means = rollup(cells, (list) => mean(list, (cell) => cell.value)!, (cell) => cell.row, (cell) => cell.col);
-  const rows = [...means.keys()];
-  const cols = [...new Set(cells.map((cell) => cell.col))];
-  const values = rows.map((row) => cols.map((col) => means.get(row)!.get(col) ?? null));
+  // A row or column without any value keeps its place. Otherwise nobody would notice that it is missing.
+  const namesIn = (column: string) => [...new Set(data.map((record) => readLabel(record[column])).filter((name) => name !== null))];
+  const [rows, cols] = [namesIn(keys.row), namesIn(keys.col)];
+  const values = rows.map((row) => cols.map((col) => means.get(row)?.get(col) ?? null));
   return { rows, cols, values, isAveraged: values.flat().filter((value) => value !== null).length < cells.length };
 }
 

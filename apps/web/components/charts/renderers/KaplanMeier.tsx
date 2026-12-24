@@ -2,13 +2,14 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { describeLeftOut } from "@/lib/charts/left-out";
 import {
   countAtRisk, kaplanMeier, logRankTest, parseEvents, type SurvivalPoint, type SurvivalRecord,
 } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  createFrame, drawGrid, drawLegend, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth, textWidth, type Frame,
+  createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawXAxis, drawYAxis, groupColor, legendWidth, textWidth, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -127,6 +128,9 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (styles?.showLogRank) drawLogRank(frame, groups);
   drawLegend(frame, legend, styles);
   renderAnnotations(frame.g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
+  if (patients.length < data.length) {
+    drawNote(frame, describeLeftOut(data.length - patients.length, ["patient", "patients"], "a time, event or group"), styles);
+  }
   drawTitles(svg, frame, size.width, styles, config);
 };
 

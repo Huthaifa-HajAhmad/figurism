@@ -3,7 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import { readMatrix, type Matrix } from "@/lib/charts/matrix";
-import { pickColumn, readLabel, type Row } from "@/lib/charts/values";
+import { pickColumn } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { createFrame, drawLegend, drawMessage, drawNote, drawTitles, groupColor, legendWidth, textWidth, type Frame } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -18,13 +18,6 @@ const LABEL_DISTANCE = 14;
 
 /** The place of a value on one of the axes. The first axis points up, the others follow clockwise. */
 type Place = (value: number, axis: number) => [number, number];
-
-/** One row of values for each group. A metric without any value keeps its axis, so that nobody overlooks the gap. */
-function readShapes(data: Row[], keys: { row: string; col: string; value: string }): Matrix {
-  const matrix = readMatrix(data, keys);
-  const cols = [...new Set(data.map((row) => readLabel(row[keys.col])).filter((name) => name !== null))];
-  return { ...matrix, cols, values: matrix.values.map((row) => cols.map((name) => row[matrix.cols.indexOf(name)] ?? null)) };
-}
 
 function drawRings(g: Frame["g"], scale: d3.ScaleLinear<number, number>, ringCount: number, axisCount: number, place: Place, styles?: EditorStyles) {
   const rings = g.append("g").attr("class", "grid-levels");
@@ -102,17 +95,18 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   const valueKey = pickColumn(data, mappings?.value, ["value", "score"]);
   if (!axisKey || !seriesKey || !valueKey) return drawMessage(svg, size, "Choose the columns for metric, group and value.");
 
-  const matrix = readShapes(data, { row: seriesKey, col: axisKey, value: valueKey });
+  const matrix = readMatrix(data, { row: seriesKey, col: axisKey, value: valueKey });
   const numbers = matrix.values.flat().filter((value) => value !== null);
   if (numbers.length === 0) return drawMessage(svg, size, `Choose another value column: "${valueKey}" has no numbers.`);
   if (matrix.cols.length < FEWEST_AXES) return drawMessage(svg, size, `A radar chart needs at least ${FEWEST_AXES} distinct metrics.`);
   if (d3.min(numbers)! < 0) return drawMessage(svg, size, "A radar chart cannot show values below 0. A bar chart can.");
 
   const colorOf = groupColor(styles);
-  const legend = styles?.groupColors ? [] : matrix.rows.map((label, i) => ({ label, color: colorOf(label, i) }));
+  const nameOf = (label: string, i: number) => (matrix.values[i].every((value) => value === null) ? `${label} (no values)` : label);
+  const legend = styles?.groupColors ? [] : matrix.rows.map((label, i) => ({ label: nameOf(label, i), color: colorOf(label, i) }));
   // There is no axis title at the left and at the bottom, so these sides need little space.
   const margins = { marginLeft: styles?.marginLeft ?? 15, marginRight: styles?.marginRight ?? 15, marginBottom: styles?.marginBottom ?? 15 };
-  const frame = createFrame(svg, size, { ...styles, ...margins }, { right: legend.length ? legendWidth(matrix.rows) : 0 });
+  const frame = createFrame(svg, size, { ...styles, ...margins }, { right: legend.length ? legendWidth(legend.map((item) => item.label)) : 0 });
   const { g, innerWidth, innerHeight } = frame;
 
   const fontSize = styles?.xTickFontSize || 11;

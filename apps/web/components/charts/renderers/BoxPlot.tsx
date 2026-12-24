@@ -2,11 +2,12 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { describeUnnamedValues } from "@/lib/charts/left-out";
 import { boxSummary } from "@/lib/charts/statistics";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, xAxisHeight,
+  categoryRotation, createFrame, drawGrid, drawMessage, drawNotes, drawTitles, drawUserLimits, drawXAxis, drawYAxis, groupColor, xAxisHeight,
   type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -86,6 +87,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   drawUserLimits(frame, styles, { y });
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data: points, xKey: "x", yKey: "y" });
+  drawNotes(frame, [describeUnnamedValues(data, yKey, [xKey])], styles);
   drawTitles(svg, frame, size.width, styles, config);
 };
 

@@ -19,15 +19,26 @@ export function readLabel(value: unknown): string | null {
   return text === '' ? null : text;
 }
 
-/** The column for one role of a chart: the user's choice, or the first usual name that the data has. */
+/**
+ * The column for one role of a chart: the user's choice, or the first usual name that the data has.
+ * An empty text is also a choice: no column for this role.
+ */
 export function pickColumn(data: Row[], chosen: string | undefined, usualNames: string[]): string | undefined {
+  if (chosen === '') return undefined;
   if (chosen && chosen in data[0]) return chosen;
   return usualNames.find((name) => name in data[0]);
 }
 
-/** True for a column that already holds logarithms, such as "neg_log10_p". "logistic_p" does not. */
+/** "log" must be a word of its own, or stand next to 10, "neg" or "p". It is also a part of "logrank" and "pathology". */
+const LOGARITHM_NAMES = [
+  /log[\W_]*10/i,
+  /(?:neg|minus)[\W_]*log/i,
+  /(?:^|[^a-z])[mn]?log(?:[^a-z]|$|p(?:[^a-z]|$|_?val|adj))/i,
+];
+
+/** True for a column that already holds logarithms, such as "neg_log10_p". "logrank_p" does not. */
 export function holdsLogarithms(name: string): boolean {
-  return /log(?!i)/i.test(name);
+  return LOGARITHM_NAMES.some((pattern) => pattern.test(name));
 }
 
 /** True for p-values. Columns that already hold -log10(p) say "log" in their name or have values above 1. */

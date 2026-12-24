@@ -230,6 +230,11 @@ export function drawMessage(svg: Svg, size: { width: number; height: number }, m
     .text(message);
 }
 
+/** Writes several explanations above the plot, the first one closest to it. Empty texts are skipped. */
+export function drawNotes(frame: Frame, texts: string[], styles?: EditorStyles) {
+  texts.filter(Boolean).forEach((text, line) => drawNote(frame, text, styles, 5 + line * 12));
+}
+
 /** Writes a short explanation above the plot, on the right side, for example which error the bars show. */
 export function drawNote({ g, innerWidth }: Frame, text: string, styles?: EditorStyles, distance = 5) {
   g.append("text")

@@ -2,6 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
+import { describeLeftOut } from "@/lib/charts/left-out";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
 import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -126,7 +127,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   // Without this note, a percentage could look complete although a part of the whole is unknown.
   const leftOut = data.length - parts.length;
-  if (leftOut > 0) drawNote(frame, `${leftOut} ${leftOut === 1 ? "row" : "rows"} without a usable value ${leftOut === 1 ? "is" : "are"} left out`, styles);
+  if (leftOut > 0) drawNote(frame, describeLeftOut(leftOut, ["row", "rows"], "a usable value"), styles);
 
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight, data, xKey: category, yKey: value });
   drawTitles(svg, frame, size.width, styles, config);

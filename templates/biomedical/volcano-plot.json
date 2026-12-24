@@ -31,7 +31,7 @@
   "detectionRules": {
     "columnNameHints": {
       "x": ["log2foldchange", "log2fc", "foldchange", "fc", "logfc"],
-      "y": ["padj", "p_adj", "adj_p_val", "p_val_adj", "fdr", "qval", "pvalue", "pval", "p_val"],
+      "y": ["padj", "fdr", "qval", "pvalue", "pval", "p_val", "p_adj"],
       "label": ["gene", "symbol", "gene_symbol", "hgnc", "name"]
     },
     "dataShapeHints": {

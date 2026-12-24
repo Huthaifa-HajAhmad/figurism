@@ -43,6 +43,10 @@ function scoreName(columnName: string, hint: string): number {
   return joinedHint.length >= 4 && joinedName.includes(joinedHint) ? 1 : 0;
 }
 
+/** Names of p-values that are corrected for many tests, such as "padj", "q_value" or "FDR_BH". */
+const isCorrectedPValue = (name: string) =>
+  toWords(name).some((word) => /^(p?adj(ust(ed)?)?|q|qval(ue)?|fdr|bonferroni|holm)$/.test(word));
+
 /**
  * Finds a column for each role ("slot") of a template, such as x or p-value, by its name.
  * The best fits are assigned first, and every column is used once.
@@ -51,11 +55,18 @@ export function matchByName(template: TemplateConfig, columns: MatchableColumn[]
   const { requiredSlots, optionalSlots = [] } = template.dataRequirements;
   const hints = template.detectionRules?.columnNameHints ?? {};
 
+  const score = (slot: string, column: string, hint: string) => {
+    const fit = scoreName(column, hint);
+    // A chart that knows corrected p-values prefers them: uncorrected ones make too many results look significant.
+    const isPreferred = fit > 0 && hints[slot]?.includes('padj') && isCorrectedPValue(column);
+    return isPreferred ? 4 : fit;
+  };
+
   const candidates = [...requiredSlots, ...optionalSlots].flatMap((slot) =>
     [slot.name, ...(hints[slot.name] ?? [])].flatMap((hint) =>
       columns
         .filter((column) => isTypeCompatible(column.inferredType, slot.acceptedTypes))
-        .map((column) => ({ slot: slot.name, column: column.name, score: scoreName(column.name, hint) }))
+        .map((column) => ({ slot: slot.name, column: column.name, score: score(slot.name, column.name, hint) }))
         .filter((candidate) => candidate.score > 0)
     )
   );

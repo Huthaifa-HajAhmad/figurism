@@ -57,7 +57,8 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
 
   const matrix = clusterMatrix(readMatrix(data, { row: rowKey, col: colKey, value: valueKey }), styles);
   const { rows, cols, rowTree, colTree } = matrix;
-  if (rows.length === 0) return drawMessage(svg, size, `Choose another value column: "${valueKey}" has no numbers.`);
+  const numbers = matrix.values.flat().filter((value) => value !== null);
+  if (numbers.length === 0) return drawMessage(svg, size, `Choose another value column: "${valueKey}" has no numbers.`);
 
   const rowTreeWidth = rowTree ? TREE_SIZE : 0;
   const colTreeHeight = colTree ? TREE_SIZE : 0;
@@ -71,7 +72,6 @@ const draw: DrawChart = (svg, { data, config, styles }, size) => {
   const { g, innerWidth, innerHeight, margin } = frame;
   const x = d3.scaleBand().domain(cols).range([0, innerWidth]).padding(0.05);
   const y = d3.scaleBand().domain(rows).range([0, innerHeight]).padding(0.05);
-  const numbers = matrix.values.flat().filter((value) => value !== null);
   const scale = createColorScale(numbers, styles);
 
   drawNames(frame, x, y, { row: rowKey, col: colKey }, styles);

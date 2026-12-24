@@ -15,6 +15,12 @@ describe('completeMappings', () => {
     ['limma', ['P.Value', 'adj.P.Val'], 'adj.P.Val'],
     ['Seurat', ['p_val', 'p_val_adj'], 'p_val_adj'],
     ['edgeR', ['PValue', 'FDR'], 'FDR'],
+    ['Storey', ['pvalue', 'qvalue'], 'qvalue'],
+    ['snake case', ['p_value', 'q_value'], 'q_value'],
+    ['clusterProfiler', ['pvalue', 'p.adjust'], 'p.adjust'],
+    ['spelled out', ['pvalue', 'adjusted_p_value'], 'adjusted_p_value'],
+    ['short', ['pvalue', 'adj_pvalue'], 'adj_pvalue'],
+    ['statsmodels', ['pvalue', 'FDR_BH'], 'FDR_BH'],
   ])('prefers the p-value that is corrected for many tests: %s', (_tool, names, expected) => {
     const table = ['log2FoldChange', ...names].map((name) => ({ name, inferredType: 'numerical' as const }));
     expect(completeMappings(volcano, table, {}).y).toBe(expected);

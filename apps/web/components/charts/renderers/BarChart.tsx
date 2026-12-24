@@ -4,10 +4,11 @@ import React from "react";
 import * as d3 from "d3";
 import type { EditorStyles, FigureAnnotation } from "@/lib/figures/types";
 import { barName, describeErrors, readBars, type Bar } from "@/lib/charts/bars";
+import { describeUnnamedValues } from "@/lib/charts/left-out";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import {
-  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNote, drawTitles, drawUserLimits, drawXAxis, drawYAxis,
+  categoryRotation, createFrame, drawGrid, drawLegend, drawMessage, drawNotes, drawTitles, drawUserLimits, drawXAxis, drawYAxis,
   groupColor, legendWidth, xAxisHeight, type Frame,
 } from "../chart-frame";
 import { SvgCanvas } from "../SvgCanvas";
@@ -93,11 +94,12 @@ function drawCounts({ g }: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>
     .text((bar) => bar.n);
 }
 
-function drawErrors(frame: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, styles: EditorStyles) {
+/** Returns the explanation of the error bars, which the figure must show. */
+function drawErrors(frame: Frame, bars: Bar[], y: d3.ScaleLinear<number, number>, places: BarPlaces, styles: EditorStyles): string {
   const { text, showN } = describeErrors(bars, styles.errorBars!);
   drawErrorBars(frame, bars, y, places);
   if (showN) drawCounts(frame, bars, y, places);
-  drawNote(frame, text, styles);
+  return text;
 }
 
 /** Colours the groups, or the categories when there are no groups. Only groups need a legend. */
@@ -140,7 +142,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   if (y.domain()[0] < 0) {
     g.append("line").attr("x2", innerWidth).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#4B5563");
   }
-  if (styles?.errorBars) drawErrors(frame, bars, y, places, styles);
+  const errorNote = styles?.errorBars ? drawErrors(frame, bars, y, places, styles) : "";
+  drawNotes(frame, [errorNote, describeUnnamedValues(data, yKey, groupKey ? [xKey, groupKey] : [xKey])], styles);
   drawLegend(frame, legend, styles);
   drawUserLimits(frame, styles, { y });
   renderAnnotations(g, annotations, {
