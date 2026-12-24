@@ -165,3 +165,15 @@ it('a group with the name "constructor" gets a colour of the palette', async () 
   const { all } = await draw('bar-chart', { ownColors: { A: '#123456' } }, [{ g: 'A', y: 1 }, { g: 'constructor', y: 2 }]);
   expect(all('.bar').map((bar) => bar.getAttribute('fill'))).toEqual(['#123456', expect.stringMatching(/^#[0-9A-F]{6}$/i)]);
 });
+
+it.each([
+  ['bar-chart', 'x', { x: 'g', group: 'g', y: 'y' }],
+  ['composition-breakdown', 'category', { category: 'g', segment: 'g', value: 'y' }],
+])('%s: one order moves names and colours together when both roles use the same column', async (id, slot, mappings) => {
+  const data = [{ g: 'A', y: 1 }, { g: 'B', y: 2 }];
+  const shapes = ({ all }: Awaited<ReturnType<typeof draw>>) => all('svg [fill]').map((shape) => ['fill', 'x', 'y', 'height', 'd'].map((name) => shape.getAttribute(name)).join()).sort();
+  const ordered = await draw(id, { nameOrder: { [slot]: ['B', 'A'] } }, data, mappings as Record<string, string>);
+  const reversed = await draw(id, {}, [...data].reverse(), mappings as Record<string, string>);
+  expect(ordered.xTicks).toEqual(['B', 'A']);
+  expect(shapes(ordered)).toEqual(shapes(reversed));
+});
