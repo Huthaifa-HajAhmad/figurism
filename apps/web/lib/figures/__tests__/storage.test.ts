@@ -9,7 +9,7 @@ const figure = (id: string, updatedAt = '2026-01-01T00:00:00.000Z'): SavedFigure
   journalPreset: 'ajhg',
   createdAt: updatedAt,
   updatedAt,
-  dataSnapshot: { headers: [], rows: [] },
+  dataSnapshot: { headers: [], rows: [], isPersonalDataReviewed: true },
   editorState: { columnMappings: {}, styles: {}, zoom: 100 },
 });
 
@@ -70,6 +70,21 @@ describe('saveFigure', () => {
     const requestsWithData = respondAs({ id: 'user_1' });
     expect((await saveFigure(figure('a'))).place).toBe('account');
     expect(requestsWithData()).toHaveLength(1);
+  });
+
+  it('keeps a figure in this browser until the user has decided about personal data', async () => {
+    const requestsWithData = respondAs({ id: 'user_1' });
+    const undecided = { ...figure('a'), dataSnapshot: { headers: ['email'], rows: [['jane@x.org']] } };
+    expect((await saveFigure(undecided)).place).toBe('needs-review');
+    expect(requestsWithData()).toEqual([]);
+    respondWith(401);
+    expect((await getFigureById('a'))?.dataSnapshot.headers).toEqual(['email']);
+  });
+
+  it('does not ask a guest, whose figure stays in this browser anyway', async () => {
+    respondAs(null);
+    const undecided = { ...figure('a'), dataSnapshot: { headers: ['email'], rows: [['jane@x.org']] } };
+    expect((await saveFigure(undecided)).place).toBe('browser');
   });
 
   it('says that the figure is only in this browser when the server did not store it', async () => {

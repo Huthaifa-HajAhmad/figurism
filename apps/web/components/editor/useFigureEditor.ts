@@ -38,7 +38,7 @@ function toFigure({ title, templateId, journalPreset, editorState }: SavedFigure
 
 /** Loads the saved figure of the page address. Returns true when there is no such figure. */
 function useSavedFigure(openedId: string | undefined, replace: (figure: Figure) => void): boolean {
-  const setParsedData = useDataStore((state) => state.setParsedData);
+  const openSavedData = useDataStore((state) => state.openSavedData);
   const [isMissing, setIsMissing] = useState(false);
 
   // The effect depends on the address only: saving a new figure also gives it an id,
@@ -51,9 +51,9 @@ function useSavedFigure(openedId: string | undefined, replace: (figure: Figure) 
         return;
       }
       replace(toFigure(saved));
-      setParsedData(toParsedData(saved.dataSnapshot));
+      openSavedData(toParsedData(saved.dataSnapshot), saved.dataSnapshot.isPersonalDataReviewed === true);
     });
-  }, [openedId, replace, setParsedData]);
+  }, [openedId, replace, openSavedData]);
 
   return isMissing;
 }
@@ -94,6 +94,8 @@ export type FigureEditor = ReturnType<typeof useFigureEditor>;
  */
 export function useFigureEditor(openedId?: string) {
   const parsedData = useDataStore((state) => state.parsedData);
+  const isPersonalDataReviewed = useDataStore((state) => !state.piiScanResult?.matches.length);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
   const { figure, change, replace, undo, redo, canUndo, canRedo } = useFigureHistory();
   const [figureId, setFigureId] = useState(openedId);
   const isMissing = useSavedFigure(openedId, replace);
@@ -117,11 +119,14 @@ export function useFigureEditor(openedId?: string) {
       journalPreset,
       createdAt: now,
       updatedAt: now,
-      dataSnapshot: { headers, rows, fileName: parsedData?.fileName, canvasData: parsedData?.canvasData },
+      dataSnapshot: {
+        headers, rows, fileName: parsedData?.fileName, canvasData: parsedData?.canvasData, isPersonalDataReviewed,
+      },
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     });
     setFigureId(saved.id);
     if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);
+    setIsReviewOpen(place === 'needs-review');
     return place;
   };
 
@@ -131,5 +136,6 @@ export function useFigureEditor(openedId?: string) {
     undo, redo, canUndo, canRedo,
     data, isExample, headers, template, canvasData: parsedData?.canvasData,
     figureId, isMissing, save,
+    isReviewOpen, closeReview: () => setIsReviewOpen(false),
   };
 }

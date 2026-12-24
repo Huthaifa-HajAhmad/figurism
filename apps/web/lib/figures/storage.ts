@@ -77,9 +77,8 @@ async function isSignedIn(): Promise<boolean> {
   return res.ok && Boolean((await res.json())?.user);
 }
 
-/** Returns the figure as the server stored it, or null for a guest: a guest's data must not leave the browser. */
-async function saveOnServer(figure: SavedFigure): Promise<SavedFigure | null> {
-  if (!(await isSignedIn())) return null;
+/** Returns the figure as the server stored it, or null when it did not store the figure. */
+async function sendToServer(figure: SavedFigure): Promise<SavedFigure | null> {
   const res = await fetch('/api/figures', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -92,8 +91,19 @@ async function saveOnServer(figure: SavedFigure): Promise<SavedFigure | null> {
 
 export interface SaveResult {
   figure: SavedFigure;
-  /** "browser" for guests, and also when the server could not store the figure of a signed-in user. */
-  place: 'account' | 'browser';
+  /**
+   * "browser" for guests, and also when the server could not store the figure of a signed-in user.
+   * "needs-review" is only in this browser too: the user must first decide about the personal data that was found.
+   */
+  place: 'account' | 'browser' | 'needs-review';
+}
+
+/** A guest's data must not leave the browser, and neither must personal data that the user has not decided about. */
+async function saveToAccount(figure: SavedFigure): Promise<SaveResult> {
+  if (!(await isSignedIn())) return { figure, place: 'browser' };
+  if (!figure.dataSnapshot.isPersonalDataReviewed) return { figure, place: 'needs-review' };
+  const stored = await sendToServer(figure);
+  return stored ? { figure: stored, place: 'account' } : { figure, place: 'browser' };
 }
 
 /** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
@@ -107,17 +117,15 @@ export async function saveFigure(figure: SavedFigure): Promise<SaveResult> {
   };
   const savedLocally = setLocalFigures([updated, ...local.filter((f) => f.id !== updated.id)]);
 
-  try {
-    const savedOnServer = await saveOnServer(updated);
-    if (savedOnServer) return { figure: savedOnServer, place: 'account' };
-  } catch (err) {
+  const result = await saveToAccount(updated).catch((err): SaveResult => {
     console.warn('Backend sync failed:', err);
-  }
+    return { figure: updated, place: 'browser' };
+  });
 
-  if (!savedLocally) {
+  if (!savedLocally && result.place !== 'account') {
     throw new Error('The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.');
   }
-  return { figure: updated, place: 'browser' };
+  return result;
 }
 
 export async function deleteFigure(id: string): Promise<void> {

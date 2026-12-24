@@ -10,6 +10,7 @@ import { AxesTab } from "@/components/editor/tabs/AxesTab";
 import { DataTab } from "@/components/editor/tabs/DataTab";
 import { MarginsTab } from "@/components/editor/tabs/MarginsTab";
 import { MarksTab } from "@/components/editor/tabs/MarksTab";
+import { PiiReviewDialog } from "@/components/pii/PiiReviewDialog";
 import { TabPanel } from "@/components/ui/Tabs";
 import { useAnnotationDrafts } from "@/components/editor/useAnnotationDrafts";
 import { useFigureEditor } from "@/components/editor/useFigureEditor";
@@ -40,6 +41,11 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
           <DataDrawer data={editor.data} headers={editor.headers} />
         </div>
       </div>
+      <PiiReviewDialog
+        isOpen={editor.isReviewOpen}
+        onClose={editor.closeReview}
+        reason="This figure is saved only in this browser so far. Decide about these columns, then save again to store it in your account."
+      />
     </div>
   );
 }

@@ -16,7 +16,8 @@ interface DataState {
   error: string | null;
   /** Replaces the current dataset and looks for personal data in the new one. */
   loadData: (data: ParsedData, sheets?: ParsedData[]) => void;
-  setParsedData: (data: ParsedData) => void;
+  /** Opens the table of a saved figure. The scan runs again unless the user already decided about its findings. */
+  openSavedData: (data: ParsedData, isReviewed: boolean) => void;
   updateColumnType: (columnIndex: number, newType: ColumnType) => void;
   setPiiScanResult: (result: PiiScanResult) => void;
   /** Strips the given findings. Without an argument it strips everything that was found. */
@@ -48,7 +49,10 @@ export const useDataStore = create<DataState>((set, get) => ({
       error: null,
     });
   },
-  setParsedData: (data) => set({ parsedData: data }),
+  openSavedData: (data, isReviewed) => {
+    get().loadData(data);
+    if (isReviewed) set({ piiScanResult: null });
+  },
   updateColumnType: (columnIndex, newType) => {
     const { parsedData } = get();
     if (parsedData && parsedData.columns[columnIndex]) {

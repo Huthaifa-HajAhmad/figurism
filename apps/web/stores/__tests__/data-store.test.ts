@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDataStore } from '../data-store';
 import { parseText } from '@/lib/parser/csv-parser';
 import { getSampleDatasetContent, sampleDatasets } from '@/lib/sample-data/samples';
@@ -69,6 +69,23 @@ it('finds personal data in the text of a family drawing, and removes it on reque
 
   useDataStore.getState().applyPiiStripping();
   expect(everythingStored()).not.toContain('jane@hospital.org');
+});
+
+describe('opening a saved figure', () => {
+  const saved = (text: string) => parseText(text);
+
+  it('forgets the findings of the table that was open before', () => {
+    load(csv);
+    useDataStore.getState().openSavedData(saved('group,score\na,1'), false);
+    expect(useDataStore.getState().piiScanResult).toBeNull();
+  });
+
+  it('asks again only when the user has not decided yet', () => {
+    useDataStore.getState().openSavedData(saved(csv), true);
+    expect(useDataStore.getState().piiScanResult).toBeNull();
+    useDataStore.getState().openSavedData(saved(csv), false);
+    expect(useDataStore.getState().piiScanResult?.matches).toHaveLength(3);
+  });
 });
 
 it('refuses a table without rows, because the editor would show example data in its place', () => {

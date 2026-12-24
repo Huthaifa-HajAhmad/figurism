@@ -1,5 +1,5 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EditorClient from '@/app/(app)/editor/EditorClient';
 import { parseText } from '@/lib/parser/csv-parser';
@@ -30,5 +30,41 @@ describe('messages of the editor', () => {
     render(<EditorClient />);
     fireEvent.click(screen.getByTitle('Save figure to workspace'));
     expect(await screen.findByText('Saved in this browser')).toBeTruthy();
+  });
+});
+
+describe('saving personal data to an account', () => {
+  const sentFigures = () =>
+    vi.mocked(fetch).mock.calls.flatMap(([, options]) => (options?.body ? [String(options.body)] : []));
+  const save = () => fireEvent.click(screen.getByTitle('Save figure to workspace'));
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
+      const body = url === '/api/auth/session' ? { user: { id: 'u' } } : { persisted: true, figure: JSON.parse(String(options?.body)) };
+      return new Response(JSON.stringify(body));
+    }));
+    useDataStore.getState().loadData(parseText('email,group,score\njane@x.org,a,1\nben@x.org,b,2'));
+    render(<EditorClient />);
+  });
+
+  it('waits for the decision of the user, and then sends the table without the removed values', async () => {
+    save();
+    expect(await screen.findByRole('dialog', { name: 'Review Personal Data' })).toBeTruthy();
+    expect(sentFigures()).toEqual([]);
+
+    fireEvent.click(screen.getByText('Strip Selected Columns'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.getByTitle('Save figure to workspace')).toHaveProperty('disabled', false));
+    save();
+    await waitFor(() => expect(sentFigures()).toHaveLength(1));
+    expect(sentFigures()[0]).not.toContain('jane@x.org');
+  });
+
+  it('accepts the decision to keep the values', async () => {
+    save();
+    fireEvent.click(await screen.findByText('Skip (Keep Original)'));
+    await waitFor(() => expect(screen.getByTitle('Save figure to workspace')).toHaveProperty('disabled', false));
+    save();
+    await waitFor(() => expect(sentFigures()).toHaveLength(1));
   });
 });

@@ -25,9 +25,11 @@ const describeAction = ({ columnIndex, piiType }: PiiMatch) =>
 interface PiiReviewDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Why the dialog opened, when the user did not open it. */
+  reason?: string;
 }
 
-export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
+export function PiiReviewDialog({ isOpen, onClose, reason }: PiiReviewDialogProps) {
   const { piiScanResult, applyPiiStripping, setPiiScanResult } = useDataStore();
   const [keptColumns, setKeptColumns] = useState<number[]>([]);
 
@@ -51,6 +53,7 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
       <div className="max-h-[90vh] flex flex-col">
         <div className="p-6 border-b">
           <h2 className="text-xl font-bold text-gray-900">Review Personal Data</h2>
+          {reason && <p className="text-sm font-medium text-gray-900 mt-1">{reason}</p>}
           <p className="text-sm text-gray-600 mt-1">
             These columns may identify a person. Clear the check mark of a column that is not personal data to keep it unchanged.
           </p>

@@ -152,6 +152,8 @@ export interface FigureDataSnapshot {
   /** Positions and relations of a family tree (.ppro file). The table alone does not hold them. */
   canvasData?: CanvasData;
   summaryStats?: Record<string, unknown>;
+  /** True when the scan found no personal data, or when the user decided what happens with it. */
+  isPersonalDataReviewed?: boolean;
 }
 
 export interface FigureEditorState {

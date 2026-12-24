@@ -2,11 +2,14 @@ import React, { useState } from 'react';
 import { Check, Loader2, Save } from 'lucide-react';
 import type { SaveResult } from '@/lib/figures/storage';
 
+const SAVED_IN_BROWSER = { text: 'Saved in this browser', icon: Check, iconClass: 'w-3.5 h-3.5' };
+
 const STATES = {
   ready: { text: 'Save Figure', icon: Save, iconClass: 'w-3.5 h-3.5' },
   saving: { text: 'Saving...', icon: Loader2, iconClass: 'w-3.5 h-3.5 animate-spin' },
   account: { text: 'Saved to your account', icon: Check, iconClass: 'w-3.5 h-3.5' },
-  browser: { text: 'Saved in this browser', icon: Check, iconClass: 'w-3.5 h-3.5' },
+  browser: SAVED_IN_BROWSER,
+  'needs-review': SAVED_IN_BROWSER,
 };
 
 export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveResult['place']>; disabled: boolean }) {
