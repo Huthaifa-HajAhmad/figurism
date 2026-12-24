@@ -35,11 +35,12 @@ export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveRes
     <Button
       onClick={handleClick}
       disabled={isSaving || disabled}
-      className={savedIn ? 'border-success text-success' : ''}
+      className={savedIn ? '!border-success !text-success' : ''}
       title="Save figure to workspace"
+      size="md"
     >
       <Icon className={iconClass} />
-      {text}
+      <span className="max-tablet:sr-only">{text}</span>
     </Button>
   );
 }

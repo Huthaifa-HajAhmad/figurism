@@ -1,0 +1,45 @@
+import React from 'react';
+import { ZoomControls } from '@/components/ui/ZoomControls';
+import { pxToMm } from '@/lib/charts/resolve-dimensions';
+import { DimensionLine } from './DimensionLine';
+import { useStageFit } from './useStageFit';
+
+interface StageProps {
+  /** The size of the figure in pixels, before the zoom. */
+  figure: { width: number; height: number };
+  /** In percent. Null means: as large as the space allows. */
+  zoom: number | null;
+  onZoomChange: (zoom: number | null) => void;
+  /** A message above the figure. */
+  notice?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+/** The space of the figure. It shows the figure as a sheet of paper, with its printed width below. */
+export function Stage({ figure, zoom, onZoomChange, notice, children }: StageProps) {
+  const { ref, scale } = useStageFit(figure);
+  const percent = zoom ?? Math.round(scale * 100);
+  const shownScale = zoom === null ? scale : zoom / 100;
+
+  return (
+    <>
+      <div ref={ref} className="absolute inset-0 overflow-auto">
+        <div className="flex min-h-full min-w-max flex-col items-center px-7 pb-[122px] pt-7">
+          {notice}
+          <div
+            style={{ zoom: shownScale, viewTransitionName: 'sheet' }}
+            className="flex-none overflow-hidden rounded-[3px] bg-surface-elevated shadow-lg"
+          >
+            {children}
+          </div>
+          <DimensionLine width={figure.width * shownScale}>
+            {Math.round(pxToMm(figure.width))} mm wide, {Math.round(pxToMm(figure.height))} mm high
+          </DimensionLine>
+        </div>
+      </div>
+      <div className="stage-zoom absolute bottom-4 right-3 z-10 rounded-md bg-surface-elevated p-0.5 shadow-float">
+        <ZoomControls zoom={percent} onChange={onZoomChange} min={25} max={300} step={15} />
+      </div>
+    </>
+  );
+}

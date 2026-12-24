@@ -11,7 +11,7 @@ export default function UserMenu() {
 
   if (!session?.user) {
     return (
-      <Link href="/login" className={buttonClass('secondary', 'md')}>Sign In / Register</Link>
+      <Link href="/login" className={buttonClass('secondary')}>Sign In / Register</Link>
     );
   }
 
@@ -19,7 +19,7 @@ export default function UserMenu() {
     <div className="relative">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-3 px-2.5 py-2 w-full text-sm rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors"
+        className="flex items-center gap-3 px-2 py-1 w-full text-sm rounded-md hover:bg-surface text-text-secondary hover:text-text-primary transition-colors"
       >
         {session.user.image ? (
           <img src={session.user.image} alt={session.user.name ?? 'User'} className="w-8 h-8 rounded-full border border-border" />
@@ -28,11 +28,11 @@ export default function UserMenu() {
             {session.user.name?.[0] || 'U'}
           </div>
         )}
-        <span className="flex-1 text-left truncate">{session.user.name}</span>
+        <span className="max-w-40 truncate text-left">{session.user.name}</span>
       </button>
 
       {isOpen && (
-        <div className="absolute bottom-full left-0 mb-2 w-full bg-surface-elevated border border-border rounded-md shadow-sm overflow-hidden z-10">
+        <div className="absolute right-0 top-full mt-2 min-w-full bg-surface-elevated border border-border rounded-md shadow-sm overflow-hidden z-10">
           <button 
             onClick={() => signOut({ callbackUrl: '/login' })}
             className="w-full text-left px-4 py-2.5 text-sm text-text-secondary hover:text-text-primary hover:bg-surface transition-colors"

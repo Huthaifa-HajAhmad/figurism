@@ -12,7 +12,8 @@
     --color-surface: #edf1f1;
     --color-surface-elevated: #ffffff;
     --color-border: #dbe1e1;
-    --color-border-strong: #bcc8c8;
+    /* The edge of a field. It has a contrast of 3:1 to white, so that everybody can see where to type. */
+    --color-border-strong: #869393;
     --color-text-primary: #23292b;
     --color-text-secondary: #586366;
     --color-text-inverse: #ffffff;
@@ -51,5 +52,75 @@
   input[type='checkbox'],
   input[type='range'] {
     accent-color: var(--color-accent);
+  }
+}
+
+/* The dock stays below the figure. In a narrow space it drops the names of the keys, and then the words. */
+.dock-space {
+  container-type: inline-size;
+}
+@container (max-width: 880px) {
+  .stage-zoom {
+    bottom: 72px;
+  }
+}
+@container (max-width: 740px) {
+  .dock-key {
+    display: none;
+  }
+}
+@container (max-width: 610px) {
+  .dock-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The parts of a figure that open their settings when the user presses them. */
+.figure-parts svg[data-figure] :is(.x-axis, .y-axis, .axis-title, .threshold, .figurism-annotations-layer) {
+  cursor: pointer;
+}
+
+/* The figure, the panels and the dock move to their new places when a tool opens. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+::view-transition-new(table):only-child,
+::view-transition-new(outline):only-child {
+  animation: come 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(table):only-child,
+::view-transition-old(outline):only-child {
+  animation: leave 0.18s ease-in;
+}
+::view-transition-new(side):only-child {
+  --from: 24px;
+  animation: come 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(side):only-child {
+  --from: 24px;
+  animation: leave 0.18s ease-in;
+}
+@keyframes come {
+  from {
+    transform: translateX(var(--from, -24px));
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  to {
+    transform: translateX(var(--from, -24px));
+    opacity: 0;
   }
 }

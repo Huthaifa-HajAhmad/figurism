@@ -6,12 +6,15 @@ import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import { findProblems } from '@/test/accessibility';
 import ComposerPage from '../composer/page';
-import DashboardPage from '../dashboard/page';
+import DashboardPage from '../(pages)/dashboard/page';
+import LandingPage from '../../page';
+import PagesLayout from '../(pages)/layout';
 import EditorClient from '../editor/EditorClient';
-import TemplatesPage from '../templates/page';
-import UploadPage from '../upload/page';
+import TemplatesPage from '../(pages)/templates/page';
+import UploadPage from '../(pages)/upload/page';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/dashboard' }));
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null }), signOut: vi.fn() }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -47,7 +50,7 @@ describe('the editor', () => {
 describe('the other pages', () => {
   it('name every control of the composer, its caption and its dialog', async () => {
     render(<ComposerPage />);
-    fireEvent.click(screen.getByText('Manuscript Caption'));
+    fireEvent.click(screen.getByText('Caption'));
     fireEvent.click(screen.getByText('Assign Panel C'));
     fireEvent.click(screen.getByRole('tab', { name: /Template Library/ }));
     expect(await findProblems(document.body)).toEqual([]);
@@ -63,9 +66,14 @@ describe('the other pages', () => {
   });
 
   it.each([['dashboard', DashboardPage], ['templates', TemplatesPage]])('name every control of the %s', async (_, Page) => {
-    render(<Page />);
+    render(<PagesLayout><Page /></PagesLayout>);
     expect(await findProblems(document.body)).toEqual([]);
   });
+});
+
+it('the first page has names for everything', async () => {
+  render(<LandingPage />);
+  expect(await findProblems(document.body)).toEqual([]);
 });
 
 describe('the dialog that assigns a panel', () => {

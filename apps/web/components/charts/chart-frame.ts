@@ -163,6 +163,7 @@ export function drawXAxis(frame: Frame, axis: d3.Axis<any>, title: string, style
   }
 
   g.append("text")
+    .attr("class", "axis-title")
     .attr("x", innerWidth / 2)
     .attr("y", innerHeight + Math.max(32, margin.bottom - 14))
     .attr("text-anchor", "middle")
@@ -185,6 +186,7 @@ export function drawYAxis(frame: Frame, axis: d3.Axis<any>, title: string, style
     .attr("fill", styles?.yTickColor || "#4B5563");
 
   g.append("text")
+    .attr("class", "axis-title")
     .attr("transform", "rotate(-90)")
     .attr("x", -innerHeight / 2)
     .attr("y", -margin.left + 16)

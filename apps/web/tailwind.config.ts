@@ -4,6 +4,8 @@ const config: Config = {
   content: ['./components/**/*.{ts,tsx}', './app/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Below these widths the workspace becomes tighter, and then puts its panels below the figure.
+      screens: { tablet: '861px', laptop: '1101px' },
       colors: {
         desk: 'var(--color-desk)',
         canvas: 'var(--color-canvas)',
@@ -44,6 +46,8 @@ const config: Config = {
         sm: '0 1px 2px rgba(30, 45, 48, 0.10)',
         md: '0 1px 2px rgba(30, 45, 48, 0.08), 0 8px 24px -12px rgba(30, 45, 48, 0.35)',
         lg: '0 1px 2px rgba(30, 45, 48, 0.10), 0 18px 44px -20px rgba(30, 45, 48, 0.45)',
+        /** For tools that float above the figure. */
+        float: '0 0 0 1px rgba(35, 50, 53, 0.07), 0 12px 34px -12px rgba(30, 45, 48, 0.42)',
       },
     },
   },

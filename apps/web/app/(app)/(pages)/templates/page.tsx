@@ -1,5 +1,5 @@
 import React from 'react';
-import { TemplateGallery } from '../../../components/templates/TemplateGallery';
+import { TemplateGallery } from '@/components/templates/TemplateGallery';
 import { AiRecommendations } from '@/components/recommendations/AiRecommendations';
 import { DatasetSummaryPanel } from '@/components/recommendations/DatasetSummaryPanel';
 

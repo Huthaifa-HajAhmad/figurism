@@ -6,7 +6,7 @@ import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import EditorClient from '../EditorClient';
 
-const storage = vi.hoisted(() => ({ getFigureById: vi.fn(), saveFigure: vi.fn() }));
+const storage = vi.hoisted(() => ({ getFigureById: vi.fn(), getSavedFigures: vi.fn(), saveFigure: vi.fn() }));
 vi.mock('@/lib/figures/storage', () => storage);
 const files = vi.hoisted(() => ({ saveFigureFile: vi.fn() }));
 vi.mock('@/lib/export/save-figure', () => files);
@@ -25,6 +25,7 @@ const chartIsDrawn = () => waitFor(() => expect(chartTexts().length).toBeGreater
 
 beforeEach(() => {
   vi.clearAllMocks();
+  storage.getSavedFigures.mockResolvedValue({ figures: [], isComplete: true });
   useDataStore.setState({ parsedData: null });
   useTemplateStore.setState({ selectedTemplateId: null, columnMappings: {}, figureTitle: 'Untitled Figure' });
 });
@@ -34,7 +35,8 @@ describe('EditorClient', () => {
     useTemplateStore.setState({ selectedTemplateId: 'bar-chart' });
     render(<EditorClient />);
     await chartIsDrawn();
-    fireEvent.click(screen.getByTitle(/SVG/));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole('button', { name: /^SVG/ }));
     await waitFor(() => expect(files.saveFigureFile).toHaveBeenCalled());
     expect(files.saveFigureFile.mock.calls[0][0].querySelectorAll('.bar').length).toBeGreaterThan(0);
   });

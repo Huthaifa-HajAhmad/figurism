@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExportButtons } from '@/components/ui/ExportButtons';
+import { ExportMenu } from '@/components/ui/ExportMenu';
 import { saveFigureFile, type ExportFormat } from '@/lib/export/save-figure';
 import { findChartSvg } from '@/lib/export/svg-file';
 
@@ -29,5 +29,5 @@ export function FigureExport({ canvasRef, fileName }: FigureExportProps) {
     }
   };
 
-  return <ExportButtons isExporting={isExporting} onExport={handleExport} />;
+  return <ExportMenu isExporting={isExporting} onExport={handleExport} />;
 }

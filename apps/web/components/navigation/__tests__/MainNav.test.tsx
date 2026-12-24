@@ -11,7 +11,7 @@ afterEach(cleanup);
 it('marks the page that is open', () => {
   path.current = '/composer';
   render(<MainNav />);
-  expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Manuscript Composer');
+  expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Composer');
 });
 
 it('marks nothing on a page that is not in the menu', () => {

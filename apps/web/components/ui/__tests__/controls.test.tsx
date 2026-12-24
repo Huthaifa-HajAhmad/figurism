@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { ChoiceGroup } from '../ChoiceGroup';
-import { ExportButtons } from '../ExportButtons';
+import { ExportMenu } from '../ExportMenu';
 import { IconButton } from '../IconButton';
 import { ZoomControls } from '../ZoomControls';
 
@@ -45,18 +45,21 @@ describe('ZoomControls', () => {
     rerender(<ZoomControls zoom={60} onChange={onChange} {...limits} />);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     expect(onChange).toHaveBeenLastCalledWith(50);
-    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
-    expect(onChange).toHaveBeenLastCalledWith(100);
+    fireEvent.click(screen.getByRole('button', { name: 'Fit the figure to the space' }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
   });
 });
 
-describe('ExportButtons', () => {
+describe('ExportMenu', () => {
   it('offers every file format, and none of them during an export', () => {
     const onExport = vi.fn();
-    const { rerender } = render(<ExportButtons isExporting={false} onExport={onExport} />);
-    for (const format of ['PDF', 'SVG', 'TIFF', 'PNG']) fireEvent.click(screen.getByRole('button', { name: format }));
+    const { rerender } = render(<ExportMenu isExporting={false} onExport={onExport} />);
+    for (const format of ['PDF', 'SVG', 'TIFF', 'PNG']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${format}`) }));
+    }
     expect(onExport.mock.calls.flat()).toEqual(['pdf', 'svg', 'tiff', 'png']);
-    rerender(<ExportButtons isExporting onExport={onExport} />);
+    rerender(<ExportMenu isExporting onExport={onExport} />);
     expect(screen.getAllByRole<HTMLButtonElement>('button').every((button) => button.disabled)).toBe(true);
   });
 });

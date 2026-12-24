@@ -29,12 +29,11 @@ export interface CompositeCanvasProps {
   harmonizePalette?: boolean;
   sharedPaletteId?: string;
   legend?: SharedLegend | null;
-  zoom?: number;
 }
 
 export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasProps>(function CompositeCanvas(props, ref) {
   const {
-    layoutGrid, width = 720, height = 540, gap = 16, splitRatioRow, splitRatioCol, panels, legend, zoom = 100,
+    layoutGrid, width = 720, height = 540, gap = 16, splitRatioRow, splitRatioCol, panels, legend,
     panelLetterFormat = "(A)", panelLetterFontSize = 18, panelLetterFontFamily = "serif",
     onSlotClick, onRemoveSlot, onSwapSlots, harmonizePalette = false, sharedPaletteId = "okabe_ito",
   } = props;
@@ -56,8 +55,8 @@ export const CompositeCanvas = React.forwardRef<HTMLDivElement, CompositeCanvasP
     <div
       ref={ref}
       id="figurism-composite-canvas"
-      className="m-auto shrink-0 relative bg-surface-elevated shadow-lg rounded-xs select-none flex flex-col"
-      style={{ width: `${width}px`, height: `${height}px`, zoom: zoom / 100 }}
+      className="relative bg-surface-elevated select-none flex flex-col"
+      style={{ width: `${width}px`, height: `${height}px` }}
     >
       <div className="relative flex-1 w-full overflow-hidden">
         {slots.map(({ slotIndex, defaultLetter, x, y, width: slotWidth, height: slotHeight }) => {

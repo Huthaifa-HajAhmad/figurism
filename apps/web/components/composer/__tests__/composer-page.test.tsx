@@ -21,7 +21,7 @@ afterEach(() => {
 describe('panels that a smaller layout hides', () => {
   it('are not counted and not offered for caption notes, but the page says that they exist', async () => {
     render(<ComposerPage />);
-    fireEvent.click(screen.getByText('Manuscript Caption'));
+    fireEvent.click(screen.getByText('Caption'));
     expect(screen.getAllByPlaceholderText(/Describe Panel/)).toHaveLength(2);
 
     // Moves the panel of slot B to slot C. The layout 1 × 2 has no slot C.
@@ -63,7 +63,7 @@ describe('copying the caption', () => {
   it('shows an error and no "copied" mark when the browser refuses', async () => {
     stubClipboard(async () => { throw new Error('NotAllowedError'); });
     render(<ComposerPage />);
-    fireEvent.click(screen.getByText('Manuscript Caption'));
+    fireEvent.click(screen.getByText('Caption'));
     await copy();
     expect(await screen.findByText(/could not be copied/i)).toBeTruthy();
     expect(isMarked()).toBe(false);
@@ -72,7 +72,7 @@ describe('copying the caption', () => {
   it('keeps the mark for its full time after a second copy', async () => {
     stubClipboard(async () => {});
     render(<ComposerPage />);
-    fireEvent.click(screen.getByText('Manuscript Caption'));
+    fireEvent.click(screen.getByText('Caption'));
     vi.useFakeTimers();
     await copy();
     act(() => { vi.advanceTimersByTime(1500); });

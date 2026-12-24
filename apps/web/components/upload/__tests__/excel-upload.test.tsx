@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import UploadPage from '@/app/(app)/upload/page';
+import UploadPage from '@/app/(app)/(pages)/upload/page';
 import { useDataStore } from '@/stores/data-store';
 import { makeXlsx } from '@/lib/parser/__tests__/make-xlsx';
 

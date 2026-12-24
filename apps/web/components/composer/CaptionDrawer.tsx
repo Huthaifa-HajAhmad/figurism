@@ -49,8 +49,8 @@ export function CaptionDrawer({ composer, isOpen, onClose }: CaptionDrawerProps)
   const isCopied = (format: CaptionFormat) => lastCopy?.format === format && lastCopy.isDone;
 
   return (
-    <div className="bg-canvas border-t border-border p-4 max-h-72 overflow-y-auto flex-shrink-0 z-20">
-      <div className="max-w-4xl mx-auto space-y-3">
+    <div className="max-h-72 w-full max-w-4xl overflow-y-auto rounded-[13px] bg-surface-elevated p-4 shadow-float">
+      <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Publication Manuscript Caption Builder</h2>
           <div className="flex items-center gap-2">

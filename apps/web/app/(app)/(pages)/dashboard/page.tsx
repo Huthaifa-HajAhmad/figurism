@@ -75,7 +75,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/templates" className={buttonClass("secondary", "md")}>
             <Layers className="w-4 h-4" />
             Browse Templates
