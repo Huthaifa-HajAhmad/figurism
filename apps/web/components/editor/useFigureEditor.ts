@@ -100,7 +100,7 @@ export function useFigureEditor(openedId?: string) {
   useUndoKeys(undo, redo);
 
   const { title: figureTitle, chartType, journalPreset, columnMappings, styles, annotations } = figure;
-  const { records: data, headers, rows, columns } = useChartData(parsedData, chartType);
+  const { records: data, headers, rows, columns, isExample } = useChartData(parsedData, chartType);
   const template = TemplateRegistry.getById(chartType);
   const mappings = useMemo(
     () => (template ? completeMappings(template, columns, columnMappings) : columnMappings),
@@ -110,7 +110,7 @@ export function useFigureEditor(openedId?: string) {
 
   const save = async (zoom: number) => {
     const now = new Date().toISOString();
-    const saved = await saveFigure({
+    const { figure: saved, place } = await saveFigure({
       id: figureId || createFigureId(),
       title: figureTitle || 'Untitled Figure',
       templateId: chartType,
@@ -122,13 +122,14 @@ export function useFigureEditor(openedId?: string) {
     });
     setFigureId(saved.id);
     if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);
+    return place;
   };
 
   return {
     figureTitle, chartType, journalPreset, styles, annotations, mappings,
     ...actions,
     undo, redo, canUndo, canRedo,
-    data, headers, template, canvasData: parsedData?.canvasData,
+    data, isExample, headers, template, canvasData: parsedData?.canvasData,
     figureId, isMissing, save,
   };
 }

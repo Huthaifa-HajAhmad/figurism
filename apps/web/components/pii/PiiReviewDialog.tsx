@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
-import type { PiiType } from '@/lib/pii/types';
+import { DRAWING_TEXT } from '@/lib/pii/drawing';
+import type { PiiMatch, PiiType } from '@/lib/pii/types';
 import { useDataStore } from '@/stores/data-store';
 
 const ACTION_LABELS: Record<PiiType, string> = {
@@ -17,6 +18,9 @@ const ACTION_LABELS: Record<PiiType, string> = {
   NATIONAL_ID: 'Empty the column',
   FREE_TEXT: 'Empty the column (names inside text cannot be found reliably)',
 };
+
+const describeAction = ({ columnIndex, piiType }: PiiMatch) =>
+  columnIndex === DRAWING_TEXT ? 'Draw the family again from the table, without its own texts' : ACTION_LABELS[piiType];
 
 interface PiiReviewDialogProps {
   isOpen: boolean;
@@ -78,7 +82,7 @@ export function PiiReviewDialog({ isOpen, onClose }: PiiReviewDialogProps) {
                     <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded">{col.piiType.replace(/_/g, ' ')}</span>
                   </td>
                   <td className="py-3 text-gray-600">
-                    {keptColumns.includes(col.columnIndex) ? 'Stays unchanged' : ACTION_LABELS[col.piiType]}
+                    {keptColumns.includes(col.columnIndex) ? 'Stays unchanged' : describeAction(col)}
                   </td>
                 </tr>
               ))}

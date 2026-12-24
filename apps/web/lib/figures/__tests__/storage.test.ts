@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteFigure, getSavedFigures, saveFigure } from '../storage';
+import { deleteFigure, getFigureById, getSavedFigures, saveFigure } from '../storage';
 import type { SavedFigure } from '../types';
 
 const figure = (id: string, updatedAt = '2026-01-01T00:00:00.000Z'): SavedFigure => ({
@@ -68,8 +68,13 @@ describe('saveFigure', () => {
 
   it('sends the figure of a signed-in user to the server', async () => {
     const requestsWithData = respondAs({ id: 'user_1' });
-    await saveFigure(figure('a'));
+    expect((await saveFigure(figure('a'))).place).toBe('account');
     expect(requestsWithData()).toHaveLength(1);
+  });
+
+  it('says that the figure is only in this browser when the server did not store it', async () => {
+    respondWith(500);
+    expect((await saveFigure(figure('a'))).place).toBe('browser');
   });
 
   it('fails loudly when neither the browser nor the server could store the figure', async () => {
@@ -92,7 +97,23 @@ describe('saveFigure', () => {
     respondWith(401);
     await saveFigure(figure('a', '2026-01-01T00:00:00.000Z'));
     const again = await saveFigure({ ...figure('a'), createdAt: '2026-05-05T00:00:00.000Z' });
-    expect(again.createdAt).toBe('2026-01-01T00:00:00.000Z');
+    expect(again.figure.createdAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+});
+
+describe('getFigureById', () => {
+  it('opens the newer copy, so that work the server did not store is not lost', async () => {
+    respondWith(500);
+    await saveFigure({ ...figure('a'), title: 'new' });
+    respondWith(200, { figure: { ...figure('a'), title: 'old' } });
+    expect((await getFigureById('a'))?.title).toBe('new');
+  });
+
+  it('opens the copy of the server when that one is newer', async () => {
+    respondWith(500);
+    await saveFigure({ ...figure('a'), title: 'old' });
+    respondWith(200, { figure: { ...figure('a', '2999-01-01T00:00:00.000Z'), title: 'new' } });
+    expect((await getFigureById('a'))?.title).toBe('new');
   });
 });
 

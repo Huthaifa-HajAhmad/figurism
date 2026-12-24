@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { ParsedData, ColumnType } from '@/lib/parser/types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { detectPii } from '@/lib/pii/detector';
+import { DRAWING_TEXT, scanDrawing } from '@/lib/pii/drawing';
 import { PiiMatch, PiiScanResult } from '@/lib/pii/types';
 import { stripPii } from '@/lib/pii/stripper';
 
@@ -33,11 +34,16 @@ export const useDataStore = create<DataState>((set, get) => ({
   isLoading: false,
   error: null,
   loadData: (data, sheets = []) => {
+    if (data.rows.length === 0) {
+      set({ parsedData: null, sheets, piiScanResult: null, error: 'This table has no rows below its column names.' });
+      return;
+    }
     const scan = detectPii(data.headers, data.rows);
+    const matches = [...scan.matches, ...scanDrawing(data.canvasData)];
     set({
       parsedData: data,
       sheets,
-      piiScanResult: scan.hasPii ? scan : null,
+      piiScanResult: matches.length > 0 ? { ...scan, hasPii: true, matches } : null,
       isPiiStripped: false,
       error: null,
     });
@@ -57,7 +63,11 @@ export const useDataStore = create<DataState>((set, get) => ({
     if (!parsedData || !piiScanResult) return;
 
     const matches = selected ?? piiScanResult.matches;
-    const { headers, rows } = stripPii(parsedData.headers, parsedData.rows, matches);
+    const { headers, rows } = stripPii(
+      parsedData.headers,
+      parsedData.rows,
+      matches.filter((match) => match.columnIndex !== DRAWING_TEXT)
+    );
     const strippedColumns = new Set(matches.map((match) => match.columnIndex));
     // A column profile holds example values, so profiles of stripped columns are made again.
     const newProfiles = inferColumnTypes(headers, rows);

@@ -106,7 +106,8 @@ const isFilled = (cell: Cell | null | undefined) => Boolean(cell) && cell?.value
 
 function readSheet({ sheet, cells }: DetailedSheet, fileName: string): ParsedData | null {
   const filledRows = cells.map((row, index) => ({ row, index })).filter(({ row }) => row.some(isFilled));
-  if (filledRows.length === 0) return null;
+  // A sheet with only column names has nothing to draw either.
+  if (filledRows.length < 2) return null;
 
   const [titleRow, ...dataRows] = filledRows;
   const width = filledRows.reduce((widest, { row }) => Math.max(widest, row.length), 0);
@@ -127,7 +128,7 @@ function readSheet({ sheet, cells }: DetailedSheet, fileName: string): ParsedDat
   return { headers, rows, rowCount: rows.length, columns: inferColumnTypes(headers, rows), fileName, sheetName: sheet, parseErrors };
 }
 
-/** Reads an Excel file (.xlsx) in the browser. The result has one table for each sheet that is not empty. */
+/** Reads an Excel file (.xlsx) in the browser. The result has one table for each sheet that has rows below its column names. */
 export async function readWorkbook(file: File): Promise<ParsedData[]> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sheets = await readExcelFile(bytes, { detailed: true }).catch((error) => {

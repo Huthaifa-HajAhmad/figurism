@@ -9,10 +9,10 @@ export function useChartData(parsedData: ParsedData | null, chartType: string) {
   return useMemo(() => {
     if (parsedData && parsedData.headers.length > 0 && parsedData.rows.length > 0) {
       const { headers, rows, columns } = parsedData;
-      return { headers, rows, columns, records: rowsToRecords(headers, rows) };
+      return { headers, rows, columns, records: rowsToRecords(headers, rows), isExample: false };
     }
     const records = getTemplateDefaultData(chartType);
     const { headers, rows } = recordsToRows(records);
-    return { headers, rows, columns: inferColumnTypes(headers, rows), records };
+    return { headers, rows, columns: inferColumnTypes(headers, rows), records, isExample: true };
   }, [parsedData, chartType]);
 }

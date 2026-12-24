@@ -54,18 +54,21 @@ export async function getSavedFigures(): Promise<FigureList> {
   return { figures, isComplete };
 }
 
-export async function getFigureById(id: string): Promise<SavedFigure | null> {
+async function getServerFigure(id: string): Promise<SavedFigure | null> {
   try {
     const res = await fetch(`/api/figures/${id}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.figure) return data.figure;
-    }
+    return res.ok ? (await res.json()).figure ?? null : null;
   } catch {
-    // Fall back to localStorage
+    return null; // Offline: the copy in this browser is still available.
   }
-  const local = getLocalFigures();
-  return local.find((f) => f.id === id) || null;
+}
+
+/** Opens the newer copy, like the list: this browser can hold work that the server could not store. */
+export async function getFigureById(id: string): Promise<SavedFigure | null> {
+  const onServer = await getServerFigure(id);
+  const local = getLocalFigures().find((f) => f.id === id) ?? null;
+  if (!onServer || !local) return onServer ?? local;
+  return local.updatedAt > onServer.updatedAt ? local : onServer;
 }
 
 /** The answer of NextAuth, the sign-in library. It is empty for guests. */
@@ -87,8 +90,14 @@ async function saveOnServer(figure: SavedFigure): Promise<SavedFigure | null> {
   return data.persisted ? data.figure : null;
 }
 
+export interface SaveResult {
+  figure: SavedFigure;
+  /** "browser" for guests, and also when the server could not store the figure of a signed-in user. */
+  place: 'account' | 'browser';
+}
+
 /** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
-export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
+export async function saveFigure(figure: SavedFigure): Promise<SaveResult> {
   const local = getLocalFigures();
   const existing = local.find((f) => f.id === figure.id);
   const updated: SavedFigure = {
@@ -100,7 +109,7 @@ export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
 
   try {
     const savedOnServer = await saveOnServer(updated);
-    if (savedOnServer) return savedOnServer;
+    if (savedOnServer) return { figure: savedOnServer, place: 'account' };
   } catch (err) {
     console.warn('Backend sync failed:', err);
   }
@@ -108,7 +117,7 @@ export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
   if (!savedLocally) {
     throw new Error('The figure could not be saved: the browser storage is full. Delete old figures or use a smaller dataset.');
   }
-  return updated;
+  return { figure: updated, place: 'browser' };
 }
 
 export async function deleteFigure(id: string): Promise<void> {
@@ -132,5 +141,5 @@ export async function duplicateFigure(id: string): Promise<SavedFigure | null> {
     updatedAt: new Date().toISOString(),
   };
 
-  return await saveFigure(newFigure);
+  return (await saveFigure(newFigure)).figure;
 }

@@ -39,6 +39,12 @@ describe('uploading an Excel file', () => {
     expect(screen.queryByLabelText('Sheet')).toBeNull();
   });
 
+  it('leaves out a sheet that has only column names, because there is nothing to draw', async () => {
+    const { container } = render(<UploadPage />);
+    upload(container, makeXlsx({ Empty: [['dose']], Weights: [['weight'], [70]] }));
+    await waitFor(() => expect(useDataStore.getState().parsedData?.headers).toEqual(['weight']));
+  });
+
   it('explains what to do with an old .xls file', async () => {
     const { container } = render(<UploadPage />);
     upload(container, new File(['x'], 'old.xls', { type: 'application/vnd.ms-excel' }));

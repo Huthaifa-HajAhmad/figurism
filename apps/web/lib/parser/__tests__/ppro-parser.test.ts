@@ -137,6 +137,17 @@ describe('ppro-parser', () => {
     expect(parsed.canvasData?.annotations?.[0].text).toBe('Confirmed Hom');
   });
 
+  it('keeps only what the figure draws, so notes, names and full birth dates are not saved with it', () => {
+    const person = { id: 'I-1', type: 'male', x: 1, y: 1, name: 'Jane Doe', dob: '12/03/1980', notes: 'Call 555-123-4567' };
+    const { canvasData } = parsePproData({
+      export_type: 'pedigree',
+      canvas_data: { nodes: [person], edges: [], settings: { owner: 'jane@x.org', config: { nodeSize: 40 } } },
+    });
+    expect(canvasData?.nodes[0].dob).toBe('1980');
+    expect(canvasData?.settings).toEqual({ config: { nodeSize: 40 } });
+    expect(JSON.stringify(canvasData)).not.toMatch(/Jane|555|jane@|12\/03/);
+  });
+
   it('calculates positions when the file has none, so people do not overlap', () => {
     const nodes = ['dad', 'mum', 'kid'].map((id) => ({ id, type: id === 'dad' ? 'male' : 'female' }));
     const edges = [

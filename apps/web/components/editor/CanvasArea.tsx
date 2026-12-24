@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { ChartRenderer } from '@/components/charts/ChartRenderer';
 import { sizeLabel } from '@/lib/charts/resolve-dimensions';
 import { JOURNAL_PRESETS } from './journal-presets';
@@ -26,10 +27,15 @@ interface CanvasAreaProps {
 }
 
 export function CanvasArea({ editor, zoom, canvasRef }: CanvasAreaProps) {
-  const { isMissing, chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset } = editor;
+  const { isMissing, isExample, chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset } = editor;
   return (
     <>
       <PresetBanner journalPreset={journalPreset} />
+      {isExample && !isMissing && (
+        <p role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-900">
+          This figure shows example data, not your own. <Link href="/upload" className="font-semibold underline">Upload your data</Link>
+        </p>
+      )}
       <div
         className="flex-1 overflow-auto flex p-8 relative"
         style={{

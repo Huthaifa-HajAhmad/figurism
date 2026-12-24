@@ -56,6 +56,28 @@ it('keeps a column type the user chose for a column without personal data', () =
   expect(useDataStore.getState().parsedData!.columns[3].inferredType).toBe('categorical');
 });
 
+it('finds personal data in the text of a family drawing, and removes it on request', () => {
+  load(JSON.stringify({
+    export_type: 'pedigree',
+    canvas_data: {
+      nodes: [{ id: 'I-1', type: 'male', x: 1, y: 1 }],
+      edges: [],
+      annotations: [{ id: 'a', nodeId: 'I-1', text: 'jane@hospital.org' }],
+    },
+  }));
+  expect(useDataStore.getState().piiScanResult?.matches.map((match) => match.piiType)).toEqual(['EMAIL']);
+
+  useDataStore.getState().applyPiiStripping();
+  expect(everythingStored()).not.toContain('jane@hospital.org');
+});
+
+it('refuses a table without rows, because the editor would show example data in its place', () => {
+  load('patient,score');
+  const { parsedData, error } = useDataStore.getState();
+  expect(parsedData).toBeNull();
+  expect(error).toMatch(/no rows/);
+});
+
 it.each(sampleDatasets.map((sample) => [sample.id, sample] as const))(
   'sample "%s" has the number of rows it promises',
   async (id, sample) => {

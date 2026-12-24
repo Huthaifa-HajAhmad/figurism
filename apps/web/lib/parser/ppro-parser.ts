@@ -1,6 +1,7 @@
 import { computeAutoLayout } from '@/components/charts/pedigree/auto-layout';
 import { readSex } from '@/components/charts/pedigree/clinical-values';
 import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation } from '@/components/charts/pedigree/types';
+import { keepDrawnParts } from './ppro-drawing';
 
 export type PproNode = PedigreeNode;
 export type PproEdge = PedigreeEdge;
@@ -254,11 +255,11 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
     ? { nodes: drawableNodes, edges: drawableEdges }
     : computeAutoLayout(drawableNodes, drawableEdges);
 
-  const fullCanvasData: CanvasData = {
+  const fullCanvasData = keepDrawnParts({
     ...layout,
     annotations: canvasData.annotations || [],
     settings: canvasData.settings || {},
-  };
+  });
 
   return {
     isPpro: true,
