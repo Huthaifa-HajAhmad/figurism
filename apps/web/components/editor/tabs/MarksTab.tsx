@@ -8,9 +8,11 @@ import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
 import { hasFeaturePoints, isHeatmap, isLollipop, isPedigree } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
+import { LineWidthField } from '../fields/LineWidthField';
 import { SliderField } from '../fields/SliderFields';
 import { PalettePicker } from '../PalettePicker';
 import { HeatmapMarks } from './HeatmapMarks';
+import { LollipopMarks } from './LollipopMarks';
 import type { StyleControlsProps } from './types';
 
 interface MarksTabProps extends StyleControlsProps {
@@ -20,18 +22,6 @@ interface MarksTabProps extends StyleControlsProps {
   groupCount?: number;
   /** The column with the errors of a bar chart, when the table already holds them. */
   errorColumn?: string;
-}
-
-function LineWidthField({ label, max, styles, updateStyles }: Omit<StyleControlsProps, 'chartType'> & { label: string; max: number }) {
-  return (
-    <SliderField
-      label={label}
-      min={1}
-      max={max}
-      value={styles.lineWidth || 2}
-      onChange={(lineWidth) => updateStyles({ lineWidth })}
-    />
-  );
 }
 
 function PedigreeMarks({ styles, updateStyles, canvasData }: MarksTabProps) {
@@ -57,21 +47,6 @@ function PedigreeMarks({ styles, updateStyles, canvasData }: MarksTabProps) {
           onChange={(showPhenotypes) => updateStyles({ showPhenotypes })}
         />
       </div>
-    </>
-  );
-}
-
-function LollipopMarks({ styles, updateStyles }: StyleControlsProps) {
-  return (
-    <>
-      <SliderField
-        label="Lollipop Head Size"
-        min={3}
-        max={10}
-        value={styles.pointRadius || 4}
-        onChange={(pointRadius) => updateStyles({ pointRadius })}
-      />
-      <LineWidthField label="Pin Thickness" max={4} styles={styles} updateStyles={updateStyles} />
     </>
   );
 }

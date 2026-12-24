@@ -36,6 +36,8 @@ export interface ParsedData {
   /** The sheet of an Excel file that this table comes from. */
   sheetName?: string;
   parseErrors: ParseError[];
+  /** True when the file was too large, so that only its first rows are here. */
+  isCut?: boolean;
   canvasData?: CanvasData;
   /** How the text of the table was read. Excel and family tree files have no such choices. */
   reading?: Reading;

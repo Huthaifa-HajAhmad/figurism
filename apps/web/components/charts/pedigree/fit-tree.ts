@@ -12,7 +12,7 @@ import type { PedigreeNode, People } from "./types";
 /** The smallest text in the figure: 7 pixels are 5.25 pt. Nature Genetics asks for 5 pt or more. */
 const SMALLEST_TEXT = 7;
 const SIDE_MARGIN = 8;
-/** The space above the tree when the figure has no title. */
+/** The space above the tree when the figure has no title and no note. */
 const TOP_MARGIN = 10;
 /** How far the marks of a person go beyond the symbol: the arrow of the proband on the left, "SB" on the right. */
 const MARK_ROOM = { left: 28, right: 18, top: 6 };
@@ -113,7 +113,7 @@ function enlargeLabels(people: People, frame: FrameLayout, smallestLabel: number
 
 /** Finds the place and the size of a family tree in the figure. The legend goes where it leaves the larger tree. */
 export function fitTree(people: People, size: { width: number; height: number }, styles: EditorStyles, legend: LegendItem[]): FittedTree {
-  const hasTitle = Boolean(styles.title || styles.panelLetter);
+  const hasTitle = Boolean(styles.title || styles.panelLetter || styles.dataNote);
   const margins = {
     ...styles,
     marginTop: hasTitle ? styles.marginTop ?? 45 : TOP_MARGIN,

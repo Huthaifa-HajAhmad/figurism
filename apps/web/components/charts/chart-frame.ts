@@ -53,7 +53,7 @@ export function createFrame(
 }
 
 /** Writes the notes above the plot, on the right side. */
-function drawNotes({ g, innerWidth, margin, titleHeight, notes }: Frame, styles?: EditorStyles) {
+export function drawNotes({ g, innerWidth, margin, titleHeight, notes }: Omit<Frame, "g"> & { g: Group }, styles?: EditorStyles) {
   let y = titleHeight - margin.top - 5;
   for (const { text, lines } of notes) {
     const note = g

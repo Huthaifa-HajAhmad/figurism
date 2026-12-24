@@ -34,6 +34,12 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
     () => ({ name: nameChart(templateId, config?.title), description: describeChart(templateId, data ?? [], config ?? {}) }),
     [templateId, data, config]
   );
+  const isCut = Boolean(config?.isCut);
+  const rowCount = data?.length ?? 0;
+  const chartStyles = useMemo(
+    () => (isCut ? { ...styles, dataNote: `Only the first ${rowCount.toLocaleString("en-US")} rows of the file are used` } : styles),
+    [styles, isCut, rowCount]
+  );
   if (!data || data.length === 0) {
     return <div className="flex items-center justify-center h-full w-full bg-gray-50 text-gray-500">No data available</div>;
   }
@@ -44,43 +50,43 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
     switch (templateId) {
       case "bar":
       case "bar-chart":
-        return <BarChart data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <BarChart data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "scatter":
       case "scatter-plot":
-        return <ScatterPlot data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <ScatterPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "volcano-plot":
-        return <VolcanoPlot data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <VolcanoPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "kaplan-meier":
-        return <KaplanMeier data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <KaplanMeier data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "forest-plot":
-        return <ForestPlot data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <ForestPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "roc-curve":
-        return <RocCurve data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <RocCurve data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "manhattan-plot":
-        return <ManhattanPlot data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <ManhattanPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "violin-plot":
-        return <ViolinPlot data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <ViolinPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "line":
       case "line-chart":
-        return <LineChart data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <LineChart data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "boxplot":
       case "box-plot":
-        return <BoxPlot data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <BoxPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "heatmap":
       case "clustered-heatmap":
-        return <Heatmap data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <Heatmap data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "pedigree-tree":
       case "pedigree":
-        return <PedigreeTree data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <PedigreeTree data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "mutation-lollipop":
       case "lollipop":
-        return <MutationLollipop data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <MutationLollipop data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "radar":
       case "radar-comparison":
-        return <RadarChart data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <RadarChart data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "composition":
       case "composition-breakdown":
-        return <CompositionBreakdown data={data} config={config} styles={styles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+        return <CompositionBreakdown data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       default:
         return <div className="flex items-center justify-center h-full w-full text-error font-body p-8">Unsupported chart type: {templateId}</div>;
     }

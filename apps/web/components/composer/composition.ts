@@ -82,6 +82,7 @@ export function createPanelFromFigure(figure: SavedFigure, slotIndex: number): C
     templateId: figure.templateId,
     data: rowsToRecords(figure.dataSnapshot.headers, figure.dataSnapshot.rows),
     canvasData: figure.dataSnapshot.canvasData,
+    isCut: figure.dataSnapshot.isCut,
     columnMappings: figure.editorState?.columnMappings || {},
     styles: figure.editorState?.styles || {},
     annotations: figure.editorState?.annotations || [],

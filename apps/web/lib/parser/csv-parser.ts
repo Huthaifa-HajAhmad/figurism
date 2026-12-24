@@ -97,13 +97,14 @@ async function parseTextFile(file: File, options: ParseOptions): Promise<ParsedD
   const lines = isCut ? text.slice(0, Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r'), 0)) : text;
 
   const { parsed, isShortened } = parseTable(lines, file, isLarge ? { ...options, maxRows: LARGE_FILE_ROWS } : options, encoding);
-  if (isLarge && (isShortened || isCut)) {
+  const hasMoreRows = isLarge && (isShortened || isCut);
+  if (hasMoreRows) {
     parsed.parseErrors.unshift({
       row: -1,
       message: `The file is larger than 10 MB. Only the first ${parsed.rowCount.toLocaleString('en-US')} rows were read.`,
     });
   }
-  return { ...parsed, fileName: file.name };
+  return { ...parsed, fileName: file.name, isCut: hasMoreRows };
 }
 
 /**

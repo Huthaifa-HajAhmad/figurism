@@ -20,6 +20,9 @@ export interface EditorStyles {
    */
   groupColors?: Record<string, string>;
 
+  /** A note about the whole table, for example that the file was cut. ChartRenderer sets it for every chart. */
+  dataNote?: string;
+
   // Title & Caption & Panel Letter
   title?: string;
   titleFontSize?: number;
@@ -57,6 +60,12 @@ export interface EditorStyles {
   effectKind?: EffectKind;
   /** What the fold changes of a volcano plot are. Without a choice, the chart decides from the column and says so. */
   foldChangeKind?: FoldChangeKind;
+
+  // Lollipop
+  /** The number of amino acids. Without it, the table can give the length. */
+  proteinLength?: number;
+  /** The domains that the user typed, one in each line, such as "DNA binding 102-292". */
+  proteinDomains?: string;
 
   // Survival curves
   /** The table with the numbers at risk. It is shown unless the user switches it off. */
@@ -166,6 +175,8 @@ export interface FigureDataSnapshot {
   isPersonalDataReviewed?: boolean;
   /** True when the figure shows the example data of its chart type, and not a table of the user. */
   isExample?: boolean;
+  /** True when the file has more rows than this table. */
+  isCut?: boolean;
 }
 
 export interface FigureEditorState {
@@ -221,6 +232,8 @@ export interface CompositePanelSlot {
   data: any[];
   /** Positions and relations of a saved family tree. */
   canvasData?: CanvasData;
+  /** True when the file has more rows than "data". */
+  isCut?: boolean;
   columnMappings: Record<string, string>;
   styles: EditorStyles;
   annotations?: FigureAnnotation[];

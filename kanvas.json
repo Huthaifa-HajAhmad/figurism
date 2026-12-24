@@ -576,20 +576,42 @@
     {
       "id": "FG-12",
       "title": "Say when a lollipop figure guesses the protein length",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Bug. Without a length in the data, the figure takes the last mutation as a hint for the length of the protein, and it also guesses the borders of domains. Nothing in the figure says so.\n\nFinished: the length and the domain borders come from the user or the table, and a note names everything that is estimated."
+      "desc": "Bug. Without a length in the data, the figure takes the last mutation as a hint for the length of the protein, and it also guesses the borders of domains. Nothing in the figure says so.\n\nFinished: the length and the domain borders come from the user or the table, and a note names everything that is estimated.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:26:52Z",
+          "by": "claude-code",
+          "text": "The lollipop chart takes the protein length and the domain borders from the user or from columns of the table. What it has to estimate is named in a note under the title. Tested in protein.test.tsx and LollipopMarks.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:20:03Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-13",
       "title": "Use neutral names in the radar example",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "The example shows invented scores for real tools (DeepVariant, GATK4-HC, Clair3). Somebody could take them for results.\n\nFinished: the example compares Method A, B and C."
+      "desc": "The example shows invented scores for real tools (DeepVariant, GATK4-HC, Clair3). Somebody could take them for results.\n\nFinished: the example compares Method A, B and C.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:26:51Z",
+          "by": "claude-code",
+          "text": "The radar example now names its methods Method A, B and C, so it no longer claims results for real tools."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:20:01Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-14",
@@ -630,11 +652,22 @@
     {
       "id": "DAP-04",
       "title": "Say in the figure when a large file was cut",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Bug. From a file above 10 MB only the first 10,000 rows are used. The figure itself does not say it, so it can look complete.\n\nFinished: the figure and its description carry a note with the number of rows used."
+      "desc": "Bug. From a file above 10 MB only the first 10,000 rows are used. The figure itself does not say it, so it can look complete.\n\nFinished: the figure and its description carry a note with the number of rows used.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:26:52Z",
+          "by": "claude-code",
+          "text": "Every figure from a cut file says 'Only the first N rows of the file are used', also in composed figures, family trees and saved figures. Tested in cut-table.test.tsx."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:20:02Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "DAP-05",

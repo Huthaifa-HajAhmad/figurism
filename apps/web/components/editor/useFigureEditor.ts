@@ -124,6 +124,7 @@ export function useFigureEditor(openedId?: string) {
       updatedAt: now,
       dataSnapshot: {
         headers, rows, fileName: parsedData?.fileName, canvasData: parsedData?.canvasData, isPersonalDataReviewed, isExample,
+        isCut: parsedData?.isCut,
       },
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     });
@@ -137,7 +138,7 @@ export function useFigureEditor(openedId?: string) {
     figureTitle, chartType, journalPreset, styles, annotations, mappings,
     ...actions,
     undo, redo, canUndo, canRedo,
-    data, isExample, headers, template, canvasData: parsedData?.canvasData,
+    data, isExample, headers, template, canvasData: parsedData?.canvasData, isCut: parsedData?.isCut,
     figureId, isMissing, save,
     isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };

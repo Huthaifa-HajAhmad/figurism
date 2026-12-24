@@ -61,6 +61,7 @@ export function CompositePanel({ panel, letter, letterFontSize, letterFont, styl
             title: panel.title || "",
             mappings: panel.columnMappings,
             canvasData: panel.canvasData,
+            isCut: panel.isCut,
             showGrid: styles.showGrid !== false,
           }}
           styles={styles}

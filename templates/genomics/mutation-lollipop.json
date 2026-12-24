@@ -35,6 +35,21 @@
         "name": "domain",
         "label": "Protein Domain Name",
         "acceptedTypes": ["categorical", "string", "text"]
+      },
+      {
+        "name": "protein_length",
+        "label": "Protein Length (amino acids)",
+        "acceptedTypes": ["numerical", "integer", "number"]
+      },
+      {
+        "name": "domain_start",
+        "label": "First Amino Acid of the Domain",
+        "acceptedTypes": ["numerical", "integer", "number"]
+      },
+      {
+        "name": "domain_end",
+        "label": "Last Amino Acid of the Domain",
+        "acceptedTypes": ["numerical", "integer", "number"]
       }
     ]
   },
@@ -44,7 +59,10 @@
       "count": ["count", "freq", "recurrence", "samples", "num_mutations"],
       "hgvsp": ["hgvsp", "protein_change", "variant", "mutation", "aa_change"],
       "mutation_type": ["mutation_type", "type", "consequence", "variant_class", "impact"],
-      "domain": ["domain", "protein_domain", "region"]
+      "domain": ["domain", "protein_domain", "region"],
+      "protein_length": ["protein_length", "aa_length"],
+      "domain_start": ["domain_start"],
+      "domain_end": ["domain_end"]
     },
     "dataShapeHints": {
       "minRows": 3

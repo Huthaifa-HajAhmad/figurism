@@ -43,7 +43,7 @@ export function layoutFrame(size: { width: number; height: number }, styles: Edi
   // Long labels in a small thumbnail must not use up the whole chart.
   const innerWidth = Math.max(size.width * SMALLEST_PLOT, size.width - margin.left - margin.right);
   margin.left = Math.min(margin.left, size.width - innerWidth);
-  const notes = (needed.notes ?? []).filter(Boolean).map((text) => ({ text, lines: breakIntoLines(text, margin.left + innerWidth - 8) }));
+  const notes = [styles?.dataNote ?? "", ...(needed.notes ?? [])].filter(Boolean).map((text) => ({ text, lines: breakIntoLines(text, margin.left + innerWidth - 8) }));
   // One line fits between the title and the plot. More lines move the plot down.
   margin.top += Math.max(0, notes.flatMap(({ lines }) => lines).length - 1) * NOTE_LINE;
   const above = roomBeside === 0 ? placeAbove(legend, size.width) : { places: [], height: 0 };

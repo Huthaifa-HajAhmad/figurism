@@ -119,7 +119,7 @@ export function PedigreeCanvas({ canvasData, styles, annotations, width, height 
     <svg
       data-figure="true"
       role="img"
-      aria-label={description?.description}
+      aria-label={[description?.description, styles.dataNote && `${styles.dataNote}.`].filter(Boolean).join(" ") || undefined}
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}

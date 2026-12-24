@@ -5,6 +5,7 @@ import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
+import { describeProtein, type Domain } from "@/lib/charts/protein";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
@@ -18,7 +19,6 @@ interface Variant {
   count: number;
   name: string;
   type: string;
-  domain: string;
 }
 
 const TYPE_COLORS: Record<string, string> = {
@@ -39,9 +39,10 @@ const PROTEIN_HEIGHT = 16;
 /** "Missense" and "missense_variant" (the name that the tool Ensembl VEP uses) mean the same. */
 const normalizeType = (type: string) => type.toLowerCase().replace(/_variant$/, "").replace(/[_ ]/g, "-");
 
-/** Draws the protein as a bar. Each domain covers the positions that the data gives for it. */
-function drawProtein({ g, innerWidth }: Frame, variants: Variant[], x: d3.ScaleLinear<number, number>, middle: number) {
+/** Draws the protein as a bar, with its domains on top. */
+function drawProtein({ g, innerWidth }: Frame, domains: Domain[], x: d3.ScaleLinear<number, number>, middle: number) {
   g.append("rect")
+    .attr("class", "protein")
     .attr("y", middle - PROTEIN_HEIGHT / 2)
     .attr("width", innerWidth)
     .attr("height", PROTEIN_HEIGHT)
@@ -49,12 +50,12 @@ function drawProtein({ g, innerWidth }: Frame, variants: Variant[], x: d3.ScaleL
     .attr("fill", "#E5E7EB")
     .attr("stroke", "#9CA3AF");
 
-  const domains = d3.groups(variants.filter((v) => v.domain), (v) => v.domain);
-  domains.forEach(([name, members], i) => {
-    const [start, end] = d3.extent(members, (v) => v.pos) as [number, number];
-    const width = Math.max(x(end) - x(start), 10);
+  domains.forEach(({ name, start, end }, i) => {
+    // A domain around a single mutation still needs a width that can be seen.
+    const width = Math.max(x(end) - x(start), 3);
+    const domain = g.append("g").attr("class", "protein-domain");
     const color = DOMAIN_COLORS[i % DOMAIN_COLORS.length];
-    g.append("rect")
+    domain.append("rect")
       .attr("x", x(start))
       .attr("y", middle - PROTEIN_HEIGHT / 2 - 2)
       .attr("width", width)
@@ -62,7 +63,7 @@ function drawProtein({ g, innerWidth }: Frame, variants: Variant[], x: d3.ScaleL
       .attr("rx", 5)
       .attr("fill", color)
       .attr("stroke", d3.color(color)!.darker(0.8).toString());
-    g.append("text")
+    domain.append("text")
       .attr("x", x(start) + width / 2)
       .attr("y", middle + 3.5)
       .attr("text-anchor", "middle")
@@ -80,7 +81,6 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const countKey = pickColumn(data, mappings?.count, ["count", "recurrence", "freq"]);
   const nameKey = pickColumn(data, mappings?.hgvsp, ["hgvsp", "protein_change", "variant"]);
   const typeKey = pickColumn(data, mappings?.mutation_type, ["mutation_type", "type"]);
-  const domainKey = pickColumn(data, mappings?.domain, ["domain"]);
   if (!posKey || !countKey) return drawMessage(svg, size, "Choose the columns for position and count.");
 
   const rows = data.filter((row) => readNumber(row[posKey]) !== null && readMeasurement(row[countKey]));
@@ -88,22 +88,31 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     const text = (key?: string) => (key && readLabel(row[key])) || "";
     return {
       pos: readNumber(row[posKey])!, count: readMeasurement(row[countKey])!.value,
-      name: text(nameKey), type: text(typeKey), domain: text(domainKey),
+      name: text(nameKey), type: text(typeKey),
     };
   });
   if (variants.length === 0) return drawMessage(svg, size, "Choose columns with numbers for position and count.");
 
+  const protein = describeProtein(rows, {
+    pos: posKey,
+    domain: pickColumn(data, mappings?.domain, ["domain"]),
+    length: pickColumn(data, mappings?.protein_length, ["protein_length", "aa_length"]),
+    start: pickColumn(data, mappings?.domain_start, ["domain_start"]),
+    end: pickColumn(data, mappings?.domain_end, ["domain_end"]),
+  }, styles);
   const colorOf = (type: string) => TYPE_COLORS[normalizeType(type)] ?? OTHER_TYPE_COLOR;
   const types = [...new Set(variants.map((v) => v.type))].filter((type) => type);
   const frame = createFrame(svg, size, styles, {
     legend: types.map((type) => ({ label: type, color: colorOf(type) })),
-    notes: [describeUnusableRows(data.length - rows.length, [posKey, countKey]), describeLimits(rows, [countKey], "drawn")],
+    notes: [
+      describeUnusableRows(data.length - rows.length, [posKey, countKey]), describeLimits(rows, [countKey], "drawn"), ...protein.notes,
+    ],
   });
   const { g, innerWidth, innerHeight } = frame;
 
   const maxCount = d3.max(variants, (v) => v.count)!;
   const proteinMiddle = innerHeight - PROTEIN_HEIGHT;
-  const x = d3.scaleLinear().domain([1, d3.max(variants, (v) => v.pos)! * 1.05]).range([0, innerWidth]);
+  const x = d3.scaleLinear().domain([1, protein.end]).range([0, innerWidth]);
   const limit = (styles?.showThresholds && styles.thresholdY) || 0;
   const y = d3.scaleLinear().domain([0, Math.max(maxCount * 1.2, limit * 1.05)]).range([proteinMiddle - PROTEIN_HEIGHT / 2, 0]);
   // The size of a head shows the count. The setting makes all heads larger or smaller together.
@@ -113,7 +122,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x).ticks(8), "Amino acid position", styles);
   drawYAxis(frame, d3.axisLeft(y).ticks(5), countKey, styles);
-  drawProtein(frame, variants, x, proteinMiddle);
+  drawProtein(frame, protein.domains, x, proteinMiddle);
 
   for (const variant of variants) {
     const [cx, cy, r] = [x(variant.pos), y(variant.count), radius(variant.count)];
