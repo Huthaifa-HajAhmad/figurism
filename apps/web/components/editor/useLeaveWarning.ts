@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FORGET_WORK } from '@/lib/figures/account-work';
 
 const QUESTION = 'This figure has unsaved changes. Leave the editor without saving?\n\nThis browser keeps the changes, if it has space for them. You find them on the dashboard.';
 
@@ -23,9 +24,13 @@ export function useLeaveWarning(isUnsaved: boolean) {
     window.addEventListener('beforeunload', askBeforeClosing);
     // "true" lets this run before the router of the app sees the click.
     document.addEventListener('click', askBeforeLink, true);
-    return () => {
+    const stop = () => {
       window.removeEventListener('beforeunload', askBeforeClosing);
       document.removeEventListener('click', askBeforeLink, true);
+      window.removeEventListener(FORGET_WORK, stop);
     };
+    // After signing out, there is nothing left to keep.
+    window.addEventListener(FORGET_WORK, stop);
+    return stop;
   }, [isUnsaved]);
 }

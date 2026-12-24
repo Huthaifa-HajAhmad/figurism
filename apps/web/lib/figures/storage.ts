@@ -1,4 +1,4 @@
-import { getLastKnownUserId, getUserId, isShownTo } from './current-user';
+import { getLastKnownUserId, getUserId, isShownTo, rememberUserId } from './current-user';
 import { listDrafts, removeDraft, type Draft } from './drafts';
 import { readLocalCopies, removeLocalCopies, writeLocalCopy, type LocalCopy } from './local-copies';
 import { SavedFigure } from './types';
@@ -21,6 +21,7 @@ async function getServerFigures(): Promise<ServerFigures> {
     const res = await fetch('/api/figures', { cache: 'no-store' });
     if (res.ok) {
       const { figures, userId = null } = await res.json();
+      rememberUserId(userId);
       return { figures, isComplete: true, userId };
     }
     // 401 means "not signed in". Guests have no figures on the server.

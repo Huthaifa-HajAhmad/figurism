@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getOwnDraft, listDrafts, writeDraft } from '../drafts';
-import { getUserId } from '../current-user';
-import { listUnsavedFigures, removeAccountCopies, writeLocalCopy } from '../local-copies';
+import { getOwnDraft, listDrafts, readDraft, writeDraft } from '../drafts';
+import { listUnsavedFigures, removeAccountCopies } from '../account-work';
+import { getUserId, rememberUserId } from '../current-user';
+import { writeLocalCopy } from '../local-copies';
 import { deleteFigure, duplicateFigure, getFigureById, getSavedFigures, saveFigure } from '../storage';
 import type { SavedFigure } from '../types';
 
@@ -39,6 +40,7 @@ const shownIds = async () => (await getSavedFigures()).figures.map(({ id }) => i
 
 beforeEach(() => {
   localStorage.clear();
+  rememberUserId(undefined);
   onServer = new Map();
   user = 'ann';
   saveStatus = 200;
@@ -107,6 +109,7 @@ describe('the copies in this browser', () => {
 
   it('are all shown when the server does not answer', async () => {
     await saveFigure(figure('a'));
+    rememberUserId(undefined);
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
     expect(await shownIds()).toEqual(['a']);
     expect((await getFigureById('a'))?.id).toBe('a');
@@ -214,4 +217,25 @@ it('a full browser storage does not keep an old copy in front of the version in 
   expect((await saveFigure({ ...figure('a'), title: 'New' })).place).toBe('account');
   full.mockRestore();
   expect((await getFigureById('a'))?.title).toBe('New');
+});
+
+describe('work without a known owner', () => {
+  it('belongs to the owner of the saved figure when the session has ended', async () => {
+    await saveFigure(figure('a'));
+    user = null;
+    await getUserId();
+    writeDraft({ ...figure('a'), title: 'After the session' });
+    expect(readDraft('a')?.owner).toBe('ann');
+    user = 'ben';
+    expect((await getSavedFigures()).drafts).toEqual([]);
+  });
+
+  it('belongs to the user that the server named with the list', async () => {
+    await saveFigure(figure('a'));
+    rememberUserId(undefined);
+    await getSavedFigures();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    const copy = await duplicateFigure('a');
+    expect(listUnsavedFigures('ann').map(({ id }) => id)).toEqual([copy!.id]);
+  });
 });

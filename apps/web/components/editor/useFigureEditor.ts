@@ -42,12 +42,12 @@ const createActions = (change: ChangeFigure) => ({
   clearAnnotations: () => change(() => ({ annotations: [] })),
 });
 
-/** The draft makes room first, because the storage of a browser is small. It comes back when saving fails. */
+/** The draft makes room first, because the storage of a browser is small. It comes back when saving fails, unless there is a newer one. */
 async function saveInPlaceOfDraft(snapshot: SavedFigure): Promise<SaveResult> {
   const draft = readDraft(snapshot.id);
   removeDraft(snapshot.id);
   return saveFigure(snapshot).catch((err) => {
-    writeDraft({ ...snapshot, owner: draft?.owner });
+    if (!readDraft(snapshot.id)) writeDraft({ ...snapshot, owner: draft?.owner });
     throw err;
   });
 }
@@ -66,7 +66,7 @@ export function useFigureEditor(openedId?: string) {
   const [figureId, setFigureId] = useState(openedId);
   const [newId] = useState(createFigureId);
   const content = { figure, parsedData };
-  const { status, isUnsaved, openedDraft, discardDraft, markAsSaved } = useOpenedFigure(openedId, content, replace);
+  const { status, isUnsaved, isFromDraft, openedDraft, discardDraft, markAsSaved } = useOpenedFigure(openedId, content, replace);
   useUndoKeys(undo, redo);
   useLeaveWarning(isUnsaved);
 
@@ -88,9 +88,10 @@ export function useFigureEditor(openedId?: string) {
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     };
   };
-  const isDraftKept = useDraft(isUnsaved, content, createSnapshot);
+  const draft = useDraft({ content, isUnsaved, isFromDraft, isNew: figureId === undefined, createSnapshot });
 
   const save = async (zoom: number) => {
+    draft.skipWaiting();
     const { figure: saved, place } = await saveInPlaceOfDraft(createSnapshot(zoom));
     markAsSaved(content);
     setFigureId(saved.id);
@@ -105,7 +106,7 @@ export function useFigureEditor(openedId?: string) {
     undo, redo, canUndo, canRedo,
     data, isExample, headers, template, canvasData: parsedData?.canvasData, isCut: parsedData?.isCut,
     figureId, status, save,
-    isUnsaved, isDraftKept, openedDraft, discardDraft,
+    isUnsaved, isDraftKept: draft.isKept, openedDraft, discardDraft,
     isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };
 }

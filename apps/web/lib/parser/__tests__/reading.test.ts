@@ -133,3 +133,8 @@ it('does not take the point in a month for a decimal sign', () => {
 it('leaves a number as text when it is too large for a computer', () => {
   expect(parseText('code;value\n1e400;1\n-1e400;2').rows).toEqual([['1e400', 1], ['-1e400', 2]]);
 });
+
+it('does not call a column with too large numbers numerical, or ask for its decimal sign', () => {
+  expect(parseText('code;value\n1e400;1\n-1e400;2').columns[0].inferredType).toBe('text');
+  expect(parseText('value\n1\n2\n1.5e400').reading?.hints).toEqual([]);
+});

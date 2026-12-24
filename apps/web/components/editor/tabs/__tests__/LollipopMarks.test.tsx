@@ -19,6 +19,8 @@ it('sets and removes the length of the protein', () => {
   fireEvent.click(screen.getByLabelText('Set the protein length'));
   fireEvent.change(screen.getByLabelText('Length in amino acids'), { target: { value: '393' } });
   expect(styles.proteinLength).toBe(393);
+  fireEvent.change(screen.getByLabelText('Length in amino acids'), { target: { value: '0' } });
+  expect(styles.proteinLength).toBe(393);
   fireEvent.click(screen.getByLabelText('Set the protein length'));
   expect(styles.proteinLength).toBeUndefined();
 });

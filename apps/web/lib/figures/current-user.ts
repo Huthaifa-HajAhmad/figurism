@@ -2,6 +2,7 @@
 let lastKnown: string | null | undefined;
 
 export const getLastKnownUserId = () => lastKnown;
+export const rememberUserId = (userId: string | null | undefined) => { lastKnown = userId; };
 
 /**
  * The signed-in user, or null for a guest. NextAuth, the sign-in library, answers this request.

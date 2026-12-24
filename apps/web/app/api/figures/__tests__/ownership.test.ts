@@ -179,6 +179,10 @@ describe('the number of requests', () => {
     signInAs('eager');
     vi.setSystemTime('2030-01-01T10:01:00Z');
     expect((await listFigures()).status).toBe(200);
+    // The clock of a server can be set back.
+    for (let i = 0; i < MAX_REQUESTS_PER_MINUTE; i += 1) await listFigures();
+    vi.setSystemTime('2030-01-01T09:00:00Z');
+    expect((await listFigures()).status).toBe(200);
   });
 });
 

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useSession, signOut } from 'next-auth/react'
 import type { User } from 'next-auth'
 import { useState } from 'react'
-import { listUnsavedFigures, removeAccountCopies } from '@/lib/figures/local-copies'
+import { FORGET_WORK, KEEP_WORK_NOW, listUnsavedFigures, removeAccountCopies } from '@/lib/figures/account-work'
 import { DeleteAccountDialog, UnsavedFiguresDialog } from './AccountDialogs'
 import { openLoginPage } from './open-login-page'
 
@@ -16,6 +16,7 @@ const failWith = (message: string) => () => { throw new Error(message) }
 /** Signs out first: if that fails, the copies in this browser are still there. */
 async function leave(userId: string) {
   await signOut({ redirect: false }).catch(failWith('Signing out did not work. You are still signed in. Please try again.'))
+  window.dispatchEvent(new Event(FORGET_WORK))
   removeAccountCopies(userId)
   openLoginPage()
 }
@@ -24,6 +25,7 @@ async function deleteAccount(userId: string) {
   const fail = failWith('Your account could not be deleted. Please try again.')
   const res = await fetch('/api/account', { method: 'DELETE' }).catch(fail)
   if (!res.ok) fail()
+  window.dispatchEvent(new Event(FORGET_WORK))
   removeAccountCopies(userId)
   await leave(userId).catch(failWith('Your account was deleted, but signing out did not work. Please try to sign out again.'))
 }
@@ -56,6 +58,11 @@ function AccountMenu({ user, userId }: { user: User; userId: string }) {
     setError(null)
     action(userId).catch((err: Error) => setError(err.message))
   }
+  const askToSignOut = () => {
+    window.dispatchEvent(new Event(KEEP_WORK_NOW))
+    if (listUnsavedFigures(userId).length > 0) setOpen('unsaved')
+    else signOutNow()
+  }
   const signOutNow = () => run(leave)
   const deleteNow = () => run(deleteAccount)
 
@@ -79,7 +86,7 @@ function AccountMenu({ user, userId }: { user: User; userId: string }) {
 
       {open === 'menu' && (
         <div className="absolute bottom-full left-0 mb-2 w-full bg-surface-elevated border border-border rounded-md shadow-sm overflow-hidden z-10">
-          <button onClick={() => (listUnsavedFigures(userId).length > 0 ? setOpen('unsaved') : signOutNow())} className={ITEM}>
+          <button onClick={askToSignOut} className={ITEM}>
             Sign out
           </button>
           <button onClick={() => setOpen('delete')} className={ITEM}>

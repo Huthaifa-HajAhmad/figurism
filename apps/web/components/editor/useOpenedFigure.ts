@@ -58,6 +58,8 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>(openedId ? 'loading' : 'ready');
   /** Null when no content of this figure was ever saved. A new figure starts without changes. */
   const [savedContent, setSavedContent] = useState<FigureContent | null>(content);
+  /** The content that came from a draft, so it is stored already. */
+  const [draftContent, setDraftContent] = useState<FigureContent | null>(null);
   const [openedDraft, setOpenedDraft] = useState<OpenedDraft | null>(null);
 
   const show = useCallback((source: SavedFigure): FigureContent => {
@@ -78,6 +80,7 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
       if (!source) return;
       const shown = show(source);
       setSavedContent(draft ? null : shown);
+      setDraftContent(draft ? shown : null);
       setOpenedDraft(draft && saved ? { changedAt: draft.updatedAt, saved } : null);
     });
     return () => { isLeft = true; };
@@ -94,6 +97,8 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
     setOpenedDraft(null);
   };
 
-  const isChanged = content.figure !== savedContent?.figure || content.parsedData !== savedContent.parsedData;
-  return { status, isUnsaved: status === 'ready' && isChanged, openedDraft, discardDraft, markAsSaved };
+  const isSame = (other: FigureContent | null) => content.figure === other?.figure && content.parsedData === other.parsedData;
+  return {
+    status, isUnsaved: status === 'ready' && !isSame(savedContent), isFromDraft: isSame(draftContent), openedDraft, discardDraft, markAsSaved,
+  };
 }
