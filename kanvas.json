@@ -233,7 +233,7 @@
     {
       "id": "MN-01",
       "title": "Update packages with known problems",
-      "state": "todo",
+      "state": "review",
       "group": "MN",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -243,8 +243,17 @@
           "at": "2026-12-24T09:06:20Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T13:04:21Z",
+          "by": "claude-code",
+          "text": "zod 4.6.7 is in use, and semver and source-map-js have their fixed versions. pnpm audit --prod went from 9 to 6 entries. The rest waits for its maker: next 15.5.31 fixes the version postcss 8.4.31 (4 entries), and prisma 6.19.3 uses effect and deepmerge-ts (2 entries). They work only while the app is built, on the project's own files. Prisma 7 and Next 16 are large steps of their own."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T13:02:47Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-05",
