@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { DRAWING_TEXT } from '@/lib/pii/drawing';
+import { COLUMN_NAMES } from '@/lib/pii/person-names';
 import type { ReplacedValues } from '@/lib/pii/replaced-values';
 import type { PiiMatch, PiiScanResult, PiiType } from '@/lib/pii/types';
 import { useDataStore } from '@/stores/data-store';
@@ -22,11 +23,12 @@ const ACTION_LABELS: Record<PiiType, string> = {
   FREE_TEXT: 'Empty the column (names inside text cannot be found reliably)',
 };
 
-function describeAction({ columnIndex, piiType }: PiiMatch, isKept: boolean, isTableChanged: boolean): string {
+function describeAction({ columnIndex, piiType, sampleMatches }: PiiMatch, isKept: boolean, isTableChanged: boolean): string {
   if (isKept && columnIndex === DRAWING_TEXT && isTableChanged) {
     return 'Draw the family again: the drawing repeats values of the table that you strip';
   }
   if (isKept) return 'Stays unchanged';
+  if (columnIndex === COLUMN_NAMES) return `Replace names such as ${sampleMatches.join(', ')} with SUBJECT_001, SUBJECT_002, …`;
   return columnIndex === DRAWING_TEXT ? 'Draw the family again from the table, without its own texts' : ACTION_LABELS[piiType];
 }
 

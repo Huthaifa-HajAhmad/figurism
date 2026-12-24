@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { detectPii } from '../detector';
 import { stripPii } from '../stripper';
 import { PiiMatch } from '../types';
 
@@ -134,4 +135,18 @@ describe('PII Stripper', () => {
       affectedRows: 2,
     });
   });
+});
+
+it('replaces column names that are names of people, and leaves the others', () => {
+  const headers = ['Gene', 'Jane Doe', 'Mean', 'John Smith'];
+  const rows = [['TP53', 1, 2, 3]];
+  const stripped = stripPii(headers, rows, detectPii(headers, rows).matches);
+  expect(stripped.headers).toEqual(['Gene', 'SUBJECT_001', 'Mean', 'SUBJECT_002']);
+  expect(stripped.rows).toEqual(rows);
+});
+
+it('does not take the end of a phone number for a year', () => {
+  const match = { columnIndex: 0, columnName: 'seen', piiType: 'DATE' as const, confidence: 1, detectionMethod: 'both' as const, sampleMatches: [], recommendation: 'replace' as const };
+  const rows = [['Call 202-555-1999'], ['3 March 2019'], ['2024-01-15T10:00:00.000Z'], ['2020'], ['28/02/2024 14:30:05']];
+  expect(stripPii(['seen'], rows, [match]).rows).toEqual([['REDACTED'], [2019], [2024], [2020], [2024]]);
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { detectPii } from '../detector';
+import { COLUMN_NAMES } from '../person-names';
 
 describe('PII Detector', () => {
   it('detects PII by column name alone', () => {
@@ -162,4 +163,63 @@ it.each(['Sepsis 12', 'Marfan 19', 'Febrile 02', 'Decubitus 04'])('does not take
 
 it.each(['Sept 2019', '3 March 2019', 'Januar 2019', 'Dec 98'])('finds the date "%s"', (date) => {
   expect(detectPii(['diagnosis'], [[date]]).matches).toMatchObject([{ piiType: 'DATE' }]);
+});
+
+const typesOf = (headers: string[], rows: unknown[][]) => detectPii(headers, rows).matches.map(({ piiType }) => piiType);
+
+it.each([
+  ['addr_info', 'Hauptstraße 12'], ['addr_info', 'Am Alten Weg 3a'], ['addr_info', 'Rue de la Paix 15'], ['addr_info', '123 Oak Dr'], ['addr_info', '123 Müller Street'],
+])('finds the address in the column %s: "%s"', (header, value) => {
+  expect(typesOf([header], [[value]])).toEqual(['ADDRESS']);
+});
+
+it.each(['030 12345678', '020 7946 0958', '06 12 34 56 78', '030/1234567'])('finds the phone number "%s" without a country code', (value) => {
+  expect(typesOf(['reach'], [[value]])).toEqual(['PHONE']);
+});
+
+it.each([['onset', '12 Feb 1980'], ['collected', '12/03/98'], ['last_visit', '3/2019'], ['enrolled', '2019-03']])('finds dates in the column %s with values such as %s', (header, value) => {
+  expect(typesOf([header], [[value]])).toEqual(['DATE']);
+});
+
+it.each([['d_o_b', '12/03/98'], ['born', '1980']])('knows that the column %s holds birth dates', (header, value) => {
+  expect(typesOf([header], [[value]])).toEqual(['DATE_OF_BIRTH']);
+});
+
+it('finds names that begin with a small word', () => {
+  expect(typesOf(['contact'], [['van der Berg, Jan'], ['de Vries, Anna']])).toEqual(['NAME']);
+});
+
+it.each([
+  ['dose', ['0 1 0 1', '0.5 mg']], ['ratio', ['12/345', '8/310']], ['arm', ['2 Way', '3 Way']], ['plate', ['Via 2', 'Platz']],
+  ['onset', ['early', 'late']], ['sample_id', ['0012-34567', '00123']], ['diagnosis', ['Charcot Marie Tooth', 'Martin Bell syndrome']], ['region', ['5 prime UTR', '3 prime UTR']],
+])('does not take the values of %s for a person, an address, a phone number or a date', (header, values) => {
+  expect(typesOf([header], values.map((value) => [value]))).toEqual([]);
+});
+
+it('chooses the kind of data that must be removed when a column holds several kinds', () => {
+  expect(typesOf(['info'], [['2024-01-15'], ['alice@example.org'], ['2024-02-01']])).toEqual(['EMAIL']);
+});
+
+it('leaves the names of pathways alone, but asks about descriptions of people', () => {
+  const long = 'negative regulation of transcription by RNA polymerase II in cells';
+  expect(typesOf(['Description', 'GeneRatio', 'p.adjust'], [['DNA repair', '8/100', 0.02], [long, '9/100', 0.01]])).toEqual([]);
+  expect(typesOf(['patient', 'Description'], [[1, 'lives alone']])).toEqual(['FREE_TEXT']);
+  expect(typesOf(['Description'], [['The patient came with her brother to the clinic in May']])).toEqual(['FREE_TEXT']);
+});
+
+describe('names of people as column names', () => {
+  it('are found before and after the table gets a new shape', () => {
+    const [match] = detectPii(['Gene', 'Jane Doe', 'John Smith'], [['TP53', 1, 2]]).matches;
+    expect(match).toMatchObject({ columnIndex: COLUMN_NAMES, piiType: 'NAME', sampleMatches: ['Jane Doe', 'John Smith'] });
+    expect(typesOf(['Gene', 'sample', 'value'], [['TP53', 'Jane Doe', 1], ['TP53', 'John Smith', 2]])).toEqual(['NAME']);
+  });
+
+  it('are not confused with other column names', () => {
+    expect(typesOf(['Mark Intensity', 'Tumor Size', 'Cell Line', 'Drug A'], [[1, 2, 'x', 3]])).toEqual([]);
+    expect(typesOf(['sample', 'x'], [['Control A', 1], ['Drug B', 2]])).toEqual([]);
+  });
+
+  it('are found when one is an e-mail address', () => {
+    expect(typesOf(['Gene', 'ann@x.org'], [['TP53', 1]])).toEqual(['NAME']);
+  });
 });

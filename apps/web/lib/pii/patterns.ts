@@ -7,7 +7,7 @@ import type { PiiType } from './types';
  */
 export const COLUMN_NAME_PATTERNS: [PiiType, RegExp][] = [
   ['NAME', /\b(patient|first|last|full|family|given|sur|subject|participant) ?name\b/i],
-  ['DATE_OF_BIRTH', /\b(dob|date of birth|birth ?date|birthday)\b/i],
+  ['DATE_OF_BIRTH', /\b(dob|d o b|date of birth|birth ?date|birthday)\b|^born( on)?$/i],
   ['MEDICAL_RECORD_NUMBER', /\b(mrn|medical record|chart (number|no|id)|hospital id|patient id)\b/i],
   ['EMAIL', /\be ?mail\b/i],
   ['PHONE', /\b(phone|telephone|tel|mobile|cellphone|contact number)\b/i],
@@ -15,7 +15,7 @@ export const COLUMN_NAME_PATTERNS: [PiiType, RegExp][] = [
   ['ADDRESS', /\b(address|street|postal code|postcode|zip code)\b|^(city|state|zip|postal|addr)$/i],
   ['SSN', /\b(ssn|social security)\b/i],
   ['NATIONAL_ID', /\b(national id|tax id|nin)\b/i],
-  ['FREE_TEXT', /\b(notes?|comments?|narrative|free text)\b|^(description|remarks)$/i],
+  ['FREE_TEXT', /\b(notes?|comments?|narrative|free text)\b|^remarks$/i],
 ];
 
 const DATE = /^(?:(?:19|20)\d\d[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])[-/.](?:0?[1-9]|[12]\d|3[01])[-/.](?:19|20)\d\d)(?:[T ].*)?$/;
@@ -26,7 +26,7 @@ const TITLED_NAME_WITH_POINT = /^(?:dr|prof|mr|mrs|ms)\. ?\p{L}[\p{L}.,'’ -]*$
 
 /** Column names that announce a date, and events that such columns are often named after. */
 export const ANNOUNCES_DATE = /\b(dates?|dod)\b/i;
-export const NAMES_DATED_EVENT = /\b(death|died|deceased|diagnosis|diagnosed|admitted|discharged)$/i;
+export const NAMES_DATED_EVENT = /\b(death|died|deceased|diagnosis|diagnosed|onset|admitted|admission|discharged?|visit|enrolled|enrollment|recruited|collected|collection|sampled)$/i;
 
 /** Only whole names and their short forms: "Marfan 19" is no date. */
 const MONTH =
@@ -49,8 +49,15 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
   ['SSN', /^(?!666|000|9\d{2})\d{3}-(?!00)\d{2}-(?!0{4})\d{4}$/],
   // A phone number needs a "+", brackets or separators. Ten plain digits can be a measurement.
   ['PHONE', /^(?:\+\d{1,3}[-.\s]?\(?\d{1,4}\)?(?:[-.\s]?\d{2,4}){2,4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})$/],
+  // Without a country code, such as "030 12345678". A date such as "01 02 2020" also starts with a zero.
+  ['PHONE', /^0\d{1,5}[ /](?!\d\d (?:\d\d){1,2}$)(?=(?:\D*\d){6,10}$)[\d ]+$/],
   ['MEDICAL_RECORD_NUMBER', /^MRN[-: ]?\d{4,10}$/i],
-  ['ADDRESS', /^\d+\s+[A-Za-z\s]+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Ln|Lane)\b/i],
+  ['ADDRESS', /^\d+\s+[\p{L}\s.'-]+\s(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Ln|Lane)(?!\p{L})/iu],
+  // These short words are also usual in science, so they need capital letters and must stand at the end.
+  ['ADDRESS', /^\d+(?:\s\p{Lu}[\p{L}.'-]*)+\s(?:Dr|Drive|Ct|Court|Way|Pl|Place)\.?(?:,|$)/u],
+  // In many countries, the number comes after the street.
+  ['ADDRESS', /^\p{L}[\p{L}.' -]*(?:straße|strasse|str\.|weg|platz|gasse|allee)\s*\d+\s?[a-z]?(?:,|$)/iu],
+  ['ADDRESS', /^(?:rue|avenue|boulevard|via|piazza|calle|avenida|plaza)\s\p{L}[\p{L}' -]*,?\s\d+/iu],
   ['DATE', DATE],
   ['NAME', TITLED_NAME],
   ['NAME', TITLED_NAME_WITH_POINT],
@@ -58,11 +65,17 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
   ['FREE_TEXT', /^(?=(?:\S+\s+){5})[\s\S]{40,}$/],
 ];
 
-/** Two or more capitalized words, such as "Jane Doe" or "José Álvarez". */
-export const PERSON_NAME = /^\p{Lu}[\p{L}.'’-]*(?:,? \p{Lu}[\p{L}.'’-]*)+$/u;
+/** Small words that belong to a family name, such as "van der Berg". */
+const NAME_PARTICLES = '(?:(?:van|von|de|del|della|der|den|la|le|du|da|di|dos|ter|ten|zu|bin|ibn|al|el) )*';
+/** Two or more capitalized words, such as "Jane Doe", "José Álvarez" or "de Vries, Anna". */
+export const PERSON_NAME = new RegExp(`^${NAME_PARTICLES}\\p{Lu}[\\p{L}.'’-]*(?:,? ${NAME_PARTICLES}\\p{Lu}[\\p{L}.'’-]*)+$`, 'u');
 
 /** Columns in which capitalized words are probably people, and not "Autosomal Dominant". */
 export const MAY_HOLD_PERSON_NAMES = /\b(name|label|patient|subject|participant|proband|relative|contact|physician|clinician|doctor|surgeon|nurse|examiner)\b/i;
 /** Columns in which names in small letters are expected too. Any other word in the column name, as in "file name", means something else. */
 export const IS_NAME_COLUMN = /^names?$|\b(physician|clinician|doctor|surgeon|nurse|examiner)( name)?$/i;
-export const NAMES_SOMETHING_ELSE = /\b(gene|variant|disease|condition|drug|compound|pathway|species|cell|tissue|protein|sample|file)\b/i;
+export const NAMES_SOMETHING_ELSE = /\b(gene|variant|disease|diagnosis|syndrome|phenotype|condition|drug|compound|pathway|species|cell|tissue|protein|sample|file)\b/i;
+
+/** Columns that explain something. In a table about genes, long texts there are names of pathways. */
+export const HOLDS_DESCRIPTIONS = /\b(description|pathway|term|gene set|go|kegg|reactome)\b/i;
+export const IS_ABOUT_GENES = /\b(genes?|pathway|term|go|kegg|reactome|fdr|p ?adj(ust)?|q ?value)\b/i;

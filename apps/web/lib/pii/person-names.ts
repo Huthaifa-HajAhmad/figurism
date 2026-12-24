@@ -1,3 +1,8 @@
+import { PERSON_NAME } from './patterns';
+
+/** The column number of findings that are in the names of the columns, and not in the cells. */
+export const COLUMN_NAMES = -2;
+
 /** Common first names from many countries, to tell "jane doe" from "cell cycle". The list only needs to know some names of a column. */
 const FIRST_NAMES = new Set(
   (
@@ -21,6 +26,9 @@ const WORDS = /^\p{L}[\p{L}'’.-]*(?:,? \p{L}[\p{L}'’.-]*){0,3}$/u;
 const wordsOf = (text: string) => text.toLowerCase().split(/[,\s]+/);
 const shareOf = (texts: string[], fits: (text: string) => boolean) => texts.filter(fits).length / texts.length;
 
+/** True for a full name such as "jane doe", with one of the common first names. */
+const hasFirstName = (text: string) => WORDS.test(text) && wordsOf(text).length > 1 && wordsOf(text).some((word) => FIRST_NAMES.has(word));
+
 /** A column with one of these names says that every row is a person. */
 const ABOUT_PEOPLE = /\b(age|sex|gender|dob|birth\w*|patient|subject|participant)\b/i;
 export const isTableAboutPeople = (columnNames: string[]) => columnNames.some((name) => ABOUT_PEOPLE.test(name));
@@ -33,5 +41,25 @@ export function holdsPersonNames(texts: string[], isAboutPeople: boolean): boole
   if (texts.length === 0 || shareOf(texts, (text) => WORDS.test(text)) < 0.8) return false;
   const different = [...new Set(texts)];
   if (isAboutPeople && different.length > texts.length / 2) return true;
-  return shareOf(different, (text) => wordsOf(text).length > 1 && wordsOf(text).some((word) => FIRST_NAMES.has(word))) >= 0.3;
+  return shareOf(different, hasFirstName) >= 0.3;
+}
+
+/** True when at least half of the different texts are full names. This is clear in any column, so its name does not matter. */
+export function holdsManyPeople(texts: string[]): boolean {
+  const different = [...new Set(texts)];
+  return different.length > 1 && shareOf(different, hasFirstName) >= 0.5;
+}
+
+const E_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * The column names that are people, for example in a table with one column for each patient.
+ * One name can be an accident, such as "Mark Intensity". Next to clear names, other names with capital letters count too.
+ */
+export function findPeople(columnNames: string[]): string[] {
+  const textOf = (name: string) => name.replace(/_+/g, ' ').trim();
+  const possible = columnNames.filter((name) => hasFirstName(textOf(name)) || PERSON_NAME.test(textOf(name)));
+  const clear = possible.filter((name) => hasFirstName(textOf(name)));
+  const people = clear.length > 1 && clear.length >= possible.length / 2 ? possible : [];
+  return columnNames.filter((name) => people.includes(name) || E_MAIL.test(name));
 }

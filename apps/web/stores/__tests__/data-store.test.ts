@@ -133,3 +133,20 @@ it.each(sampleDatasets.map((sample) => [sample.id, sample] as const))(
     expect(parseText(await getSampleDatasetContent(id)).rowCount).toBe(sample.rowCount);
   }
 );
+
+it('also removes personal data from messages, column names and the texts of a drawing', () => {
+  const { loadData, applyPiiStripping } = useDataStore.getState();
+  const message = 'Column "dob": Excel stored A2 as a date (1982-02-18).';
+  loadData({ ...parseText('dob,x\n1982-02-18,1'), parseErrors: [{ row: -1, message }, { row: -1, message: 'This sheet is hidden in Excel.' }] });
+  applyPiiStripping();
+  expect(useDataStore.getState().parsedData!.parseErrors.map((error) => error.message)).toEqual(['This sheet is hidden in Excel.']);
+
+  loadData(parseText('Gene,Jane Doe,John Smith\nTP53,1,2'));
+  const replaced = applyPiiStripping();
+  expect(replaced.get('Jane Doe')).toBe('SUBJECT_001');
+  expect(JSON.stringify(useDataStore.getState())).not.toContain('Jane');
+
+  const node = { id: 'I-1', type: 'male' as const, x: 1, y: 1, insideText: 'Jane Doe' };
+  loadData({ ...parseText('individualId,x\nI-1,1'), canvasData: { nodes: [node], edges: [] } as never });
+  expect(applyPiiStripping().get('Jane Doe')).toBeNull();
+});

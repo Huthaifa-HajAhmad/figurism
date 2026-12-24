@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FigureAnnotation } from '@/lib/figures/types';
-import { findReplacedValues, removeNames, replaceInAnnotations, replaceInStyles } from '../replaced-values';
+import { findReplacedValues, removeFromFigure, removeNames, replaceInAnnotations, replaceInStyles } from '../replaced-values';
 
 const pin = (featureId: string): FigureAnnotation => ({ id: 'p', type: 'callout', featureId, customLabel: featureId, dx: 1, dy: 1 });
 const bracket = (group1: string, group2: string): FigureAnnotation => ({ id: 'b', type: 'bracket', group1, group2, yElevation: 1, label: 'ns' });
@@ -45,4 +45,23 @@ it('group names in the order and the colours of a figure change too', () => {
     lineWidth: 2, nameOrder: { x: ['SUBJECT_002', 'SUBJECT_001', 'Control'] }, ownColors: { SUBJECT_001: '#111111' },
   });
   expect(replaceInStyles({ lineWidth: 2 }, names)).toEqual({ lineWidth: 2 });
+});
+
+it('finds a full name also in other letters, and a date also without its time', () => {
+  const names = findReplacedValues([['Jane Doe'], ['Max']], [['SUBJECT_001'], ['SUBJECT_002']]);
+  expect(replaceInAnnotations([text('jane doe visited, max dose')], names)).toEqual([text('SUBJECT_001 visited, max dose')]);
+  const dates = findReplacedValues([[new Date('1980-05-12T00:00:00Z')]], [['']]);
+  expect(replaceInAnnotations([text('born 1980-05-12')], dates)).toEqual([]);
+});
+
+it('removes the values from the titles and the chosen columns of a figure', () => {
+  const names = findReplacedValues([['Jane Doe'], ['x@y.org']], [['SUBJECT_001'], ['']]);
+  const figure = {
+    title: 'Family of Jane Doe', annotations: [], columnMappings: { y: 'Jane Doe', x: 'age' },
+    styles: { title: 'Jane Doe', subtitle: 'by x@y.org', xAxisTitle: 'Age', nameOffsets: {} },
+  };
+  expect(removeFromFigure(figure, names)).toEqual({
+    title: 'Family of SUBJECT_001', annotations: [], columnMappings: { y: 'SUBJECT_001', x: 'age' },
+    styles: { title: 'SUBJECT_001', subtitle: '', xAxisTitle: 'Age', nameOffsets: {} },
+  });
 });
