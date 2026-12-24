@@ -27,7 +27,7 @@
     {
       "id": "FG-01",
       "title": "Say which studies a forest plot leaves out",
-      "state": "doing",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -42,11 +42,16 @@
           "at": "2026-12-24T11:26:58Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T12:36:03Z",
+          "by": "claude-code",
+          "text": "The forest plot names the columns and the number of studies that it leaves out because of an empty cell or a limit such as >10. Tested with the shared test for left-out rows."
         }
       ],
       "started": {
-        "at": "2026-12-24T11:26:58Z",
-        "by": "human"
+        "at": "2026-12-24T12:30:25Z",
+        "by": "claude-code"
       }
     },
     {
@@ -212,7 +217,7 @@
     {
       "id": "FG-05",
       "title": "Say on every chart which rows are left out",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -237,7 +242,7 @@
     {
       "id": "FG-06",
       "title": "Use the whole palette in heatmaps",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -262,7 +267,7 @@
     {
       "id": "FG-07",
       "title": "Label raw fold changes correctly in the volcano plot",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -287,7 +292,7 @@
     {
       "id": "FG-08",
       "title": "Make every editor control work, or hide it",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -312,7 +317,7 @@
     {
       "id": "FG-09",
       "title": "Do not repeat colours for different groups without a warning",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -332,7 +337,7 @@
     {
       "id": "DAP-02",
       "title": "Read identifiers, European numbers and older files correctly",
-      "state": "proposed",
+      "state": "todo",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -341,7 +346,7 @@
     {
       "id": "DAP-03",
       "title": "Close gaps in the search for personal data",
-      "state": "proposed",
+      "state": "todo",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -350,7 +355,7 @@
     {
       "id": "FG-10",
       "title": "Keep the legend of a survival curve inside a one-column figure",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T11:10:08Z",
       "by": "claude-code",
@@ -444,7 +449,7 @@
     {
       "id": "FG-11",
       "title": "Convert log10 and ln fold changes in the volcano plot",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:00:17Z",
       "by": "claude-code",

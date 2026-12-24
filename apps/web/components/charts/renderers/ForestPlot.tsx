@@ -3,6 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
+import { describeUnusedValues } from "@/lib/charts/left-out";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
 import type { EditorStyles, EffectKind } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
@@ -123,7 +124,10 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const results = studies.map((s) => `${s.effect.toFixed(2)} (${s.lower.toFixed(2)}–${s.upper.toFixed(2)})`);
   const { fontSize, ...sides } = sideText(studies.map((study) => study.name), results, size.width, styles?.yTickFontSize || 11);
-  const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, { ...sides, notes: [note] });
+  const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, {
+    ...sides,
+    notes: [note, ...describeUnusedValues(data, { values: [effectKey, lowerKey, upperKey], names: [] })],
+  });
   const { g, innerWidth, innerHeight } = frame;
   const { x, noEffect } = createXScale(studies, innerWidth, kind);
   // Two rows can have the same study name, so the rows are placed by number.
