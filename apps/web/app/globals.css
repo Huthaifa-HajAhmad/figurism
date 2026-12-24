@@ -77,6 +77,14 @@
     }
   }
 }
+/* And here this list needs two rows. */
+@media (min-width: 861px) {
+  @container (max-width: 400px) {
+    .stage-zoom {
+      bottom: 160px;
+    }
+  }
+}
 /* The dock is short now, so the zoom stands beside it. On a phone it stands above it again. */
 @container (min-width: 560px) and (max-width: 680px) {
   .stage-zoom {
