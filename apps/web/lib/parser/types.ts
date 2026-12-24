@@ -41,6 +41,8 @@ export interface ParsedData {
   canvasData?: CanvasData;
   /** How the text of the table was read. Excel and family tree files have no such choices. */
   reading?: Reading;
+  /** The table before the user changed its shape, so that the user can go back to it. */
+  original?: ParsedData;
   /** True when the user has already decided about the personal data that was found in this table. */
   isPersonalDataReviewed?: boolean;
 }

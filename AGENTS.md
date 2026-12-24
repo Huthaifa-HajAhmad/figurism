@@ -37,6 +37,7 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - A limit such as "<0.001" is not an exact number. A chart with one mark for each value reads it with `readMeasurement` (`lib/charts/limits.ts`) and draws it at the limit.
   A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
 - `lib/parser/cell-values.ts` reads the cells of text files. "007" stays text, and a number such as "1,234" is not changed until the decimal sign is clear or the user chooses it.
+- `lib/parser/wide-table.ts` turns a table with one column for each group into one row for each value. The app offers it, and only the user does it.
 - Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`), with a test against known values. Renderers only draw.
 - Research data stays in the browser, with one exception: a signed-in user who saves a figure also stores its data on the server. The upload page looks for personal data (`lib/pii`) and offers to remove it. A guest can continue without a decision, but a figure goes to an account only after one (`isPersonalDataReviewed`).
   A family drawing keeps only the parts that a figure shows (`lib/parser/ppro-drawing.ts`).
