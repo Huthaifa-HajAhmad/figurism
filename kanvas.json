@@ -810,20 +810,42 @@
     {
       "id": "DAP-05",
       "title": "Turn wide tables into the shape a chart needs",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Lab tables often have one column for each group or sample. Most charts need one row for each value, so the user has to change the table in Excel first.\n\nFinished: the upload page recognises such a table, offers to change its shape, shows the result first, and recommends fitting charts."
+      "desc": "Lab tables often have one column for each group or sample. Most charts need one row for each value, so the user has to change the table in Excel first.\n\nFinished: the upload page recognises such a table, offers to change its shape, shows the result first, and recommends fitting charts.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:54:32Z",
+          "by": "claude-code",
+          "text": "The upload page recognises a table with one column for each group or sample and offers to change its shape. The user sees the first rows of the result before using it, and can go back. The new table is checked for personal data again."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T17:49:13Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "ST-01",
       "title": "Compare groups with a statistical test",
-      "state": "todo",
+      "state": "doing",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Today the user types the stars above a bracket. The app cannot check them.\n\nFirst tests: t-test (Welch), Mann-Whitney, ANOVA with comparisons between the groups, and a correction for many tests.\n\nTo decide: may the app suggest a test, or does the user always choose?\n\nFinished: the figure names the test, the number of values and the p value. All results are checked against R."
+      "desc": "Today the user types the stars above a bracket. The app cannot check them.\n\nFirst tests: t-test (Welch), Mann-Whitney, ANOVA with comparisons between the groups, and a correction for many tests.\n\nTo decide: may the app suggest a test, or does the user always choose?\n\nFinished: the figure names the test, the number of values and the p value. All results are checked against R.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:54:44Z",
+          "by": "claude-code",
+          "text": "Plan: the user chooses one test for the figure and adds brackets. The app calculates the p values from the table, suggests no test, and says why when it cannot calculate. Labels typed by hand stay possible and are marked."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T17:54:44Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "ST-02",
@@ -924,11 +946,22 @@
     {
       "id": "SAE-03",
       "title": "Give the export more choices",
-      "state": "todo",
+      "state": "review",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
-      "desc": "Finished: the user can choose the resolution of image files and export to PowerPoint, and more journals have their page sizes. A preview shows how the colours look to people with colour blindness."
+      "desc": "Finished: the user can choose the resolution of image files and export to PowerPoint, and more journals have their page sizes. A preview shows how the colours look to people with colour blindness.",
+      "notes": [
+        {
+          "at": "2026-12-24T18:10:12Z",
+          "by": "claude-code",
+          "text": "The export has a resolution of 300, 600 or 1000 DPI and writes PowerPoint slides (checked in PowerPoint with every chart type). AJMG, BMC and PLOS have their page sizes. A preview shows the colours as with colour blindness or in gray. The sizes of the European Journal of Human Genetics and Cell Genomics could not be confirmed, so they are not in the list."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T17:54:32Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "AAL-06",
