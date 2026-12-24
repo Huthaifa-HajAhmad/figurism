@@ -49,6 +49,29 @@ describe('getSavedFigures', () => {
 });
 
 describe('saveFigure', () => {
+  /** Answers the session request, and any other request with the saved figure. */
+  const respondAs = (user: { id: string } | null) => {
+    const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url) => {
+      const body = url === '/api/auth/session' ? user && { user } : { figures: [], figure: figure('a'), persisted: true };
+      return new Response(JSON.stringify(body));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return () => fetchMock.mock.calls.filter(([, options]) => options?.body);
+  };
+
+  it('sends no data of a guest over the network', async () => {
+    const requestsWithData = respondAs(null);
+    await saveFigure(figure('a'));
+    expect(requestsWithData()).toEqual([]);
+    expect((await getSavedFigures()).figures.map((f) => f.id)).toEqual(['a']);
+  });
+
+  it('sends the figure of a signed-in user to the server', async () => {
+    const requestsWithData = respondAs({ id: 'user_1' });
+    await saveFigure(figure('a'));
+    expect(requestsWithData()).toHaveLength(1);
+  });
+
   it('fails loudly when neither the browser nor the server could store the figure', async () => {
     respondWith(500);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

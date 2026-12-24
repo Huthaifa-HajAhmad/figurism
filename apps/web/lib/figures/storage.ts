@@ -68,6 +68,25 @@ export async function getFigureById(id: string): Promise<SavedFigure | null> {
   return local.find((f) => f.id === id) || null;
 }
 
+/** The answer of NextAuth, the sign-in library. It is empty for guests. */
+async function isSignedIn(): Promise<boolean> {
+  const res = await fetch('/api/auth/session', { cache: 'no-store' });
+  return res.ok && Boolean((await res.json())?.user);
+}
+
+/** Returns the figure as the server stored it, or null for a guest: a guest's data must not leave the browser. */
+async function saveOnServer(figure: SavedFigure): Promise<SavedFigure | null> {
+  if (!(await isSignedIn())) return null;
+  const res = await fetch('/api/figures', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(figure),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.persisted ? data.figure : null;
+}
+
 /** Saves in this browser and, for signed-in users, on the server. Throws when neither worked. */
 export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
   const local = getLocalFigures();
@@ -80,15 +99,8 @@ export async function saveFigure(figure: SavedFigure): Promise<SavedFigure> {
   const savedLocally = setLocalFigures([updated, ...local.filter((f) => f.id !== updated.id)]);
 
   try {
-    const res = await fetch('/api/figures', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updated),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.persisted) return data.figure;
-    }
+    const savedOnServer = await saveOnServer(updated);
+    if (savedOnServer) return savedOnServer;
   } catch (err) {
     console.warn('Backend sync failed:', err);
   }
