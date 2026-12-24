@@ -369,11 +369,22 @@
     {
       "id": "DAP-02",
       "title": "Read identifiers, European numbers and older files correctly",
-      "state": "todo",
+      "state": "review",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
-      "desc": "Bug. The CSV reader changes the identifier 007 to 7, reads 3,14 as text, and damages names such as Müller in files that are not saved as UTF-8.\n\nFinished: identifiers keep their zeros, the user can choose the decimal sign, and the file encoding is detected or can be chosen."
+      "desc": "Bug. The CSV reader changes the identifier 007 to 7, reads 3,14 as text, and damages names such as Müller in files that are not saved as UTF-8.\n\nFinished: identifiers keep their zeros, the user can choose the decimal sign, and the file encoding is detected or can be chosen.",
+      "notes": [
+        {
+          "at": "2026-12-24T13:02:29Z",
+          "by": "claude-code",
+          "text": "Identifiers such as 007 stay text. The decimal sign and the text encoding are found automatically and can be changed in the data preview. Numbers such as 1,234 stay text with a hint when the decimal sign is not clear. Known limit: in a file without any decimal point, a list such as 1,2 is read as 1.2; choose the point to keep it as text. All 1016 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T12:54:43Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "DAP-03",
@@ -563,7 +574,7 @@
     {
       "id": "FG-14",
       "title": "Show the single values on bar, box and violin charts",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -572,7 +583,7 @@
     {
       "id": "FG-15",
       "title": "Set axis limits, log scale, group order and group colours",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -581,7 +592,7 @@
     {
       "id": "FG-16",
       "title": "Fit all text sizes to the journal",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -590,7 +601,7 @@
     {
       "id": "FG-17",
       "title": "Offer more kinds of figures",
-      "state": "proposed",
+      "state": "todo",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -617,7 +628,7 @@
     {
       "id": "ST-01",
       "title": "Compare groups with a statistical test",
-      "state": "proposed",
+      "state": "todo",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -626,7 +637,7 @@
     {
       "id": "ST-02",
       "title": "Show how certain a survival curve is",
-      "state": "proposed",
+      "state": "todo",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -635,7 +646,7 @@
     {
       "id": "ST-03",
       "title": "Calculate a ROC curve from scores",
-      "state": "proposed",
+      "state": "todo",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -644,7 +655,7 @@
     {
       "id": "SAE-01",
       "title": "Do not lose unsaved work",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -653,7 +664,7 @@
     {
       "id": "SAE-02",
       "title": "Save composed figures",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "deps": ["NW-02"],
       "at": "2026-12-24T12:51:26Z",
@@ -663,7 +674,7 @@
     {
       "id": "SAE-03",
       "title": "Give the export more choices",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -672,7 +683,7 @@
     {
       "id": "AAL-06",
       "title": "Check saved figures on the server as well",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",

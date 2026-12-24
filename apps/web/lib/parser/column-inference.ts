@@ -1,4 +1,5 @@
 import { isLimit } from '../charts/limits';
+import { holdsIdentifiers } from './cell-values';
 import type { ColumnProfile } from './types';
 
 /**
@@ -86,12 +87,14 @@ export function inferColumnTypes(headers: string[], rows: unknown[][]): ColumnPr
     const isDateHint = /date|time|dob/.test(headerLower);
     const isCategoricalHint = /sex|gender|group|category|type|class/.test(headerLower);
 
+    const areIdentifiers = holdsIdentifiers(nonNullValues);
+
     nonNullValues.forEach(val => {
       const strVal = String(val).trim();
       const strValLower = strVal.toLowerCase();
 
-      // Number check
-      if (typeof val === 'number' || (!isNaN(Number(strVal)) && strVal !== '')) {
+      // Number check. "007" is an identifier, even though it can be read as a number.
+      if (!areIdentifiers && strVal !== '' && !isNaN(Number(strVal))) {
         numberCount++;
         numericValues.push(Number(strVal));
       } else if (isLimit(strVal)) {

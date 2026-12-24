@@ -3,6 +3,7 @@
 import React from 'react';
 import { useDataStore } from '@/stores/data-store';
 import { ColumnTypeEditor } from './ColumnTypeEditor';
+import { ReadingOptions } from './ReadingOptions';
 import { SheetPicker } from './SheetPicker';
 import Link from 'next/link';
 
@@ -31,6 +32,8 @@ export function DataPreview() {
           </div>
         </div>
       </div>
+
+      <ReadingOptions />
 
       {parsedData.parseErrors.length > 0 && (
         <div role="status" className="p-3 text-sm bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg">
