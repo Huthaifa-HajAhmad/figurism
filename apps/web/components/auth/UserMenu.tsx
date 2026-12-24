@@ -3,10 +3,9 @@
 import Link from 'next/link'
 import { useSession, signOut } from 'next-auth/react'
 import type { User } from 'next-auth'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { buttonClass } from '@/components/ui/Button'
 import { FORGET_WORK, KEEP_WORK_NOW, listUnsavedWork, removeAccountCopies } from '@/lib/figures/account-work'
-import { rememberUserId } from '@/lib/storage/current-user'
 import { DeleteAccountDialog, UnsavedWorkDialog } from './AccountDialogs'
 import { openLoginPage } from './open-login-page'
 
@@ -47,8 +46,6 @@ export default function UserMenu() {
 function AccountMenu({ user, userId }: { user: User; userId: string }) {
   const [open, setOpen] = useState<'menu' | 'unsaved' | 'delete' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // Work that is kept from now on belongs to this account, also when the server cannot be asked.
-  useEffect(() => rememberUserId(userId), [userId])
 
   const run = (action: (id: string) => Promise<void>) => {
     setOpen(null)

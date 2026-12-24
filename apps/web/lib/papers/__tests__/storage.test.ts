@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberUserId } from '@/lib/storage/current-user';
 import { createPaper } from '../paper';
 import { listUnsavedWork, removeAccountCopies } from '@/lib/figures/account-work';
 import { getPaper, getPapers, savePaper } from '../storage';
 
 beforeEach(() => {
+  rememberUserId(undefined);
   localStorage.clear();
   vi.unstubAllGlobals();
 });

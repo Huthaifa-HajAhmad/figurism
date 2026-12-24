@@ -23,6 +23,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   `components/composer/useComposer.ts` changes one figure of it, and `composition.ts` (`layOutFigure`) finds everything that is needed to draw it.
 - `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The newer copy wins.
   `local-copies.ts` marks each copy in the browser with its account and whether the account has it. Copies of an account are removed when the user signs out.
+- `lib/storage/current-user.ts`: the first account that a page knew owns all new work on that page. When another person signs in
+  in another tab, `components/auth/AccountWatch.tsx` loads the page again. Work is never sent to an account that does not own it.
 - `lib/figures/account-work.ts`: what an account would lose in this browser. Signing out sends two events: every open page that saves by itself
   must write a waiting change on `KEEP_WORK_NOW`, and must write nothing any more after `FORGET_WORK`.
 - `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,

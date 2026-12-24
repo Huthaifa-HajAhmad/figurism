@@ -1,4 +1,4 @@
-import { getLastKnownUserId, getUserId, isShownTo } from '@/lib/storage/current-user';
+import { getPageAccount, getUserId, isShownTo } from '@/lib/storage/current-user';
 import { readLocalCopies } from './local-copies';
 import type { SavedFigure } from './types';
 
@@ -32,7 +32,7 @@ export const listDrafts = (): Draft[] =>
 
 /** A draft belongs to the same account as its figure, also when the session has ended in the meantime. */
 const findOwner = ({ id, owner }: Draft) =>
-  owner ?? readDraft(id)?.owner ?? readLocalCopies().find((copy) => copy.id === id)?.owner ?? getLastKnownUserId() ?? undefined;
+  owner ?? readDraft(id)?.owner ?? readLocalCopies().find((copy) => copy.id === id)?.owner ?? getPageAccount();
 
 /**
  * Stores the draft for its owner. A new draft belongs to the user who is signed in.
