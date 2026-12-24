@@ -27,7 +27,7 @@ export function record<T extends object>(history: History<T>, changes: Partial<T
   if (!isChanged) return history;
 
   const isSameSetting = info.group !== undefined && info.group === last?.group;
-  const isSameMovement = isSameSetting && (info.movement ? info.movement === last?.movement : info.time - last!.time <= GROUP_PAUSE);
+  const isSameMovement = isSameSetting && (info.movement === last?.movement && (info.movement !== undefined || info.time - last!.time <= GROUP_PAUSE));
   return {
     past: isSameMovement ? past : [...past, present].slice(-MAX_STEPS),
     present: { ...present, ...changes },

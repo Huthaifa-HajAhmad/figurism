@@ -46,11 +46,15 @@ function scaleOf(element: SVGGraphicsElement): number {
 function createRuler(svg: SVGSVGElement, printedWidth: number) {
   const paper = svg.getBoundingClientRect();
   const shown = paper.width / printedWidth || 1;
+  /** A text can reach out of the paper, but its number stays on it. */
+  const placeAt = (x: number, y: number, side: Spot['side']): Spot => ({
+    x: Math.min(Math.max(x - paper.left, 0), paper.width) / shown, y: Math.min(Math.max(y - paper.top, 0), paper.height) / shown, side,
+  });
   /** A number beside a text covers less than one above it, but the title of an axis has more space above. */
   const spotAt = ({ left, right, top, bottom }: Box, isBeside = false): Spot => {
-    if (isBeside) return { x: (right - paper.left) / shown, y: ((top + bottom) / 2 - paper.top) / shown, side: 'right' };
+    if (isBeside) return placeAt(right, (top + bottom) / 2, 'right');
     const isHigh = top - paper.top < PIN_ROOM;
-    return { x: ((left + right) / 2 - paper.left) / shown, y: ((isHigh ? bottom : top) - paper.top) / shown, side: isHigh ? 'below' : 'above' };
+    return placeAt((left + right) / 2, isHigh ? bottom : top, isHigh ? 'below' : 'above');
   };
   /** The size of a text on paper. */
   const pointsOf = (element: SVGTextElement) =>

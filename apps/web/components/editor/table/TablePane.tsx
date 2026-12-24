@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { CircleDot, Search, TriangleAlert, X } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import type { FigureEditor } from '../useFigureEditor';
-import { columnRoles } from './column-roles';
+import { columnRoles, isEmptyCell } from './column-roles';
 import { countRows, filterRows, type RowFilter, type RowMarks } from './table-rows';
 import { TableRows, type TableRowsProps } from './TableRows';
 
@@ -69,22 +69,20 @@ interface TablePaneProps
   share: number;
   filter: RowFilter;
   onFilter: (filter: RowFilter) => void;
+  search: string;
+  onSearch: (search: string) => void;
   onClose: () => void;
 }
 
 /** The table of the figure, beside the figure. A row and its mark point to each other. */
-export function TablePane({ data, headers, fileName, template, mappings, share, filter, onFilter, onClose, ...rows }: TablePaneProps) {
+export function TablePane({ data, headers, fileName, template, mappings, share, filter, onFilter, search, onSearch, onClose, ...rows }: TablePaneProps) {
   const { marks, chosen } = rows;
-  const [search, setSearch] = useState('');
   const roles = useMemo(() => columnRoles(template, mappings), [template, mappings]);
   const counts = useMemo(() => countRows(data, marks), [data, marks]);
   // Only some charts have grey marks for rows that are not remarkable.
-  const filters: RowFilter[] = counts.coloured < marks.size ? ['all', 'coloured', 'left-out'] : ['all', 'left-out'];
-  const shown = useMemo(
-    () => filterRows(data, { marks, filter: marks.size && filters.includes(filter) ? filter : 'all', search }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- "filters" follows from the marks
-    [data, marks, filter, search]
-  );
+  const filters: RowFilter[] = !marks.size ? ['all'] : counts.coloured < marks.size ? ['all', 'coloured', 'left-out'] : ['all', 'left-out'];
+  const usedFilter = filters.includes(filter) ? filter : 'all';
+  const shown = useMemo(() => filterRows(data, { marks, filter: usedFilter, search }), [data, marks, usedFilter, search]);
 
   return (
     <section
@@ -100,11 +98,12 @@ export function TablePane({ data, headers, fileName, template, mappings, share, 
         </p>
         <IconButton label="Close the table" onClick={onClose}><X className="h-4 w-4" /></IconButton>
       </header>
-      {marks.size > 0 && <RowTools filters={filters} counts={counts} filter={filter} onFilter={onFilter} search={search} onSearch={setSearch} />}
-      <TableRows data={data} headers={headers} roles={roles} shown={shown} {...rows} />
+      <RowTools filters={filters} counts={counts} filter={usedFilter} onFilter={onFilter} search={search} onSearch={onSearch} />
+      {/* With a new key, another filter or search starts at the top of the list. */}
+      <TableRows key={`${usedFilter} ${search}`} data={data} headers={headers} roles={roles} shown={shown} {...rows} />
       <RowNote marks={marks} leftOutCount={counts['left-out']} />
       <p role="status" className="sr-only">
-        {chosen !== null && headers.map((header) => `${header}: ${data[chosen]?.[header] ?? 'missing'}`).join(', ')}
+        {chosen !== null && headers.map((header) => `${header}: ${isEmptyCell(data[chosen]?.[header]) ? 'missing' : data[chosen][header]}`).join(', ')}
       </p>
     </section>
   );

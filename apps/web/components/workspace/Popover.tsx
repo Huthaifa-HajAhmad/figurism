@@ -52,17 +52,44 @@ export function Popover({ label, place, sheetRef, onClose, children }: PopoverPr
   const [corner, setCorner] = useState({ left: 0, top: 0 });
 
   useLayoutEffect(() => {
-    const { offsetParent, offsetWidth: width, offsetHeight: height } = ref.current!;
-    if (!offsetParent) return;
-    const stage = offsetParent.getBoundingClientRect();
-    const sheet = sheetRef.current?.getBoundingClientRect() ?? stage;
-    setCorner(placeBeside(place ?? { left: sheet.right, right: sheet.right, top: stage.top }, { stage, sheet, box: { width, height } }));
+    const move = () => {
+      const { offsetParent, offsetWidth: width, offsetHeight: height } = ref.current!;
+      if (!offsetParent) return;
+      const stage = offsetParent.getBoundingClientRect();
+      const sheet = sheetRef.current?.getBoundingClientRect() ?? stage;
+      setCorner(placeBeside(place ?? { left: sheet.right, right: sheet.right, top: stage.top }, { stage, sheet, box: { width, height } }));
+    };
+    move();
+    // The settings of another part can need more space, and then the window must move up.
+    const observer = new ResizeObserver(move);
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
   }, [place, sheetRef]);
+
+  // The keyboard goes into the window and back again. In a list of tabs it stays there, because the arrow keys move between the tabs.
+  useLayoutEffect(() => {
+    const window = ref.current!;
+    const before = document.activeElement;
+    if (before?.matches('[role=tab]')) return;
+    window.focus({ preventScroll: true });
+    return () => {
+      if (window.contains(document.activeElement) && before instanceof HTMLElement) before.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // The keys of the page do not work inside a text field, but Escape should close the window from there too.
+  const closeWithEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    onClose();
+  };
 
   return (
     <section
       ref={ref}
       aria-label={label}
+      tabIndex={-1}
+      onKeyDown={closeWithEscape}
       style={corner}
       className="absolute z-20 max-h-[calc(100%-150px)] w-[276px] overflow-y-auto rounded-[13px] bg-surface-elevated p-4 shadow-float max-tablet:!inset-x-2 max-tablet:!bottom-[66px] max-tablet:!top-auto max-tablet:max-h-[42vh] max-tablet:w-auto"
     >

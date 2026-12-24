@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import type { Workspace } from '@/components/workspace/useWorkspace';
 import type { FigureEditor } from '../useFigureEditor';
-import type { FixTools } from './checks';
-import { useFixes } from './useFixes';
+import { useFixes, type PageTools } from './useFixes';
 
 /** The fixes of the figure, and the one that the user looks at. */
 export function useFixView(
   editor: FigureEditor,
   { view, toggle }: Workspace,
   canvasRef: React.RefObject<HTMLElement | null>,
-  tools: Pick<FixTools, 'showPart' | 'showLeftOut'>
+  tools: PageTools
 ) {
   const list = useFixes(editor, canvasRef, tools);
   const [pointed, setPointed] = useState<string | null>(null);
@@ -26,8 +25,8 @@ export function useFixView(
       setChosen({ id });
       showList();
     },
-    /** The numbers leave together with the panels when the figure stands alone. */
-    pins: view.isFocused ? [] : list.open,
+    /** The numbers leave together with the panels when the figure stands alone, and come back with their list. */
+    pins: view.isFocused && view.side !== 'fixes' ? [] : list.open,
     /** The item that a line connects with its number now. */
     linked: view.side === 'fixes' && list.open.some(({ id, spot }) => id === pointed && spot) ? pointed : null,
   };

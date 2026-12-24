@@ -24,13 +24,13 @@ export function Stage({ figure, size, zoom, onZoomChange, notice, children }: St
 
   return (
     <>
-      <div ref={ref} className="absolute inset-0 overflow-auto">
+      <div ref={ref} data-scroll className="absolute inset-0 overflow-auto [scrollbar-gutter:stable]">
         <div className="flex min-h-full min-w-max flex-col items-center px-7 pb-[122px] pt-7">
           {notice}
           <div
             data-sheet
             style={{ zoom: shownScale, '--shown-scale': shownScale, viewTransitionName: 'sheet' } as React.CSSProperties}
-            className="flex-none overflow-hidden rounded-[3px] bg-surface-elevated shadow-lg"
+            className="flex-none rounded-[3px] bg-surface-elevated shadow-lg"
           >
             {children}
           </div>

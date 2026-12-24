@@ -42,6 +42,17 @@ it('shows the row of a pressed mark', () => {
   expect(chosen()).toBe('EGFR');
 });
 
+it('shows the row of a pressed mark also when the filter and the search hide it', () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Left out 1' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'myc' } });
+  expect(genes()).toEqual(['MYC']);
+  fireEvent.click(document.querySelectorAll('svg[data-figure] circle')[0]);
+  expect(chosen()).toBe('TP53');
+  // The user can still hide it afterwards.
+  fireEvent.click(screen.getByRole('button', { name: 'Left out 1' }));
+  expect(genes()).toEqual(['MYC']);
+});
+
 it('does not draw the chart again when only the page around it changes', async () => {
   const mark = document.querySelector('svg[data-figure] circle')!;
   fireEvent.mouseEnter(table().querySelector('tr[data-row="0"]')!);

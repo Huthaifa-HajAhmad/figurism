@@ -18,9 +18,9 @@ export interface TableRowsProps {
   onPoint: (row: number | null) => void;
 }
 
-/** The colour of the mark, or an empty ring for a row that the figure leaves out. */
+/** The colour of the mark, or an empty ring for a row that the figure leaves out. A person of a family tree has no single colour. */
 function MarkDot({ mark }: { mark?: Element }) {
-  const colour = mark?.getAttribute('fill') ?? undefined;
+  const colour = mark && (mark.getAttribute('fill') ?? 'var(--color-text-secondary)');
   return (
     <span
       title={mark ? undefined : 'Not in the figure'}
@@ -48,8 +48,42 @@ function Head({ headers, roles }: Pick<TableRowsProps, 'headers' | 'roles'>) {
   );
 }
 
-/** The rows of the table. Only the visible ones are in the page, because a table can have many thousands. */
-export function TableRows({ data, headers, roles, marks, shown, chosen, pointed, onChoose, onPoint }: TableRowsProps) {
+interface TableRowProps extends Pick<TableRowsProps, 'headers' | 'roles' | 'marks' | 'onChoose' | 'onPoint'> {
+  row: Row;
+  /** The number of the row in the data. */
+  number: number;
+  /** The number of the line in the shown table, for screen readers. The line with the column names is 1. */
+  place: number;
+  isChosen: boolean;
+  isPointed: boolean;
+}
+
+function TableRow({ row, number, place, isChosen, isPointed, headers, roles, marks, onChoose, onPoint }: TableRowProps) {
+  return (
+    <tr
+      data-row={number}
+      aria-rowindex={place}
+      aria-current={isChosen || undefined}
+      onMouseEnter={() => onPoint(number)}
+      onClick={() => onChoose(isChosen ? null : number)}
+      style={{ height: ROW_HEIGHT }}
+      className={`cursor-pointer aria-[current=true]:bg-accent-light ${isPointed ? 'bg-accent-subtle' : ''}`}
+    >
+      {headers.map((header, column) => {
+        const isMissing = roles.get(header)?.isRequired && isEmptyCell(row[header]);
+        return (
+          <td key={header} className={`max-w-[200px] truncate border-b border-surface px-3.5 ${isMissing ? 'bg-warning-light text-warning' : ''}`}>
+            {column === 0 && marks.size > 0 && <MarkDot mark={marks.get(row)} />}
+            {isMissing ? 'missing' : String(row[header] ?? '')}
+          </td>
+        );
+      })}
+    </tr>
+  );
+}
+
+/** Finds the rows that are visible, and scrolls to a row that was just chosen. */
+function useVisibleRows(shown: number[], chosen: number | null) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ scrollTop: 0, height: 800 });
   const { first, last } = findWindow(view, shown.length);
@@ -65,6 +99,12 @@ export function TableRows({ data, headers, roles, marks, shown, chosen, pointed,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosen]);
 
+  return { ref, first, last, readView };
+}
+
+/** The rows of the table. Only the visible ones are in the page, because a table can have many thousands. */
+export function TableRows({ data, headers, roles, marks, shown, chosen, pointed, onChoose, onPoint }: TableRowsProps) {
+  const { ref, first, last, readView } = useVisibleRows(shown, chosen);
   const moveChoice = (event: React.KeyboardEvent) => {
     const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
     if (!steps[event.key] || shown.length === 0) return;
@@ -76,6 +116,7 @@ export function TableRows({ data, headers, roles, marks, shown, chosen, pointed,
   return (
     <div
       ref={ref}
+      data-scroll
       tabIndex={0}
       role="group"
       aria-label="Rows. The arrow keys move the choice."
@@ -89,26 +130,15 @@ export function TableRows({ data, headers, roles, marks, shown, chosen, pointed,
         <tbody className="font-mono">
           {first > 0 && <tr aria-hidden="true" style={{ height: first * ROW_HEIGHT }} />}
           {shown.slice(first, last).map((index, position) => (
-            <tr
+            <TableRow
               key={index}
-              data-row={index}
-              aria-rowindex={first + position + 2}
-              aria-current={index === chosen || undefined}
-              onMouseEnter={() => onPoint(index)}
-              onClick={() => onChoose(index === chosen ? null : index)}
-              style={{ height: ROW_HEIGHT }}
-              className={`cursor-pointer aria-[current=true]:bg-accent-light ${index === pointed ? 'bg-accent-subtle' : ''}`}
-            >
-              {headers.map((header, column) => {
-                const isMissing = roles.get(header)?.isRequired && isEmptyCell(data[index][header]);
-                return (
-                  <td key={header} className={`max-w-[200px] truncate border-b border-surface px-3.5 ${isMissing ? 'bg-warning-light text-warning' : ''}`}>
-                    {column === 0 && marks.size > 0 && <MarkDot mark={marks.get(data[index])} />}
-                    {isMissing ? 'missing' : String(data[index][header] ?? '')}
-                  </td>
-                );
-              })}
-            </tr>
+              row={data[index]}
+              number={index}
+              place={first + position + 2}
+              isChosen={index === chosen}
+              isPointed={index === pointed}
+              {...{ headers, roles, marks, onChoose, onPoint }}
+            />
           ))}
           {last < shown.length && <tr aria-hidden="true" style={{ height: (shown.length - last) * ROW_HEIGHT }} />}
         </tbody>

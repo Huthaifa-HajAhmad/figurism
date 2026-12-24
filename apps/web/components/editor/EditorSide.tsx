@@ -25,9 +25,11 @@ export function EditorSide({ side, onChange, fixes, parts, children }: EditorSid
     <SidePanel label="Fixes and settings">
       <TabList name="side" label="Fixes and settings" tabs={tabs} active={side} onChange={onChange} className="flex-none px-2" tabClassName="h-11 px-2.5 text-[15px]" />
       {side === 'settings' && <div className="flex-none border-b border-border px-3 py-2.5">{parts}</div>}
-      <TabPanel name="side" active={side} className="flex-1 overflow-y-auto px-[18px] py-5">
-        {side === 'settings' ? children : <FixList fixes={fixes.list} chosen={fixes.chosen} onPoint={fixes.point} />}
-      </TabPanel>
+      <div data-scroll className="flex-1 overflow-y-auto">
+        <TabPanel name="side" active={side} className="px-[18px] py-5">
+          {side === 'settings' ? children : <FixList fixes={fixes.list} chosen={fixes.chosen} onPoint={fixes.point} />}
+        </TabPanel>
+      </div>
     </SidePanel>
   );
 }

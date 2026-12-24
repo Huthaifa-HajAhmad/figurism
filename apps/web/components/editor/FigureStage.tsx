@@ -24,10 +24,9 @@ interface FigureStageProps {
   children: React.ReactNode;
 }
 
-export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
-  const { isMissing, isExample, chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset } = editor;
-  // A chart draws itself again whenever it gets a new object, so it keeps the same one until the figure changes.
-  const chart = useMemo(() => (
+/** A chart draws itself again whenever it gets a new object, so it keeps the same one until the figure changes. */
+function useChartElement({ chartType, data, canvasData, figureTitle, mappings, styles, annotations, journalPreset }: FigureEditor) {
+  return useMemo(() => (
     <ChartRenderer
       templateId={chartType}
       data={data}
@@ -37,6 +36,11 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
       journalPreset={journalPreset}
     />
   ), [chartType, data, figureTitle, mappings, canvasData, styles, annotations, journalPreset]);
+}
+
+export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart, onPointRow, onPressRow, children }: FigureStageProps) {
+  const { isMissing, isExample, journalPreset } = editor;
+  const chart = useChartElement(editor);
   const drag = useFigureDrag(canvasRef, editor);
   if (isMissing) {
     return (
@@ -75,7 +79,7 @@ export function FigureStage({ editor, zoom, onZoomChange, canvasRef, onPressPart
           onClick={press}
           onMouseOver={({ target }) => onPointRow(findRow(target as Element))}
           onMouseLeave={() => onPointRow(null)}
-          className="figure-parts touch-pan-y"
+          className="figure-parts touch-pan-y overflow-hidden rounded-[3px]"
         >
           {chart}
         </div>

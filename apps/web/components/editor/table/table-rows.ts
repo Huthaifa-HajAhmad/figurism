@@ -34,7 +34,8 @@ const EXTRA_ROWS = 15;
 /** The part of a long list that must be drawn: the visible rows, and some more above and below. */
 export function findWindow({ scrollTop, height }: { scrollTop: number; height: number }, count: number) {
   return {
-    first: Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - EXTRA_ROWS),
+    // A filter can leave fewer rows than the place where the user was.
+    first: Math.min(count, Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - EXTRA_ROWS)),
     last: Math.min(count, Math.ceil((scrollTop + height) / ROW_HEIGHT) + EXTRA_ROWS),
   };
 }

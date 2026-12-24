@@ -55,6 +55,7 @@ function LollipopAxis({ styles, updateStyles }: AxisControlsProps) {
       <PanelHeader title="Protein Track & Y-Axis">Residues</PanelHeader>
       <TextField
         label="Y-Axis Title"
+        name="yAxisTitle"
         value={styles.yAxisTitle || ''}
         placeholder="e.g. Number of patients"
         onChange={(yAxisTitle) => updateStyles({ yAxisTitle })}

@@ -30,6 +30,9 @@ describe('history of a figure', () => {
     expect(undo(history).present.size).toBe(1);
     history = record(history, { size: 4 }, { time: 5100, group: 'size', movement: 'pull 2' });
     expect(undo(history).present.size).toBe(3);
+    // Right after the pull, the user types a value.
+    history = record(history, { size: 5 }, { time: 5200, group: 'size' });
+    expect(undo(history).present.size).toBe(4);
   });
 
   it('starts a new step after a pause, and for another setting', () => {

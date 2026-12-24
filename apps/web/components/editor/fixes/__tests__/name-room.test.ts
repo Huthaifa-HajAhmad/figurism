@@ -23,6 +23,15 @@ describe('the room of a name', () => {
     expect(Math.hypot(x, y)).toBe(8);
   });
 
+  it('is found around a dot that only the longest movements can reach', () => {
+    // The left part of the page is full, and one dot covers the first free place.
+    const wall = { left: 0, right: 150, top: 0, bottom: 300 };
+    expect(findFreePlace(name, { dots: [], texts: [wall], paper }, 1)).toEqual([52, 0]);
+    const surroundings = { dots: [{ x: 172, y: 105, r: 20 }], texts: [wall], paper };
+    const step = findFreePlace(name, surroundings, 1)!;
+    expect(isCovering(moveBox(name, step), surroundings)).toBe(false);
+  });
+
   it('is not outside of the page, and there may be none', () => {
     const everywhere = { left: 0, right: 400, top: 0, bottom: 300 };
     expect(findFreePlace(name, { dots: [], texts: [everywhere], paper }, 1)).toBeNull();

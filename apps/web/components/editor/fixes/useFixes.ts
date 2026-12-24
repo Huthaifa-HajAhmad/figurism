@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useState } from 'react';
 import { findChartSvg } from '@/lib/export/svg-file';
 import { pxToMm, resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
 import { isPedigree } from '../chart-kind';
@@ -8,9 +7,6 @@ import type { FigureEditor } from '../useFigureEditor';
 import { useDrawing } from '../useDrawing';
 import { checkFigure, type Check, type FixAction, type FixTools } from './checks';
 import { readDrawing, type DrawingFacts } from './read-drawing';
-
-/** Measuring needs time, so it waits until the drawing stands still for this many milliseconds. */
-const REST = 200;
 
 /** What was measured, and for which table and chart. */
 type Reading = Pick<FigureEditor, 'data' | 'chartType'> & { facts: DrawingFacts };
@@ -25,22 +21,19 @@ function enlargeText({ chartType, journalPreset, setJournalPreset }: FigureEdito
   return wide ? { label: 'Use two columns', run: () => setJournalPreset(wide) } : undefined;
 }
 
+/** What only the page can do. */
+export type PageTools = Pick<FixTools, 'showPart' | 'showLeftOut' | 'uploadData'>;
+
 /** Checks the figure after every change. */
-export function useFixes(editor: FigureEditor, canvasRef: React.RefObject<HTMLElement | null>, tools: Pick<FixTools, 'showPart' | 'showLeftOut'>) {
+export function useFixes(editor: FigureEditor, canvasRef: React.RefObject<HTMLElement | null>, tools: PageTools) {
   const { isExample, headers, data, chartType, moveNames } = editor;
   const [reading, setReading] = useState<Reading | null>(null);
-  const router = useRouter();
-  const timer = useRef<number | undefined>(undefined);
   const { width } = resolveChartDimensions(editor.journalPreset);
 
   useDrawing(canvasRef, useCallback((canvas) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      const svg = findChartSvg(canvas);
-      if (svg) setReading({ facts: readDrawing(svg, width), data, chartType });
-    }, REST);
-  }, [width, data, chartType]));
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+    const svg = findChartSvg(canvas);
+    if (svg) setReading({ facts: readDrawing(svg, width), data, chartType });
+  }, [width, data, chartType]), { figure: editor.figure });
 
   const writeAxisTitle = (axis: 'x' | 'y') => {
     tools.showPart('axes');
@@ -51,7 +44,7 @@ export function useFixes(editor: FigureEditor, canvasRef: React.RefObject<HTMLEl
   const facts = reading?.data === data && reading.chartType === chartType ? reading.facts : null;
   const checks = facts
     ? checkFigure(facts, { isExample, headers, rowCount: data.length, width: Math.round(pxToMm(width)) }, {
-        ...tools, writeAxisTitle, moveNames, uploadData: () => router.push('/upload'), enlargeText: enlargeText(editor, tools.showPart),
+        ...tools, writeAxisTitle, moveNames, enlargeText: enlargeText(editor, tools.showPart),
       })
     : [];
   return {

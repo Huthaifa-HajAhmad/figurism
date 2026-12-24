@@ -13,10 +13,12 @@ interface WorkspaceToolsProps {
   ownTools: DockTool[];
   /** Called when "Go to" opens, because the list can be long. */
   findDestinations: () => Destination[];
+  /** Closes something that only this page has. Returns false when nothing was open. */
+  closeOwn?: () => boolean;
 }
 
 /** The dock, the keys that do the same, and "Go to". */
-export function WorkspaceTools({ workspace, ownTools, findDestinations }: WorkspaceToolsProps) {
+export function WorkspaceTools({ workspace, ownTools, findDestinations, closeOwn }: WorkspaceToolsProps) {
   const { view, toggle, toggleFocus, back } = workspace;
   const [destinations, setDestinations] = useState<Destination[] | null>(null);
   const [areKeysOn, setAreKeysOn] = useKeySwitch();
@@ -29,7 +31,7 @@ export function WorkspaceTools({ workspace, ownTools, findDestinations }: Worksp
   ];
   useWorkspaceKeys({
     actions: Object.fromEntries(tools.map(({ shortcut, onPress }) => [shortcut!.toLowerCase(), onPress])),
-    onEscape: back,
+    onEscape: () => { if (!closeOwn?.()) back(); },
     isOn: areKeysOn,
   });
 

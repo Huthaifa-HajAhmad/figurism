@@ -6,9 +6,12 @@ import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLimits, describeUnusableRows } from "@/lib/charts/left-out";
 import { readMeasurement } from "@/lib/charts/limits";
 import { pickColumn, readLabel, readNumber } from "@/lib/charts/values";
+import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawMessage, drawTitles, drawUserLimits, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
 import { drawLegend } from "../chart-legend";
+import { connectName } from "../movable-parts";
+import { findMovedPlace, lineEnd } from "../moved-names";
 import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -75,6 +78,28 @@ function drawProtein({ g, innerWidth }: Frame, variants: Variant[], x: d3.ScaleL
   });
 }
 
+const NAME_SIZE = 9.5;
+
+/** Writes the name above the head, or where the user moved it. A thin line then leads back to the head. */
+function drawName(frame: Frame, name: string, [cx, cy]: [number, number], r: number, styles?: EditorStyles) {
+  const moved = findMovedPlace(styles, name, [cx, cy], frame);
+  if (moved) {
+    const [endX, endY] = lineEnd(moved, name, NAME_SIZE);
+    frame.g.append("line").attr("x1", cx).attr("x2", cx + endX).attr("y1", cy).attr("y2", cy + endY).attr("stroke", "#6B7280");
+  }
+  const [x, y] = moved ?? [0, -r - 4];
+  const text = frame.g.append("text")
+    .attr("x", cx + x)
+    .attr("y", cy + y)
+    .attr("text-anchor", "middle")
+    .attr("font-family", BODY_FONT)
+    .attr("font-size", NAME_SIZE)
+    .attr("font-weight", "bold")
+    .attr("fill", "#111827")
+    .text(name);
+  connectName(text, { owner: { name }, point: [cx, cy] });
+}
+
 const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const mappings = config?.mappings;
   const posKey = pickColumn(data, mappings?.pos, ["pos", "position", "aa_pos"]);
@@ -133,15 +158,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
       .attr("stroke-width", 1.5);
     // Only the frequent mutations get a name. All names together would overlap.
     if (variant.count >= maxCount * 0.45) {
-      g.append("text")
-        .attr("x", cx)
-        .attr("y", cy - r - 4)
-        .attr("text-anchor", "middle")
-        .attr("font-family", BODY_FONT)
-        .attr("font-size", 9.5)
-        .attr("font-weight", "bold")
-        .attr("fill", "#111827")
-        .text(variant.name);
+      drawName(frame, variant.name, [cx, cy], r, styles);
     }
   }
   connectMarks(g.selectAll<SVGCircleElement, unknown>(".lollipop-head"), rows);

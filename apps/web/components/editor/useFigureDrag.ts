@@ -66,6 +66,8 @@ export function useFigureDrag(canvasRef: React.RefObject<HTMLElement | null>, ac
 
   const onPointerDown = (event: React.PointerEvent) => {
     hasMoved.current = false;
+    // The right button opens the menu of the browser.
+    if (event.button !== 0) return;
     const canvas = canvasRef.current!;
     const movement = `pull ${event.timeStamp}`;
     const target = event.target as Element;

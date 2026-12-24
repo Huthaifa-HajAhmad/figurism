@@ -10,6 +10,7 @@ import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawGrid, drawLimit, drawMessage, drawTitles, drawXAxis, drawYAxis, QUIET_COLOR, type Frame } from "../chart-frame";
 import { textWidth } from "../chart-notes";
 import { connectLimit, connectName } from "../movable-parts";
+import { findMovedPlace, lineEnd } from "../moved-names";
 import { connectMarks } from "../row-marks";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
@@ -37,20 +38,6 @@ function placeLabel(gene: Gene, [cx, cy]: [number, number], right: number, place
   return inside.find(isFree) ?? inside[0] ?? places[0]!;
 }
 
-/** The place that the user chose. A smaller panel can have no space there, and then the chart chooses the place. */
-function findMovedPlace(offset: [number, number] | undefined, [cx, cy]: [number, number], { innerWidth, innerHeight, margin }: Frame) {
-  if (!offset) return undefined;
-  const [x, y] = [cx + offset[0], cy + offset[1]];
-  const isOnPaper = x > -margin.left && x < innerWidth + margin.right && y > -margin.top && y < innerHeight + margin.bottom;
-  return isOnPaper ? offset : undefined;
-}
-
-/** The nearest end of a name, for the thin line from the point. "middle" is the middle of the name on its base line. */
-function lineEnd([x, y]: [number, number], width: number): [number, number] {
-  const half = width / 2 + 2;
-  return [Math.max(x - half, Math.min(0, x + half)), y < 0 ? y + 2 : Math.max(0, y - LABEL_SIZE + 1)];
-}
-
 /** Names the most significant genes. The user's own labels replace these. */
 function labelTopGenes(frame: Frame, genes: Gene[], x: d3.ScaleLinear<number, number>, y: d3.ScaleLinear<number, number>, styles?: EditorStyles) {
   const { g, innerWidth, margin } = frame;
@@ -61,8 +48,8 @@ function labelTopGenes(frame: Frame, genes: Gene[], x: d3.ScaleLinear<number, nu
     const place = placeLabel(gene, [cx, cy], innerWidth + margin.right - 6, placed);
     // The automatic places stay the same when the user moves one name, so the other names do not jump.
     placed.push(place);
-    const moved = findMovedPlace(styles?.nameOffsets?.[gene.label], [cx, cy], frame);
-    const [endX, endY] = moved ? lineEnd(moved, textWidth([gene.label], LABEL_SIZE)) : [12 * place.sideX, 12 * place.sideY];
+    const moved = findMovedPlace(styles, gene.label, [cx, cy], frame);
+    const [endX, endY] = moved ? lineEnd(moved, gene.label, LABEL_SIZE) : [12 * place.sideX, 12 * place.sideY];
     g.append("line").attr("x1", cx).attr("x2", cx + endX).attr("y1", cy).attr("y2", cy + endY).attr("stroke", "#6B6860");
     const name = g.append("text")
       .attr("x", cx + (moved ? moved[0] : 14 * place.sideX))
@@ -74,6 +61,24 @@ function labelTopGenes(frame: Frame, genes: Gene[], x: d3.ScaleLinear<number, nu
       .attr("fill", "#1A1918")
       .text(gene.label);
     connectName(name, { owner: { name: gene.label }, point: [cx, cy] });
+  }
+}
+
+/** The lines between genes that changed and genes that did not. The user can pull them. */
+function drawCutOffs(
+  { g, innerWidth, innerHeight }: Frame,
+  limits: { change: number; significance: number },
+  x: d3.ScaleLinear<number, number>,
+  y: d3.ScaleLinear<number, number>,
+  color = "#9C9890"
+) {
+  const level = y(limits.significance);
+  connectLimit(drawLimit(g, [0, level], [innerWidth, level], color), { setting: "thresholdY", valueAt: (point) => y.invert(point.y) });
+  for (const change of [-limits.change, limits.change]) {
+    connectLimit(drawLimit(g, [x(change), 0], [x(change), innerHeight], color), {
+      // Both lines show the same limit, one for lower and one for higher expression.
+      setting: "thresholdX", valueAt: (point) => Math.abs(x.invert(point.x)),
+    });
   }
 }
 
@@ -99,18 +104,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   drawGrid(frame, y, styles, config);
   drawXAxis(frame, d3.axisBottom(x), "log2(Fold Change)", styles);
   drawYAxis(frame, d3.axisLeft(y), yTitle, styles);
-  if (styles?.showThresholds !== false) {
-    const limitColor = styles?.thresholdColor || "#9C9890";
-    connectLimit(drawLimit(g, [0, y(minSignificance)], [innerWidth, y(minSignificance)], limitColor), {
-      setting: "thresholdY", valueAt: (point) => y.invert(point.y),
-    });
-    for (const change of [-minChange, minChange]) {
-      connectLimit(drawLimit(g, [x(change), 0], [x(change), innerHeight], limitColor), {
-        // Both lines show the same limit, one for lower and one for higher expression.
-        setting: "thresholdX", valueAt: (point) => Math.abs(x.invert(point.x)),
-      });
-    }
-  }
+  if (styles?.showThresholds !== false) drawCutOffs(frame, { change: minChange, significance: minSignificance }, x, y, styles?.thresholdColor);
 
   const passes = (gene: Gene) => !gene.mayBeWeaker && gene.y >= minSignificance && Math.abs(gene.x) >= minChange;
   const [downColor, upColor] = [styles?.colors?.[0] || "#0D7377", styles?.colors?.[1] || "#E07A5F"];

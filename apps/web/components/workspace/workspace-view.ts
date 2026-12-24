@@ -47,7 +47,7 @@ export function toggleTool(view: WorkspaceView, tool: Tool, screenWidth: number)
 export function toggleFocus(view: WorkspaceView): WorkspaceView {
   if (view.isFocused) return { ...view, ...view.before, before: null, isFocused: false, isPartFloating: false };
   const { isTableOpen, side } = view;
-  return { ...view, isFocused: true, isTableOpen: false, side: null, before: { isTableOpen, side } };
+  return { ...view, isFocused: true, isTableOpen: false, side: null, isPartFloating: false, before: { isTableOpen, side } };
 }
 
 /** Shows a row in the table, which opens when it is closed. */

@@ -91,6 +91,22 @@ const createActions = (change: ChangeFigure) => ({
   clearAnnotations: () => change(() => ({ annotations: [] })),
 });
 
+/** Gives the figure an id and an address when it is saved, and asks for a decision about personal data when one is needed. */
+function useSaving(openedId: string | undefined, store: (id: string, zoom: number) => ReturnType<typeof saveFigure>) {
+  const [figureId, setFigureId] = useState(openedId);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+
+  const save = async (zoom: number) => {
+    const { figure, place } = await store(figureId || createFigureId(), zoom);
+    setFigureId(figure.id);
+    if (!window.location.pathname.includes(figure.id)) window.history.pushState(null, '', `/editor/${figure.id}`);
+    setIsReviewOpen(place === 'needs-review');
+    return place;
+  };
+
+  return { figureId, save, isReviewOpen, closeReview: () => setIsReviewOpen(false) };
+}
+
 export type FigureEditor = ReturnType<typeof useFigureEditor>;
 
 /**
@@ -100,9 +116,7 @@ export type FigureEditor = ReturnType<typeof useFigureEditor>;
 export function useFigureEditor(openedId?: string) {
   const parsedData = useDataStore((state) => state.parsedData);
   const isPersonalDataReviewed = useDataStore((state) => !state.piiScanResult?.matches.length);
-  const [isReviewOpen, setIsReviewOpen] = useState(false);
   const { figure, change, replace, removeValues, undo, redo, canUndo, canRedo, markAsStored, isChanged } = useFigureHistory();
-  const [figureId, setFigureId] = useState(openedId);
   const isMissing = useSavedFigure(openedId, replace);
   useUndoKeys(undo, redo);
 
@@ -115,10 +129,10 @@ export function useFigureEditor(openedId?: string) {
   );
   const actions = useMemo(() => createActions(change), [change]);
 
-  const save = async (zoom: number) => {
+  const saving = useSaving(openedId, async (id, zoom) => {
     const now = new Date().toISOString();
-    const { figure: saved, place } = await saveFigure({
-      id: figureId || createFigureId(),
+    const saved = await saveFigure({
+      id,
       title: figureTitle || 'Untitled Figure',
       templateId: chartType,
       journalPreset,
@@ -129,21 +143,20 @@ export function useFigureEditor(openedId?: string) {
       },
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     });
-    setFigureId(saved.id);
     markAsStored(figure);
-    if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);
-    setIsReviewOpen(place === 'needs-review');
-    return place;
-  };
+    return saved;
+  });
 
   return {
+    /** Everything that undo can change. It is a new object after every change. */
+    figure,
     figureTitle, chartType, journalPreset, styles, annotations, mappings,
     ...actions,
     undo, redo, canUndo, canRedo,
     data, isExample, headers, fileName: isExample ? 'Example data' : parsedData?.fileName ?? 'Pasted data', template, canvasData: parsedData?.canvasData,
-    figureId, isMissing, save,
+    ...saving, isMissing,
     /** Leaving the page now would lose work: a change, or a table that was never saved. */
-    isUnsaved: isChanged || (!figureId && !isExample),
-    isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
+    isUnsaved: isChanged || (!saving.figureId && !isExample),
+    removeValues,
   };
 }

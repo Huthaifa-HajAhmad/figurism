@@ -55,9 +55,12 @@ it('says before the export how many things are open, and does not stop the expor
   expect(within(dialog).getByRole('button', { name: /^PDF/ })).toBeTruthy();
 });
 
-it('removes the numbers when the figure stands alone', () => {
-  act(() => void fireEvent.keyDown(document.body, { key: 'f' }));
+it('removes the numbers when the figure stands alone, until the list opens again', () => {
+  fireEvent.keyDown(document.body, { key: 'f' });
   expect(pins()).toEqual([]);
+  // The list explains the numbers, so they come together.
+  fireEvent.keyDown(document.body, { key: 'x' });
+  expect(pins()).toHaveLength(2);
 });
 
 it('forgets the old points at once when another table is loaded', () => {

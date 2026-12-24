@@ -7,6 +7,9 @@ import { computeAutoLayout } from "../pedigree/auto-layout";
 import { readAffectedColumn, readSex, readYesNo } from "../pedigree/clinical-values";
 import type { CanvasData, PedigreeNode, PedigreeEdge } from "../pedigree/types";
 
+/** A person without an id in the table gets one from the number of the row. */
+const readId = (row: Record<string, any>, index: number, idKey: string) => String(row[idKey] || row.id || `Indiv-${index + 1}`);
+
 export function PedigreeTree({
   data,
   config,
@@ -51,7 +54,7 @@ export function PedigreeTree({
     const affected = readAffectedColumn(data.map((d) => d[affKey] ?? d.phenotype));
 
     const nodes: PedigreeNode[] = data.map((d: any, idx: number) => {
-      const rawId = String(d[idKey] || d.id || `Indiv-${idx + 1}`);
+      const rawId = readId(d, idx, idKey);
       const rawLabel = String(d[labelKey] || d.label || d.name || rawId);
 
       const cleanLabel =
@@ -113,7 +116,7 @@ export function PedigreeTree({
 
   const shownData = useMemo(() => {
     const idKey = config?.mappings?.individualId || "individualId";
-    const rowOf = new Map((data ?? []).map((row) => [String(row[idKey] || row.id), row]));
+    const rowOf = new Map((data ?? []).map((row, index) => [readId(row, index, idKey), row]));
     // The people lose these texts before the layout, so that no empty space stays below them.
     const hidden = styles?.showPhenotypes === false && { age: "", dob: undefined, condition: undefined };
     return { ...canvasData, nodes: canvasData.nodes.map((node) => ({ ...node, ...hidden, row: rowOf.get(node.id) })) };

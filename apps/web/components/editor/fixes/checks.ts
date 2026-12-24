@@ -69,14 +69,16 @@ function checkLeftOut({ notes, markCount }: DrawingFacts, { rowCount }: FigureCo
   }];
 }
 
-function checkNames({ covering, hasNames }: DrawingFacts, { moveNames }: FixTools): Check[] {
+function checkNames({ covering, hasNames, markCount }: DrawingFacts, { moveNames }: FixTools): Check[] {
   if (!hasNames) return [];
+  // A box or a mean stands for many rows and is not measured, so nothing is said about it.
+  const things = markCount > 0 ? 'a mark or another text' : 'another text';
   const moves = covering.flatMap(({ move }) => move ?? []);
   return [{
     id: 'names', name: 'Keep names readable', isOk: covering.length === 0, spot: covering[0]?.spot,
     text: covering.length === 0
-      ? 'No name covers a mark or another text.'
-      : `${listed(covering.map(({ text }) => text))} ${covering.length === 1 ? 'covers' : 'cover'} a mark or another text. You can also drag a name.`,
+      ? `No name covers ${things}.`
+      : `${listed(covering.map(({ text }) => text))} ${covering.length === 1 ? 'covers' : 'cover'} ${things}. You can also drag a name.`,
     actions: moves.length > 0 ? [{ label: 'Find a free place', run: () => moveNames(moves) }] : [],
   }];
 }

@@ -34,6 +34,10 @@ describe('the tools around the figure', () => {
 });
 
 describe('focus', () => {
+  it('also closes the settings beside a part', () => {
+    expect(toggleFocus(view({ side: null, isPartFloating: true }))).toMatchObject({ isFocused: true, isPartFloating: false });
+  });
+
   it('hides everything and brings the same tools back', () => {
     const before = view({ isTableOpen: true, side: null });
     const focused = toggleFocus(before);

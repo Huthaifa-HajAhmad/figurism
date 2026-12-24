@@ -45,6 +45,12 @@ describe('the checks of a figure', () => {
     expect(open({ covering: [{ text: 'LOX', spot, move: null }] })[0].actions).toEqual([]);
   });
 
+  it('says nothing about marks that it cannot measure', () => {
+    const textOf = (facts: Partial<DrawingFacts>) => check(facts).find(({ id }) => id === 'names')!.text;
+    expect(textOf({})).toBe('No name covers a mark or another text.');
+    expect(textOf({ markCount: 0 })).toBe('No name covers another text.');
+  });
+
   it('wants an axis title for readers only where the title is the name of a column', () => {
     expect(open({ axisTitles: [{ axis: 'y', text: 'dose_mg', spot }] })[0].id).toBe('axis-y');
     // The chart or the user wrote this title. It is not a column.

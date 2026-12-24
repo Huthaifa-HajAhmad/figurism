@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** Places where a letter means text, or where another window has the keyboard. */
-const HAS_OWN_KEYS = 'textarea, select, [contenteditable], dialog *, input:not([type=range], [type=checkbox], [type=color])';
+const HAS_OWN_KEYS = 'textarea, select, [contenteditable], dialog, dialog *, input:not([type=range], [type=checkbox], [type=color])';
 
 interface WorkspaceKeys {
   /** The action for each key. The names are small letters. */

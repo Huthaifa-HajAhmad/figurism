@@ -50,9 +50,31 @@ describe('the tools around the figure', () => {
     fireEvent.click(document.querySelector('.x-axis text')!);
     const window = screen.getByRole('region', { name: 'Settings of the chosen part' });
     expect(window.textContent).toContain('X Axis');
+    expect(document.activeElement).toBe(window);
     expect(await findProblems(document.body)).toEqual([]);
-    press('Escape');
+    fireEvent.keyDown(window.querySelector('input[type=text]')!, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Settings of the chosen part' })).toBeNull();
+  });
+
+  it('leave the keyboard in the list of parts, where the arrow keys move', () => {
+    render(<EditorClient />);
+    press('s');
+    const tab = screen.getByRole('tab', { name: 'Data' });
+    tab.focus();
+    fireEvent.click(tab);
+    fireEvent.keyDown(tab, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Axes & Ticks', selected: true }));
+  });
+
+  it('ask first when "Upload your data" would lose a change', async () => {
+    render(<EditorClient />);
+    fireEvent.click(screen.getByTitle('Click to rename figure'));
+    fireEvent.change(screen.getByPlaceholderText('Figure Title...'), { target: { value: 'New name' } });
+    fireEvent.keyDown(screen.getByPlaceholderText('Figure Title...'), { key: 'Enter' });
+    press('x');
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload your data' }));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Save this figure first?' })).toBeTruthy();
   });
 
   it('are reachable by name with "Go to"', async () => {

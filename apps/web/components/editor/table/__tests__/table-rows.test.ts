@@ -27,6 +27,8 @@ describe('the rows of the table', () => {
     expect(findWindow({ scrollTop: 0, height: 340 }, 10_000)).toEqual({ first: 0, last: 25 });
     expect(findWindow({ scrollTop: 34_000, height: 340 }, 10_000)).toEqual({ first: 985, last: 1025 });
     expect(findWindow({ scrollTop: 0, height: 340 }, 3)).toEqual({ first: 0, last: 3 });
+    // The list became short while the user was far below.
+    expect(findWindow({ scrollTop: 510_000, height: 340 }, 3)).toEqual({ first: 3, last: 3 });
   });
 });
 

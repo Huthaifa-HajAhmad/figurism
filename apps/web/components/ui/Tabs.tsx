@@ -56,7 +56,7 @@ export function TabList<Id extends string>({
           type="button"
           role="tab"
           id={`${name}-tab-${id}`}
-          aria-controls={`${name}-panel`}
+          aria-controls={active === null ? undefined : `${name}-panel`}
           aria-selected={active === id}
           tabIndex={position === Math.max(0, openPosition) ? 0 : -1}
           onClick={() => onChange(id)}

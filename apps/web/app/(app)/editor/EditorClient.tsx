@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { EditorBar } from "@/components/editor/EditorBar";
 import { EditorDock } from "@/components/editor/EditorDock";
 import { EditorSide } from "@/components/editor/EditorSide";
@@ -8,51 +8,38 @@ import { figureDestinations } from "@/components/editor/figure-destinations";
 import { FigureOutline } from "@/components/editor/FigureOutline";
 import { FixPins } from "@/components/editor/fixes/FixPins";
 import { FixThread } from "@/components/editor/fixes/FixThread";
-import { useFixView } from "@/components/editor/fixes/useFixView";
 import { FigureStage } from "@/components/editor/FigureStage";
 import { LeaveDialog } from "@/components/editor/LeaveDialog";
 import { PartSettings } from "@/components/editor/PartSettings";
 import { TabBar, type EditorTab } from "@/components/editor/TabBar";
 import { RowThread } from "@/components/editor/table/RowThread";
 import { TablePane } from "@/components/editor/table/TablePane";
-import { useRowLink } from "@/components/editor/table/useRowLink";
 import { useAnnotationDrafts } from "@/components/editor/useAnnotationDrafts";
-import { useFigureEditor } from "@/components/editor/useFigureEditor";
-import { useLeaveGuard } from "@/components/editor/useLeaveGuard";
-import { usePartSettings } from "@/components/editor/usePartSettings";
-import { useSavedFigures } from "@/components/editor/useSavedFigures";
+import { useEditorPage } from "@/components/editor/useEditorPage";
+import type { FigureEditor } from "@/components/editor/useFigureEditor";
 import { PiiReviewDialog } from "@/components/pii/PiiReviewDialog";
 import { Divider } from "@/components/workspace/Divider";
 import { Popover } from "@/components/workspace/Popover";
-import { useWorkspace } from "@/components/workspace/useWorkspace";
 import { WorkspaceFrame } from "@/components/workspace/WorkspaceFrame";
 
-export default function EditorClient({ figureId }: { figureId?: string }) {
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const editor = useFigureEditor(figureId);
-  const drafts = useAnnotationDrafts();
-  const workspace = useWorkspace();
-  const { view } = workspace;
-  const parts = usePartSettings(workspace, canvasRef);
-  const rows = useRowLink(editor.data, workspace, canvasRef);
-  const fixes = useFixView(editor, workspace, canvasRef, { showPart: parts.show, showLeftOut: rows.showLeftOut });
-  const fixCount = fixes.list.open.length;
-  const guard = useLeaveGuard(editor.isUnsaved);
-  const [zoom, setZoom] = useState<number | null>(null);
-  const [tableShare, setTableShare] = useState(42);
-  const [saveCount, setSaveCount] = useState(0);
-  const figures = useSavedFigures(saveCount);
+/** Asks what to do with personal data before the figure goes to the account. */
+function EditorReview({ isReviewOpen, closeReview, removeValues }: Pick<FigureEditor, "isReviewOpen" | "closeReview" | "removeValues">) {
+  return (
+    <PiiReviewDialog
+      isOpen={isReviewOpen}
+      onClose={closeReview}
+      onStripped={removeValues}
+      reason="This figure is saved only in this browser so far. Decide about these columns, then save again to store it in your account."
+    />
+  );
+}
 
-  const save = async () => {
-    const savedIn = await editor.save(zoom ?? 100);
-    setSaveCount((count) => count + 1);
-    return savedIn;
-  };
-  const saveAndLeave = async () => {
-    // Personal data needs a decision first. The page then shows its own question.
-    if ((await save()) === "needs-review") guard.stay();
-    else guard.leave();
-  };
+export default function EditorClient({ figureId }: { figureId?: string }) {
+  const { canvasRef, editor, workspace, guard, parts, rows, fixes, zoom, setZoom, figures, save, saveAndLeave } = useEditorPage(figureId);
+  const { view } = workspace;
+  const drafts = useAnnotationDrafts();
+  const [tableShare, setTableShare] = useState(42);
+  const fixCount = fixes.list.open.length;
   const partList = (active: EditorTab | null) => <TabBar chartType={editor.chartType} activeTab={active} onChange={parts.choose} />;
 
   return (
@@ -91,12 +78,7 @@ export default function EditorClient({ figureId }: { figureId?: string }) {
       {fixes.linked && <FixThread id={fixes.linked} />}
       {rows.thread && <RowThread {...rows.thread} />}
       {guard.isAsking && <LeaveDialog onSave={saveAndLeave} onLeave={guard.leave} onStay={guard.stay} />}
-      <PiiReviewDialog
-        isOpen={editor.isReviewOpen}
-        onClose={editor.closeReview}
-        onStripped={editor.removeValues}
-        reason="This figure is saved only in this browser so far. Decide about these columns, then save again to store it in your account."
-      />
+      <EditorReview {...editor} />
     </div>
   );
 }
