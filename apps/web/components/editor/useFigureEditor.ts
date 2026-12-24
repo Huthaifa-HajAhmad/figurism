@@ -63,6 +63,9 @@ const createActions = (change: ChangeFigure) => ({
   /** The test and its bracket are one step, so that one undo takes both back. */
   acceptTest: ({ test, subjectColumn }: TestChoice, added: FigureAnnotation[]) =>
     change(({ styles, annotations }) => ({ styles: { ...styles, groupTest: test, testSubject: subjectColumn }, annotations: [...annotations, ...added] })),
+  /** An answered suggestion does not come back, and one undo takes back the answer together with its settings. */
+  answerSuggestion: (id: string, accepted?: EditorStyles) =>
+    change(({ styles }) => ({ styles: { ...styles, ...accepted, dismissedSuggestions: [...(styles.dismissedSuggestions ?? []), id] } })),
   removeAnnotation: (id: string) =>
     change(({ annotations }) => ({ annotations: annotations.filter((item) => item.id !== id) })),
   clearAnnotations: () => change(() => ({ annotations: [] })),

@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import type { EditorStyles } from '@/lib/figures/types';
+import { readSettingFacts, suggestSettings } from '../setting-suggestions';
+
+type Row = Record<string, unknown>;
+
+const suggest = (chartType: string, data: Row[], mappings: Record<string, string>, styles: EditorStyles = {}) =>
+  suggestSettings(readSettingFacts(chartType, data, mappings), styles);
+const scatter = (values: unknown[]) => values.map((titer, i) => ({ age: 20 + i, titer }));
+const XY = { x: 'age', y: 'titer' };
+const groups = (sizes: Record<string, number>): Row[] =>
+  Object.entries(sizes).flatMap(([arm, size]) => Array.from({ length: size }, (_, i) => ({ arm, size: 10 + i })));
+const BARS = { x: 'arm', y: 'size' };
+
+describe('a log axis', () => {
+  const wide = [2, 15, 160, 900, 7000, 40000];
+
+  it('is suggested when the values cover several powers of ten, with numbers from the table', () => {
+    const [found] = suggest('scatter-plot', scatter(wide), XY);
+    expect(found).toMatchObject({ id: 'log-y:titer', styles: { yScale: 'log' } });
+    expect(found.reason).toContain('"titer" goes from 2 to 40000');
+    expect(found.reason).toContain('20,000 times');
+  });
+
+  it('is not suggested where it cannot work or is not needed', () => {
+    expect(suggest('scatter-plot', scatter([0, ...wide]), XY)).toEqual([]);
+    expect(suggest('scatter-plot', scatter([-3, ...wide]), XY)).toEqual([]);
+    expect(suggest('scatter-plot', scatter([10, 20, 30, 40, 50]), XY)).toEqual([]);
+    // Evenly spread values from almost 0 to 1000. Only the smallest one is far below the others.
+    expect(suggest('scatter-plot', scatter(Array.from({ length: 1000 }, (_, i) => i + 0.5)), XY)).toEqual([]);
+    expect(suggest('scatter-plot', scatter(wide), XY, { yMin: 0 })).toEqual([]);
+    expect(suggest('scatter-plot', scatter(wide), XY, { yScale: 'log' })).toEqual([]);
+    // A bar starts at 0, and a logarithm has no 0.
+    expect(suggest('bar-chart', wide.map((size, i) => ({ arm: `Gene ${'abcdef'[i]}`, size })), BARS)).toEqual([]);
+  });
+
+  it('is not suggested for values that are logarithms already', () => {
+    expect(suggest('scatter-plot', wide.map((log10_titer, age) => ({ age, log10_titer })), { x: 'age', y: 'log10_titer' })).toEqual([]);
+  });
+});
+
+describe('the order of groups', () => {
+  const data = groups({ 'Drug A': 12, Placebo: 12 });
+
+  it('puts the control first and names it in the reason', () => {
+    const [found, ...others] = suggest('box-plot', data, BARS);
+    expect(others).toEqual([]);
+    expect(found).toMatchObject({ id: 'order-x:arm', styles: { nameOrder: { x: ['Placebo', 'Drug A'] } } });
+    expect(found.reason).toContain('"Placebo"');
+  });
+
+  it('keeps the order of other roles, and never changes an order of the user', () => {
+    expect(suggest('box-plot', data, BARS, { nameOrder: { group: ['a'], x: [] } })[0].styles.nameOrder).toEqual({ group: ['a'], x: ['Placebo', 'Drug A'] });
+    expect(suggest('box-plot', data, BARS, { nameOrder: { x: ['Drug A', 'Placebo'] } })).toEqual([]);
+  });
+
+  it('says nothing when the order is right already', () => {
+    expect(suggest('box-plot', groups({ Placebo: 12, 'Drug A': 12 }), BARS)).toEqual([]);
+  });
+});
+
+describe('single values', () => {
+  it('are suggested for small groups', () => {
+    const [found] = suggest('bar-chart', groups({ Liver: 3, Kidney: 12 }), BARS);
+    expect(found).toMatchObject({ id: 'points:bar-chart', styles: { showPoints: true } });
+    expect(found.reason).toContain('The smallest group has 3 values');
+  });
+
+  it('are not suggested for large groups, for one value in each bar, or against the choice of the user', () => {
+    expect(suggest('bar-chart', groups({ Liver: 12, Kidney: 12 }), BARS)).toEqual([]);
+    expect(suggest('bar-chart', groups({ Liver: 1, Kidney: 1 }), BARS)).toEqual([]);
+    expect(suggest('bar-chart', groups({ Liver: 3, Kidney: 3 }), BARS, { showPoints: false })).toEqual([]);
+    expect(suggest('bar-chart', groups({ Liver: 3, Kidney: 3 }), BARS, { showPoints: true })).toEqual([]);
+  });
+});
+
+it('leaves out what the user dismissed', () => {
+  const data = groups({ 'Drug A': 3, Placebo: 3 });
+  expect(suggest('bar-chart', data, BARS).map(({ id }) => id)).toEqual(['order-x:arm', 'points:bar-chart']);
+  expect(suggest('bar-chart', data, BARS, { dismissedSuggestions: ['order-x:arm'] }).map(({ id }) => id)).toEqual(['points:bar-chart']);
+});

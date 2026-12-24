@@ -29,7 +29,7 @@ export interface PageTools extends Pick<FixTools, 'showPart' | 'showLeftOut' | '
 
 /** Checks the figure after every change. */
 export function useFixes(editor: FigureEditor, drawn: Pick<DrawnChart, 'size' | 'styles' | 'journalPreset'>, canvasRef: React.RefObject<HTMLElement | null>, tools: PageTools): Fixes {
-  const { isExample, headers, data, chartType, moveNames } = editor;
+  const { isExample, headers, data, chartType, moveNames, updateStyles } = editor;
   const [reading, setReading] = useState<Reading | null>(null);
   const { size: { width }, styles, journalPreset } = drawn;
 
@@ -46,6 +46,6 @@ export function useFixes(editor: FigureEditor, drawn: Pick<DrawnChart, 'size' | 
   // Right after another figure was loaded, the last measurement still belongs to the one before it.
   const facts = reading?.data === data && reading.chartType === chartType ? reading.facts : null;
   return sortChecks(facts && checkFigure(facts, { isExample, headers, rowCount: data.length, width: Math.round(pxToMm(width)), journalPreset }, {
-    ...tools, writeAxisTitle, moveNames, enlargeText: enlargeText(editor, tools),
+    ...tools, writeAxisTitle, setAxisTitle: (axis, title) => updateStyles({ [`${axis}AxisTitle`]: title }), moveNames, enlargeText: enlargeText(editor, tools),
   }));
 }

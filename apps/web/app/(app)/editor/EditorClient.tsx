@@ -12,6 +12,7 @@ import { PaperOutline } from "@/components/papers/PaperOutline";
 import { FigureStage } from "@/components/editor/FigureStage";
 import { LeaveDialog } from "@/components/editor/LeaveDialog";
 import { PartSettings } from "@/components/editor/PartSettings";
+import { SettingSuggestions } from "@/components/editor/SettingSuggestions";
 import { TabBar, type EditorTab } from "@/components/editor/TabBar";
 import { RowThread } from "@/components/editor/table/RowThread";
 import { TablePane } from "@/components/editor/table/TablePane";
@@ -86,7 +87,7 @@ export default function EditorClient({ figureId, pageId }: EditorClientProps) {
           ) : !view.isFocused && <EditorOutline editor={editor} drawn={drawn} guard={guard} />
         }
         right={view.side && (
-          <FigureSide side={view.side} onChange={workspace.toggle} fixes={fixes} parts={partList(view.part)}>
+          <FigureSide side={view.side} onChange={workspace.toggle} fixes={fixes} suggestions={<SettingSuggestions {...editor} />} parts={partList(view.part)}>
             {settings}
           </FigureSide>
         )}

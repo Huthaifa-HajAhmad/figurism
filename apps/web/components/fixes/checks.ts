@@ -1,5 +1,6 @@
 import type { FigureEditor } from '@/components/editor/useFigureEditor';
 import type { EditorTab } from '@/components/editor/TabBar';
+import { readableAxisName } from '@/lib/charts/axis-names';
 import { textLimit } from '@/lib/charts/print-scale';
 import type { DrawingFacts, Spot } from './read-drawing';
 
@@ -23,6 +24,8 @@ export interface FixAction {
 export interface FixTools {
   showPart: (part: EditorTab) => void;
   writeAxisTitle: (axis: 'x' | 'y') => void;
+  /** Undefined where the title cannot be changed, such as on the page with several charts. */
+  setAxisTitle?: (axis: 'x' | 'y', title: string) => void;
   showLeftOut: () => void;
   /** Undefined where names cannot be moved, such as on the page with several charts. */
   moveNames?: FigureEditor['moveNames'];
@@ -85,12 +88,18 @@ function checkNames({ covering, hasNames, markCount }: DrawingFacts, { moveNames
   }];
 }
 
-function checkAxisTitles({ axisTitles }: DrawingFacts, { headers }: FigureContext, { writeAxisTitle }: FixTools): Check[] {
-  return axisTitles.filter(({ text }) => headers.includes(text) && isRawName(text)).map(({ axis, text, spot }) => ({
-    id: `axis-${axis}`, name: 'Name the axis for readers', isOk: false, spot,
-    text: `${quoted(text)} is the name of a column, not a name with a unit.`,
-    actions: [{ label: 'Write a name', run: () => writeAxisTitle(axis) }],
-  }));
+function checkAxisTitles({ axisTitles }: DrawingFacts, { headers }: FigureContext, { writeAxisTitle, setAxisTitle }: FixTools): Check[] {
+  return axisTitles.filter(({ text }) => headers.includes(text) && isRawName(text)).map(({ axis, text, spot }) => {
+    const readable = readableAxisName(text);
+    return {
+      id: `axis-${axis}`, name: 'Name the axis for readers', isOk: false, spot,
+      text: `${quoted(text)} is the name of a column, not a name with a unit.`,
+      actions: [
+        ...(readable && setAxisTitle ? [{ label: `Use “${readable}”`, run: () => setAxisTitle(axis, readable) }] : []),
+        { label: 'Write a name', run: () => writeAxisTitle(axis) },
+      ],
+    };
+  });
 }
 
 function checkTexts({ smallestText, cutOff }: DrawingFacts, { journalPreset }: FigureContext, { showPart, enlargeText }: FixTools): Check[] {

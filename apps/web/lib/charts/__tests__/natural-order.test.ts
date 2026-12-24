@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { findNaturalOrder } from '../natural-order';
+
+const orderOf = (...names: string[]) => findNaturalOrder(names)?.order ?? null;
+
+describe('the natural order of names', () => {
+  it('sorts doses by their amount, also with different units', () => {
+    expect(orderOf('10 mg', '5 mg', '0 mg')).toEqual(['0 mg', '5 mg', '10 mg']);
+    expect(orderOf('1 µM', '100 nM', '10 nM')).toEqual(['10 nM', '100 nM', '1 µM']);
+    expect(orderOf('10 mg/kg', '2.5 mg/kg')).toEqual(['2.5 mg/kg', '10 mg/kg']);
+    expect(orderOf('100', '10', '1')).toEqual(['1', '10', '100']);
+  });
+
+  it('sorts time points and ranges', () => {
+    expect(orderOf('Day 14', 'Day 7', 'Day -1')).toEqual(['Day -1', 'Day 7', 'Day 14']);
+    expect(orderOf('D14', 'D7')).toEqual(['D7', 'D14']);
+    expect(orderOf('2 weeks', '3 days')).toEqual(['3 days', '2 weeks']);
+    expect(orderOf('After', 'Before')).toEqual(['Before', 'After']);
+    expect(orderOf('post-treatment', 'pre-treatment')).toEqual(['pre-treatment', 'post-treatment']);
+    expect(orderOf('60-79 years', '40-59 years')).toEqual(['40-59 years', '60-79 years']);
+  });
+
+  it('sorts stages and levels', () => {
+    expect(orderOf('Stage IV', 'Stage IIA', 'Stage I', 'Stage IIB')).toEqual(['Stage I', 'Stage IIA', 'Stage IIB', 'Stage IV']);
+    expect(orderOf('high risk', 'low risk', 'medium risk')).toEqual(['low risk', 'medium risk', 'high risk']);
+    expect(orderOf('Severe', 'Mild', 'Moderate')).toEqual(['Mild', 'Moderate', 'Severe']);
+  });
+
+  it('puts the control first and keeps the order of the table for names without an order', () => {
+    expect(orderOf('Drug B', 'Drug A', 'Placebo')).toEqual(['Placebo', 'Drug B', 'Drug A']);
+    expect(orderOf('10 mg', 'Vehicle', '1 mg')).toEqual(['Vehicle', '1 mg', '10 mg']);
+    expect(orderOf('Week 12', 'Week 4', 'Baseline')).toEqual(['Baseline', 'Week 4', 'Week 12']);
+    expect(orderOf('KO', 'WT')).toEqual(['WT', 'KO']);
+    expect(findNaturalOrder(['KO', 'WT'])).toMatchObject({ control: 'WT', isSorted: false });
+    expect(findNaturalOrder(['10 mg', '1 mg'])).toMatchObject({ control: null, isSorted: true });
+  });
+
+  it('stays silent when the names have no clear order', () => {
+    expect(orderOf('CD8', 'CD4')).toBeNull();
+    expect(orderOf('TP63', 'TP53')).toBeNull();
+    expect(orderOf('H3K27me3', 'H3K4me3')).toBeNull();
+    expect(orderOf('Liver', 'Kidney')).toBeNull();
+    // A dose and a time cannot be compared.
+    expect(orderOf('10 mg', '5 days')).toBeNull();
+    // Two possible controls: the app cannot know which one the study compares with.
+    expect(orderOf('Drug', 'Vehicle', 'Untreated')).toBeNull();
+    expect(orderOf('Positive control', 'Drug')).toBeNull();
+    expect(orderOf('DMSO + drug', 'Drug')).toBeNull();
+    expect(orderOf('overweight', 'normal', 'underweight')).toBeNull();
+    // Type I and type II are kinds, not steps.
+    expect(orderOf('Type II', 'Type I')).toBeNull();
+    expect(orderOf('Control')).toBeNull();
+  });
+});

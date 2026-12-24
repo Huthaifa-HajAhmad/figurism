@@ -11,6 +11,8 @@ interface FixListProps {
   chosen: { id: string } | null;
   /** The user points at an item, or at none. */
   onPoint: (id: string | null) => void;
+  /** Settings that would show the data better. They stand after everything that has to be fixed. */
+  suggestions?: React.ReactNode;
 }
 
 function OpenItem({ fix, onPoint }: { fix: Fix } & Pick<FixListProps, 'onPoint'>) {
@@ -53,7 +55,7 @@ function DoneItem({ check }: { check: Check }) {
 }
 
 /** What to repair before the figure goes to a journal, and what is already good. */
-export function FixList({ fixes: { open, done, isReady }, chosen, onPoint }: FixListProps) {
+export function FixList({ fixes: { open, done, isReady }, chosen, onPoint, suggestions }: FixListProps) {
   const ref = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (chosen) ref.current?.querySelector<HTMLElement>(`[data-fix="${chosen.id}"]`)?.focus();
@@ -70,6 +72,7 @@ export function FixList({ fixes: { open, done, isReady }, chosen, onPoint }: Fix
       <ol ref={ref} className="-mx-1.5 mt-4 grid gap-2">
         {open.map((fix) => <OpenItem key={fix.id} fix={fix} onPoint={onPoint} />)}
       </ol>
+      {suggestions}
       <h3 className="mb-1 mt-6 text-[15px] font-semibold">Checked</h3>
       <ul>{done.map((check) => <DoneItem key={check.id} check={check} />)}</ul>
     </>

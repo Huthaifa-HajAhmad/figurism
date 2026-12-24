@@ -69,6 +69,9 @@ export function chartGroups(templateId: string, data: Row[], mappings: Record<st
   return namesOf(drawnRows(templateId, data, mappings), mappings[slot]);
 }
 
+/** A summary of fewer values says little about how they are spread. */
+export const SMALL_GROUP = 10;
+
 /** The number of values in the smallest group of a chart that shows only a summary of each group. Null for other charts. */
 export function smallestGroupSize(templateId: string, data: Row[], mappings: Record<string, string>): number | null {
   const sizes = countValues(templateId, data, mappings);

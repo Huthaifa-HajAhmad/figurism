@@ -147,6 +147,9 @@ export interface EditorStyles {
   showLegend?: boolean;
   legendPosition?: 'right' | 'bottom' | 'top';
 
+  /** Suggested settings that the user answered. They do not come back. */
+  dismissedSuggestions?: string[];
+
   // Annotations
   annotations?: FigureAnnotation[];
 }

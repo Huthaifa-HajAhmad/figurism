@@ -1,9 +1,7 @@
 import React from 'react';
+import { SMALL_GROUP } from '@/lib/charts/groups';
 import { CheckboxField } from '../fields/CheckboxField';
 import type { StyleControlsProps } from './types';
-
-/** A summary of fewer values says little about how they are spread. */
-const SMALL_GROUP = 10;
 
 interface SingleValuesFieldProps extends Pick<StyleControlsProps, 'styles' | 'updateStyles'> {
   smallestGroup?: number | null;

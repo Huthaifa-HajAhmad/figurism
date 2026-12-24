@@ -8,7 +8,7 @@ const good: DrawingFacts = {
   smallestText: { points: 7.5, spot }, cutOff: [],
 };
 const context: FigureContext = { isExample: false, headers: ['age', 'dose_mg'], rowCount: 4, width: 89, journalPreset: 'nature_genetics' };
-const tools = { showPart: vi.fn(), writeAxisTitle: vi.fn(), showLeftOut: vi.fn(), moveNames: vi.fn(), uploadData: vi.fn() };
+const tools = { showPart: vi.fn(), writeAxisTitle: vi.fn(), setAxisTitle: vi.fn(), showLeftOut: vi.fn(), moveNames: vi.fn(), uploadData: vi.fn() };
 
 const check = (facts: Partial<DrawingFacts> = {}, more: Partial<FigureContext> = {}) => checkFigure({ ...good, ...facts }, { ...context, ...more }, tools);
 const open = (...args: Parameters<typeof check>) => check(...args).filter(({ isOk }) => !isOk);
@@ -22,6 +22,15 @@ describe('the checks of a figure', () => {
   it('asks for real data and for missing columns, and then checks nothing else in the empty drawing', () => {
     expect(open({}, { isExample: true }).map(({ id }) => id)).toEqual(['example']);
     expect(open({ message: 'Choose the columns.', cutOff: [{ text: 'a', spot }] }).map(({ id, text }) => [id, text])).toEqual([['columns', 'Choose the columns.']]);
+  });
+
+  it('offers a readable title for the name of a column when it can write one', () => {
+    const titled = (text: string) => open({ axisTitles: [{ axis: 'y', text, spot }] }, { headers: [text] })[0].actions!;
+    const actions = titled('tumor_volume_mm3');
+    expect(actions.map(({ label }) => label)).toEqual(['Use “Tumor volume (mm³)”', 'Write a name']);
+    actions[0].run();
+    expect(tools.setAxisTitle).toHaveBeenCalledWith('y', 'Tumor volume (mm³)');
+    expect(titled('xq_level').map(({ label }) => label)).toEqual(['Write a name']);
   });
 
   it('accepts rows without a mark only when the figure mentions them, and shows them in both cases', () => {
