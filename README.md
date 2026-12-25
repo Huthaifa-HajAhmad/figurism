@@ -41,10 +41,10 @@ The app runs on Cloudflare Workers, without accounts. `apps/web/wrangler.jsonc` 
 A build made on Windows does not start there, so GitHub builds it on Linux (`.github/workflows/cloudflare.yml`) and puts nothing online by itself.
 
 ```bash
-gh run download --name cloudflare --dir apps/web/dist-cloudflare   # choose the newest "Cloudflare build"
+gh run download --name cloudflare --dir apps/web/dist-cloudflare   # delete the old folder first, and choose the newest "Cloudflare build"
 cd apps/web
-pnpm wrangler dev    # try it on this computer. It needs a file .dev.vars with AUTH_SECRET=...
-pnpm wrangler deploy
+pnpm try:cloudflare      # on this computer. It needs a file .dev.vars with AUTH_SECRET=...
+pnpm deploy:cloudflare   # online
 ```
 
 Before the first deploy, store a random `AUTH_SECRET` with `pnpm wrangler secret put AUTH_SECRET`. The app asks "who is signed in?" also without accounts, and that needs it.
