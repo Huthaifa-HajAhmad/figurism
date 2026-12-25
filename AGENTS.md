@@ -145,6 +145,10 @@ To add a chart: add the JSON file and register it in `lib/templates/registry.ts`
 
 `design-system.md` describes the look. Ordinary pages with the top bar are in `app/(app)/(pages)`. The editor and the page of a figure use `components/workspace`.
 
+- The server builds one finished page for all figures and one for all papers, because Cloudflare allows little computing time for each request.
+  `next.config.ts` leads every address of a figure or paper to it, and the browser reads the address (`AddressedEditor.tsx`, `AddressedPaper.tsx`).
+  The editor also writes the address itself (`useDraft.ts`, `save`). That must not start it again, or undo and the last change are lost.
+
 - The privacy page describes what the app stores and sends (`app/(app)/(pages)/privacy`). When you change that, change the page too.
   Facts that only the owner knows are in `lib/legal/site-details.ts`. Never invent one: a missing fact marks the page as a draft.
 - Every field and icon button needs a name for screen readers. `app/(app)/__tests__/accessibility.test.tsx` checks all pages with axe-core.

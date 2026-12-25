@@ -8,6 +8,12 @@ import { usePaper } from './usePaper';
 /** The figure that the page shows. Another figure of the same paper opens without a new page, so undo still works. */
 function useOpenFigure(openedId: string) {
   const [figureId, setFigureId] = useState(openedId);
+  const [address, setAddress] = useState(openedId);
+  // A link led to another figure of the same paper.
+  if (openedId !== address) {
+    setAddress(openedId);
+    setFigureId(openedId);
+  }
   useEffect(() => {
     // The user went back or forward in the browser.
     const follow = () => {

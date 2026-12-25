@@ -30,9 +30,9 @@ function useDrawnChart({ figureId, chartType, styles, journalPreset }: ReturnTyp
 export type DrawnChart = ReturnType<typeof useDrawnChart>;
 
 /** Connects the chart with everything that stands around it: the tools, the table, the fixes and its paper. */
-export function useEditorPage(figureId?: string, pageId?: string) {
+export function useEditorPage(figureId?: string, pageId?: string, newId?: string) {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const editor = useFigureEditor(figureId);
+  const editor = useFigureEditor(figureId, newId);
   const [saveCount, setSaveCount] = useState(0);
   const drawn = useDrawnChart(editor, pageId, saveCount);
   const workspace = useWorkspace();

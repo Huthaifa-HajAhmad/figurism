@@ -116,13 +116,13 @@ export type FigureEditor = ReturnType<typeof useFigureEditor>;
  * Everything that belongs to the figure itself, and the ways to change it.
  * How the page shows the figure (zoom, open tab) is kept elsewhere.
  */
-export function useFigureEditor(openedId?: string) {
+export function useFigureEditor(openedId?: string, plannedId?: string) {
   const parsedData = useDataStore((state) => state.parsedData);
   const isPersonalDataReviewed = useDataStore((state) => !state.piiScanResult?.matches.length);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const { figure, change, replace, removeValues, undo, redo, canUndo, canRedo } = useFigureHistory();
   const [figureId, setFigureId] = useState(openedId);
-  const [newId] = useState(createFigureId);
+  const [newId] = useState(() => plannedId ?? createFigureId());
   const content = { figure, parsedData };
   const { status, isChanged, isFromDraft, openedDraft, discardDraft, markAsSaved, version, showSaved } = useOpenedFigure(openedId, content, replace);
   useUndoKeys(undo, redo);
