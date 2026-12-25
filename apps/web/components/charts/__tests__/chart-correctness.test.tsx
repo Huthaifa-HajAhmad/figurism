@@ -107,6 +107,20 @@ describe('LineChart', () => {
     expect(texts).toEqual(expect.arrayContaining(['A', 'B', 't', 'y']));
   });
 
+  it.each([
+    ['names with an order', ['Week 8', 'Baseline', 'Week 4'], ['Baseline', 'Week 4', 'Week 8']],
+    ['other names, which stay as in the table', ['South', 'North', 'East'], ['South', 'North', 'East']],
+  ])('goes from left to right when a line lacks a point: %s', (_, names, expected) => {
+    const [first, second, third] = names;
+    const rows = [{ t: first, y: 1, g: 'A' }, { t: second, y: 2, g: 'A' }, { t: third, y: 3, g: 'B' }, { t: first, y: 4, g: 'B' }, { t: second, y: 5, g: 'B' }];
+    const { container, texts } = draw(LineChart, rows, { x: 't', y: 'y', color: 'g' });
+    expect(texts.filter((text) => names.includes(text!))).toEqual(expected);
+    for (const line of container.querySelectorAll('.line')) {
+      const xs = [...line.getAttribute('d')!.matchAll(/[ML]([\d.]+)/g)].map((match) => Number(match[1]));
+      expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    }
+  });
+
   it('keeps negative values inside the plot', () => {
     const { container } = draw(LineChart, data, { x: 't', y: 'y', color: 'g' });
     const ys = [...container.querySelectorAll('.line')].flatMap((line) =>

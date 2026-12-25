@@ -2,7 +2,7 @@
 
 import React from "react";
 import * as d3 from "d3";
-import { createXReader, findXKind, readLinePoints, type Point, type XKind } from "@/lib/charts/line-points";
+import { createXReader, findXKind, orderXNames, readLinePoints, type Point, type XKind } from "@/lib/charts/line-points";
 import { orderNames } from "@/lib/charts/name-order";
 import { axisSettings, describeOutside, planAxis } from "@/lib/charts/value-axis";
 import { pickColumn, readLabel, type Row } from "@/lib/charts/values";
@@ -14,15 +14,16 @@ import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
 
-function createXScale(kind: Exclude<XKind, "number">, points: Point[], width: number): any {
-  if (kind === "category") return d3.scalePoint().domain(points.map((p) => String(p.x))).range([0, width]).padding(0.5);
+function createXScale(kind: Exclude<XKind, "number">, points: Point[], names: string[], width: number): any {
+  if (kind === "category") return d3.scalePoint().domain(names).range([0, width]).padding(0.5);
   return d3.scaleTime().domain(d3.extent(points, (p) => p.x as number) as [number, number]).range([0, width]);
 }
 
 /** Puts the points in order and averages measurements that share the same x. */
-function toLine(points: Point[]): Point[] {
+function toLine(points: Point[], names: string[]): Point[] {
   const line = [...d3.group(points, (p) => p.x)].map(([x, list]) => ({ x, y: d3.mean(list, (p) => p.y)! }));
-  return typeof line[0].x === "number" ? line.sort((a, b) => d3.ascending(a.x, b.x)) : line;
+  const placeOf = ({ x }: Point) => (typeof x === "number" ? x : names.indexOf(x));
+  return line.sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 /**
@@ -63,9 +64,10 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const { points, notes } = readLinePoints(data, readX, { x: xKey, y: yKey, group: groupKey });
   if (points.length === 0) return drawMessage(svg, size, `Choose another y column: "${yKey}" has no numbers.`);
 
+  const names = kind === "category" ? orderXNames(points) : [];
   const colorOf = groupColor(styles);
   const lines = orderNames([...d3.group(points, (p) => p.group)], styles?.nameOrder?.color, ([name]) => name).map(([label, list], i) => ({
-    label, points: toLine(list), color: colorOf(label, i),
+    label, points: toLine(list, names), color: colorOf(label, i),
   }));
   const isAveraged = d3.sum(lines, (line) => line.points.length) < points.length;
   const legend = styles?.groupColors ? [] : lines.filter((line) => line.label);
@@ -77,7 +79,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
 
   const frame = createFrame(svg, size, styles, { legend, notes: [...notes, ...axisNotes] });
   const { g, innerWidth, innerHeight } = frame;
-  const x: any = xAxis?.createScale([0, innerWidth]) ?? createXScale(kind as "date" | "category", points, innerWidth);
+  const x: any = xAxis?.createScale([0, innerWidth]) ?? createXScale(kind as "date" | "category", points, names, innerWidth);
   const y = yAxis.createScale([innerHeight, 0]);
 
   drawGrid(frame, y, styles, config);

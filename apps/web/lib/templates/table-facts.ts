@@ -95,6 +95,24 @@ export function rowsByEntries(rows: Row[], columns: string[]): Row[][] {
 const TIME_NAME = /^(time|timepoint|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?)$/;
 export const isTimeName = (name: string) => toWords(name).some((word) => TIME_NAME.test(word));
 
+const TIME_ENTRY = /\b(day|week|month|year|hour|minute|visit)s?\b|\d\s*(min|h|hrs?|d|wks?|mo|yrs?)$/i;
+const TIME_UNIT = '(minutes?|min|hours?|hrs?|h|days?|d|weeks?|wks?|months?|mo|years?|yrs?)\\b';
+/** "5 mg/day", "10 mg per week" and "every 3 weeks" say how much or how often, and not when. "Visit 1 / 6 months" and "Baseline / Day 0" say when. */
+const RATE = new RegExp(`/\\s*${TIME_UNIT}(?!\\s*-?\\d)|\\b(per|a|an|each|every)\\b[\\s\\d.-]*(other\\s+)?${TIME_UNIT}`, 'i');
+/** "<1 year" and "5+ years" are groups of durations. */
+const OPEN_END = /^\s*[<>≤≥]|\d\s*\+/;
+/** "1-5 years", but not the season "2019-2020". */
+const RANGE = /(?<![\p{L}\d-])\d{1,3}(\.\d+)?\s*[-–]\s*\d/u;
+
+/** True for names such as "Week 4" and "24 h". Ages, ranges and rates are no points in time. */
+export function namesTime({ name, entries }: ColumnFacts): boolean {
+  const words = toWords(name);
+  if ([name, words.join(' '), ...entries].some((text) => RATE.test(text))) return false;
+  if (entries.some((entry) => OPEN_END.test(entry) || RANGE.test(entry))) return false;
+  if (toWords([name, ...entries].join(' ')).some((word) => /^(age|ages|aged)$/.test(word))) return false;
+  return isTimeName(name) || entries.some((entry) => TIME_ENTRY.test(entry));
+}
+
 /** For each row, the number of its group in a column. An empty cell gives -1. */
 function readGroupIds(rows: Row[], { name, entries }: ColumnFacts): number[] {
   const ids = new Map(entries.map((entry, i) => [entry, i]));

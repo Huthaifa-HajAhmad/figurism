@@ -81,7 +81,7 @@ function readAmount(name: string): Rank | null {
   });
   const isCounted = SHORT_TIME.test(kind) || kind.split(/[^\p{L}]+/u).some((word) => COUNTED.test(word));
   const isPlain = /^[#\s–-]+$/.test(kind);
-  return numbers.length > 0 && (hasUnit || isCounted || isPlain) ? { kind: kind.replace(/\s+/g, ''), numbers } : null;
+  return numbers.length > 0 && (hasUnit || isCounted || isPlain) ? { kind: kind.replace(/\s+/g, '').toLowerCase(), numbers } : null;
 }
 
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI'];
