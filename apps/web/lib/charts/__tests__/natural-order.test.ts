@@ -134,6 +134,9 @@ it('finds a control with an empty treatment and the word for what was treated', 
 
 it('reads "Day +14" as the day 14', () => {
   expect(findNaturalOrder(['Day +14', 'Day 0', 'Day -7'])).toEqual({ order: ['Day -7', 'Day 0', 'Day +14'], control: null, isSorted: true });
-  // This plus adds something and is no sign of a number.
-  expect(findNaturalOrder(['Drug + 5 mg', 'Drug 10 mg'])).toBeNull();
+  expect(orderOf('+14 days', '0 days', '-7 days')).toEqual(['-7 days', '0 days', '+14 days']);
+});
+
+it.each([['Drug + 5 mg', 'Drug 10 mg'], ['Drug 5 mg', 'Drug +5 mg'], ['Media 10% FBS', 'Media +5% FBS'], ['5 mg', '+10 mg'], ['CD4 +', 'CD8 +']])('takes the plus in %s and %s for something that was added', (...names) => {
+  expect(findNaturalOrder(names)).toBeNull();
 });
