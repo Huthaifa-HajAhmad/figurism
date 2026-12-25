@@ -18,7 +18,7 @@ const noise = (seed: number) => {
 };
 const around = (center: number, width: number, seed: number) => Number((center + (noise(seed) - 0.5) * width).toFixed(2));
 const GENES = ['BRCA1', 'TP53', 'EGFR', 'MYC', 'PTEN', 'KRAS', 'VEGFA', 'TNF'];
-const FAMILY_AND_GENOME = ['pedigree-tree', 'manhattan-plot', 'kaplan-meier', 'volcano-plot', 'forest-plot', 'roc-curve', 'mutation-lollipop', 'embedding-plot', 'enrichment-dot-plot', 'oncoprint'];
+const FAMILY_AND_GENOME = ['pedigree-tree', 'manhattan-plot', 'kaplan-meier', 'volcano-plot', 'forest-plot', 'roc-curve', 'mutation-lollipop', 'embedding-plot', 'enrichment-dot-plot', 'oncoprint', 'upset-plot'];
 
 /** One value for each subject of each group. */
 const grouped = (group: string, value: string, names: string[], count: number): Row[] =>
@@ -260,6 +260,26 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
   {
     name: 'changes that are different in every row',
     rows: range(30).map((i) => ({ sample: `S${(i % 10) + 1}`, gene: GENES[i % 7], protein_change: `p.R${i + 10}H` })),
+    accepted: [], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'gene lists of several comparisons',
+    rows: ['Day 1', 'Day 7', 'Day 28'].flatMap((comparison, c) => range(30).filter((i) => noise(c * 40 + i) > 0.4).map((i) => ({ gene: `GENE${i}`, comparison }))),
+    accepted: ['upset-plot'],
+  },
+  {
+    name: 'genes found by three databases with 0 and 1',
+    rows: range(20).flatMap((i) => ['GO', 'KEGG', 'Reactome'].map((sample, s) => ({ gene: `GENE${i}`, sample, value: noise(i * 3 + s) > 0.5 ? 1 : 0 }))),
+    accepted: ['upset-plot'],
+  },
+  {
+    name: 'expression of the same genes in several comparisons',
+    rows: ['A vs B', 'A vs C'].flatMap((comparison, c) => GENES.map((gene, i) => ({ gene, comparison, log2fc: around(0, 6, c * 9 + i) }))),
+    accepted: ['heatmap', 'bar-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'genes with a group each',
+    rows: range(20).map((i) => ({ gene: `GENE${i}`, group: i % 2 ? 'up' : 'down' })),
     accepted: [], never: FAMILY_AND_GENOME,
   },
   { name: 'a list of names', rows: GENES.map((gene) => ({ gene, comment: `${gene} was checked twice` })), accepted: [], never: FAMILY_AND_GENOME },

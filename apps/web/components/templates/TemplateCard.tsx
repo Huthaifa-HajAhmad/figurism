@@ -26,6 +26,7 @@ const ICONS: Record<string, React.ReactNode> = {
   'line-chart': <LineChart className="w-5 h-5" />,
   'box-plot': <AreaChart className="w-5 h-5" />,
   'oncoprint': <Table className="w-5 h-5" />,
+  'upset-plot': <BarChart className="w-5 h-5" />,
   'heatmap': <Table className="w-5 h-5" />,
 };
 

@@ -17,6 +17,7 @@ import mutationLollipop from '../../../../templates/genomics/mutation-lollipop.j
 import embeddingPlot from '../../../../templates/genomics/embedding-plot.json';
 import enrichmentDotPlot from '../../../../templates/genomics/enrichment-dot-plot.json';
 import oncoprint from '../../../../templates/genomics/oncoprint.json';
+import upsetPlot from '../../../../templates/genomics/upset-plot.json';
 import radarComparison from '../../../../templates/universal/radar-comparison.json';
 import compositionBreakdown from '../../../../templates/universal/composition-breakdown.json';
 
@@ -25,7 +26,7 @@ const rawTemplates = [
   barChart, scatterPlot, lineChart, boxPlot, heatmap,
   volcanoPlot, kaplanMeier, forestPlot, rocCurve, manhattanPlot, violinPlot,
   pedigreeTree, mutationLollipop, radarComparison, compositionBreakdown,
-  embeddingPlot, enrichmentDotPlot, oncoprint
+  embeddingPlot, enrichmentDotPlot, oncoprint, upsetPlot
 ];
 
 export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchema.parse(t));

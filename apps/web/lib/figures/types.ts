@@ -93,6 +93,8 @@ export interface EditorStyles {
   maxPathways?: number;
   /** How many genes an oncoprint shows at most. */
   maxGenes?: number;
+  /** How many combinations of lists an UpSet plot shows at most. */
+  maxOverlaps?: number;
 
   // Lollipop
   /** The number of amino acids. Without it, the table can give the length. */

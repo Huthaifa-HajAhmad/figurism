@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { CHART_COLORS } from '@/components/charts/chart-frame';
 import { USUAL_PATHWAYS } from '@/lib/charts/enrichment';
 import { USUAL_GENES } from '@/lib/charts/oncoprint';
+import { USUAL_OVERLAPS } from '@/lib/charts/overlaps';
 import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/components/charts/pedigree/types';
 import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes, scaleSettings } from '@/lib/color/scale-palettes';
 import type { NamedRole } from '@/lib/charts/groups';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
-import { hasColorScale, hasFeaturePoints, isComparison, isEmbedding, isEnrichment, isHeatmap, isLollipop, isOncoprint, isPedigree } from '../chart-kind';
+import { hasColorScale, hasFeaturePoints, isComparison, isEmbedding, isEnrichment, isHeatmap, isLollipop, isOncoprint, isPedigree, isUpset } from '../chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
 import { NumberField } from '../fields/NumberField';
@@ -201,6 +202,9 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGr
       )}
       {isOncoprint(chartType) && (
         <NumberField label="Genes at most" value={styles.maxGenes ?? USUAL_GENES} onChange={(maxGenes) => updateStyles({ maxGenes })} />
+      )}
+      {isUpset(chartType) && (
+        <NumberField label="Combinations at most" value={styles.maxOverlaps ?? USUAL_OVERLAPS} onChange={(maxOverlaps) => updateStyles({ maxOverlaps })} />
       )}
       {chartType === 'volcano-plot' && <VolcanoMarks styles={styles} updateStyles={updateStyles} />}
       {chartType === 'forest-plot' && <ForestMarks styles={styles} updateStyles={updateStyles} />}

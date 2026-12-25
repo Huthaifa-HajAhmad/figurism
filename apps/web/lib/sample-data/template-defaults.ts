@@ -228,6 +228,12 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
         ['PTEN', 'Deletion', [4, 8]], ['PTEN', 'Frameshift', [6]], ['CDKN2A', 'Deletion', [1, 9]], ['ERBB2', 'Amplification', [2, 7]],
       ].flatMap(([gene, change, samples]) => (samples as number[]).map((i) => ({ sample: `T${String(i).padStart(2, '0')}`, gene, change })));
 
+    case 'upset-plot':
+      // Invented gene lists. Each row says that a gene is in a list.
+      return [
+        ['Drug A', 'abcdefghijklmnop'], ['Drug B', 'cdefghijqrstu'], ['Drug C', 'ghijkqrvw'], ['Radiation', 'jxyzab'],
+      ].flatMap(([comparison, genes]) => [...genes].map((letter) => ({ gene: `Gene ${letter.toUpperCase()}`, comparison })));
+
     case 'line':
     case 'line-chart':
       return [

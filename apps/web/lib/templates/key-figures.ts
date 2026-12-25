@@ -1,6 +1,8 @@
 import { hasBothResults, readScoreGroups } from '../charts/roc';
 import { parseEvents } from '../charts/statistics';
 import { MOST_KINDS, readOncoprint } from '../charts/oncoprint';
+import { MOST_SETS, readMember, readOverlaps } from '../charts/overlaps';
+import { nameKindOf } from '../charts/subjects';
 import { readRatio } from '../charts/enrichment';
 import { holdsLogarithms, isPValueColumn, readLabel, readNumber } from '../charts/values';
 import { readMeasurement } from '../charts/limits';
@@ -108,7 +110,29 @@ const oncoprint: Check = ({ rows }, { sample, gene, change }) => {
   return `"${change}" names ${kinds.length} ${kinds.length === 1 ? 'kind' : 'kinds'} of change in ${genes.length} genes of ${samples.length} samples.`;
 };
 
+/** The column says yes for some rows and no for others. Other numbers are measurements. */
+function saysYesOrNo({ rows }: TableFacts, column: string): boolean {
+  const answers = rows.filter((row) => readLabel(row[column]) !== null).map((row) => readMember(row[column]));
+  return answers.includes(true) && answers.includes(false) && !answers.includes(null);
+}
+
+const FEWEST_ENTRIES = 5;
+
+/** Lists overlap in part. When nearly every entry is in every list, the table holds a value for each pair of names instead. */
+const upset: Check = (facts, { item, set, member }) => {
+  // The rows of a sample are measurements, unless a column says yes or no.
+  if (member ? !saysYesOrNo(facts, member) : nameKindOf(set) !== null) return null;
+  const { sets, overlaps, itemCount } = readOverlaps(facts.rows, { item, set, member });
+  const pairs = member ? 0 : sets.reduce((sum, { size }) => sum + size, 0);
+  const isRepeated = !member && facts.rows.length > pairs * 1.1;
+  if (isRepeated || sets.length < 2 || sets.length > MOST_SETS || itemCount < FEWEST_ENTRIES) return null;
+  const inAll = overlaps.find((overlap) => overlap.sets.length === sets.length)?.count ?? 0;
+  const inSeveral = overlaps.filter((overlap) => overlap.sets.length > 1).reduce((sum, { count }) => sum + count, 0);
+  if (inSeveral === 0 || inAll > itemCount * 0.8) return null;
+  return `"${set}" names ${sets.length} lists, and ${inSeveral} of ${itemCount} entries of "${item}" are in more than one.`;
+};
+
 export const KEY_FIGURES: Record<string, Check> = {
   'kaplan-meier': survival, 'volcano-plot': volcano, 'manhattan-plot': manhattan, 'forest-plot': forest, 'roc-curve': roc,
-  'mutation-lollipop': lollipop, 'pedigree-tree': pedigree, 'embedding-plot': embedding, 'enrichment-dot-plot': enrichment, oncoprint,
+  'mutation-lollipop': lollipop, 'pedigree-tree': pedigree, 'embedding-plot': embedding, 'enrichment-dot-plot': enrichment, oncoprint, 'upset-plot': upset,
 };

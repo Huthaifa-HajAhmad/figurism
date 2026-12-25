@@ -13,7 +13,7 @@ export interface ColumnRole {
 const KINDS: Record<string, ColumnRole['kind']> = {
   x: 'x', time: 'x', fpr: 'x', score: 'x', chromosome: 'x', position: 'x', pos: 'x', effect: 'x', dim1: 'x', ratio: 'x', col: 'x', axis: 'x', sample: 'x',
   y: 'y', dim2: 'y', event: 'y', tpr: 'y', outcome: 'y', pvalue: 'y', count: 'y', value: 'y',
-  label: 'name', rsid: 'name', hgvsp: 'name', study: 'name', pathway: 'name', individualId: 'name', row: 'name', category: 'name', gene: 'name',
+  label: 'name', rsid: 'name', hgvsp: 'name', study: 'name', pathway: 'name', individualId: 'name', row: 'name', category: 'name', gene: 'name', item: 'name', set: 'x',
 };
 
 /** The role of each column that the chart uses. */

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
 import { LABEL_CLASS } from '@/components/ui/field';
+import { isUpset } from '../chart-kind';
 import { ColorField } from '../fields/ColorFields';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { CompactSliderField } from '../fields/SliderFields';
@@ -73,8 +74,13 @@ export function XAxisPanel({ chartType, styles, updateStyles }: StyleControlsPro
           onChange={(xAxisColor) => updateStyles({ xAxisColor })}
         />
       </div>
-      <TickRotation value={styles.xTickRotation ?? 0} onChange={(xTickRotation) => updateStyles({ xTickRotation })} />
-      <TickFields axis="x" styles={styles} updateStyles={updateStyles} />
+      {/* Dots stand below the bars of an UpSet plot, and no texts. */}
+      {!isUpset(chartType) && (
+        <>
+          <TickRotation value={styles.xTickRotation ?? 0} onChange={(xTickRotation) => updateStyles({ xTickRotation })} />
+          <TickFields axis="x" styles={styles} updateStyles={updateStyles} />
+        </>
+      )}
       <AxisRange axis="x" chartType={chartType} styles={styles} updateStyles={updateStyles} />
     </Panel>
   );

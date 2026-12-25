@@ -1,0 +1,39 @@
+{
+  "id": "upset-plot",
+  "name": "UpSet Plot",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["overlap", "intersection", "venn", "gene-list", "sets"],
+  "description": "Shows how much several lists overlap: one bar for each combination of lists, and the size of every list. It stays readable where a Venn diagram does not.",
+  "bestFor": "Comparing lists of genes, for example from several comparisons or databases.",
+  "dataRequirements": {
+    "minColumns": 2,
+    "requiredSlots": [
+      {
+        "name": "item",
+        "label": "Entry (such as a gene)",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "set",
+        "label": "List (such as a comparison)",
+        "acceptedTypes": ["string", "text", "categorical"]
+      }
+    ],
+    "optionalSlots": [
+      {
+        "name": "member",
+        "label": "Is in the List (yes or no)",
+        "acceptedTypes": ["integer", "string", "categorical"]
+      }
+    ]
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "item": ["gene", "gene_symbol", "hugo_symbol", "symbol", "gene_id", "protein", "variant", "peak", "feature", "element", "entry"],
+      "set": ["list", "gene_list", "list_name", "gene_set", "set_name", "comparison", "contrast", "dataset", "source", "database", "signature", "caller", "sample", "group"],
+      "member": ["is_member", "membership", "present", "in_list", "detected", "value"]
+    },
+    "confidenceBoost": 1.5
+  }
+}
