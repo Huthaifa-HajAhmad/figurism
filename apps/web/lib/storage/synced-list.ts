@@ -9,7 +9,7 @@ import { createServerList, type ServerItems, type ServerRoute } from './server-l
  */
 export type SavePlace = 'account' | 'browser' | 'needs-review' | 'too-large';
 
-interface ListOptions<Item extends Saved> extends ServerRoute {
+interface ListOptions<Item extends Saved> extends ServerRoute<Item> {
   copies: LocalCopies<Item>;
   /** True while the item must not leave the browser. */
   needsReview?: (item: Item) => boolean;
@@ -18,8 +18,9 @@ interface ListOptions<Item extends Saved> extends ServerRoute {
 }
 
 /**
- * The time of a change. It is always later than the versions before, whose time can come from the server:
- * when the clock of this computer is behind, the change would else look older and get lost.
+ * The time of a change. It is always later than the version that was changed, also when that one comes from a computer
+ * whose clock is ahead. The server keeps this time and never writes its own, so the later time is always the later change:
+ * an upload that takes long does not make an old version look new.
  */
 function timeAfter(versions: string[]): string {
   return new Date(Math.max(Date.now(), ...versions.map((version) => Date.parse(version) + 1))).toISOString();
@@ -50,7 +51,7 @@ function createQueues() {
 
 type Server<Item extends Saved> = ReturnType<typeof createServerList<Item>>;
 
-function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Server<Item>) {
+function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Server<Item>, sendWaiting: (userId: string) => Promise<void>) {
   /** The copy in this browser, if this user may see it. */
   async function getOwnCopy(id: string): Promise<LocalCopy<Item> | null> {
     const copy = copies.find(id);
@@ -62,10 +63,13 @@ function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Ser
   return {
     /** Lists the items of the server and of this browser. When both have an item, the newer copy wins. */
     async list(): Promise<ServerItems<Item>> {
+      // Read before the server is asked: what is uploaded while the answer is on its way is not in that answer.
+      const uploaded = new Set(copies.read().filter(({ isUploaded }) => isUploaded).map(({ id }) => id));
       const { items, isComplete, userId = await getUserId() } = await server.read();
+      if (userId && isComplete) void sendWaiting(userId);
       const known = new Set(items.map(({ id }) => id));
       // The account had this version and does not have it any more: the item was deleted on another computer.
-      if (userId && isComplete) copies.remove(({ id, owner, isUploaded }) => owner === userId && Boolean(isUploaded) && !known.has(id));
+      if (userId && isComplete) copies.remove(({ id, owner, isUploaded }) => owner === userId && Boolean(isUploaded) && uploaded.has(id) && !known.has(id));
       return { items: newestCopies([...items, ...copies.read().filter((copy) => isShownTo(copy, userId))]), isComplete, userId };
     },
 
@@ -88,10 +92,10 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
   function keep(item: Item, answer: Item | Exclude<SavePlace, 'account'>, owner: string | undefined, isSavedHere: boolean): { item: Item; place: SavePlace } {
     const isUploaded = typeof answer === 'object';
     const stored = isUploaded ? answer : item;
-    // The copy gets the time of the server. The clock of this computer can be wrong, and an old copy would then
-    // look newer than later changes from another computer. A copy that was changed in the meantime is newer and stays.
+    // The answer can be a newer version from another computer, which the server kept. A copy that was changed here
+    // in the meantime is newer than both and stays.
     const local = copies.find(item.id);
-    const isInBrowser = local && local.updatedAt > item.updatedAt ? true : copies.write(stored, { owner, isUploaded });
+    const isInBrowser = local && local.updatedAt > item.updatedAt && local.updatedAt > stored.updatedAt ? true : copies.write(stored, { owner, isUploaded });
     // An old copy that stayed there could hide the version in the account.
     if (!isInBrowser && isUploaded) copies.remove(({ id }) => id === item.id);
     if (!isInBrowser && !isUploaded && !isSavedHere) throw new Error(fullMessage);
@@ -115,8 +119,21 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
   }
 
   return {
-    /** Saves in this browser at once, so that a slow server cannot lose the work, and then on the server. Throws when neither worked. */
-    async save(item: Item): Promise<{ item: Item; place: SavePlace }> {
+    /** Tries again what the server did not get, for example because the computer was offline. */
+    async sendWaiting(userId: string): Promise<void> {
+      const isWaiting = ({ owner, isUploaded }: LocalCopy<Item>) => owner === userId && !isUploaded;
+      await Promise.all(copies.read().filter(isWaiting).map(({ id }) => inOrder(id, async () => {
+        const copy = copies.find(id);
+        // The user can have saved it again since then.
+        if (copy && isWaiting(copy)) await upload(copy, userId, true);
+      }).catch((err) => console.warn('This could not be sent again:', err))));
+    },
+
+    /**
+     * Saves in this browser at once, so that a slow server cannot lose the work, and then on the server. Throws when neither worked.
+     * "version" is the time of this change. The item can have a later one, when another computer changed it.
+     */
+    async save(item: Item): Promise<{ item: Item; place: SavePlace; version: string }> {
       if (isSavingStopped()) throw new Error(FORGOTTEN);
       const before = copies.find(item.id);
       const updated = {
@@ -125,11 +142,13 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
       };
       const owner = before?.owner ?? getPageAccount();
       const isSavedHere = copies.write(updated, { owner });
-      return inOrder(item.id, () => upload(updated, owner, isSavedHere));
+      return { ...await inOrder(item.id, () => upload(updated, owner, isSavedHere)), version: updated.updatedAt };
     },
 
     remove: (id: string): Promise<void> => inOrder(id, async () => {
-      await server.remove(id);
+      const copy = copies.find(id);
+      // Without a copy here, the item came from the account of this page.
+      await server.remove(id, copy ? copy.owner : getPageAccount());
       copies.remove((copy) => copy.id === id);
     }),
   };
@@ -138,5 +157,6 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
 /** A list that is kept in this browser and, for signed-in users, also on the server. */
 export function createSyncedList<Item extends Saved>(options: ListOptions<Item>) {
   const server = createServerList<Item>(options);
-  return { ...createReader(options.copies, server), ...createWriter(options, server) };
+  const { sendWaiting, ...writer } = createWriter(options, server);
+  return { ...createReader(options.copies, server, sendWaiting), ...writer };
 }

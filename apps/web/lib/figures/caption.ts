@@ -1,5 +1,5 @@
 import type { CompositePanelSlot, PanelLetterFormat } from './types';
-import { formatPanelLetter } from '@/components/composer/layout-math';
+import { formatPanelLetter } from '@/lib/papers/layout-math';
 
 interface Caption {
   title: string;

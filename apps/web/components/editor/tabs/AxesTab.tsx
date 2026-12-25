@@ -1,5 +1,5 @@
 import React from 'react';
-import { isForest, isHeatmap, isLollipop, isPedigree, isRadar } from '../chart-kind';
+import { isForest, isHeatmap, isLollipop, isPedigree, isRadar } from '@/lib/charts/chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { CompactSliderField } from '../fields/SliderFields';

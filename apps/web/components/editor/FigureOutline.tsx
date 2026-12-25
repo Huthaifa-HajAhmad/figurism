@@ -2,12 +2,12 @@ import React from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { OutlinePanel } from '@/components/workspace/OutlinePanel';
-import type { SavedFigure } from '@/lib/figures/types';
+import type { ChartRecord } from '@/lib/figures/types';
 import { JOURNAL_PRESETS } from './journal-presets';
 import type { FigureEditor } from './useFigureEditor';
 
 interface FigureOutlineProps extends Pick<FigureEditor, 'figureId' | 'journalPreset' | 'setJournalPreset'> {
-  figures: SavedFigure[];
+  figures: ChartRecord[];
 }
 
 /** The journal of the open chart, and the other charts that are in no paper. */

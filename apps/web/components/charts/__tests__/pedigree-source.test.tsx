@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { CanvasData } from '@/lib/pedigree/types';
 import { useDataStore } from '@/stores/data-store';
 import { PedigreeTree } from '../renderers/PedigreeTree';
 

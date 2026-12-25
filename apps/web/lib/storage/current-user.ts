@@ -1,3 +1,5 @@
+import { askServer } from './ask-server';
+
 /** The user when the server was last asked on this page, or null for a guest. It is undefined before the first answer. */
 let lastKnown: string | null | undefined;
 
@@ -31,7 +33,7 @@ export function rememberUserId(userId: string | null | undefined): void {
  */
 export async function getUserId(): Promise<string | null | undefined> {
   try {
-    const res = await fetch('/api/auth/session', { cache: 'no-store' });
+    const res = await askServer('/api/auth/session');
     if (res.ok) rememberUserId((await res.json())?.user?.id ?? null);
   } catch (err) {
     console.warn('The server could not say who is signed in:', err);

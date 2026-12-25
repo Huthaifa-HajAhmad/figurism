@@ -1,4 +1,4 @@
-import { ascending, deviation, extent, group, mean, quantileSorted, range, sum } from 'd3';
+import { ascending, deviation, extent, group, mean, min, quantileSorted, range, sum } from 'd3';
 import { normalTail } from './distributions';
 
 export interface SurvivalRecord {
@@ -129,19 +129,27 @@ export interface LogRankResult {
  * of a group with the number expected if all groups were equal. null means that there is nothing to compare.
  */
 export function logRankTest(groups: SurvivalRecord[][]): LogRankResult | null {
-  const eventTimes = [...new Set(groups.flat().filter((record) => record.event).map((record) => record.time))];
+  const firstEvent = min(groups.flat().filter((record) => record.event), (record) => record.time);
+  if (firstEvent === undefined) return null;
   // A group that left the study before the first event says nothing. The R function survdiff leaves it out too.
-  const compared = groups.filter((records) => records.some((record) => eventTimes.some((time) => record.time >= time)));
+  const compared = groups.filter((records) => records.some((record) => record.time >= firstEvent));
   const degrees = compared.length - 1;
   if (degrees < 1) return null;
 
   // The last group follows from the others, so the test uses all groups but one.
   const difference = Array<number>(degrees).fill(0);
   const variance = range(degrees).map(() => Array<number>(degrees).fill(0));
-  for (const time of eventTimes) {
-    const atRisk = compared.map((records) => countAtRisk(records, [time])[0]);
-    const events = compared.map((records) => records.filter((record) => record.event && record.time === time).length);
+  // From the last time to the first, the patients at risk only become more. So each patient is counted once, also in a very large study.
+  const atRisk = Array<number>(compared.length).fill(0);
+  const byTime = group(compared.flatMap((records, i) => records.map((record) => ({ ...record, group: i }))), (record) => record.time);
+  for (const [, atThisTime] of [...byTime].sort(([a], [b]) => b - a)) {
+    const events = Array<number>(compared.length).fill(0);
+    for (const record of atThisTime) {
+      atRisk[record.group] += 1;
+      if (record.event) events[record.group] += 1;
+    }
     const [allAtRisk, allEvents] = [sum(atRisk), sum(events)];
+    if (allEvents === 0) continue;
     const spread = allAtRisk > 1 ? (allEvents * (allAtRisk - allEvents)) / (allAtRisk - 1) : 0;
     for (let i = 0; i < degrees; i++) {
       const share = atRisk[i] / allAtRisk;

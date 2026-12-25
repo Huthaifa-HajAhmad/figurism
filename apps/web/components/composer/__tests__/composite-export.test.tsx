@@ -5,7 +5,7 @@ import { assembleCompositeSvg } from '@/lib/export/composite-exporter';
 import type { CompositePanelSlot } from '@/lib/figures/types';
 import { createPaperFigure } from '@/lib/papers/paper';
 import { CompositeCanvas } from '../CompositeCanvas';
-import { computeCompositeLayout } from '../layout-math';
+import { computeCompositeLayout } from '@/lib/papers/layout-math';
 
 const panels: CompositePanelSlot[] = [
   { id: 'a', slotIndex: 0, letter: 'A', templateId: 'bar-chart', data: [{ x: 'g', y: 1 }], columnMappings: { x: 'x', y: 'y' }, styles: { colors: ['#111111'] } },
@@ -17,7 +17,7 @@ interface Changes { journalPreset?: string; shown?: CompositePanelSlot[]; palett
 async function renderCanvas({ journalPreset = '', shown = panels, paletteId, panelLetterFontFamily = 'serif' }: Changes = {}) {
   const { container } = render(
     <CompositeCanvas
-      layout={{ journalPreset, canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300, 16), visiblePanels: shown, legend: null, lostSlots: [], hiddenCount: 0 }}
+      layout={{ journalPreset, canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300, 16), visiblePanels: shown, legend: null, lostSlots: [], waitingSlots: [], hiddenCount: 0 }}
       figure={createPaperFigure({ canvasHeight: 300, panelLetterFontFamily, panelLetterFormat: '(A)' })}
       paletteId={paletteId ?? null}
       actions={{ onAssign: () => {}, onOpenPanel: () => {}, onRemovePanel: () => {}, onSwapPanels: () => {} }}

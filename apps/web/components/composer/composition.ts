@@ -4,7 +4,7 @@ import type { CompositePanelSlot, SavedFigure } from "@/lib/figures/types";
 import { sizeOf, type PanelRef, type Paper, type PaperFigure } from "@/lib/papers/paper";
 import { rowsToRecords } from "@/lib/parser/records";
 import { COMPOSER_EXAMPLES } from "@/lib/sample-data/composer-examples";
-import { computeCompositeLayout } from "./layout-math";
+import { computeCompositeLayout } from "@/lib/papers/layout-math";
 import { createSharedLegend } from "./shared-legend";
 
 /** Props of the components that edit a figure on its page. */
@@ -73,8 +73,11 @@ function findContent({ chartId, exampleId }: PanelRef, charts: SavedFigure[]): P
   return chart ? readChart(chart) : EXAMPLES[exampleId ?? ""];
 }
 
-/** Everything that is needed to draw a figure of a paper: its places, its charts and its shared legend. */
-export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "paletteId">, figure: PaperFigure, charts: SavedFigure[]) {
+/**
+ * Everything that is needed to draw a figure of a paper: its places, its charts and its shared legend.
+ * "isLoading" says that a missing chart can still come.
+ */
+export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "paletteId">, figure: PaperFigure, charts: SavedFigure[], isLoading = false) {
   const { layoutGrid, canvasHeight, gap, splitRatioRow, splitRatioCol } = figure;
   const journalPreset = sizeOf(journal, figure);
   const canvasWidth = resolveChartDimensions(journalPreset).width;
@@ -87,6 +90,7 @@ export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "pa
   const visiblePanels = found.flatMap(({ panel: { id, slotIndex, captionNote }, content }): CompositePanelSlot[] =>
     content ? [{ ...content, id, slotIndex, captionNote, letter: slotLetter(slotIndex) }] : []
   );
+  const missingSlots = found.filter(({ content }) => !content).map(({ panel }) => panel.slotIndex);
   const legend = figure.sharedLegend
     ? createSharedLegend(visiblePanels, paletteId ? getPalette(paletteId).colors : undefined, canvasWidth, journalPreset)
     : null;
@@ -98,7 +102,9 @@ export function layOutFigure({ journal, paletteId }: Pick<Paper, "journal" | "pa
     visiblePanels,
     slots: placesFor(canvasHeight - (legend?.height ?? 0)),
     /** The slots whose chart does not exist any more. */
-    lostSlots: found.filter(({ content }) => !content).map(({ panel }) => panel.slotIndex),
+    lostSlots: isLoading ? [] : missingSlots,
+    /** The slots whose chart is on its way. */
+    waitingSlots: isLoading ? missingSlots : [],
     hiddenCount: figure.panels.length - shown.length,
   };
 }

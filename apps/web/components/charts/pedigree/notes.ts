@@ -1,7 +1,7 @@
 import { breakIntoLines, splitWords } from "../chart-notes";
 import { layoutLabels } from "./person-labels";
 import { isSameRow } from "./rows";
-import { NODE_GAP, type CanvasConfig, type PedigreeAnnotation, type PedigreeNode, type People } from "./types";
+import { NODE_GAP, type CanvasConfig, type PedigreeAnnotation, type PedigreeNode, type People } from "@/lib/pedigree/types";
 
 type Side = PedigreeAnnotation["position"];
 

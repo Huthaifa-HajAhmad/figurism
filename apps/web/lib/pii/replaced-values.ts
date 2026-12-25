@@ -1,5 +1,5 @@
 import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
-import { cellToText } from './detector';
+import { cellToText } from './cell-text';
 
 /** Each removed text of a table and what stands in its place. null: no new text belongs to this one alone. */
 export type ReplacedValues = Map<string, string | null>;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { crossingsOfLoop } from '../crossings';
 import { makeRoomForLabels } from '../label-room';
 import { describeTree } from '../tree-geometry';
-import { DEFAULT_CANVAS_CONFIG, type PedigreeEdge, type PedigreeNode } from '../types';
+import { DEFAULT_CANVAS_CONFIG, type PedigreeEdge, type PedigreeNode } from '@/lib/pedigree/types';
 
 const person = (id: string, x: number, y: number): PedigreeNode => ({
   id, type: 'male', x, y, label: id, age: '', affected: false, carrier: false, deceased: false, proband: false,

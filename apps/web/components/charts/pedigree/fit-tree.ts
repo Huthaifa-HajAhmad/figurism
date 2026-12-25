@@ -8,7 +8,7 @@ import { findLargestNoteScale, placeNotes, type PlacedNote } from "./notes";
 import { layoutLabels } from "./person-labels";
 import { isSameRow } from "./rows";
 import { describeTree, type Tree } from "./tree-geometry";
-import type { PedigreeNode, People } from "./types";
+import type { PedigreeNode, People } from "@/lib/pedigree/types";
 
 const SIDE_MARGIN = 8;
 /** The space above the tree when the figure has no title and no note. */

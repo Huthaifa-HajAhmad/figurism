@@ -23,10 +23,11 @@ const ACTION_LABELS: Record<PiiType, string> = {
   FREE_TEXT: 'Empty the column (names inside text cannot be found reliably)',
 };
 
-function describeAction({ columnIndex, piiType, sampleMatches }: PiiMatch, isKept: boolean, isTableChanged: boolean): string {
+function describeAction({ columnIndex, piiType, sampleMatches }: PiiMatch, isKept: boolean, isTableChanged: boolean, source?: string): string {
   if (isKept && columnIndex === DRAWING_TEXT && isTableChanged) {
     return 'Draw the family again: the drawing repeats values of the table that you strip';
   }
+  if (source) return isKept ? `Stays unchanged, like ${source}` : `Replace with the same numbers as in ${source}, so that people stay connected`;
   if (isKept) return 'Stays unchanged';
   if (columnIndex === COLUMN_NAMES) return `Replace names such as ${sampleMatches.join(', ')} with SUBJECT_001, SUBJECT_002, …`;
   return columnIndex === DRAWING_TEXT ? 'Draw the family again from the table, without its own texts' : ACTION_LABELS[piiType];
@@ -50,7 +51,9 @@ export function PiiReviewDialog({ isOpen, ...props }: PiiReviewDialogProps) {
 function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiReviewDialogProps, 'isOpen'> & { piiScanResult: PiiScanResult }) {
   const { applyPiiStripping, keepPersonalData } = useDataStore();
   const [keptColumns, setKeptColumns] = useState<number[]>([]);
-  const isKept = (match: PiiMatch) => keptColumns.includes(match.columnIndex);
+  // A linked column names the same people as its source, so one decision counts for both.
+  const isKept = (match: PiiMatch) => keptColumns.includes(match.linkedTo ?? match.columnIndex);
+  const sourceOf = ({ linkedTo }: PiiMatch) => piiScanResult.matches.find(({ columnIndex }) => columnIndex === linkedTo)?.columnName;
   const isTableChanged = piiScanResult.matches.some((match) => match.columnIndex !== DRAWING_TEXT && !isKept(match));
 
   const handleConfirm = () => {
@@ -96,6 +99,7 @@ function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiRevi
                       type="checkbox"
                       aria-label={`Strip ${col.columnName}`}
                       checked={!isKept(col)}
+                      disabled={col.linkedTo !== undefined}
                       onChange={() => toggleColumn(col.columnIndex)}
                     />
                   </td>
@@ -103,7 +107,7 @@ function ReviewForm({ onClose, reason, onStripped, piiScanResult }: Omit<PiiRevi
                   <td className="py-3">
                     <Badge tone="error">{col.piiType.replace(/_/g, ' ')}</Badge>
                   </td>
-                  <td className="py-3 text-text-secondary">{describeAction(col, isKept(col), isTableChanged)}</td>
+                  <td className="py-3 text-text-secondary">{describeAction(col, isKept(col), isTableChanged, sourceOf(col))}</td>
                 </tr>
               ))}
             </tbody>

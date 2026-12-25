@@ -80,6 +80,30 @@ describe('the decimal sign', () => {
     expect(parsed.reading?.hints[0]).toMatch(/"score".*1.234/);
   });
 
+  it.each([
+    ['a file with semicolons', 'gene;count\nTP53;1.234\nKIT;2.500'],
+    ['a column with whole numbers beside them', 'gene\tcount\nTP53\t1.234\nKIT\t950'],
+  ])('is asked about when 1.234 can be a thousand in %s', (_where, text) => {
+    const { rows, reading } = parseText(text);
+    expect(rows[0][1]).toBe(1.234);
+    expect(reading?.hints).toEqual([expect.stringMatching(/"count": 1\.234 was read as a decimal number.*means 1,234/)]);
+    expect(parseText(text, { decimal: ',' }).rows[0][1]).toBe(1234);
+    expect(parseText(text, { decimal: '.' }).reading?.hints).toEqual([]);
+  });
+
+  it('asks about the number of a limit such as <1.234 too', () => {
+    expect(parseText('gene;count\nTP53;<1.234\nKIT;2.500').reading?.hints[0]).toMatch(/: 1\.234 was read as a decimal number, about 1\./);
+  });
+
+  it.each([
+    ['another number shows that the point is the decimal sign', 'p;count\n0.05;1.234\n0.5;2.500'],
+    ['another number of the column does', 'score;n\n1.234;1\n2.5;2'],
+    ['the file has commas and no whole numbers beside them', 'gene,score\nTP53,1.234\nKIT,2.500'],
+    ['the numbers are months or identifiers', 'month;n\n03.2020;1\n04.2020;2'],
+  ])('is not asked about when %s', (_why, text) => {
+    expect(parseText(text).reading?.hints).toEqual([]);
+  });
+
   it('is the one that the user chooses', () => {
     expect(column('a;b\n3,14;x', { decimal: '.' })).toEqual(['3,14']);
     expect(column('a;b\n1,234;x', { decimal: '.' })).toEqual([1234]);

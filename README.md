@@ -18,7 +18,12 @@ This is enough to load data, edit figures and export them. You work as a guest, 
 
 1. Copy `.env.example` to `.env` and to `apps/web/.env.local`, and fill in the values.
 2. Start the database: `docker-compose up -d db`
-3. Create the tables: `pnpm db:push` (run it again when `prisma/schema.prisma` changed)
+3. Create the tables: `pnpm db:migrate`. Run it again after every update of the code.
+
+A migration is a file with the steps that bring a database to the newest form, without losing the work in it. When you change `prisma/schema.prisma`,
+run `pnpm db:change --name what-changed`. It writes the migration into `prisma/migrations`, and you commit it together with the change.
+The tests of the server run all migrations in a real PostgreSQL that lives in memory, so they need no database.
+A local database from before the first migration must be made again: `docker-compose down -v` deletes it with everything in it.
 
 ## Check your changes
 
@@ -41,13 +46,14 @@ Next.js there, and Next.js uses a slower one. The build itself is complete; run 
 | `apps/web/components/editor` | One chart with its table, fixes and settings |
 | `apps/web/components/fixes` | The checks of a drawing and the list of what to fix |
 | `apps/web/components/charts` | One renderer per chart type, drawn with D3 |
-| `apps/web/lib/charts` | Statistics and reading of values, without drawing |
+| `apps/web/lib/charts` | Statistics, reading of values, and what each chart type can do, without drawing |
 | `apps/web/lib/parser` | File reading and column types |
+| `apps/web/lib/figures`, `papers`, `storage` | Saving in the browser and on the server |
 | `apps/web/lib/pii` | Finds personal data in uploaded tables |
 | `apps/web/lib/export` | SVG, PNG, TIFF, PDF and PowerPoint export |
 | `apps/web/public/sample-data` | Example files, made by `generate_samples.py` |
 | `templates` | One JSON file per chart type: which columns it needs and how to recognise them |
-| `prisma` | Database tables |
+| `prisma` | Database tables and their migrations |
 | `PRD.md` | What the product should do |
 
 `design-system.md` describes the look: colours, text, shared controls and the workspace.

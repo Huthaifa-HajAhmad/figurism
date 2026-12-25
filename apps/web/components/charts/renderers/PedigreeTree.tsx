@@ -3,10 +3,10 @@
 import React, { useMemo } from "react";
 import { ChartProps } from "./BarChart";
 import { PedigreeCanvas } from "../pedigree/PedigreeCanvas";
-import { computeAutoLayout } from "../pedigree/auto-layout";
-import { readAffectedColumn, readSex, readYesNo } from "../pedigree/clinical-values";
+import { computeAutoLayout } from "@/lib/pedigree/auto-layout";
+import { readAffectedColumn, readSex, readYesNo } from "@/lib/pedigree/clinical-values";
 import { resolveChartDimensions } from "@/lib/charts/resolve-dimensions";
-import type { CanvasData, PedigreeNode, PedigreeEdge } from "../pedigree/types";
+import type { CanvasData, PedigreeNode, PedigreeEdge } from "@/lib/pedigree/types";
 
 /** A person without an id in the table gets one from the number of the row. */
 const readId = (row: Record<string, any>, index: number, idKey: string) => String(row[idKey] || row.id || `Indiv-${index + 1}`);

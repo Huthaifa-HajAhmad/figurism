@@ -5,8 +5,10 @@ import { CompositeCanvas } from '@/components/composer/CompositeCanvas';
 import { layOutFigure } from '@/components/composer/composition';
 import { usePageFixes } from '@/components/composer/usePageFixes';
 import { IconButton } from '@/components/ui/IconButton';
-import type { SavedFigure } from '@/lib/figures/types';
-import { figureAddress, journalName, paperName, type Paper, type PaperFigure } from '@/lib/papers/paper';
+import { chartsOf, useChartTables, type ChartTables } from '@/components/papers/useChartTables';
+import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
+import type { ChartRecord } from '@/lib/figures/types';
+import { figureAddress, journalName, paperName, sizeOf, type Paper, type PaperFigure } from '@/lib/papers/paper';
 import { Thumbnail } from './Thumbnail';
 
 /** The library only counts what is to fix. The repairs are on the page of the figure. */
@@ -16,24 +18,40 @@ interface FigureThumbnailProps {
   paper: Paper;
   figure: PaperFigure;
   number: number;
-  charts: SavedFigure[];
+  charts: ChartRecord[];
   onCount: (figureId: string, openFixes: number) => void;
   rowRef: React.RefObject<HTMLOListElement | null>;
 }
 
-function FigureThumbnail({ paper, figure, number, charts, onCount, rowRef }: FigureThumbnailProps) {
+type PictureProps = Pick<FigureThumbnailProps, 'paper' | 'figure' | 'charts' | 'onCount'>;
+
+/** It is only there when the row comes near, so the tables of the other papers are not loaded. */
+function FigurePicture({ charts, ...props }: PictureProps) {
+  const tables = useChartTables(chartsOf([props.figure], charts));
+  return tables.hasLoaded && <CheckedPicture {...props} tables={tables} />;
+}
+
+function CheckedPicture({ paper, figure, tables: { charts, isLoading }, onCount }: Omit<PictureProps, 'charts'> & { tables: ChartTables }) {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const layout = useMemo(() => layOutFigure(paper, figure, charts), [paper, figure, charts]);
+  const layout = useMemo(() => layOutFigure(paper, figure, charts, isLoading), [paper, figure, charts, isLoading]);
+  return (
+    <>
+      <CompositeCanvas ref={canvasRef} layout={layout} figure={figure} paletteId={paper.paletteId} />
+      <FixCounter layout={layout} figure={figure} canvasRef={canvasRef} onCount={onCount} />
+    </>
+  );
+}
+
+function FigureThumbnail({ paper, figure, number, charts, onCount, rowRef }: FigureThumbnailProps) {
   return (
     <li>
       <Thumbnail
-        size={{ width: layout.canvasWidth, height: figure.canvasHeight }}
+        size={{ width: resolveChartDimensions(sizeOf(paper.journal, figure)).width, height: figure.canvasHeight }}
         address={figureAddress(paper, figure)}
         label={`Open figure ${number} of ${paperName(paper)}`}
         area={rowRef}
       >
-        <CompositeCanvas ref={canvasRef} layout={layout} figure={figure} paletteId={paper.paletteId} />
-        <FixCounter layout={layout} figure={figure} canvasRef={canvasRef} onCount={onCount} />
+        <FigurePicture paper={paper} figure={figure} charts={charts} onCount={onCount} />
       </Thumbnail>
       <p className="mt-1 font-semibold">Figure {number}</p>
     </li>
@@ -72,7 +90,7 @@ export function LibraryRow({ about, label, children }: { about: React.ReactNode;
 
 export const STRIP_CLASS = 'flex items-end gap-[26px] overflow-x-auto p-1';
 
-export function PaperRow({ paper, charts, onDelete }: { paper: Paper; charts: SavedFigure[]; onDelete: () => void }) {
+export function PaperRow({ paper, charts, onDelete }: { paper: Paper; charts: ChartRecord[]; onDelete: () => void }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const onCount = useCallback((figureId: string, count: number) => setCounts((known) => ({ ...known, [figureId]: count })), []);
   // The number of fixes belongs to all figures, also to those that the user must scroll to.

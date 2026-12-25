@@ -6,7 +6,7 @@ import { crossingsOfDrop } from '../crossings';
 import { fitTree } from '../fit-tree';
 import { drawFamily } from '../family-path';
 import { describeTree } from '../tree-geometry';
-import { DEFAULT_CANVAS_CONFIG, type CanvasData, type PedigreeAnnotation, type PedigreeEdge, type PedigreeNode, type People } from '../types';
+import { DEFAULT_CANVAS_CONFIG, type CanvasData, type PedigreeAnnotation, type PedigreeEdge, type PedigreeNode, type People } from '@/lib/pedigree/types';
 
 const person = (id: string, x: number, y: number, extra: Partial<PedigreeNode> = {}): PedigreeNode => ({
   id, type: 'male', x, y, label: id, age: '', affected: false, carrier: false, deceased: false, proband: false, ...extra,

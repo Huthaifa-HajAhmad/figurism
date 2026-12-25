@@ -1,5 +1,5 @@
-import { DEFAULT_CANVAS_CONFIG } from '@/components/charts/pedigree/types';
-import type { CanvasConfig, CanvasData, PedigreeAnnotation, PedigreeEdge, PedigreeNode } from '@/components/charts/pedigree/types';
+import { DEFAULT_CANVAS_CONFIG } from '@/lib/pedigree/types';
+import type { CanvasConfig, CanvasData, PedigreeAnnotation, PedigreeEdge, PedigreeNode } from '@/lib/pedigree/types';
 
 /**
  * The parts of a family tree file that a figure draws. Files can also hold notes, names and addresses.

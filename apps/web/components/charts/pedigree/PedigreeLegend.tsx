@@ -2,7 +2,7 @@ import React from "react";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import type { EditorStyles } from "@/lib/figures/types";
 import { LEGEND_FONT_SIZE, LINE_HEIGHT, TEXT_START, type LegendPlace } from "../chart-legend";
-import { STILLBIRTH_SIZE, type PedigreeEdge, type PedigreeNode } from "./types";
+import { STILLBIRTH_SIZE, type PedigreeEdge, type PedigreeNode } from "@/lib/pedigree/types";
 
 type Family = { nodes: PedigreeNode[]; edges: PedigreeEdge[] };
 

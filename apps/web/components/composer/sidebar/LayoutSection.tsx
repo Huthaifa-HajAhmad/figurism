@@ -1,7 +1,7 @@
 import { LABEL_CLASS } from "@/components/ui/field";
 import type { MultiPanelLayoutGrid } from "@/lib/figures/types";
 import type { CompositionControlProps } from "../composition";
-import { computeCompositeLayout } from "../layout-math";
+import { computeCompositeLayout } from "@/lib/papers/layout-math";
 
 const LAYOUTS: { value: MultiPanelLayoutGrid; label: string }[] = [
   { value: "1x1", label: "One panel" },

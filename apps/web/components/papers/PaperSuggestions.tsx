@@ -6,15 +6,17 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { IconButton } from '@/components/ui/IconButton';
 import { Notice } from '@/components/ui/Notice';
-import type { SavedFigure } from '@/lib/figures/types';
+import type { ChartRecord } from '@/lib/figures/types';
 import { chartAddress, type Paper } from '@/lib/papers/paper';
 import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import { suggestForPaper, type PaperSuggestion } from './paper-suggestions';
+import { chartsOf, useChartTables } from './useChartTables';
 
 interface PaperSuggestionsProps {
   paper: Paper;
-  charts: SavedFigure[];
+  /** All charts of the user. */
+  charts: ChartRecord[];
   /** False when the charts on the server could not be loaded. */
   isComplete: boolean;
   onOpenFigure: (figureId: string) => void;
@@ -22,15 +24,17 @@ interface PaperSuggestionsProps {
 }
 
 /** Large tables take a few seconds, so the window opens first and says that it is working. */
-function useSuggestions(paper: Paper, charts: SavedFigure[]) {
-  const [found, setFound] = useState<{ paper: Paper; charts: SavedFigure[]; suggestions: PaperSuggestion[] } | null>(null);
+function useSuggestions(paper: Paper, library: ChartRecord[]) {
+  const { charts, isLoading } = useChartTables(chartsOf(paper.figures, library));
+  const [found, setFound] = useState<{ paper: Paper; library: ChartRecord[]; suggestions: PaperSuggestion[] } | null>(null);
   useEffect(() => {
+    if (isLoading) return;
     // The browser needs a moment to draw the window before the work begins.
-    const timer = setTimeout(() => setFound({ paper, charts, suggestions: suggestForPaper(paper, charts) }), 50);
+    const timer = setTimeout(() => setFound({ paper, library, suggestions: suggestForPaper(paper, charts, library) }), 50);
     return () => clearTimeout(timer);
-  }, [paper, charts]);
+  }, [paper, charts, library, isLoading]);
   // Suggestions for an earlier state of the paper can be wrong now.
-  return found?.paper === paper && found.charts === charts ? found.suggestions : null;
+  return found?.paper === paper && found.library === library ? found.suggestions : null;
 }
 
 const NOTHING = 'Nothing found: the groups have the same colors everywhere, no two panels show the same data, and no table needs another figure.';

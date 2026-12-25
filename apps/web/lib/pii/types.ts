@@ -22,6 +22,10 @@ export interface PiiMatch {
   detectionMethod: 'column_name' | 'value_pattern' | 'both';
   sampleMatches: string[]; // up to 3 example values that triggered detection
   recommendation: 'strip' | 'replace' | 'flag_for_review';
+  /** The number of the column that names the same people. Both columns change together, so that a family stays connected. */
+  linkedTo?: number;
+  /** Values of a linked column that stand for nobody, such as "control" or "wild type". They stay. */
+  keptValues?: ReadonlySet<string>;
 }
 
 export interface PiiScanResult {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { assembleCompositeSvg } from '../composite-exporter';
-import { computeCompositeLayout } from '@/components/composer/layout-math';
+import { computeCompositeLayout } from '@/lib/papers/layout-math';
 
 describe('assembleCompositeSvg', () => {
   it('assembles a unified SVG with panel groups and letter elements', () => {

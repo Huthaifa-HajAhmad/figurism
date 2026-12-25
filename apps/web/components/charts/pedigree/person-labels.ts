@@ -1,4 +1,4 @@
-import type { CanvasConfig, PedigreeNode } from "./types";
+import type { CanvasConfig, PedigreeNode } from "@/lib/pedigree/types";
 
 export interface PersonLabel {
   kind: "name" | "age" | "condition" | "genotype";

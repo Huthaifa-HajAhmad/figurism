@@ -33,13 +33,17 @@ it('uses the configured secret', async () => {
   expect((await loadAuthConfig()).config.secret).toBe('from-env');
 });
 
-it('offers Google sign-in only when its credentials are configured', async () => {
+it('offers Google sign-in only when its credentials and the database are configured', async () => {
   const without = await loadAuthConfig();
   expect(without.config.providers).toHaveLength(0);
   expect(without.isSignInAvailable).toBe(false);
 
   vi.stubEnv('GOOGLE_CLIENT_ID', 'id');
   vi.stubEnv('GOOGLE_CLIENT_SECRET', 'secret');
+  // Without a database, the same person would get a new id at every sign-in, and their work would seem to be gone.
+  expect(await loadAuthConfig()).toMatchObject({ isSignInAvailable: false, config: { providers: [] } });
+
+  vi.stubEnv('DATABASE_URL', 'postgresql://test');
   const withCredentials = await loadAuthConfig();
   expect(withCredentials.config.providers).toHaveLength(1);
   expect(withCredentials.isSignInAvailable).toBe(true);

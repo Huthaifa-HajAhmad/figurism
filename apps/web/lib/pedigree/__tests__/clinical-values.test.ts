@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readAffectedColumn, readSex, readYesNo } from '../clinical-values';
+import { readAffectedColumn, readSex, readYesNo } from '@/lib/pedigree/clinical-values';
 
 describe('readSex', () => {
   it.each([

@@ -1,6 +1,6 @@
 import type { EditorStyles } from '@/lib/figures/types';
 import { UPSET_BOTTOM_MARGIN } from '@/components/charts/frame-layout';
-import { isHeatmap, isUpset } from './chart-kind';
+import { isHeatmap, isUpset } from '@/lib/charts/chart-kind';
 
 /** The bottom margin of a chart before the user changes it. */
 export const usualBottomMargin = (chartType: string) => (isUpset(chartType) ? UPSET_BOTTOM_MARGIN : 55);

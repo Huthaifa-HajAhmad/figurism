@@ -1,3 +1,5 @@
+import { cellToText } from './cell-text';
+import { linkColumns } from './linked-columns';
 import type { PiiMatch, PiiScanResult, PiiType } from './types';
 import {
   ANNOUNCES_DATE,
@@ -33,12 +35,6 @@ const MAX_SAMPLES = 3;
 /** "patientDob" and "patient_dob" both become "patient dob". */
 function splitColumnName(name: string): string {
   return name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.\-\s]+/g, ' ').trim();
-}
-
-/** The CSV reader turns some dates into Date objects, so they are written back as text here. */
-export function cellToText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return value instanceof Date ? value.toISOString() : String(value).trim();
 }
 
 /** The value patterns to try in one column. Person names and short dates count only where the column name makes them likely. */
@@ -144,7 +140,8 @@ export function detectPii(headers: string[], rows: unknown[][]): PiiScanResult {
   const startTime = performance.now();
   const names = headers.map(splitColumnName);
   const topic = { isAboutPeople: isTableAboutPeople(names), isAboutGenes: names.some((name) => IS_ABOUT_GENES.test(name)) };
-  const matches = [...scanColumnNames(headers), ...headers.flatMap((header, index) => scanColumn(header, index, rows, topic) ?? [])];
+  const found = [...scanColumnNames(headers), ...headers.flatMap((header, index) => scanColumn(header, index, rows, topic) ?? [])];
+  const matches = linkColumns(headers, names, rows, found);
 
   return {
     hasPii: matches.length > 0,

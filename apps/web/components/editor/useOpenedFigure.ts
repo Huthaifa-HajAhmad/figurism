@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getOwnDraft, removeDraft } from '@/lib/figures/drafts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getOwnDraft } from '@/lib/figures/drafts';
 import { getFigureById } from '@/lib/figures/storage';
+import { discardDraft as forgetDraft } from '@/lib/figures/unused-tables';
 import type { FigureDataSnapshot, SavedFigure } from '@/lib/figures/types';
+import { applyChosenTypes } from '@/lib/parser/chosen-types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import type { ParsedData } from '@/lib/parser/types';
 import { useDataStore } from '@/stores/data-store';
@@ -14,12 +16,12 @@ export interface FigureContent {
   parsedData: ParsedData | null;
 }
 
-export function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed, isCut }: FigureDataSnapshot): ParsedData {
+export function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed, isCut, chosenTypes }: FigureDataSnapshot): ParsedData {
   return {
     headers,
     rows,
     rowCount: rows.length,
-    columns: inferColumnTypes(headers, rows),
+    columns: applyChosenTypes(inferColumnTypes(headers, rows), chosenTypes),
     fileName,
     parseErrors: [],
     canvasData,
@@ -61,6 +63,8 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
   /** The content that came from a draft, so it is stored already. */
   const [draftContent, setDraftContent] = useState<FigureContent | null>(null);
   const [openedDraft, setOpenedDraft] = useState<OpenedDraft | null>(null);
+  /** The time of the stored version that the page knows. */
+  const version = useRef<string | undefined>(undefined);
 
   const show = useCallback((source: SavedFigure): FigureContent => {
     const figure = toFigure(source);
@@ -77,6 +81,7 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
       if (isLeft) return;
       const source = draft ?? saved;
       setStatus(source ? 'ready' : 'missing');
+      version.current = saved?.updatedAt;
       if (!source) return;
       const shown = show(source);
       setSavedContent(draft ? null : shown);
@@ -86,13 +91,18 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
     return () => { isLeft = true; };
   }, [openedId, show]);
 
+  const showSaved = useCallback((saved: SavedFigure) => {
+    version.current = saved.updatedAt;
+    setSavedContent(show(saved));
+    setOpenedDraft(null);
+  }, [show]);
   const discardDraft = () => {
     if (!openedDraft) return;
-    removeDraft(openedDraft.saved.id);
-    setSavedContent(show(openedDraft.saved));
-    setOpenedDraft(null);
+    void forgetDraft(openedDraft.saved.id);
+    showSaved(openedDraft.saved);
   };
-  const markAsSaved = (saved: FigureContent) => {
+  const markAsSaved = (saved: FigureContent, updatedAt: string) => {
+    version.current = updatedAt;
     setSavedContent(saved);
     setOpenedDraft(null);
   };
@@ -100,5 +110,6 @@ export function useOpenedFigure(openedId: string | undefined, content: FigureCon
   const isSame = (other: FigureContent | null) => content.figure === other?.figure && content.parsedData === other.parsedData;
   return {
     status, isChanged: status === 'ready' && !isSame(savedContent), isFromDraft: isSame(draftContent), openedDraft, discardDraft, markAsSaved,
+    version, showSaved,
   };
 }

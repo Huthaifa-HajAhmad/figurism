@@ -15,13 +15,16 @@ export interface CopyState {
 
 export type LocalCopy<Item> = Item & CopyState;
 
-/** The copies of one kind of item, for example of papers, in the storage of this browser. */
-export function createLocalCopies<Item extends Saved>(key: string) {
+/**
+ * The copies of one kind of item, for example of papers, in the storage of this browser.
+ * "upgrade" turns an item that an earlier version of the app stored into the form of today.
+ */
+export function createLocalCopies<Item extends Saved>(key: string, upgrade: (stored: LocalCopy<Item>) => LocalCopy<Item> = (stored) => stored) {
   function read(): LocalCopy<Item>[] {
     if (typeof window === 'undefined') return [];
     try {
       const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : [];
+      return raw ? JSON.parse(raw).map(upgrade) : [];
     } catch (err) {
       console.error('Failed to read from localStorage:', err);
       return [];
@@ -46,6 +49,8 @@ export function createLocalCopies<Item extends Saved>(key: string) {
     find: (id: string) => read().find((copy) => copy.id === id) ?? null,
     /** Stores one item in place of its older copy. Returns false when the browser refuses. */
     write: (item: Item, { owner, isUploaded }: CopyState) => writeAll([{ ...item, owner, isUploaded }, ...read().filter(({ id }) => id !== item.id)]),
+    /** Changes copies in place. Their time stays, because the user changed nothing. */
+    update: (change: (copy: LocalCopy<Item>) => LocalCopy<Item>) => writeAll(read().map(change)),
     remove: (isRemoved: (copy: LocalCopy<Item>) => boolean) => { writeAll(read().filter((copy) => !isRemoved(copy))); },
   };
 }

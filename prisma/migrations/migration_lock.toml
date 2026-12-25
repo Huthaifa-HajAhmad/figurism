@@ -1,0 +1,2 @@
+# Tells Prisma which database the migrations are written for.
+provider = "postgresql"

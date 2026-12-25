@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getTemplateDefaultData } from '@/lib/sample-data/template-defaults';
 import type { FigureAnnotation } from '@/lib/figures/types';
 import { PedigreeTree } from '../../renderers/PedigreeTree';
-import type { CanvasData, PedigreeAnnotation, PedigreeNode } from '../types';
+import type { CanvasData, PedigreeAnnotation, PedigreeNode } from '@/lib/pedigree/types';
 
 /** 5 pt, the smallest text that Nature Genetics prints, in pixels. */
 const FIVE_POINTS = 5 * (96 / 72);

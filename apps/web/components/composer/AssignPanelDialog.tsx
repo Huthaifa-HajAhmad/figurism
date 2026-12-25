@@ -4,7 +4,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { TabList, TabPanel } from "@/components/ui/Tabs";
-import type { SavedFigure } from "@/lib/figures/types";
+import type { ChartRecord } from "@/lib/figures/types";
 import type { PanelRef } from "@/lib/papers/paper";
 import { COMPOSER_EXAMPLES } from "@/lib/sample-data/composer-examples";
 import { TemplateRegistry } from "@/lib/templates/registry";
@@ -13,7 +13,7 @@ import { slotLetter } from "./composition";
 interface AssignPanelDialogProps {
   /** The slot that gets a new panel. The dialog is closed while this is null. */
   slotIndex: number | null;
-  charts: SavedFigure[];
+  charts: ChartRecord[];
   /** False when the charts on the server could not be loaded. */
   isComplete: boolean;
   onChoose: (slotIndex: number, source: Pick<PanelRef, "chartId" | "exampleId">) => void;

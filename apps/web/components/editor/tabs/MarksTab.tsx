@@ -4,13 +4,13 @@ import { CHART_COLORS } from '@/components/charts/chart-frame';
 import { USUAL_PATHWAYS } from '@/lib/charts/enrichment';
 import { USUAL_GENES } from '@/lib/charts/oncoprint';
 import { USUAL_OVERLAPS } from '@/lib/charts/overlaps';
-import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/components/charts/pedigree/types';
+import { DEFAULT_CANVAS_CONFIG, type CanvasData } from '@/lib/pedigree/types';
 import { distinctColors } from '@/lib/color/distinct-colors';
 import { scalePalette, scalePalettes, scaleSettings } from '@/lib/color/scale-palettes';
 import type { NamedRole } from '@/lib/charts/groups';
 import type { ErrorKind } from '@/lib/charts/statistics';
 import type { EffectKind, FoldChangeKind } from '@/lib/figures/types';
-import { hasColorScale, hasFeaturePoints, isComparison, isEmbedding, isEnrichment, isHeatmap, isLollipop, isOncoprint, isPedigree, isUpset } from '../chart-kind';
+import { hasColorScale, hasFeaturePoints, hasLineWidth, isComparison, isEmbedding, isEnrichment, isHeatmap, isLollipop, isOncoprint, isPedigree, isUpset } from '@/lib/charts/chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { ChoiceField } from '../fields/ChoiceField';
 import { NumberField } from '../fields/NumberField';
@@ -216,7 +216,7 @@ function GeneralMarks({ chartType, styles, updateStyles, errorColumn, smallestGr
           onChange={(lowerScoreIsEvent) => updateStyles({ lowerScoreIsEvent })}
         />
       )}
-      {['line-chart', 'kaplan-meier', 'roc-curve', 'forest-plot'].includes(chartType) && (
+      {hasLineWidth(chartType) && (
         <LineWidthField label="Line Width" max={5} styles={styles} updateStyles={updateStyles} />
       )}
     </>

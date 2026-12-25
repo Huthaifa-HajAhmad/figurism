@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { CanvasData } from '@/lib/pedigree/types';
 import { scanDrawing } from '../drawing';
 
 const drawingWith = (...texts: string[]) =>

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSavedFigures } from '@/lib/figures/storage';
 import type { Draft } from '@/lib/figures/drafts';
-import type { SavedFigure } from '@/lib/figures/types';
+import type { ChartRecord } from '@/lib/figures/types';
 import type { Paper } from '@/lib/papers/paper';
 import { getPapers } from '@/lib/papers/storage';
 
 interface Library {
   papers: Paper[];
-  charts: SavedFigure[];
+  /** Without their tables, see `useChartTables`. */
+  charts: ChartRecord[];
   /** Changes in this browser that were never saved. */
   drafts: Draft[];
   /** False when the server could not be asked, so a signed-in user may have more than this. */

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { findChartSvg } from '@/lib/export/svg-file';
 import { pxToMm } from '@/lib/charts/resolve-dimensions';
-import { isPedigree } from './chart-kind';
+import { isPedigree } from '@/lib/charts/chart-kind';
 import { JOURNAL_PRESETS } from './journal-presets';
 import type { DrawnChart } from './useEditorPage';
 import type { FigureEditor } from './useFigureEditor';

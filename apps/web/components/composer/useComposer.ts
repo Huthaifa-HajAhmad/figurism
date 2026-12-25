@@ -1,13 +1,13 @@
 import { useMemo } from "react";
+import type { ChartTables } from "@/components/papers/useChartTables";
 import type { ChangePaper } from "@/components/papers/usePaper";
-import type { SavedFigure } from "@/lib/figures/types";
 import { createPanel, type PanelRef, type Paper, type PaperFigure } from "@/lib/papers/paper";
 import { assignPanel, layOutFigure, removePanel, setCaptionNote, swapPanels } from "./composition";
 
 /** One figure of a paper on its page. Every change of the figure goes through this hook. */
-export function useComposer(paper: Paper, composition: PaperFigure, charts: SavedFigure[], changePaper: ChangePaper) {
+export function useComposer(paper: Paper, composition: PaperFigure, { charts, isLoading }: ChartTables, changePaper: ChangePaper) {
   const { journal, paletteId } = paper;
-  const layout = useMemo(() => layOutFigure({ journal, paletteId }, composition, charts), [journal, paletteId, composition, charts]);
+  const layout = useMemo(() => layOutFigure({ journal, paletteId }, composition, charts, isLoading), [journal, paletteId, composition, charts, isLoading]);
 
   const edit = (editFigure: (figure: PaperFigure) => Partial<PaperFigure>, group?: string) =>
     changePaper(({ figures }) => ({

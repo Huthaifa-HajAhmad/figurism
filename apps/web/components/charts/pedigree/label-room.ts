@@ -1,6 +1,6 @@
 import { groupIntoRows } from "./rows";
 import { describeTree } from "./tree-geometry";
-import type { PedigreeNode, People } from "./types";
+import type { PedigreeNode, People } from "@/lib/pedigree/types";
 
 /**
  * Moves generations down where the labels of the parents need more room.

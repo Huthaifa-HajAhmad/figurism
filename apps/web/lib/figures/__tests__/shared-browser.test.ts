@@ -54,7 +54,7 @@ describe('work that is sent to the server', () => {
 describe('a page whose user signed out', () => {
   it('stores and sends nothing any more', async () => {
     rememberUserId('ann');
-    forgetAccount('ann');
+    await forgetAccount('ann');
     await expect(saveFigure(figure('a'))).rejects.toThrow('removed from this browser');
     await expect(savePaper(createPaper('Paper', 'ajhg'))).rejects.toThrow('removed from this browser');
     expect(writeDraft(figure('b'))).toBe(false);
@@ -67,7 +67,7 @@ describe('a page whose user signed out', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
     const saving = saveFigure(figure('a'));
-    forgetAccount('ann');
+    void forgetAccount('ann');
     full.mockRestore();
     await expect(saving).rejects.toThrow('removed from this browser');
     expect(sent).toEqual([]);

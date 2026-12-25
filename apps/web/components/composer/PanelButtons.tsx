@@ -73,12 +73,14 @@ interface EmptySlotProps {
   letter: string;
   slotName: string;
   letterFont: string;
-  /** There was a chart, but it does not exist any more. */
-  isLost: boolean;
+  /** "lost": there was a chart, but it does not exist any more. "waiting": the chart is on its way. */
+  state: "empty" | "lost" | "waiting";
   onClick: () => void;
 }
 
-export function EmptySlot({ letter, slotName, letterFont, isLost, onClick }: EmptySlotProps) {
+const SLOT_NOTES = { empty: "One of your charts, or an example", lost: LOST_CHART, waiting: "Loading the chart…" };
+
+export function EmptySlot({ letter, slotName, letterFont, state, onClick }: EmptySlotProps) {
   return (
     <button
       type="button"
@@ -91,7 +93,7 @@ export function EmptySlot({ letter, slotName, letterFont, isLost, onClick }: Emp
         Choose panel {slotName}
       </span>
       <span className="block text-caption text-text-secondary">
-        {isLost ? LOST_CHART : "One of your charts, or an example"}
+        {SLOT_NOTES[state]}
       </span>
     </button>
   );

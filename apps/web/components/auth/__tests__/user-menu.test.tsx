@@ -9,12 +9,13 @@ vi.mock('../open-login-page', () => page);
 
 import UserMenu from '../UserMenu';
 import { rememberUserId } from '@/lib/storage/current-user';
-import { listDrafts, writeDraft, type Draft } from '@/lib/figures/drafts';
-import { writeLocalCopy, readLocalCopies } from '@/lib/figures/local-copies';
-import type { SavedFigure } from '@/lib/figures/types';
+import { listDrafts, writeDraft } from '@/lib/figures/drafts';
+import { figureCopies } from '@/lib/figures/local-copies';
+import { splitFigure } from '@/lib/figures/table-content';
+import { savedChart } from '@/test/papers';
 
 const copy = (id: string, isUploaded: boolean) =>
-  writeLocalCopy({ id, title: `Figure ${id}`, templateId: 'bar-chart' } as SavedFigure, { owner: 'ann', isUploaded });
+  figureCopies.write(splitFigure(savedChart(id, { title: `Figure ${id}` })), { owner: 'ann', isUploaded });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => {
@@ -33,7 +34,7 @@ it('removes the copies of the account when the user signs out', async () => {
   copy('1', true);
   press('Sign out');
   await waitFor(() => expect(page.openLoginPage).toHaveBeenCalled());
-  expect(readLocalCopies()).toEqual([]);
+  expect(figureCopies.read()).toEqual([]);
 });
 
 it('asks first when figures are only in this browser', async () => {
@@ -44,13 +45,13 @@ it('asks first when figures are only in this browser', async () => {
   expect(screen.getByRole('dialog').textContent).not.toContain('Figure 1');
   expect(nextAuth.signOut).not.toHaveBeenCalled();
   press('Stay signed in');
-  expect(readLocalCopies()).toHaveLength(2);
+  expect(figureCopies.read()).toHaveLength(2);
 
   press(/Ann/);
   press('Sign out');
   press('Delete and sign out');
   await waitFor(() => expect(page.openLoginPage).toHaveBeenCalled());
-  expect(readLocalCopies()).toEqual([]);
+  expect(figureCopies.read()).toEqual([]);
 });
 
 it('keeps the copies when signing out does not work', async () => {
@@ -58,7 +59,7 @@ it('keeps the copies when signing out does not work', async () => {
   nextAuth.signOut.mockRejectedValue(new TypeError('offline'));
   press('Sign out');
   expect((await screen.findByRole('alert')).textContent).toMatch(/still signed in/i);
-  expect(readLocalCopies()).toHaveLength(1);
+  expect(figureCopies.read()).toHaveLength(1);
 });
 
 it('deletes the account only after a second question', async () => {
@@ -69,9 +70,9 @@ it('deletes the account only after a second question', async () => {
   expect(fetchMock).not.toHaveBeenCalled();
   press('Delete account and all my work');
   await waitFor(() => expect(page.openLoginPage).toHaveBeenCalled());
-  expect(fetchMock).toHaveBeenCalledWith('/api/account', { method: 'DELETE' });
+  expect(fetchMock).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'DELETE', headers: { 'x-figurism-account': 'ann' } }));
   expect(nextAuth.signOut).toHaveBeenCalled();
-  expect(readLocalCopies()).toEqual([]);
+  expect(figureCopies.read()).toEqual([]);
 });
 
 it('says when the account could not be deleted', async () => {
@@ -81,16 +82,15 @@ it('says when the account could not be deleted', async () => {
   press('Delete account and all my work');
   expect((await screen.findByRole('alert')).textContent).toMatch(/could not be deleted/i);
   expect(nextAuth.signOut).not.toHaveBeenCalled();
-  expect(readLocalCopies()).toHaveLength(1);
+  expect(figureCopies.read()).toHaveLength(1);
 });
 
 it('treats unsaved changes like figures that are only in this browser', async () => {
   copy('1', true);
-  const draft = { title: 'Changed figure', templateId: 'bar-chart', updatedAt: '' } as Draft;
-  writeDraft({ ...draft, id: '1', owner: 'ann' });
+  writeDraft({ ...savedChart('1', { title: 'Changed figure' }), owner: 'ann' });
   // A guest worked here before Ann signed in.
   rememberUserId(undefined);
-  writeDraft({ ...draft, id: '2', title: 'Of a guest' });
+  writeDraft(savedChart('2', { title: 'Of a guest' }));
   press('Sign out');
   expect(screen.getByRole('dialog').textContent).toContain('Changed figure');
   expect(screen.getByRole('dialog').textContent).not.toContain('Of a guest');
@@ -106,6 +106,6 @@ it('removes the copies of a deleted account, also when signing out fails', async
   press('Delete account');
   press('Delete account and all my work');
   expect((await screen.findByRole('alert')).textContent).toMatch(/account was deleted, but signing out did not work/);
-  expect(readLocalCopies()).toEqual([]);
+  expect(figureCopies.read()).toEqual([]);
   vi.unstubAllGlobals();
 });

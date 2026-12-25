@@ -1,5 +1,6 @@
 import { agesToday } from './birth-dates';
-import { cellToText } from './detector';
+import { cellToText } from './cell-text';
+import { isNobody } from './linked-columns';
 import { COLUMN_NAMES, findPeople } from './person-names';
 import type { PiiMatch, StrippedData, ReplacementLog, ReplacementStrategy, PiiType } from './types';
 
@@ -20,24 +21,24 @@ const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
 
 /**
  * Gives numbers such as "SUBJECT_001". The same text always gets the same one, also in another column, so a mother stays the
- * same person as a patient. A "SUBJECT_001" that the table already has stays, and nobody else gets this number.
+ * same person as a patient. That is also true when one column holds names and the other one record numbers. A "SUBJECT_001" that the table already has stays, and nobody else gets this number.
  */
 function createNumbering(headers: string[], rows: unknown[][]) {
   const taken = new Set([...headers, ...rows.flat()].filter((cell) => typeof cell === 'string' && /^(SUBJECT|MRN)_\d+$/.test(cell)));
-  const idsOf = new Map<string, Map<string, string>>();
+  const ids = new Map<string, string>();
+  const countOf = new Map<string, number>();
   return (prefix: string, text: string): string => {
-    const ids = idsOf.get(prefix) ?? new Map<string, string>();
-    idsOf.set(prefix, ids);
     // A record number such as "MRN_1234567" can be real, so it never stays.
     if (prefix === SUBJECT && /^SUBJECT_\d+$/.test(text)) return text;
     const known = ids.get(text);
     if (known) return known;
-    let number = ids.size + 1;
+    let number = (countOf.get(prefix) ?? 0) + 1;
     const idOf = () => `${prefix}${String(number).padStart(3, '0')}`;
     while (taken.has(idOf())) number++;
     const id = idOf();
     taken.add(id);
     ids.set(text, id);
+    countOf.set(prefix, number);
     return id;
   };
 }
@@ -95,6 +96,8 @@ export function stripPii(
       }
       
       const strValue = cellToText(originalValue);
+      // Two unknown fathers must not become one person.
+      if (strategy.method === 'sequential_id' && (isNobody(strValue) || match.keptValues?.has(strValue))) continue;
       affectedRows++;
 
       if (strategy.method === 'remove') {

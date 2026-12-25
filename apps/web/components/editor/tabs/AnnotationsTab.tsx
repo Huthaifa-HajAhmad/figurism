@@ -1,5 +1,5 @@
 import React from 'react';
-import { hasFeaturePoints, hasGrid, isComparison, isPedigree } from '../chart-kind';
+import { hasFeaturePoints, hasGrid, isComparison, isPedigree } from '@/lib/charts/chart-kind';
 import type { AnnotationDrafts } from '../useAnnotationDrafts';
 import type { FigureEditor } from '../useFigureEditor';
 import { AnnotationList } from './annotations/AnnotationList';

@@ -9,7 +9,7 @@ import { ChartRenderer } from '../ChartRenderer';
 const NOTE = 'Only the first 3 rows of the file are used';
 const TABLES: [string, object[]][] = [
   ['bar-chart', [{ x: 'a', y: 1 }, { x: 'b', y: 2 }, { x: 'c', y: 3 }]],
-  ['radar', ['a', 'b', 'c'].map((metric) => ({ metric, method: 'A', score: 0.5 }))],
+  ['radar-comparison', ['a', 'b', 'c'].map((metric) => ({ metric, method: 'A', score: 0.5 }))],
   ['forest-plot', [1, 2, 3].map((i) => ({ study: `S${i}`, effect: 1, ci_lower: 0.5, ci_upper: 2 }))],
   ['pedigree-tree', [1, 2, 3].map((i) => ({ individualId: `P${i}`, sex: 'male' }))],
 ];

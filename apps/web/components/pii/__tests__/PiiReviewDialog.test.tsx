@@ -36,3 +36,15 @@ it('says that a drawing cannot stay when a column of its table is stripped', () 
   fireEvent.click(box('Strip email'));
   expect(screen.getAllByText('Stays unchanged')).toHaveLength(2);
 });
+
+it('decides about parents together with the column of their numbers', () => {
+  useDataStore.getState().loadData(parseText('patient_id,father_id,affected\nH4471,,no\nH4472,H4471,yes'));
+  render(<PiiReviewDialog isOpen onClose={noop} />);
+  expect(box('Strip father_id').disabled).toBe(true);
+  expect(screen.getByText(/same numbers as in patient_id/)).toBeTruthy();
+
+  fireEvent.click(box('Strip patient_id'));
+  expect(box('Strip father_id').checked).toBe(false);
+  fireEvent.click(screen.getByText('Strip Selected Columns'));
+  expect(useDataStore.getState().parsedData?.rows).toEqual([['H4471', null, 'no'], ['H4472', 'H4471', 'yes']]);
+});

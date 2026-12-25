@@ -1,6 +1,6 @@
 import React from 'react';
 import { TabList } from '@/components/ui/Tabs';
-import { isHeatmap, isLollipop, isPedigree } from './chart-kind';
+import { isHeatmap, isLollipop, isPedigree } from '@/lib/charts/chart-kind';
 
 export type EditorTab = 'data' | 'axes' | 'marks' | 'annotations' | 'margins';
 

@@ -3,12 +3,13 @@ import { useRouter } from 'next/navigation';
 import { useLibrary } from '@/components/papers/useLibrary';
 import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
 import { deleteFigure, duplicateFigure } from '@/lib/figures/storage';
-import { removeDraft, type Draft } from '@/lib/figures/drafts';
-import type { SavedFigure } from '@/lib/figures/types';
+import type { Draft } from '@/lib/figures/drafts';
+import { discardDraft } from '@/lib/figures/unused-tables';
+import type { ChartRecord } from '@/lib/figures/types';
 import { addFigure, createFigureOfChart, createPaper, figureAddress, paperName, type Journal, type Paper } from '@/lib/papers/paper';
 import { deletePaper, getPaper, savePaper } from '@/lib/papers/storage';
 
-const withChart = (paper: Paper, chart: SavedFigure) =>
+const withChart = (paper: Paper, chart: ChartRecord) =>
   addFigure(paper, createFigureOfChart(chart, resolveChartDimensions(chart.journalPreset).height));
 
 /** The papers and charts of the user, and what the library can do with them. */
@@ -16,7 +17,7 @@ export function useLibraryActions() {
   const library = useLibrary();
   const router = useRouter();
   /** The window for a new paper. With a chart, the paper starts with it. */
-  const [newPaper, setNewPaper] = useState<{ chart?: SavedFigure } | null>(null);
+  const [newPaper, setNewPaper] = useState<{ chart?: ChartRecord } | null>(null);
 
   const last = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -38,16 +39,16 @@ export function useLibraryActions() {
     },
     discardDraft: ({ id, title }: Draft) => {
       if (!confirm(`Discard the unsaved changes of "${title}"? This cannot be undone.`)) return;
-      removeDraft(id);
+      void discardDraft(id);
       library.reload();
     },
     charts: {
-      onPutInto: (chart: SavedFigure, paper: Paper | undefined) => {
+      onPutInto: (chart: ChartRecord, paper: Paper | undefined) => {
         if (paper) run(async () => savePaper(withChart((await getPaper(paper.id)) ?? paper, chart)));
         else setNewPaper({ chart });
       },
-      onDuplicate: ({ id }: SavedFigure) => run(() => duplicateFigure(id)),
-      onDelete: ({ id, title }: SavedFigure) => {
+      onDuplicate: ({ id }: ChartRecord) => run(() => duplicateFigure(id)),
+      onDelete: ({ id, title }: ChartRecord) => {
         if (confirm(`Are you sure you want to delete "${title}"?`)) run(() => deleteFigure(id));
       },
     },

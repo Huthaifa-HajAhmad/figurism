@@ -4,8 +4,10 @@ import { chartGroups, coloredSlot, namesInColorOrder } from '@/lib/charts/groups
 import { orderNames } from '@/lib/charts/name-order';
 import { findDrawn, readOncoprint, USUAL_GENES } from '@/lib/charts/oncoprint';
 import { withPaperColors } from '@/lib/color/paper-colors';
-import type { CompositePanelSlot, SavedFigure } from '@/lib/figures/types';
+import { tableIdOf } from '@/lib/figures/table-content';
+import type { ChartRecord, CompositePanelSlot, SavedFigure } from '@/lib/figures/types';
 import type { Paper, PaperFigure } from '@/lib/papers/paper';
+import { applyChosenTypes } from '@/lib/parser/chosen-types';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { suggestFigures, type FigureSuggestion } from '@/lib/templates/suggest-figures';
 import type { SuggestableTable } from '@/lib/templates/table-facts';
@@ -96,11 +98,7 @@ function suggestColors(places: Place[]): PaperSuggestion[] {
 
 const isSameRow = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((cell, i) => cell === b[i]);
 
-function isSameTable({ dataSnapshot: a }: SavedFigure, { dataSnapshot: b }: SavedFigure): boolean {
-  return a === b || (a.rows.length === b.rows.length && isSameRow(a.headers, b.headers) && a.rows.every((row, i) => isSameRow(row, b.rows[i])) &&
-    // The drawing of a family can differ although its table is the same.
-    JSON.stringify(a.canvasData) === JSON.stringify(b.canvasData));
-}
+const isSameTable = (a: SavedFigure, b: SavedFigure) => tableIdOf(a.dataSnapshot) === tableIdOf(b.dataSnapshot);
 
 /** The columns that a chart shows. The same columns can have other roles in another kind of chart. */
 const shownColumns = ({ panel: { columnMappings } }: Place) => [...new Set(Object.values(columnMappings).filter(Boolean))].sort();
@@ -126,20 +124,20 @@ function suggestRepeated(places: Place[]): PaperSuggestion[] {
 }
 
 /** The columns of each table with their types. A large table takes a second, and the user can open the window again. */
-const knownTables = new WeakMap<SavedFigure['dataSnapshot'], SuggestableTable>();
+const knownTables = new WeakMap<unknown[][], SuggestableTable>();
 
 function readTable({ dataSnapshot }: SavedFigure): SuggestableTable {
-  const { headers, rows, canvasData } = dataSnapshot;
-  const table = knownTables.get(dataSnapshot) ?? { headers, rows, canvasData, columns: inferColumnTypes(headers, rows) };
-  knownTables.set(dataSnapshot, table);
+  const { headers, rows, canvasData, chosenTypes } = dataSnapshot;
+  const table = knownTables.get(rows) ?? { headers, rows, canvasData, columns: applyChosenTypes(inferColumnTypes(headers, rows), chosenTypes) };
+  knownTables.set(rows, table);
   return table;
 }
 
 /** The first fitting figure of each table with a column that no chart of the user shows yet, also none that is outside of the paper. */
-function suggestCharts(places: Place[], charts: SavedFigure[]): PaperSuggestion[] {
+function suggestCharts(places: Place[], library: ChartRecord[]): PaperSuggestion[] {
   const tables = places.map(({ chart }) => chart).filter((chart, i, all) => all.findIndex((other) => isSameTable(other, chart)) === i);
   return tables.flatMap((chart): PaperSuggestion[] => {
-    const drawn = charts.filter((other) => isSameTable(other, chart));
+    const drawn = library.filter(({ tableId }) => tableId === tableIdOf(chart.dataSnapshot));
     const shown = new Set(drawn.flatMap(({ editorState }) => Object.values(editorState.columnMappings)));
     const suggestion = suggestFigures(readTable(chart)).find(({ template, mappings }) =>
       drawn.every(({ templateId }) => templateId !== template.id) && Object.values(mappings).some((column) => !shown.has(column)));
@@ -149,8 +147,8 @@ function suggestCharts(places: Place[], charts: SavedFigure[]): PaperSuggestion[
   });
 }
 
-/** Looks at all charts of a paper and suggests what the user could do next. */
-export function suggestForPaper(paper: Paper, charts: SavedFigure[]): PaperSuggestion[] {
+/** Looks at the charts of a paper and suggests what the user could do next. "library" holds all charts of the user, also those outside of the paper. */
+export function suggestForPaper(paper: Paper, charts: SavedFigure[], library: ChartRecord[]): PaperSuggestion[] {
   const places = findPlaces(paper, charts);
-  return [...suggestColors(places), ...suggestRepeated(places), ...suggestCharts(places, charts)];
+  return [...suggestColors(places), ...suggestRepeated(places), ...suggestCharts(places, library)];
 }

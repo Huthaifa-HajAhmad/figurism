@@ -15,9 +15,9 @@ function startAgain() {
   reloadPage()
 }
 
-function followSignOut(userId: string) {
+async function followSignOut(userId: string) {
   if (isSavingStopped() || userId !== getPageAccount()) return
-  forgetAccount(userId)
+  await forgetAccount(userId)
   openLoginPage()
 }
 

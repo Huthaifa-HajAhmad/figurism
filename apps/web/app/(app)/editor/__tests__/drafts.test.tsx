@@ -9,7 +9,7 @@ import { useTemplateStore } from '@/stores/template-store';
 import EditorClient from '../EditorClient';
 
 const storage = vi.hoisted(() => ({
-  createFigureId: () => 'fig_new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], drafts: [], isComplete: true }), saveFigure: vi.fn(),
+  createFigureId: () => 'fig_new', getFigureById: vi.fn(), getFigureTime: async () => null, getSavedFigures: async () => ({ figures: [], drafts: [], isComplete: true }), saveFigure: vi.fn(),
 }));
 vi.mock('@/lib/figures/storage', () => storage);
 

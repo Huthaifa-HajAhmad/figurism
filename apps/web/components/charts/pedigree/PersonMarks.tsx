@@ -1,6 +1,6 @@
 import React from "react";
 import { BODY_FONT } from "@/lib/charts/fonts";
-import type { CanvasConfig, PedigreeNode } from "./types";
+import type { CanvasConfig, PedigreeNode } from "@/lib/pedigree/types";
 
 const TEXT_STYLE = { userSelect: "none", fontFamily: BODY_FONT } as const;
 

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { EditorStyles, FigureAnnotation } from '@/lib/figures/types';
 import { removeFromFigure, type ReplacedValues } from '@/lib/pii/replaced-values';
 import { useTemplateStore } from '@/stores/template-store';
-import { isWide } from './chart-kind';
+import { isWide } from '@/lib/charts/chart-kind';
 import { DEFAULT_STYLES } from './default-styles';
 import { changeAllSteps, record, redo, startHistory, undo } from './figure-history';
 

@@ -3,19 +3,21 @@ import type { TestChoice } from '@/lib/charts/suggest-test';
 import { readDraft, removeDraft, writeDraft } from '@/lib/figures/drafts';
 import { createFigureId, saveFigure, type SaveResult } from '@/lib/figures/storage';
 import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/types';
+import { chosenTypesOf } from '@/lib/parser/chosen-types';
 import { isSampleFile } from '@/lib/sample-data/samples';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { readRemembered, recallColumns } from '@/lib/templates/remembered-columns';
 import { chooseColumn } from '@/lib/templates/slots';
 import { useDataStore } from '@/stores/data-store';
-import { axisOfSlot } from './chart-kind';
+import { axisOfSlot } from '@/lib/charts/chart-kind';
 import { moveNames, type NameMove } from './name-moves';
 import { useChartData } from './useChartData';
 import { useCloseWarning } from './useCloseWarning';
 import { useColumnMemory } from './useColumnMemory';
 import { useDraft } from './useDraft';
 import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
+import { useNewerFigure } from './useNewerFigure';
 import { useOpenedFigure } from './useOpenedFigure';
 import { useUndoKeys } from './useUndoKeys';
 
@@ -78,15 +80,28 @@ const createActions = (change: ChangeFigure) => ({
   clearAnnotations: () => change(() => ({ annotations: [] })),
 });
 
-/** The draft makes room first, because the storage of a browser is small. It comes back when saving fails, unless there is a newer one. */
-async function saveInPlaceOfDraft(snapshot: SavedFigure): Promise<SaveResult> {
+const KEPT_ELSEWHERE = 'Another tab or computer saved this figure at the same moment. Your changes are still here, but not saved. Save again to replace that version.';
+
+/**
+ * The draft makes room first, because the storage of a browser is small. It comes back when saving fails, unless there is a newer one.
+ * "known" is the time of a version that this one replaces. The clock of another computer can be ahead, and the version with the later time stays.
+ */
+async function saveInPlaceOfDraft(snapshot: SavedFigure, known: string | undefined): Promise<SaveResult> {
   const draft = readDraft(snapshot.id);
-  removeDraft(snapshot.id);
-  return saveFigure(snapshot).catch((err) => {
+  // A later draft holds changes that the user made after the click on "Save".
+  if (draft && draft.updatedAt <= snapshot.updatedAt) removeDraft(snapshot.id);
+  const updatedAt = known && known > snapshot.updatedAt ? known : snapshot.updatedAt;
+  return saveFigure({ ...snapshot, updatedAt }).then((result) => {
+    if (result.figure.updatedAt > result.version) throw new Error(KEPT_ELSEWHERE);
+    return result;
+  }).catch((err) => {
     if (!readDraft(snapshot.id)) writeDraft({ ...snapshot, owner: draft?.owner });
     throw err;
   });
 }
+
+const CHANGED_ELSEWHERE = 'This figure was saved in another tab or on another computer after you opened it. '
+  + 'Replace that version with yours? If you cancel, your changes stay in this browser as unsaved changes.';
 
 /** The columns for the roles of the chart: the choices of the user, completed with suggestions. */
 function useMappings(chartType: string, columns: ReturnType<typeof useChartData>['columns'], chosen: Figure['columnMappings']) {
@@ -109,7 +124,7 @@ export function useFigureEditor(openedId?: string) {
   const [figureId, setFigureId] = useState(openedId);
   const [newId] = useState(createFigureId);
   const content = { figure, parsedData };
-  const { status, isChanged, isFromDraft, openedDraft, discardDraft, markAsSaved } = useOpenedFigure(openedId, content, replace);
+  const { status, isChanged, isFromDraft, openedDraft, discardDraft, markAsSaved, version, showSaved } = useOpenedFigure(openedId, content, replace);
   useUndoKeys(undo, redo);
 
   const { title: figureTitle, chartType, journalPreset, columnMappings, styles, annotations } = figure;
@@ -117,6 +132,7 @@ export function useFigureEditor(openedId?: string) {
   // Also a table that was never saved would be lost.
   const isUnsaved = isChanged || (!figureId && !isExample);
   useCloseWarning(isUnsaved);
+  const findNewer = useNewerFigure({ figureId, version, isUnsaved, show: showSaved });
   const { template, mappings } = useMappings(chartType, columns, columnMappings);
   const actions = useMemo(() => createActions(change), [change]);
 
@@ -128,20 +144,23 @@ export function useFigureEditor(openedId?: string) {
     const { fileName, canvasData, isCut } = parsedData ?? {};
     return {
       id: figureId ?? newId, title: figureTitle || 'Untitled Figure', templateId: chartType, journalPreset, createdAt: now, updatedAt: now,
-      dataSnapshot: { headers, rows, fileName, canvasData, isPersonalDataReviewed, isExample, isCut },
+      dataSnapshot: { headers, rows, fileName, canvasData, isPersonalDataReviewed, isExample, isCut, chosenTypes: chosenTypesOf(columns) },
       editorState: { columnMappings: mappings, styles, annotations, zoom },
     };
   };
   const draft = useDraft({ content, isUnsaved, isFromDraft, isNew: figureId === undefined, createSnapshot });
 
-  const save = async (zoom: number) => {
-    draft.skipWaiting();
+  /** Returns where the figure was saved, or null when the user kept the version of another tab or computer. */
+  const save = async (zoom: number): Promise<SaveResult['place'] | null> => {
+    draft.keepWaiting();
     const snapshot = createSnapshot(zoom);
-    const { figure: saved, place } = await saveInPlaceOfDraft(snapshot).catch((err) => {
+    const newer = await findNewer();
+    if (newer && !window.confirm(CHANGED_ELSEWHERE)) return null;
+    const { figure: saved, place } = await saveInPlaceOfDraft(snapshot, newer ?? version.current).catch((err) => {
       draft.markAsKept(snapshot.id);
       throw err;
     });
-    markAsSaved(content);
+    markAsSaved(content, saved.updatedAt);
     memory.keepColumnNames();
     setFigureId(saved.id);
     if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);

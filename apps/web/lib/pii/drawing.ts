@@ -1,4 +1,4 @@
-import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { CanvasData } from '@/lib/pedigree/types';
 import type { PiiMatch, PiiType } from './types';
 
 /** The column number of findings that are not in the table, but in the drawing of a family tree. */

@@ -1,4 +1,4 @@
-import { hasXCutoff } from "@/components/editor/chart-kind";
+import { hasXCutoff } from "@/lib/charts/chart-kind";
 import { findVolcanoColumns, readGenes } from "@/lib/charts/volcano";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 

@@ -7,7 +7,7 @@ import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { ChartRenderer } from '../ChartRenderer';
-import type { CanvasData } from '../pedigree/types';
+import type { CanvasData } from '@/lib/pedigree/types';
 
 afterEach(cleanup);
 

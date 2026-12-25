@@ -14,33 +14,59 @@ model User {
   image     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  tables    DataTable[]
   figures   Figure[]
   papers    Paper[]
   accounts  Account[]
   sessions  Session[]
 }
 
+/// The table of one or more charts. It never changes: its id is the checksum of its content.
+/// The same table of two users is stored twice, so nobody can find out what another user has.
+model DataTable {
+  id        String
+  userId    String
+  /// JSON text. The database never looks inside, and as a text it stays exactly as the browser sent it.
+  content   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  figures   Figure[]
+
+  @@id([userId, id])
+}
+
 model Figure {
-  id          String   @id @default(cuid())
-  title       String   @default("Untitled Figure")
-  templateId  String
-  dataSnapshot Json
-  editorState  Json
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String    @id
+  title         String
+  templateId    String
+  journalPreset String
+  /// What the chart knows about its table: file name, example, cut
+  tableFacts    Json
+  editorState   Json
+  createdAt     DateTime  @default(now())
+  /// The time of the change in the browser. The server never writes its own time here, see lib/storage/synced-list.ts
+  updatedAt     DateTime
+  userId        String
+  tableId       String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// A table that a chart still shows cannot be deleted
+  table         DataTable @relation(fields: [userId, tableId], references: [userId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId, updatedAt])
+  @@index([userId, tableId])
 }
 
 model Paper {
-  id        String   @id @default(cuid())
+  id        String   @id
   title     String
   /// Journal, colours, and the figures with the ids of their charts
   content   Json
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  /// The time of the change in the browser, as for a figure
+  updatedAt DateTime
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }
 
 model Account {
@@ -58,6 +84,7 @@ model Account {
   session_state     String?
   user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Session {
@@ -66,6 +93,8 @@ model Session {
   userId       String
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model VerificationToken {

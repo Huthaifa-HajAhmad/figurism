@@ -1,4 +1,4 @@
-import { hasColorScale } from '@/components/editor/chart-kind';
+import { hasColorScale } from '@/lib/charts/chart-kind';
 import type { EditorStyles } from '@/lib/figures/types';
 import { getPalette } from './palettes';
 import { scalePalettes, scaleSettings } from './scale-palettes';
