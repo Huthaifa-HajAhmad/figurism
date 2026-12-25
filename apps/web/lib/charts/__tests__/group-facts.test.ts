@@ -155,3 +155,7 @@ it('asks when each sex has its own count of animals', () => {
   expect(facts(crossed(['Control', 'Drug'], ['M1', 'M2', 'M3', 'F1', 'F2', 'F3'], 'mouse')).subjects).toMatchObject({ isCertain: false });
   expect(facts(crossed(['Control', 'Drug'], ['M101', 'M102', 'F203', 'F204'], 'mouse')).subjects).toMatchObject({ isCertain: true });
 });
+
+it.each(['replicates', 'patient_ids'])('reads "%s" with a count from 1 as names', (column) => {
+  expect(facts(crossed(['Control', 'Drug'], [1, 2, 3, 4, 5], column)).subjects).toMatchObject({ column, isCertain: false });
+});

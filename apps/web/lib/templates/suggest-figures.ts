@@ -36,18 +36,19 @@ function suggestKeyFigures(facts: TableFacts, templates: TemplateConfig[], remem
 }
 
 /** Several parts of a page ask for the same table, and a large one takes a few seconds. A changed table is always a new object. */
-const known = new WeakMap<SuggestableTable, { list: string; suggestions: FigureSuggestion[] }>();
+const known = new WeakMap<SuggestableTable, { list: string; suggestions: readonly FigureSuggestion[] }>();
 
 /**
  * Suggests the figures that fit a table, the best one first. It uses fixed rules about names and values and runs in the browser.
  * A table with the key columns of a specialized figure was made for it, so general figures are suggested only for other tables.
  */
-export function suggestFigures(table: SuggestableTable): FigureSuggestion[] {
+export function suggestFigures(table: SuggestableTable): readonly FigureSuggestion[] {
   const remembered = readRemembered();
   const list = JSON.stringify(remembered);
   const earlier = known.get(table);
   if (earlier?.list === list) return earlier.suggestions;
-  const suggestions = findFigures(table, remembered);
+  // All callers get the same list, so none of them can change it.
+  const suggestions = Object.freeze(findFigures(table, remembered));
   known.set(table, { list, suggestions });
   return suggestions;
 }

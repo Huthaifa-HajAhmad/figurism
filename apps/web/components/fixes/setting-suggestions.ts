@@ -41,16 +41,24 @@ const FEWEST_VALUES = 4;
 /** "log10_titer" and "lfc" hold logarithms already. */
 const isLogarithm = (column: string) => holdsLogarithms(column) || toWords(column).some((word) => /^(lfc|ln|log(\d.*)?)$/.test(word));
 
+/** A violin and a line without the name of their group are left out, when other rows have one. */
+function withGroupName(chartType: string, data: Row[], { group, color }: Record<string, string>): Row[] {
+  const column = { 'violin-plot': group, 'line-chart': color }[chartType];
+  const named = column ? data.filter((row) => readLabel(row[column]) !== null) : [];
+  return named.length > 0 ? named : data;
+}
+
 /**
  * The exact values that the chart draws on an axis. The real value behind a limit such as "<0.1" is not known, so it cannot say how wide the axis is.
  * An empty list means that a log scale does not work.
  */
-function readDrawnValues(chartType: string, axis: 'x' | 'y', data: Row[], mappings: Record<string, string>): number[] {
+function readDrawnValues(chartType: string, axis: 'x' | 'y', table: Row[], mappings: Record<string, string>, mostPathways = USUAL_PATHWAYS): number[] {
+  const data = withGroupName(chartType, table, mappings);
   if (chartType === 'enrichment-dot-plot') {
     const { pathway, ratio, size, significance } = mappings;
     // The user can show more pathways later, so none of them can be 0.
     if (!pathway || data.some((row) => (readRatio(row[ratio]) ?? 1) <= 0)) return [];
-    return readPathways(data, { pathway, ratio, size: size || undefined, significance: significance || undefined }, USUAL_PATHWAYS).pathways
+    return readPathways(data, { pathway, ratio, size: size || undefined, significance: significance || undefined }, mostPathways).pathways
       .filter(({ row }) => !isLimit(row[ratio])).map((found) => found.ratio);
   }
   const placed = Object.entries(mappings).flatMap(([slot, column]) => {
@@ -78,12 +86,12 @@ function findOrder(role: NamedRole) {
 }
 
 /** Reads the table once. It is separate from the settings, because a large table takes time and a slider moves fast. */
-export function readSettingFacts(chartType: string, data: Row[], mappings: Record<string, string>): SettingFacts {
+export function readSettingFacts(chartType: string, data: Row[], mappings: Record<string, string>, mostPathways?: number): SettingFacts {
   return {
     chartType,
     wideAxes: Object.entries(mappings).flatMap(([slot, column]) => {
       const axis = axisOfSlot(slot);
-      return column && axis && canUseLogScale(chartType, axis) ? findWideAxis(axis, column, readDrawnValues(chartType, axis, data, mappings)) : [];
+      return column && axis && canUseLogScale(chartType, axis) ? findWideAxis(axis, column, readDrawnValues(chartType, axis, data, mappings, mostPathways)) : [];
     }),
     orders: namedRoles(chartType, data, mappings).flatMap(findOrder),
     smallestGroup: smallestGroupSize(chartType, data, mappings),

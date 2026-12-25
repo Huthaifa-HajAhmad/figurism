@@ -5,7 +5,7 @@ import type { FigureEditor } from './useFigureEditor';
 
 /** Settings that fit the table better, each with its reason. Nothing changes until the user accepts one. */
 export function SettingSuggestions({ chartType, data, mappings, styles, answerSuggestion }: Pick<FigureEditor, 'chartType' | 'data' | 'mappings' | 'styles' | 'answerSuggestion'>) {
-  const facts = useMemo(() => readSettingFacts(chartType, data, mappings), [chartType, data, mappings]);
+  const facts = useMemo(() => readSettingFacts(chartType, data, mappings, styles.maxPathways), [chartType, data, mappings, styles.maxPathways]);
   const suggestions = suggestSettings(facts, styles);
   if (suggestions.length === 0) return null;
   return (

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSavingStopped } from '../storage/current-user';
 import { completeMappings, isTypeCompatible, type MatchableColumn } from './column-matching';
 import { toWords } from './column-words';
 import type { TemplateConfig } from './schema';
@@ -28,6 +29,8 @@ export function readRemembered(): RememberedColumn[] {
 }
 
 function store(list: RememberedColumn[]): void {
+  // The user signed out in this or in another tab. The browser has forgotten the list already.
+  if (isSavingStopped()) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, MOST_NAMES)));
   } catch (err) {

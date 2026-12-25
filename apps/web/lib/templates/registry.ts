@@ -33,13 +33,23 @@ export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchem
 export type { ColumnProfile } from '../parser/types';
 import type { ColumnProfile, ColumnType } from '../parser/types';
 
+/** "code" is a number that can also be the name of a group, such as 0 and 1. */
+type FreeType = ColumnType | 'code';
+const MOST_CODES = 6;
+
+const freeTypeOf = ({ inferredType, uniqueCount, sampleValues }: ColumnProfile): FreeType =>
+  inferredType === 'numerical' && uniqueCount <= MOST_CODES && sampleValues.every((value) => Number.isInteger(Number(value))) ? 'code' : inferredType;
+
+const fits = (type: FreeType, { acceptedTypes }: TemplateSlot) =>
+  (type === 'code' ? (['numerical', 'categorical'] as const) : [type]).some((possible) => isTypeCompatible(possible, acceptedTypes));
+
 /**
  * True when each role can have a column of its own. "free" counts the columns of each type that have no role yet.
  * It tries types and not single columns, because a table can have hundreds of columns.
  */
-function canFill([slot, ...others]: TemplateSlot[], free: Map<ColumnType, number>): boolean {
+function canFill([slot, ...others]: TemplateSlot[], free: Map<FreeType, number>): boolean {
   if (!slot) return true;
-  return [...free].some(([type, count]) => count > 0 && isTypeCompatible(type, slot.acceptedTypes) && canFill(others, new Map(free).set(type, count - 1)));
+  return [...free].some(([type, count]) => count > 0 && fits(type, slot) && canFill(others, new Map(free).set(type, count - 1)));
 }
 
 /** A family tree and an oncoprint need three columns with names. A whole number can be the name of a patient. */
@@ -78,7 +88,7 @@ export class TemplateRegistry {
 
   /** The templates that have a different column of the right type for every role. It says nothing about how well they fit. */
   static getPossible(columns: ColumnProfile[]): TemplateConfig[] {
-    const free = rollup(columns, (same) => same.length, ({ inferredType }) => inferredType);
+    const free = rollup(columns, (same) => same.length, freeTypeOf);
     return templates.filter(({ id, dataRequirements: { minColumns, requiredSlots, alternativeSlots } }) =>
       columns.length >= minColumns && (VALUE_CHECKS[id]?.(columns) ?? true) &&
       (canFill(requiredSlots, free) || (alternativeSlots.length > 0 && canFill(alternativeSlots, free)))

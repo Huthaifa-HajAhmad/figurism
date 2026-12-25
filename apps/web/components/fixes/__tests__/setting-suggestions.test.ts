@@ -131,3 +131,27 @@ it('does not count a limit of a ratio as an exact value', () => {
   expect(of(['<0.001', 0.1, 0.5, 1, 10])).toEqual([]);
   expect(of(['<0.0001', 0.001, 0.01, 0.1, 1, 10])[0].reason).toContain('goes from 0.001 to 10');
 });
+
+describe('rows that the chart leaves out', () => {
+  const idsOf = (chartType: string, rows: Row[], mappings: Record<string, string>, styles?: EditorStyles) =>
+    suggestSettings(readSettingFacts(chartType, rows, mappings, styles?.maxPathways), styles ?? {}).map(({ id }) => id).filter((id) => id.startsWith('log'));
+  const drawn = [10, 12, 14, 16, 18, 11].map((titer, i) => ({ arm: 'A', day: i + 3, titer }));
+  const nameless = [0.001, 0.002].map((titer, i) => ({ arm: '', day: i + 1, titer }));
+
+  it('do not count without the name of their group', () => {
+    expect(idsOf('violin-plot', [...nameless, ...drawn], { group: 'arm', value: 'titer' })).toEqual([]);
+    expect(idsOf('line-chart', [...nameless, ...drawn], { x: 'day', y: 'titer', color: 'arm' })).toEqual([]);
+  });
+
+  it('count when no row has a group, because the chart then draws one line', () => {
+    const rows = [1, 10, 100, 1000, 10000].map((titer, day) => ({ arm: '', day, titer }));
+    expect(idsOf('line-chart', rows, { x: 'day', y: 'titer', color: 'arm' })).toEqual(['log-y:titer']);
+  });
+
+  it('follow the number of pathways that the user chose', () => {
+    const rows = [0.4, 0.35, 0.3, 0.25, 0.2, 0.0001, 0.0002, 0.0005, 0.001, 0.002].map((ratio, i) => ({ term: `Pathway ${i}`, ratio }));
+    const mappings = { pathway: 'term', ratio: 'ratio' };
+    expect(idsOf('enrichment-dot-plot', rows, mappings)).toEqual(['log-x:ratio']);
+    expect(idsOf('enrichment-dot-plot', rows, mappings, { maxPathways: 5 })).toEqual([]);
+  });
+});

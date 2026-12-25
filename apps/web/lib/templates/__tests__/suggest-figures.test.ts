@@ -209,3 +209,11 @@ describe('values that a figure cannot draw', () => {
     expect(reasonOf(rows, 'enrichment-dot-plot')).toBe('"pathway" names 1 pathway, with "gene_ratio" and "padj" for each.');
   });
 });
+
+it('gives a list that nobody can change for the next caller', () => {
+  const { headers, rows } = recordsToRows(exampleOf('height and weight of adults'));
+  const table = { headers, rows, columns: inferColumnTypes(headers, rows) };
+  const { length } = suggestFigures(table);
+  expect(() => (suggestFigures(table) as unknown[]).pop()).toThrow();
+  expect(suggestFigures(table)).toHaveLength(length);
+});

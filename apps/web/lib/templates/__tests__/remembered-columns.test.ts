@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { rememberUserId, stopSaving } from '@/lib/storage/current-user';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { addRemembered, forgetAllColumns, forgetColumn, isRemembered, readRemembered, recallColumns, rememberColumns } from '../remembered-columns';
 import { TemplateRegistry } from '../registry';
@@ -96,4 +97,12 @@ it('gives a new answer for the same table after the list changed', () => {
   suggestFigures(table);
   rememberColumns(template('volcano-plot'), table.columns, { x: 'effect_strength_ab', y: 'padj', label: 'gene' });
   expect(suggestFigures(table)[0].template.id).toBe('volcano-plot');
+});
+
+it('stores nothing any more after signing out, also in a tab that is still open', () => {
+  rememberUserId('user-1');
+  stopSaving();
+  rememberColumns(box, columnsOf('arm', 'BW_d0', 'TV_d21'), { x: 'arm', y: 'TV_d21' });
+  expect(localStorage.getItem('figurism_column_names_v1')).toBeNull();
+  rememberUserId(undefined);
 });

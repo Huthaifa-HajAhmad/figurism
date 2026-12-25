@@ -110,3 +110,16 @@ it('sorts ranges with an open end, with and without a unit', () => {
   expect(orderOf('>=60 years', '40-59 years', '<=39 years')).toEqual(['<=39 years', '40-59 years', '>=60 years']);
   expect(orderOf('>1e3 mg', '1e2-1e3 mg', '<1e2 mg')).toEqual(['<1e2 mg', '1e2-1e3 mg', '>1e3 mg']);
 });
+
+it('reads an exponent directly before its unit', () => {
+  expect(orderOf('1e-3M', '1e-6M', '1e-9M')).toEqual(['1e-9M', '1e-6M', '1e-3M']);
+  expect(orderOf('1e3mg', '1e2mg')).toEqual(['1e2mg', '1e3mg']);
+  // Names of cell clones, and no numbers.
+  expect(orderOf('Clone 2E5B', 'Clone 1E7B')).toBeNull();
+});
+
+it('finds a control with an empty treatment and the word for what was treated', () => {
+  expect(orderOf('Drug', 'Vehicle-treated mice')).toEqual(['Vehicle-treated mice', 'Drug']);
+  expect(orderOf('Drug', 'Mock-treated cells')).toEqual(['Mock-treated cells', 'Drug']);
+  expect(orderOf('Drug', 'WT treated mice')).toBeNull();
+});

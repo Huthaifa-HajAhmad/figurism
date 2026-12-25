@@ -27,7 +27,7 @@ const isControl = (name: string) => {
   const plain = name.normalize('NFD').replace(/\p{M}/gu, '');
   if (HAS_MORE.test(plain)) return false;
   const words = toWords(plain);
-  return EMPTY_TREATMENT.test(words.join(' ')) || [words, words.filter((word) => !FILLERS.test(word))].some((list) => CONTROL_NAMES.test(list.join(' ')));
+  return [words, words.filter((word) => !FILLERS.test(word))].map((list) => list.join(' ')).some((name) => EMPTY_TREATMENT.test(name) || CONTROL_NAMES.test(name));
 };
 
 type Unit = [kind: string, size: number];
@@ -52,7 +52,7 @@ const COUNTED = /^(day|week|month|year|hour|visit|stage|grade|phase|dose|level|s
 const SHORT_TIME = /^[dwt]#$/i;
 
 /** A minus after a letter or a number is a hyphen, as in "40-59" and "40 - 59". */
-const NUMBER = /(?:(?<![\p{L}\d)%]|[\d)%] )-)?\d+(?:\.\d+)?(?:[eE][+-]?\d+(?![\p{L}\d]))?/gu;
+const NUMBER = /(?:(?<![\p{L}\d)%]|[\d)%] )-)?\d+(?:\.\d+)?(?:[eE][+-]?\d+(?!\d))?/gu;
 
 /** A number without a sign, also as "1e6". */
 const AMOUNT = '\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?';

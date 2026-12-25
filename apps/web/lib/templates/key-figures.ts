@@ -75,6 +75,9 @@ const lollipop: Check = (facts, mappings) => {
 
 /** The column marks a few rows and leaves the others empty or says "no". A row number and a body mass index do not. */
 function marksFirstPatient({ columns }: TableFacts, proband: string): boolean {
+  // "charlson_index" is a number about each patient, and no index case.
+  const words = toWords(proband);
+  if (words.includes('index') && !words.every((word) => /^(is|index|case|patient|person|subject|individual)$/.test(word))) return false;
   const { entries, filledCount } = columns.find(({ name }) => name === proband)!;
   const hasMark = entries.some((entry) => !/^(0|no|n|false|f|-)$/i.test(entry));
   return hasMark && entries.length <= 2 && (entries.length === 2 || filledCount === 1);
@@ -100,6 +103,10 @@ const enrichment: Check = (facts, { pathway, ratio, size, significance }) => {
   const names = labels(facts, pathway);
   const ratios = facts.rows.filter((row) => readRatio(row[ratio]) !== null).length;
   const hasInterval = withRole(facts, 'error').length >= 2;
+  const isMostlyFilled = (column: string) => read(facts, column).length >= 0.9 * names.length;
+  const areCounts = !size || (isMostlyFilled(size) && read(facts, size).every((value) => value >= 0));
+  const arePValues = !significance || (isMostlyFilled(significance) && (holdsLogarithms(significance) || read(facts, significance).every(isShare)));
+  if (!areCounts || !arePValues) return null;
   if (!(size || significance) || hasInterval || new Set(names).size < names.length || ratios < 0.9 * names.length || ratios === 0 || names.length === 0) return null;
   return `"${pathway}" names ${countOf(names.length, 'pathway')}, with "${ratio}" and "${significance ?? size}" for each.`;
 };

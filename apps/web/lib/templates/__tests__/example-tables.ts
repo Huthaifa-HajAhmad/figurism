@@ -328,6 +328,21 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
     accepted: ['heatmap', 'bar-chart', 'composition-breakdown', 'box-plot'], never: ['upset-plot'],
   },
   {
+    name: 'tumor volumes with numbered replicates',
+    rows: ['Control', 'Drug'].flatMap((treatment, t) => range(10).map((i) => ({ treatment, replicates: i + 1, tumor_volume: around(120 - t * 40, 30, t * 10 + i) }))),
+    accepted: ['box-plot'], never: ['line-chart', 'scatter-plot'],
+  },
+  {
+    name: 'patients with an index of other diseases, 0 or 1',
+    rows: range(20).map((i) => ({ id: i + 1, sex: i % 2 ? 'F' : 'M', disease: i % 3 ? 'yes' : 'no', charlson_index: i % 2, crp: around(12, 8, i) })),
+    accepted: ['box-plot', 'bar-chart', 'violin-plot'], never: ['pedigree-tree'],
+  },
+  {
+    name: 'pathways without a p-value and without a number of genes',
+    rows: range(6).map((i) => ({ pathway: `Repair ${i + 1}`, ratio: `${i + 5}/100`, count: ['many', 'few', 'some'][i % 3], padj: 50 + i * 7 })),
+    accepted: ['bar-chart', 'box-plot'], never: ['enrichment-dot-plot'],
+  },
+  {
     name: 'genes with a group each',
     rows: range(20).map((i) => ({ gene: `GENE${i}`, group: i % 2 ? 'up' : 'down' })),
     accepted: [], never: FAMILY_AND_GENOME,

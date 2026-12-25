@@ -61,6 +61,15 @@ describe('TemplateRegistry', () => {
       expect(performance.now() - start).toBeLessThan(500);
     });
 
+    it('accept a few whole numbers as groups, such as 0 and 1', () => {
+      const table = (codes: number[]) => TemplateRegistry.getPossible(inferColumnTypes(['treatment', 'volume'], Array.from({ length: 24 }, (_, i) => [codes[i % codes.length], 10.5 + i]))).map(({ id }) => id);
+      const groups = ['box-plot', 'violin-plot', 'bar-chart'];
+      expect(table([0, 1])).toEqual(expect.arrayContaining(groups));
+      expect(table([1, 2, 3])).toEqual(expect.arrayContaining(groups));
+      for (const id of groups) expect(table([0.5, 1.5])).not.toContain(id);
+      for (const id of groups) expect(table(Array.from({ length: 24 }, (_, i) => i))).not.toContain(id);
+    });
+
     it('need numbers or shares such as 12/345 for the ratio of a pathway', () => {
       const text = (name: string, value: string) => profile(name, 'text', [value]);
       const possible = (columns: ColumnProfile[]) => TemplateRegistry.getPossible(columns).map(({ id }) => id);

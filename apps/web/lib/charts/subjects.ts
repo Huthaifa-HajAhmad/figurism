@@ -24,6 +24,7 @@ interface Candidate {
 }
 
 const SUBJECT_WORDS = /^(patient|pt|subject|subj|participant|donor|mouse|mice|rat|animal|individual|person|volunteer|proband)s?(id|no|nr|number|code)?$/;
+const COUNTED_WORDS = /^(mice|(patient|pt|subject|subj|participant|donor|rat|animal|individual|person|volunteer|proband|sample|specimen|clone|pair|line|case)s)$/;
 const ANIMAL_WORDS = /^(mouse|mice|rat|animal)/;
 /** These name something that can repeat, but not always a subject. */
 const UNCLEAR_WORDS = /^(sample|specimen|pair|replicate|rep|clone|id|code)s?(id)?$/;
@@ -46,11 +47,11 @@ const isBarePt = (column: string) => /^pts?$/.test(toWords(column).join(' '));
 
 /**
  * What a column with numbers holds, when its name can mean subjects: "sample" with 1, 2 and 3 names samples.
- * "patients" and "mice" count them, and "PT" with 11.2 is a measurement.
+ * "patients" and "mice" count them, and "PT" with 11.2 is a measurement. "replicates" and "patient_ids" are mostly names.
  */
 export function numbersNameSubjects(column: string, numbers: number[]): boolean {
   const kind = nameKindOf(column);
-  const isAmount = /^(mice|.*s)$/.test(toWords(column).at(-1) ?? '');
+  const isAmount = COUNTED_WORDS.test(toWords(column).at(-1) ?? '');
   return kind !== null && !isAmount && ((kind === 'subject' && !isBarePt(column)) || numbers.every(Number.isInteger));
 }
 
