@@ -11,6 +11,7 @@ import LandingPage from '../../page';
 import LoginPage from '../../(auth)/login/page';
 import PagesLayout from '../(pages)/layout';
 import EditorClient from '../editor/EditorClient';
+import TableOnePage from '../(pages)/table-one/page';
 import TemplatesPage from '../(pages)/templates/page';
 import UploadPage from '../(pages)/upload/page';
 
@@ -79,6 +80,13 @@ describe('the other pages', () => {
     fireEvent.click(screen.getByText('Review & Strip PII'));
     expect(await findProblems(document.body)).toEqual([]);
     fireEvent.click(screen.getByRole('tab', { name: 'Paste Data' }));
+    expect(await findProblems(document.body)).toEqual([]);
+  });
+
+  it('name every control of Table 1', async () => {
+    useDataStore.getState().loadData(parseText('patient_id,arm,sex,age\nP1,A,f,41\nP1,A,m,52\nP2,B,f,47\nP3,B,m,58'));
+    render(<PagesLayout><TableOnePage /></PagesLayout>);
+    expect(screen.getByRole('table', { name: /^Table 1/ })).toBeTruthy();
     expect(await findProblems(document.body)).toEqual([]);
   });
 

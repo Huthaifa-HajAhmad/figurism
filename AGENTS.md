@@ -132,6 +132,15 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, add a line with what the chart can do to
 `lib/charts/chart-kind.ts`, write the renderer, add it to `ChartRenderer.tsx` (the type check finds a missing one), and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.
 
+## Table 1
+
+`lib/table-one` describes the participants of a study. `suggest.ts` suggests the groups, the rows and mean or median, each with a reason,
+`summarize.ts` calculates the table, and `small-counts.ts` names what can make a person recognisable. It hides nothing.
+
+- Each row of the data counts as one participant. `findRepeats` warns when a participant has several rows.
+- Percentages of entries leave out missing values. Words such as "NA" are missing (`entries.ts`).
+- It shows no p-values. The table is not saved: the user exports it (`lib/export/docx.ts`, `table-text.ts`).
+
 ## Pages and controls
 
 `design-system.md` describes the look. Ordinary pages with the top bar are in `app/(app)/(pages)`. The editor and the page of a figure use `components/workspace`.

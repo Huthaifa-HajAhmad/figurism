@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate';
+import { escapeXml, HEAD, OFFICE, PACKAGE, relations, TYPE, zipParts } from './ooxml';
 
 /** PowerPoint counts lengths in EMU: 914,400 for each inch, and 9,525 for each pixel at 96 DPI. */
 const EMU_PER_PIXEL = 9525;
@@ -6,11 +6,7 @@ const EMU_PER_PIXEL = 9525;
 const SLIDE = { width: 12_192_000, height: 6_858_000 };
 const MARGIN = 360_000;
 
-const OFFICE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const PACKAGE = 'http://schemas.openxmlformats.org/package/2006';
 const NAMESPACES = `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${OFFICE}" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"`;
-const TYPE = 'application/vnd.openxmlformats-officedocument';
-const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 export interface SlidePicture {
   /** The figure as shapes. PowerPoint 2016 and later show it, and can turn it into shapes that the user can change. */
@@ -24,22 +20,12 @@ export interface SlidePicture {
   description: string;
 }
 
-/** Characters that XML does not allow at all are removed, the others are written in their safe form. */
-const escapeXml = (text: string) =>
-  text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 /** The figure fills the slide as far as its shape allows, and stands in the middle. */
 export function placeOnSlide({ width, height }: SlidePicture['size']) {
   const scale = Math.min((SLIDE.width - 2 * MARGIN) / (width * EMU_PER_PIXEL), (SLIDE.height - 2 * MARGIN) / (height * EMU_PER_PIXEL));
   const [cx, cy] = [width, height].map((length) => Math.round(length * EMU_PER_PIXEL * scale));
   return { x: Math.round((SLIDE.width - cx) / 2), y: Math.round((SLIDE.height - cy) / 2), cx, cy };
 }
-
-const relations = (list: [type: string, target: string][]) =>
-  `${HEAD}<Relationships xmlns="${PACKAGE}/relationships">${list
-    .map(([type, target], i) => `<Relationship Id="rId${i + 1}" Type="${OFFICE}/${type}" Target="${target}"/>`)
-    .join('')}</Relationships>`;
 
 const GROUP = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>';
 
@@ -92,6 +78,5 @@ export function encodePptx(picture: SlidePicture): Uint8Array<ArrayBuffer> {
     'ppt/theme/theme1.xml': THEME,
     'ppt/media/figure.svg': picture.svg,
   };
-  const files = Object.fromEntries(Object.entries(parts).map(([path, text]) => [path, strToU8(text)]));
-  return zipSync({ ...files, 'ppt/media/figure.png': [picture.png, { level: 0 }] }) as Uint8Array<ArrayBuffer>;
+  return zipParts(parts, { 'ppt/media/figure.png': picture.png });
 }

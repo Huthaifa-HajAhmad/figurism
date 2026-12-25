@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Check } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
+import { findParticipants } from '@/lib/table-one/suggest';
+import { readTableFacts } from '@/lib/templates/table-facts';
 import { useDataStore } from '@/stores/data-store';
 import { ColumnTypeEditor } from './ColumnTypeEditor';
 import { ReadingOptions } from './ReadingOptions';
@@ -14,6 +16,8 @@ import Link from 'next/link';
 
 export function DataPreview() {
   const { parsedData, isPiiStripped } = useDataStore();
+
+  const participants = useMemo(() => (parsedData ? findParticipants(readTableFacts(parsedData)) : null), [parsedData]);
 
   if (!parsedData) return null;
 
@@ -78,7 +82,13 @@ export function DataPreview() {
         </table>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {participants && (
+          <>
+            <p className="text-sm text-text-secondary">Each row has its own entry in &ldquo;{participants}&rdquo;, so you can also describe the participants.</p>
+            <Link href="/table-one" className={buttonClass('secondary', 'md')}>Make a Table 1</Link>
+          </>
+        )}
         <Link 
           href="/templates" 
           className={buttonClass('primary', 'md')}

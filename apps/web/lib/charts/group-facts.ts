@@ -34,7 +34,7 @@ export interface GroupFacts {
 const FEWEST_FOR_SPREAD = 5;
 
 /** The "outer fences" of Tukey: more than 3 times the middle half away from it. The points outside of a box plot start at half of this. */
-function findFarValues(values: number[]): number[] {
+export function findFarValues(values: number[]): number[] {
   if (values.length < FEWEST_FOR_SPREAD) return [];
   const sorted = [...values].sort(ascending);
   const [q1, q3] = [quantileSorted(sorted, 0.25)!, quantileSorted(sorted, 0.75)!];

@@ -25,7 +25,7 @@ const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/
 /** Genes such as SEP-2 and MAR-1 look like a month with a day. */
 const GENE_LIKE_MONTH = /^[A-Z]{3,}[- ]?\d{1,2}$/;
 /** Words for a missing value. They say nothing about the kind of a column. */
-const MISSING_VALUE = /^(n\/?a|#n\/a|nan|null|\.|-)$/i;
+export const MISSING_VALUE = /^(n\/?a|#n\/a|nan|null|\.|-)$/i;
 
 /**
  * Checks if a value looks like a date.
