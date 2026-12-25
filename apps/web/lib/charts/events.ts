@@ -8,15 +8,18 @@ const MISSING_CODES = [9, 99, 999, -9, -99, -999];
 /** A number with its meaning, such as "1:DECEASED" in the tables of TCGA. */
 const CODED = /^(\d):\s*(\S[\s\S]*)$/;
 const EVENT_PART = /\b(yes|event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b/;
-const CENSORED_PART = /\b(no|censored|alive|living|disease ?free)\b/;
+/** The event did not happen, as in "no event", "not recurred", "progression free" or "DiseaseFree". */
+const NO_EVENT_PART = /\b(?:no|not|without) (?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b|\b\w+[ -]?free\b/g;
+const CENSORED_PART = /^no\b(?! \w)|\b(censored|alive|living)\b/;
 
 const textOf = (value: unknown) => String(value ?? '').trim().toLowerCase();
 
 /** What the words after a code say. null: nothing, or both, as in "0:ALIVE OR DEAD TUMOR FREE". */
 function readWords(words: string): boolean | null {
-  const isCensored = CENSORED_PART.test(words);
   // "No event" also contains the word "event".
-  const isEvent = EVENT_PART.test(words.replace(/\bno \w+/g, ''));
+  const others = words.replace(NO_EVENT_PART, '');
+  const isCensored = others !== words || CENSORED_PART.test(words);
+  const isEvent = EVENT_PART.test(others);
   return isEvent === isCensored ? null : isEvent;
 }
 

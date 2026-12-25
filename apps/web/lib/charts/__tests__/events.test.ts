@@ -18,6 +18,13 @@ describe('parseEvents', () => {
     // Here the clear words contradict the number, so it says nothing about the unclear word.
     [['1:Alive', '0:Dead', '1:Lost'], [false, true, null]],
     [['0:Lost', '1:Dead', '2:Other cause'], [null, true, null]],
+    // A word that says the event did not happen.
+    [['0:Progression free', '1:Progressed'], [false, true]],
+    [['1:Event-free', '2:Event'], [false, true]],
+    [['1:Not recurred', '0:Recurred'], [false, true]],
+    [['1:Dead tumor free', '0:Alive'], [true, false]],
+    // "No data" is not an answer.
+    [['0:No data', '1:Alive', '2:Dead'], [null, false, true]],
     // The word is clear, and the number can have another coding.
     [['1:ALIVE', '2:DECEASED'], [false, true]],
     [['1:LIVING', '0:DECEASED'], [false, true]],
