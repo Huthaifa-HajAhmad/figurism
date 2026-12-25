@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare populateCache local && wrangler deploy --dry-run --minify --outdir dist-cloudflare/worker && cp -r .open-next/assets dist-cloudflare/assets",
+    "build:cloudflare": "rm -rf dist-cloudflare && opennextjs-cloudflare build && opennextjs-cloudflare populateCache local && wrangler deploy --dry-run --minify --outdir dist-cloudflare/worker && cp -r .open-next/assets dist-cloudflare/assets",
     "try:cloudflare": "wrangler dev dist-cloudflare/worker/worker.js --no-bundle --assets dist-cloudflare/assets",
     "deploy:cloudflare": "wrangler deploy dist-cloudflare/worker/worker.js --no-bundle --assets dist-cloudflare/assets",
     "start": "next start",

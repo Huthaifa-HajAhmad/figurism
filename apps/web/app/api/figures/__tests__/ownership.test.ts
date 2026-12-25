@@ -7,8 +7,9 @@ import { splitFigure } from '@/lib/figures/table-content';
 import type { FigureDataSnapshot } from '@/lib/figures/types';
 import { startWithUsers } from '@/test/database';
 
-const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
-vi.mock('@/lib/auth', () => ({ auth }));
+const signIn = vi.hoisted(() => ({ auth: vi.fn(), isSignInAvailable: true }));
+const { auth } = signIn;
+vi.mock('@/lib/auth', () => signIn);
 vi.mock('@/lib/prisma', async () => ({ default: await (await import('@/test/database')).createTestDatabase() }));
 
 import prisma from '@/lib/prisma';
@@ -38,7 +39,6 @@ const list = async () => (await (await listFigures(request('GET'))).json()).figu
 const readTable = (id: string) => getTable(request('GET'), at(id));
 
 beforeEach(async () => {
-  vi.stubEnv('DATABASE_URL', 'postgresql://test');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await startWithUsers(prisma, ['alice', 'mallory']);
   signInAs('alice');
@@ -198,8 +198,9 @@ it('tells the browser whose figures these are, so that it can sort out its own c
   expect(await (await listFigures(request('GET'))).json()).toEqual({ userId: 'alice', figures: [] });
   signInAs(null);
   expect((await listFigures(request('GET'))).status).toBe(401);
-  vi.stubEnv('DATABASE_URL', '');
+  signIn.isSignInAvailable = false;
   expect(await (await listFigures(request('GET'))).json()).toEqual({ userId: null, figures: [] });
+  signIn.isSignInAvailable = true;
 });
 
 // The last test, because the database of this file stays broken after it.

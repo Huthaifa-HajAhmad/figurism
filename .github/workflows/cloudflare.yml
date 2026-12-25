@@ -5,7 +5,7 @@ name: Cloudflare build
 on:
   workflow_dispatch:
   push:
-    branches: [feature/cloudflare]
+    branches: [master, development]
 
 permissions:
   contents: read

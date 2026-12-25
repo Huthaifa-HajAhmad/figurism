@@ -21,7 +21,7 @@ const developmentSecret =
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || developmentSecret,
   trustHost: true,
-  adapter: DATABASE_URL ? PrismaAdapter(prisma) : undefined,
+  adapter: isSignInAvailable ? PrismaAdapter(prisma) : undefined,
   providers: isSignInAvailable
     ? [Google({ clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET })]
     : [],
@@ -30,6 +30,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async jwt({ token, user }) {
+      // Somebody can still be signed in from an earlier build with accounts. Null ends that session.
+      if (!isSignInAvailable) return null
       if (user) {
         token.id = user.id
       }

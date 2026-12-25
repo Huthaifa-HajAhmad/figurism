@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { auth } from '@/lib/auth';
+import { auth, isSignInAvailable } from '@/lib/auth';
 import { refuseOtherAccount } from './other-account';
 import { refuseTooMany, type RequestKind } from './request-limit';
 
@@ -15,7 +15,7 @@ export async function withUser(req: NextRequest, handler: (userId: string) => Pr
   if (!userId) {
     return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
   }
-  if (!process.env.DATABASE_URL) {
+  if (!isSignInAvailable) {
     return NextResponse.json({ error: 'This server has no accounts' }, { status: 404 });
   }
 

@@ -11,7 +11,7 @@ async function loadAuthConfig() {
   vi.resetModules();
   nextAuth.mockClear();
   const authModule = await import('../auth');
-  const config = (nextAuth.mock.calls as unknown[][])[0][0] as { secret?: string; providers: unknown[] };
+  const config = (nextAuth.mock.calls as unknown[][])[0][0] as { secret?: string; providers: unknown[]; callbacks: { jwt: (session: object) => Promise<unknown> } };
   return { config, isSignInAvailable: authModule.isSignInAvailable };
 }
 
@@ -51,4 +51,12 @@ it('offers Google sign-in only when its credentials and the database are configu
   const withCredentials = await loadAuthConfig();
   expect(withCredentials.config.providers).toHaveLength(1);
   expect(withCredentials.isSignInAvailable).toBe(true);
+});
+
+it('ends a session from an earlier build when this build has no accounts', async () => {
+  for (const name of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL']) vi.stubEnv(name, 'set');
+  const session = { token: { id: 'ann' } };
+  expect(await (await loadAuthConfig()).config.callbacks.jwt(session)).toBeNull();
+  vi.stubEnv('HAS_ACCOUNTS', 'true');
+  expect(await (await loadAuthConfig()).config.callbacks.jwt(session)).toEqual({ id: 'ann' });
 });

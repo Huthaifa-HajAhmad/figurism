@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 import { startWithUsers } from '@/test/database';
 
 const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
-vi.mock('@/lib/auth', () => ({ auth }));
+vi.mock('@/lib/auth', () => ({ auth, isSignInAvailable: true }));
 vi.mock('@/lib/prisma', async () => ({ default: await (await import('@/test/database')).createTestDatabase() }));
 
 import prisma from '@/lib/prisma';
@@ -23,7 +23,6 @@ async function addWork(userId: string) {
 }
 
 beforeEach(async () => {
-  vi.stubEnv('DATABASE_URL', 'postgresql://test');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   auth.mockResolvedValue({ user: { id: 'ann' } });
   await startWithUsers(prisma, ['ann', 'bob']);
