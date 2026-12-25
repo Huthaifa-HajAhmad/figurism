@@ -164,7 +164,7 @@
     {
       "id": "DAP-01",
       "title": "Find more personal data during upload",
-      "state": "review",
+      "state": "done",
       "group": "DAP",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -220,6 +220,16 @@
           "at": "2026-12-24T17:35:15Z",
           "by": "claude-code",
           "text": "The address of a database (DATABASE_URL) is not set, and this computer has neither Docker nor PostgreSQL. The tables, with the new one for papers, are created with 'pnpm db:push' as soon as there is a database."
+        },
+        {
+          "at": "2026-12-25T08:24:03Z",
+          "by": "claude-code",
+          "text": "On the branch fix/audit-findings, 'pnpm db:migrate' replaces 'pnpm db:push', and Google sign-in appears only when DATABASE_URL is set as well."
+        },
+        {
+          "at": "2026-12-25T08:55:11Z",
+          "by": "claude-code",
+          "text": "The branch fix/audit-findings is merged into development, so 'pnpm db:migrate' is now the command there."
         }
       ]
     },
@@ -255,7 +265,7 @@
     {
       "id": "MN-01",
       "title": "Update packages with known problems",
-      "state": "review",
+      "state": "done",
       "group": "MN",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -400,7 +410,7 @@
     {
       "id": "DAP-02",
       "title": "Read identifiers, European numbers and older files correctly",
-      "state": "review",
+      "state": "done",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -420,7 +430,7 @@
     {
       "id": "DAP-03",
       "title": "Close gaps in the search for personal data",
-      "state": "review",
+      "state": "done",
       "group": "DAP",
       "at": "2026-12-24T10:59:29Z",
       "by": "claude-code",
@@ -546,7 +556,7 @@
     {
       "id": "NW-04",
       "title": "Show the table next to the figure",
-      "state": "review",
+      "state": "done",
       "group": "NW",
       "deps": ["NW-03"],
       "at": "2026-12-24T11:33:34Z",
@@ -582,7 +592,7 @@
     {
       "id": "NW-05",
       "title": "Check a figure and list what to fix",
-      "state": "review",
+      "state": "done",
       "group": "NW",
       "deps": ["NW-03", "FG-05"],
       "at": "2026-12-24T11:33:34Z",
@@ -618,7 +628,7 @@
     {
       "id": "NW-06",
       "title": "Edit panels on the journal page",
-      "state": "review",
+      "state": "done",
       "group": "NW",
       "deps": ["NW-02", "NW-03"],
       "at": "2026-12-24T11:33:34Z",
@@ -774,7 +784,7 @@
     {
       "id": "FG-17",
       "title": "Offer more kinds of figures",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -799,7 +809,7 @@
     {
       "id": "DAP-04",
       "title": "Say in the figure when a large file was cut",
-      "state": "review",
+      "state": "done",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -819,7 +829,7 @@
     {
       "id": "DAP-05",
       "title": "Turn wide tables into the shape a chart needs",
-      "state": "review",
+      "state": "done",
       "group": "DAP",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -839,7 +849,7 @@
     {
       "id": "ST-01",
       "title": "Compare groups with a statistical test",
-      "state": "review",
+      "state": "done",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -864,7 +874,7 @@
     {
       "id": "ST-02",
       "title": "Show how certain a survival curve is",
-      "state": "review",
+      "state": "done",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -884,7 +894,7 @@
     {
       "id": "ST-03",
       "title": "Calculate a ROC curve from scores",
-      "state": "review",
+      "state": "done",
       "group": "ST",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -960,7 +970,7 @@
     {
       "id": "SAE-03",
       "title": "Give the export more choices",
-      "state": "review",
+      "state": "done",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -1025,7 +1035,7 @@
     {
       "id": "FG-19",
       "title": "Check the text size against the chosen journal",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T17:35:14Z",
       "by": "claude-code",
@@ -1045,20 +1055,42 @@
     {
       "id": "FG-20",
       "title": "Draw an oncoprint",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T18:10:19Z",
       "by": "claude-code",
-      "desc": "Shows which genes are changed in which samples: one row for each gene, one column for each sample, and a mark for each kind of change (for example missense, deletion). Common in cancer genetics, and not possible with the charts we have.\nFinished means: it reads a table with sample, gene and kind of change; says how many samples have a change in each gene; never shows a missing sample as unchanged; and stays readable in one journal column or says which samples it leaves out."
+      "desc": "Shows which genes are changed in which samples: one row for each gene, one column for each sample, and a mark for each kind of change (for example missense, deletion). Common in cancer genetics, and not possible with the charts we have.\nFinished means: it reads a table with sample, gene and kind of change; says how many samples have a change in each gene; never shows a missing sample as unchanged; and stays readable in one journal column or says which samples it leaves out.",
+      "notes": [
+        {
+          "at": "2026-12-25T03:43:23Z",
+          "by": "claude-code",
+          "text": "The app draws an oncoprint: one row for each gene, one column for each sample, and a color for each kind of change. The number beside each gene says how many samples have a change. A sample without an entry is white and explained as 'not in the table'. Samples and genes without room are left out, and the figure says how many. Tables with a sample, a gene and a kind of change get this figure as a suggestion. Reviewed by a second agent; the confirmed findings are fixed. All tests, lint, types and the build pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T03:01:11Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-21",
       "title": "Draw an UpSet plot",
-      "state": "todo",
+      "state": "review",
       "group": "FG",
       "at": "2026-12-24T18:10:19Z",
       "by": "claude-code",
-      "desc": "Shows how several lists overlap, for example genes found by five methods. It replaces a Venn diagram, which gets unreadable with more than three lists.\nFinished means: it counts the overlaps from the table itself, shows the size of every list and of the largest overlaps, and says how many overlaps it leaves out."
+      "desc": "Shows how several lists overlap, for example genes found by five methods. It replaces a Venn diagram, which gets unreadable with more than three lists.\nFinished means: it counts the overlaps from the table itself, shows the size of every list and of the largest overlaps, and says how many overlaps it leaves out.",
+      "notes": [
+        {
+          "at": "2026-12-25T04:12:03Z",
+          "by": "claude-code",
+          "text": "The UpSet plot counts each entry once, in its exact combination of lists. It says when a panel is too small and leaves out entries with unclear cells. Reviewed, findings fixed. All 2,527 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T03:26:10Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "FG-22",
@@ -1072,7 +1104,7 @@
     {
       "id": "SS-01",
       "title": "Suggest a statistical test and say why",
-      "state": "todo",
+      "state": "done",
       "group": "SS",
       "deps": ["ST-01"],
       "at": "2026-12-24T18:22:35Z",
@@ -1083,13 +1115,22 @@
           "at": "2026-12-24T18:28:02Z",
           "by": "claude-code",
           "text": "Started on the user's direct order, although the task still waits for approval here.\nPlan: first a part that reads facts from the table (groups, their sizes, outliers, limits, repeated subjects), which does not need ST-01. Then paired tests, checked against R 4.6.2. When ST-01 is in \"development\", the suggestion appears above the choice of the test."
+        },
+        {
+          "at": "2026-12-24T18:51:00Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-24T18:51:00Z",
+        "by": "human"
+      }
     },
     {
       "id": "SS-02",
       "title": "Suggest figures from the values and not only from the names",
-      "state": "doing",
+      "state": "done",
       "group": "SS",
       "at": "2026-12-24T18:22:35Z",
       "by": "claude-code",
@@ -1109,41 +1150,181 @@
     {
       "id": "SS-03",
       "title": "Suggest settings in the list of fixes",
-      "state": "todo",
+      "state": "review",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T18:22:35Z",
       "by": "claude-code",
-      "desc": "The list of fixes finds problems with the drawing. It can also suggest improvements, each with a reason and one click:\n\n- a log axis when the values cover several powers of ten\n- doses, stages and time points in their natural order, and the control group first\n- single values instead of bars for very small groups\n- a readable axis title for a column name such as \"tumor_volume_mm3\"\n\nFinished: a suggestion that the user dismissed stays away, and undo takes back an accepted one."
+      "desc": "The list of fixes finds problems with the drawing. It can also suggest improvements, each with a reason and one click:\n\n- a log axis when the values cover several powers of ten\n- doses, stages and time points in their natural order, and the control group first\n- single values instead of bars for very small groups\n- a readable axis title for a column name such as \"tumor_volume_mm3\"\n\nFinished: a suggestion that the user dismissed stays away, and undo takes back an accepted one.",
+      "notes": [
+        {
+          "at": "2026-12-25T03:01:10Z",
+          "by": "claude-code",
+          "text": "The list of fixes now also suggests settings, each with a reason from the table and one click: a log axis, the natural order of doses, stages and time points with the control first, single values for small groups, and readable axis names with units. An answered suggestion does not come back, and nothing is suggested while a chart still lacks columns. Reviewed by a second agent; the real findings are fixed. All 2,211 tests, lint, types and the build pass. Merged into development. The app stays silent for names such as T2a/N1 or a mix of days, weeks and months."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T03:01:10Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SS-04",
       "title": "Suggest what is still missing in a paper",
-      "state": "todo",
+      "state": "review",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T18:22:35Z",
       "by": "claude-code",
-      "desc": "The app looks at all charts of a paper and suggests a next step. Examples: the same group has different colors in two figures, two panels show the same data, or a table that is already uploaded could also give a useful second figure.\n\nTo decide: should this appear only when the user asks for it, or in the list of fixes? I suggest only when asked, so that it does not disturb the writing."
+      "desc": "The app looks at all charts of a paper and suggests a next step. Examples: the same group has different colors in two figures, two panels show the same data, or a table that is already uploaded could also give a useful second figure.\n\nTo decide: should this appear only when the user asks for it, or in the list of fixes? I suggest only when asked, so that it does not disturb the writing.",
+      "notes": [
+        {
+          "at": "2026-12-25T04:12:03Z",
+          "by": "claude-code",
+          "text": "A paper has the list 'What could be missing?'. It runs only when the user asks for it: names with different colors, panels with the same data, and another figure from a table. It never changes the paper. Reviewed, findings fixed. All 2,527 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T03:43:25Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SS-05",
       "title": "Remember how the user names columns",
-      "state": "todo",
+      "state": "review",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T18:22:35Z",
       "by": "claude-code",
-      "desc": "When the user corrects a column once, for example \"TV_d21\" is the tumor volume, the app recognizes it in the next table. Only the column name and its role are kept, never a value.\n\nTo decide: keep this only in the browser, or also in the account? I suggest only the browser at first."
+      "desc": "When the user corrects a column once, for example \"TV_d21\" is the tumor volume, the app recognizes it in the next table. Only the column name and its role are kept, never a value.\n\nTo decide: keep this only in the browser, or also in the account? I suggest only the browser at first.",
+      "notes": [
+        {
+          "at": "2026-12-25T04:12:03Z",
+          "by": "claude-code",
+          "text": "The app remembers a column that the user chose by hand, when the figure is saved or exported. Only in this browser, only the column name and its role, never a value. Each name can be forgotten, and signing out empties the list. Reviewed, findings fixed. All 2,527 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T03:43:25Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "MN-02",
       "title": "Make a slow test reliable",
-      "state": "proposed",
+      "state": "todo",
       "group": "MN",
       "at": "2026-12-24T18:42:28Z",
       "by": "claude-code",
       "desc": "The test \"lists the rows that the figure leaves out\" (table-link.test.tsx) failed once when the computer was busy, and passed in every later run. A test that fails by chance hides real problems.\nFinished means: the test waits for the result and not for a fixed time, and passes also on a busy computer."
+    },
+    {
+      "id": "SS-06",
+      "title": "Suggest a line chart for ordered names such as Week 0, Week 4",
+      "state": "todo",
+      "group": "SS",
+      "deps": ["SS-02"],
+      "at": "2026-12-24T19:18:20Z",
+      "by": "claude-code",
+      "desc": "The line chart can already draw names on the x axis, but the app never suggests it for them: only dates and numbers are accepted for x.\n\nAccept names only when the values have a real order, such as weeks, doses or stages. SS-02 brings the function that finds such an order. Names without an order, such as treatments, must stay out, because a line between them would claim an order that does not exist.\n\nDone when: \"Week 0, Week 4, Week 8\" is suggested as x with a reason, a treatment column is not, and tests cover both."
+    },
+    {
+      "id": "SS-07",
+      "title": "Recognize column names in other languages",
+      "state": "proposed",
+      "group": "SS",
+      "deps": ["SS-02"],
+      "at": "2026-12-24T19:18:20Z",
+      "by": "claude-code",
+      "desc": "The app knows only English column names. In a table with \"Teilnehmer\", \"Zeitpunkt\" and \"Wert\", it does not recognize the patients by the name of their column.\n\nTo decide: is this needed, and for which languages? I suggest German first, if the first users have German tables. SS-05 (remember how the user names columns) solves a part of it for every language, but only after the user corrects a column once.",
+      "notes": [
+        {
+          "at": "2026-12-24T19:19:56Z",
+          "by": "human",
+          "text": "Changes requested: For now, we don't have plans for non-English"
+        }
+      ]
+    },
+    {
+      "id": "DAP-06",
+      "title": "Remove personal data from family columns too",
+      "state": "done",
+      "group": "DAP",
+      "at": "2026-12-25T08:24:03Z",
+      "by": "claude-code",
+      "desc": "The columns for father, mother and partner get the same new numbers as the person they name, so no real name or patient number stays and the family stays correct. Already built on the branch fix/audit-findings, together with the three tasks below about saving, reading and structure.\n\nTo check: upload a family table with a patient number, father and mother, then remove the personal data. The three columns fit together.",
+      "notes": [
+        {
+          "at": "2026-12-25T10:46:57Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T10:46:57Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "SAE-04",
+      "title": "Keep the last change, and store large tables apart",
+      "state": "done",
+      "group": "SAE",
+      "at": "2026-12-25T08:24:03Z",
+      "by": "claude-code",
+      "desc": "The last edit always wins, also after a slow server answer or a closed page. A table is stored once for all charts that show it, so the browser is no longer full after one or two large charts. Work that did not reach the server is sent again. Deleting says so when it did not work. Before a save replaces a chart that was changed in another tab, the app asks.\n\nAlready built on the branch fix/audit-findings. To check: open one chart in two tabs, change and save it in both.",
+      "notes": [
+        {
+          "at": "2026-12-25T10:47:57Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T10:47:57Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DAP-07",
+      "title": "Ask when 1.234 can mean 1,234",
+      "state": "done",
+      "group": "DAP",
+      "at": "2026-12-25T08:24:03Z",
+      "by": "claude-code",
+      "desc": "In some files, a point separates thousands. The upload page now asks about such columns, and it never changes a number by itself. A log-rank test of a very large study also no longer stops the page.\n\nAlready built on the branch fix/audit-findings. To check: paste a table with a semicolon between the columns and the numbers 1.234 and 2.500.",
+      "notes": [
+        {
+          "at": "2026-12-25T10:47:15Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T10:47:15Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "MN-03",
+      "title": "Make the code easier to extend",
+      "state": "done",
+      "group": "MN",
+      "at": "2026-12-25T08:24:03Z",
+      "by": "claude-code",
+      "desc": "What a chart type can do stands in one list, and the type check finds a chart that is missing somewhere. Shared rules no longer depend on the pages. The database gets its changes through migrations, which are files with the steps from one version to the next. The server tests use a real PostgreSQL in memory.\n\nAlready built on the branch fix/audit-findings.",
+      "notes": [
+        {
+          "at": "2026-12-25T10:47:46Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T10:47:46Z",
+        "by": "human"
+      }
     }
   ]
 }
