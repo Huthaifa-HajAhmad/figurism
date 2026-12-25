@@ -20,6 +20,14 @@ describe('the natural order of names', () => {
     expect(orderOf('60-79 years', '40-59 years')).toEqual(['40-59 years', '60-79 years']);
   });
 
+  it('sorts names that are written with large and small letters', () => {
+    expect(orderOf('WEEK 8', 'week 4', 'Week 0')).toEqual(['Week 0', 'week 4', 'WEEK 8']);
+    expect(orderOf('t2', 'T1', 't0')).toEqual(['t0', 'T1', 't2']);
+    expect(orderOf('10 mg/KG', '5 mg/kg')).toEqual(['5 mg/kg', '10 mg/KG']);
+    // A length and a concentration.
+    expect(orderOf('10 nm', '100 nM')).toBeNull();
+  });
+
   it('sorts stages and levels', () => {
     expect(orderOf('Stage IV', 'Stage IIA', 'Stage I', 'Stage IIB')).toEqual(['Stage I', 'Stage IIA', 'Stage IIB', 'Stage IV']);
     expect(orderOf('high risk', 'low risk', 'medium risk')).toEqual(['low risk', 'medium risk', 'high risk']);

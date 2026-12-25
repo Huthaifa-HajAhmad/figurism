@@ -62,6 +62,60 @@ describe('the reason', () => {
     expect(reasonOf(rows, 'line-chart')).toBe('"day" has 3 to 5 points in time for each of the 2 entries of "arm".');
   });
 
+  it('names only points and lines that the chart draws', () => {
+    const rowsOf = (weeks: string[], valueOf: (week: number, arm: number) => unknown) =>
+      weeks.flatMap((week, w) => ['Drug', 'Placebo'].map((arm, a) => ({ week, arm, score: valueOf(w, a) })));
+    const weeks = ['Week 0', 'Week 4', 'Week 8', 'Week 12'];
+    expect(reasonOf(rowsOf(weeks, (w, a) => (w === 3 ? '' : 9.5 - w + a / 3)), 'line-chart')).toContain('3 points in time, from "Week 0" to "Week 8",');
+    expect(reasonOf(rowsOf(weeks, (w, a) => (a === 1 ? '' : 9.5 - w)), 'line-chart')).toContain('from "Week 0" to "Week 12", for one entry of "arm".');
+    // The mean of repeated measurements leaves out limits, so nothing is drawn at Week 12.
+    const repeated = weeks.flatMap((week, w) => [0, 1, 2].map((i) => ({ week, score: w === 3 ? '<1' : 9.5 - w + i / 3 })));
+    expect(reasonOf(repeated, 'line-chart')).toContain('3 points in time, from "Week 0" to "Week 8",');
+  });
+
+  it.each([
+    ['dose', ['1 mg/day', '5 mg/day', '10 mg/day']],
+    ['dose', ['10 mg per week', '20 mg per week', '40 mg per week']],
+    ['dose_per_day', ['1 mg', '5 mg', '10 mg']],
+    ['schedule', ['every 2 weeks', 'every 3 weeks', 'every 6 weeks']],
+    ['duration', ['<1 year', '1-5 years', '5+ years']],
+    ['years_of_smoking', ['<1', '1-5', '5+']],
+    ['duration', ['1-5 years', '6-10 years', '11-15 years']],
+    ['mg/day', ['Vehicle', '5 mg', '10 mg']],
+    ['dose', ['10 mg every other week', '20 mg every other week', '40 mg every other week']],
+    ['age_years', ['18-39', '40-59', '60-79']],
+    ['duration_years', ['1-5', '6-10', '11-15']],
+  ])('does not take %s with %j for points in time', (column, names) => {
+    const rows = names.flatMap((name, n) => [0, 1, 2, 3, 4, 5].map((i) => ({ [column]: name, tumor_volume: 210.5 - n * 30 + i * 7.3 })));
+    expect(suggest(rows)[0].template.id).not.toBe('line-chart');
+    expect(reasonOf(rows, 'line-chart') ?? '').not.toContain('points in time');
+  });
+
+  it.each([
+    ['visit', ['Visit 1 / Day -7', 'Visit 2 / Day 0', 'Visit 3 / Day 14']],
+    ['season_year', ['2018-2019', '2019-2020', '2020-2021']],
+  ])('takes %s with %j for points in time', (column, names) => {
+    const rows = names.flatMap((name, n) => [0, 1, 2, 3].map((i) => ({ [column]: name, score: 21.5 - n * 3 + i * 1.3 })));
+    expect(reasonOf(rows, 'line-chart')).toContain('3 points in time');
+  });
+
+  it('counts numbers and dates as the chart reads them', () => {
+    const scores = [10.5, 12.1, 16.4, 11.2];
+    expect(reasonOf(['0', '0.0', '4', '8'].map((day, i) => ({ day, score: scores[i] })), 'line-chart') ?? '').not.toContain('4 points');
+    // The chart cannot draw dates that can be read in two ways. It asks for clearer ones.
+    const unclear = ['01/02/2024', '02/03/2024', '03/04/2024'].map((date, i) => ({ date, score: scores[i] }));
+    expect(suggest(unclear).map(({ template }) => template.id)).not.toContain('line-chart');
+  });
+
+  it('says from where to where the names of a line go, also when the table has another order', () => {
+    const rows = ['Week 8', 'Week 0', 'Week 4'].flatMap((week, w) => ['Drug', 'Placebo'].map((arm, a) => ({ week, arm, score: 9.5 - w + a / 3 })));
+    expect(suggest(rows)[0]).toMatchObject({
+      template: { id: 'line-chart' }, mappings: { x: 'week', y: 'score', color: 'arm' },
+      reason: '"week" has 3 points in time, from "Week 0" to "Week 8", for each of the 2 entries of "arm".',
+    });
+    expect(reasonOf(exampleOf('animals with one dose each'), 'line-chart')).toBe('"dose" has 3 steps, from "Vehicle" to "10 mg/kg", for "tumor_volume".');
+  });
+
   it('counts the pairs of a grid that have a value', () => {
     const rows = Array.from({ length: 16 }, (_, i) => ({ gene: `G${Math.floor(i / 4)}`, sample: `S${i % 4}`, expression: i % 3 === 0 ? '' : i + 0.5 }));
     expect(reasonOf(rows, 'heatmap')).toBe('"expression" has values for 10 of the 16 pairs of "gene" (4) and "sample" (4).');

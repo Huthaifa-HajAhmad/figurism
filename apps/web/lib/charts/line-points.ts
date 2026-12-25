@@ -3,6 +3,7 @@ import { isDateValue } from '../parser/column-inference';
 import { createDateReader } from './dates';
 import { describeLeftOut, describeLimits, describeUnusableRows } from './left-out';
 import { isLimit, readMeasurement } from './limits';
+import { findNaturalOrder } from './natural-order';
 import { readLabel, readNumber, type Row } from './values';
 
 export interface Point {
@@ -16,6 +17,13 @@ export function findXKind(values: unknown[]): XKind {
   const present = values.filter((value) => readLabel(value) !== null);
   if (present.every((value) => !(value instanceof Date) && readNumber(value) !== null)) return 'number';
   return present.every((value) => isDateValue(value, String(value))) ? 'date' : 'category';
+}
+
+/** The names on the x axis. Names such as "Week 0" and "Week 4" follow their order, as numbers and dates do. Other names stay as in the table. */
+export function orderXNames(points: Point[]): string[] {
+  const names = [...new Set(points.map(({ x }) => String(x)))];
+  const natural = findNaturalOrder(names);
+  return natural?.isSorted ? natural.order : names;
 }
 
 /** The function that reads the x values, or null when the dates of the column can be read in two ways. */

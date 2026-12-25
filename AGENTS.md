@@ -145,5 +145,7 @@ To add a chart: add the JSON file and register it in `lib/templates/registry.ts`
 
 `design-system.md` describes the look. Ordinary pages with the top bar are in `app/(app)/(pages)`. The editor and the page of a figure use `components/workspace`.
 
+- The privacy page describes what the app stores and sends (`app/(app)/(pages)/privacy`). When you change that, change the page too.
+  Facts that only the owner knows are in `lib/legal/site-details.ts`. Never invent one: a missing fact marks the page as a draft.
 - Every field and icon button needs a name for screen readers. `app/(app)/__tests__/accessibility.test.tsx` checks all pages with axe-core.
 - Use `components/ui/Dialog.tsx` and `components/ui/Tabs.tsx`: they bring the keyboard behaviour. Do not remove the focus outline.

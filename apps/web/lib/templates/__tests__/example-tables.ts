@@ -347,5 +347,30 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
     rows: range(20).map((i) => ({ gene: `GENE${i}`, group: i % 2 ? 'up' : 'down' })),
     accepted: [], never: FAMILY_AND_GENOME,
   },
+  {
+    name: 'scores at Week 0, Week 4 and Week 8 in two arms',
+    rows: ['Week 0', 'Week 4', 'Week 8'].flatMap((week, w) => ['Drug', 'Placebo'].map((arm, a) => ({ week, arm, mean_score: 20.5 - w * (3 - a * 2) }))),
+    accepted: ['line-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'patients at a baseline and two later visits',
+    rows: ['Baseline', 'Month 3', 'Month 6'].flatMap((visit, v) => range(8).map((i) => ({ patient_id: `P-${i * 7 + 3}`, visit, crp: around(20 - v * 5, 9, v * 50 + i) }))),
+    accepted: ['line-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'animals with one dose each',
+    rows: grouped('dose', 'tumor_volume', ['Vehicle', '1 mg/kg', '10 mg/kg'], 8),
+    accepted: ['box-plot'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'ages of patients in ranges of years',
+    rows: grouped('age_group', 'bmi', ['18-39 years', '40-59 years', '60+ years'], 8),
+    accepted: ['box-plot'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'three treatments in two centers',
+    rows: ['Aspirin', 'Ibuprofen', 'Placebo'].flatMap((treatment, t) => ['North', 'South'].map((center, c) => ({ treatment, center, pain: 6.5 - t + c * 0.4 }))),
+    accepted: ['bar-chart', 'heatmap'], never: ['line-chart', ...FAMILY_AND_GENOME],
+  },
   { name: 'a list of names', rows: GENES.map((gene) => ({ gene, comment: `${gene} was checked twice` })), accepted: [], never: FAMILY_AND_GENOME },
 ];

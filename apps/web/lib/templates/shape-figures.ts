@@ -1,11 +1,13 @@
 import { rollup } from 'd3';
 import { readMeasurement } from '../charts/limits';
+import { createXReader, findXKind, orderXNames, readLinePoints } from '../charts/line-points';
+import { findNaturalOrder } from '../charts/natural-order';
 import { nameKindOf } from '../charts/subjects';
 import { readLabel, readNumber } from '../charts/values';
 import { findGrid, suggestForGrid, type Grid } from './grid-figures';
 import { suggestForGroups } from './group-figures';
 import { ENOUGH_FOR_GROUPS, FEWEST_POINTS, formatRange, preferred, type ColumnNames, type NamesFor, type ShapeFigure } from './shape';
-import { groupColumns, isRepeatedGroup, isTimeName, rowsByEntries, withRole, type ColumnFacts, type TableFacts } from './table-facts';
+import { groupColumns, isRepeatedGroup, isTimeName, namesTime, rowsByEntries, withRole, type ColumnFacts, type TableFacts } from './table-facts';
 
 /** True when every line has the same x values, as in "0, 24, 48 hours for each group". */
 function sharesPoints({ rows }: TableFacts, x: ColumnFacts, series: ColumnFacts): boolean {
@@ -26,7 +28,25 @@ function isPlanned(facts: TableFacts, x: ColumnFacts, series?: ColumnFacts): boo
   return isShared && (count >= cells.length * 2 || (count === cells.length && !hasOwnSubjects(facts)));
 }
 
-/** The column whose values are the points of the lines. A column that the user chose before is tried first. */
+/** The points of the lines. "hasNames" is true when names such as "Week 0" are the points. */
+interface LinePoints {
+  x: ColumnFacts;
+  isTime: boolean;
+  series?: ColumnFacts;
+  hasNames: boolean;
+}
+
+/** The points when a column holds names with an order of their own, such as weeks or doses. A line between other names would claim an order that they do not have. */
+function findNamedPoints(facts: TableFacts, color?: string): LinePoints | undefined {
+  const found = withRole(facts, 'name').flatMap((x) => {
+    if (x.entries.length < FEWEST_POINTS || !findNaturalOrder(x.entries)?.isSorted) return [];
+    const series = preferred(groupColumns({ ...facts, columns: facts.columns.filter((column) => column !== x) }), color);
+    return isPlanned(facts, x, series) ? [{ x, series, hasNames: true, isTime: namesTime(x) }] : [];
+  });
+  return found.find(({ isTime }) => isTime) ?? found[0];
+}
+
+/** The column with numbers or dates that are the points of the lines. A column that the user chose before is tried first. */
 function findPoints(facts: TableFacts, series?: ColumnFacts, remembered?: string): { x?: ColumnFacts; isTime: boolean } {
   const rememberedFirst = (columns: ColumnFacts[]) => [...columns].sort((a, b) => Number(b.name === remembered) - Number(a.name === remembered));
   const measures = withRole(facts, 'measure');
@@ -36,22 +56,31 @@ function findPoints(facts: TableFacts, series?: ColumnFacts, remembered?: string
   return { x: isTime ? timed : steps, isTime };
 }
 
-function suggestLine(facts: TableFacts, { all, remembered }: ColumnNames): ShapeFigure[] {
+/** "isTime" is false for steps such as doses. */
+function suggestLine(facts: TableFacts, { all, remembered }: ColumnNames): { figure: ShapeFigure; isTime: boolean; hasNames: boolean } | undefined {
   const names = all('line-chart');
-  const series = preferred(groupColumns(facts), names.color);
-  const measures = withRole(facts, 'measure');
-  const { x, isTime } = findPoints(facts, series, remembered('line-chart').x);
-  const y = preferred(measures.filter((column) => column !== x), names.y);
-  if (!x || !y) return [];
-  const drawn = facts.rows.filter((row) => readLabel(row[x.name]) !== null && readMeasurement(row[y.name]) !== null && (!series || readLabel(row[series.name]) !== null));
-  const points = [...rollup(drawn, (rows) => new Set(rows.map((row) => readLabel(row[x.name]))).size, (row) => (series ? readLabel(row[series.name]) : '')).values()];
-  if (points.length === 0 || Math.max(...points) < FEWEST_POINTS) return [];
-  const kind = isTime ? 'points in time' : 'steps';
-  return [{
+  const usualSeries = preferred(groupColumns(facts), names.color);
+  const numbered = findPoints(facts, usualSeries, remembered('line-chart').x);
+  const points: LinePoints | undefined = numbered.x ? { x: numbered.x, isTime: numbered.isTime, series: usualSeries, hasNames: false } : findNamedPoints(facts, names.color);
+  const y = preferred(withRole(facts, 'measure').filter((column) => column !== points?.x), names.y);
+  if (!points || !y) return undefined;
+  const { x, series, hasNames, isTime } = points;
+  // The same values as in the chart, so that the reason names no point that is missing there.
+  const values = facts.rows.map((row) => row[x.name]);
+  const readX = createXReader(findXKind(values), values);
+  if (!readX) return undefined;
+  const drawn = readLinePoints(facts.rows, readX, { x: x.name, y: y.name, group: series?.name }).points;
+  const counts = [...rollup(drawn, (line) => new Set(line.map((point) => point.x)).size, ({ group }) => group).values()];
+  if (counts.length === 0 || Math.max(...counts) < FEWEST_POINTS) return undefined;
+  const order = hasNames ? orderXNames(drawn) : [];
+  const kind = `${isTime ? 'points in time' : 'steps'}${hasNames ? `, from "${order[0]}" to "${order.at(-1)}",` : ''}`;
+  const lines = counts.length === 1 ? 'one entry' : `each of the ${counts.length} entries`;
+  const figure = {
     id: 'line-chart',
-    reason: `"${x.name}" has ${formatRange(points)} ${kind}${series ? ` for each of the ${points.length} entries of "${series.name}"` : ` for "${y.name}"`}.`,
+    reason: `"${x.name}" has ${formatRange(counts)} ${kind}${series ? ` for ${lines} of "${series.name}"` : ` for "${y.name}"`}.`,
     mappings: { x: x.name, y: y.name, ...(series && { color: series.name }) },
-  }];
+  };
+  return { figure, isTime, hasNames };
 }
 
 const MOST_COLORS = 8;
@@ -112,11 +141,15 @@ export function suggestShapes(facts: TableFacts, names: ColumnNames): ShapeFigur
   const rememberedGrid = findGrid(facts, names.all);
   const grid = rememberedGrid ?? findGrid(facts, names.inTable);
   const gridNames = rememberedGrid ? names.all : names.inTable;
+  const line = suggestLine(facts, names);
+  // Groups such as doses are mostly different animals. Then a comparison says more than a line.
+  const isLineLast = line?.hasNames && !line.isTime;
   const found = [
-    ...suggestLine(facts, names),
+    ...(line && !isLineLast ? [line.figure] : []),
     ...(grid
       ? [...suggestForGrid(facts, grid, gridNames), ...suggestForGroups(facts, groupsOfGrid(grid), names)]
       : [...suggestScatter(facts, names.all), ...suggestForGroups(facts, comparableGroups(facts), names), ...suggestSingleBars(facts, names.all)]),
+    ...(line && isLineLast ? [line.figure] : []),
   ];
   return found.filter(({ id }, i) => found.findIndex((other) => other.id === id) === i);
 }
