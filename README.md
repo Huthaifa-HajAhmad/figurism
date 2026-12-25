@@ -35,6 +35,20 @@ On some Windows computers, `pnpm build` prints "Attempted to load @next/swc-win3
 exit code 3221225477 or -1073741819 after the page list is already complete. Windows cannot load the fast compiler of
 Next.js there, and Next.js uses a slower one. The build itself is complete; run the command again to get a clean exit.
 
+## Put it online
+
+The app runs on Cloudflare Workers, without accounts. `apps/web/wrangler.jsonc` holds the settings.
+A build made on Windows does not start there, so GitHub builds it on Linux (`.github/workflows/cloudflare.yml`) and puts nothing online by itself.
+
+```bash
+gh run download --name cloudflare --dir apps/web/dist-cloudflare   # choose the newest "Cloudflare build"
+cd apps/web
+pnpm wrangler dev    # try it on this computer. It needs a file .dev.vars with AUTH_SECRET=...
+pnpm wrangler deploy
+```
+
+Before the first deploy, store a random `AUTH_SECRET` with `pnpm wrangler secret put AUTH_SECRET`. The app asks "who is signed in?" also without accounts, and that needs it.
+
 ## Where things are
 
 | Path | Content |

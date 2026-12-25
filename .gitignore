@@ -7,6 +7,12 @@ node_modules/
 out/
 build/
 
+# Cloudflare
+.open-next/
+dist-cloudflare/
+.wrangler/
+.dev.vars
+
 # Python
 __pycache__/
 *.py[cod]

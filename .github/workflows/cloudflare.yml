@@ -1,0 +1,31 @@
+# Builds the app for Cloudflare. The adapter (OpenNext) makes a version that does not start when it is built on Windows,
+# so this runs on Linux. It puts nothing online: download the result and use "wrangler deploy" (README.md, "Put it online").
+name: Cloudflare build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/cloudflare]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @figurism/web build:cloudflare
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cloudflare
+          path: apps/web/dist-cloudflare
+          retention-days: 7
+          if-no-files-found: error
