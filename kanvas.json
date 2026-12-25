@@ -39,7 +39,7 @@
     {
       "id": "FG-01",
       "title": "Say which studies a forest plot leaves out",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -69,7 +69,7 @@
     {
       "id": "FG-02",
       "title": "Make radar charts readable at one journal column",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -99,7 +99,7 @@
     {
       "id": "FG-03",
       "title": "Read bar chart errors from a column",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -129,7 +129,7 @@
     {
       "id": "FG-04",
       "title": "Move the family tree to the shared chart helpers",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -189,7 +189,7 @@
     {
       "id": "AAL-01",
       "title": "Make saved figures safe before accounts go online",
-      "state": "review",
+      "state": "done",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -209,7 +209,7 @@
     {
       "id": "AAL-02",
       "title": "Test accounts with real Google sign-in and a database",
-      "state": "proposed",
+      "state": "todo",
       "group": "AAL",
       "deps": ["AAL-01"],
       "at": "2026-12-24T08:53:40Z",
@@ -230,17 +230,48 @@
           "at": "2026-12-25T08:55:11Z",
           "by": "claude-code",
           "text": "The branch fix/audit-findings is merged into development, so 'pnpm db:migrate' is now the command there."
+        },
+        {
+          "at": "2026-12-25T10:59:32Z",
+          "by": "human",
+          "text": "Started in the board."
         }
       ]
     },
     {
       "id": "AAL-03",
       "title": "Complete the privacy and terms pages",
-      "state": "todo",
+      "state": "doing",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "Drafts are in docs/legal, with the missing details marked [GAP: ...]. No launch is planned soon, so this can wait.\n\nNeeds from you: the responsible person, a contact address, the country and the hosting provider."
+      "desc": "Drafts are in docs/legal, with the missing details marked [GAP: ...]. No launch is planned soon, so this can wait.\n\nNeeds from you: the responsible person, a contact address, the country and the hosting provider.",
+      "notes": [
+        {
+          "at": "2026-12-25T11:02:10Z",
+          "by": "claude-code",
+          "text": "Plan: describe exactly what the code stores and where, fill both pages, and mark the facts that only you can give."
+        },
+        {
+          "at": "2026-12-25T11:11:08Z",
+          "by": "claude-code",
+          "text": "Question: The privacy and terms pages are built and linked, but they stay drafts until you give these facts: who is responsible (a person or an institution), a postal address, a contact email and the country. The hosting company can follow with AAL-04. Please do not write private details on this board."
+        },
+        {
+          "at": "2026-12-25T12:55:45Z",
+          "by": "claude-code",
+          "text": "Received: responsible person, contact email and country. The pages now name the law of Palestine (Decree-Law No. 24 of 2026), its authority and the legal basis, taken from a law firm's summary. Still missing: postal address, hosting facts (follow with AAL-04), the text about liability, and a check by a person with legal knowledge."
+        },
+        {
+          "at": "2026-12-25T14:16:41Z",
+          "by": "claude-code",
+          "text": "Merged into development. The human decided: no postal address on the pages, and Cloudflare without accounts for the first version. Still open: how long Cloudflare keeps technical data (measure in the trial of AAL-04), the text about liability, and a check by a person with legal knowledge."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T11:02:10Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "AAL-04",
@@ -250,7 +281,24 @@
       "deps": ["AAL-02", "AAL-03"],
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
-      "desc": "No launch is planned soon, so this can wait.\n\nNeeds from you: the choice of the hosting provider."
+      "desc": "No launch is planned soon, so this can wait.\n\nNeeds from you: the choice of the hosting provider.",
+      "notes": [
+        {
+          "at": "2026-12-25T12:55:45Z",
+          "by": "claude-code",
+          "text": "Checked on 2026-12-25: Cloudflare Workers (free plan) can host the app without charge: 100,000 requests a day, 10 ms of computing time for each request, 64 MiB of program size. Next.js 15 needs the OpenNext adapter, built on Linux. Suggestion: go online first without accounts. Then no database is needed, and no saved health data is on a server, which the law of Palestine treats strictly. Measure the computing time in a trial before the decision is final."
+        },
+        {
+          "at": "2026-12-25T14:16:41Z",
+          "by": "claude-code",
+          "text": "The human chose Cloudflare (free plan) and a first version without accounts. Next: a private trial that measures the computing time for each page. It needs the human's Cloudflare account."
+        },
+        {
+          "at": "2026-12-25T18:00:16Z",
+          "by": "claude-code",
+          "text": "Trial is online on Cloudflare (branch feature/cloudflare, not merged). GitHub builds it on Linux, because a build from Windows does not start. All pages answer, and an example table was turned into a saved figure in a real browser, with no data sent. Computing time, usual value: 1 ms for finished pages, 3 to 10 ms for the login page, the legal pages and small requests, 13 ms for opening a figure (the limit is 10). No request was refused in 456. Before the launch: make the pages of a figure and of a paper finished pages too."
+        }
+      ]
     },
     {
       "id": "AAL-05",
@@ -684,7 +732,7 @@
     {
       "id": "FG-12",
       "title": "Say when a lollipop figure guesses the protein length",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -704,7 +752,7 @@
     {
       "id": "FG-13",
       "title": "Use neutral names in the radar example",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -724,7 +772,7 @@
     {
       "id": "FG-14",
       "title": "Show the single values on bar, box and violin charts",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -744,7 +792,7 @@
     {
       "id": "FG-15",
       "title": "Set axis limits, log scale, group order and group colours",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -764,7 +812,7 @@
     {
       "id": "FG-16",
       "title": "Fit all text sizes to the journal",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -914,7 +962,7 @@
     {
       "id": "SAE-01",
       "title": "Do not lose unsaved work",
-      "state": "review",
+      "state": "done",
       "group": "SAE",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -934,7 +982,7 @@
     {
       "id": "SAE-02",
       "title": "Save composed figures",
-      "state": "review",
+      "state": "done",
       "group": "SAE",
       "deps": ["NW-02"],
       "at": "2026-12-24T12:51:26Z",
@@ -990,7 +1038,7 @@
     {
       "id": "AAL-06",
       "title": "Check saved figures on the server as well",
-      "state": "review",
+      "state": "done",
       "group": "AAL",
       "at": "2026-12-24T12:51:26Z",
       "by": "claude-code",
@@ -1010,7 +1058,7 @@
     {
       "id": "FG-18",
       "title": "Dashboard previews use only the first 30 rows",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T13:38:21Z",
       "by": "claude-code",
@@ -1055,7 +1103,7 @@
     {
       "id": "FG-20",
       "title": "Draw an oncoprint",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T18:10:19Z",
       "by": "claude-code",
@@ -1075,7 +1123,7 @@
     {
       "id": "FG-21",
       "title": "Draw an UpSet plot",
-      "state": "review",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T18:10:19Z",
       "by": "claude-code",
@@ -1095,11 +1143,22 @@
     {
       "id": "FG-22",
       "title": "Make a Table 1 of the study group",
-      "state": "todo",
+      "state": "done",
       "group": "FG",
       "at": "2026-12-24T18:10:19Z",
       "by": "claude-code",
-      "desc": "The table that opens most clinical papers: age, sex and other features of the participants, for each group.\nFinished means: counts with percent for categories, mean with SD or median with range for numbers (the user chooses), missing values counted and shown, and export to Word or as text.\nTo decide first: this is a table and not a figure, so it needs its own page and export. Small groups can also make a person recognisable, so it needs a warning for very small counts."
+      "desc": "The table that opens most clinical papers: age, sex and other features of the participants, for each group.\nFinished means: counts with percent for categories, mean with SD or median with range for numbers (the user chooses), missing values counted and shown, and export to Word or as text.\nTo decide first: this is a table and not a figure, so it needs its own page and export. Small groups can also make a person recognisable, so it needs a warning for very small counts.",
+      "notes": [
+        {
+          "at": "2026-12-25T11:16:41Z",
+          "by": "claude-code",
+          "text": "The page 'Table 1' describes the participants for each group. It suggests groups, rows and mean or median with a reason, counts missing values, warns about counts below 5 and repeated participants, and exports to Word and text. Reviewed, findings fixed. All 2,637 tests pass."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T10:51:03Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SS-01",
@@ -1150,7 +1209,7 @@
     {
       "id": "SS-03",
       "title": "Suggest settings in the list of fixes",
-      "state": "review",
+      "state": "done",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T18:22:35Z",
@@ -1171,7 +1230,7 @@
     {
       "id": "SS-04",
       "title": "Suggest what is still missing in a paper",
-      "state": "review",
+      "state": "done",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T18:22:35Z",
@@ -1192,7 +1251,7 @@
     {
       "id": "SS-05",
       "title": "Remember how the user names columns",
-      "state": "review",
+      "state": "done",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T18:22:35Z",
@@ -1213,38 +1272,58 @@
     {
       "id": "MN-02",
       "title": "Make a slow test reliable",
-      "state": "todo",
+      "state": "done",
       "group": "MN",
       "at": "2026-12-24T18:42:28Z",
       "by": "claude-code",
-      "desc": "The test \"lists the rows that the figure leaves out\" (table-link.test.tsx) failed once when the computer was busy, and passed in every later run. A test that fails by chance hides real problems.\nFinished means: the test waits for the result and not for a fixed time, and passes also on a busy computer."
+      "desc": "The test \"lists the rows that the figure leaves out\" (table-link.test.tsx) failed once when the computer was busy, and passed in every later run. A test that fails by chance hides real problems.\nFinished means: the test waits for the result and not for a fixed time, and passes also on a busy computer.",
+      "notes": [
+        {
+          "at": "2026-12-25T14:06:19Z",
+          "by": "claude-code",
+          "text": "Plan: find where the time goes, make the test fail on purpose on a busy computer, then replace the fixed wait and check it under the same load."
+        },
+        {
+          "at": "2026-12-25T14:30:02Z",
+          "by": "claude-code",
+          "text": "The test no longer fails by chance on a busy computer. A second test (the suggestions in the editor) had the same weakness and is repaired too.\n- Cause: the first test had 5 seconds for everything, but on a busy computer most of that time went into loading the chart's code and into a slow search for a button.\n- Now the chart is loaded before the clock starts, and the search is faster. The longest wait for all tests is 20 seconds instead of 5. Tests still go on as soon as the page is ready; only a test that is really broken takes longer to report it.\n- Checked: with only a third of one processor core, both tests pass. Before, both failed with a whole core. All tests, types, lint and the build pass.\n- Nothing changes in the app itself. The changes are not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T14:06:19Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SS-06",
       "title": "Suggest a line chart for ordered names such as Week 0, Week 4",
-      "state": "todo",
+      "state": "done",
       "group": "SS",
       "deps": ["SS-02"],
       "at": "2026-12-24T19:18:20Z",
       "by": "claude-code",
-      "desc": "The line chart can already draw names on the x axis, but the app never suggests it for them: only dates and numbers are accepted for x.\n\nAccept names only when the values have a real order, such as weeks, doses or stages. SS-02 brings the function that finds such an order. Names without an order, such as treatments, must stay out, because a line between them would claim an order that does not exist.\n\nDone when: \"Week 0, Week 4, Week 8\" is suggested as x with a reason, a treatment column is not, and tests cover both."
-    },
-    {
-      "id": "SS-07",
-      "title": "Recognize column names in other languages",
-      "state": "proposed",
-      "group": "SS",
-      "deps": ["SS-02"],
-      "at": "2026-12-24T19:18:20Z",
-      "by": "claude-code",
-      "desc": "The app knows only English column names. In a table with \"Teilnehmer\", \"Zeitpunkt\" and \"Wert\", it does not recognize the patients by the name of their column.\n\nTo decide: is this needed, and for which languages? I suggest German first, if the first users have German tables. SS-05 (remember how the user names columns) solves a part of it for every language, but only after the user corrects a column once.",
+      "desc": "The line chart can already draw names on the x axis, but the app never suggests it for them: only dates and numbers are accepted for x.\n\nAccept names only when the values have a real order, such as weeks, doses or stages. SS-02 brings the function that finds such an order. Names without an order, such as treatments, must stay out, because a line between them would claim an order that does not exist.\n\nDone when: \"Week 0, Week 4, Week 8\" is suggested as x with a reason, a treatment column is not, and tests cover both.",
       "notes": [
         {
-          "at": "2026-12-24T19:19:56Z",
+          "at": "2026-12-25T10:54:53Z",
           "by": "human",
-          "text": "Changes requested: For now, we don't have plans for non-English"
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-25T11:11:14Z",
+          "by": "claude-code",
+          "text": "Plan: accept names on the x axis only when they have a real order, and sort them in the chart."
+        },
+        {
+          "at": "2026-12-25T11:11:14Z",
+          "by": "claude-code",
+          "text": "A table with \"Week 0, Week 4, Week 8\" now gets a line chart as its first suggestion, with the reason. Names without an order, such as treatments, never get a line.\n- Doses, stages and age groups: the line chart is suggested last, because these groups are mostly different people or animals. A box plot or bar chart comes first.\n- Also new: a line chart puts such names in their order, even when the table does not. A saved line chart with weeks in the wrong order will look different.\n- To check: paste a table with the columns week, arm and score, with Week 8 before Week 0.\n\nIt is on the branch feature/ordered-names-line and not in development yet."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-25T11:11:14Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "DAP-06",
@@ -1325,6 +1404,47 @@
         "at": "2026-12-25T10:47:46Z",
         "by": "human"
       }
+    },
+    {
+      "id": "SS-07",
+      "title": "Do not take a number of doses per day for a time",
+      "state": "done",
+      "group": "SS",
+      "at": "2026-12-25T13:29:26Z",
+      "by": "claude-code",
+      "desc": "A column with numbers named \"dose_mg/day\" or \"visits/year\" gets a line chart as the first suggestion, as if it held points in time. Columns with names such as \"5 mg/day\" are already read right (SS-06). Use the same rule for columns with numbers: findPoints in lib/templates/shape-figures.ts asks only isTimeName.",
+      "notes": [
+        {
+          "at": "2026-12-25T17:44:16Z",
+          "by": "claude-code",
+          "text": "Plan: write failing tests for number columns such as \"dose_mg/day\" and \"visits/year\", then use one shared rule for what is a rate and what is a time."
+        },
+        {
+          "at": "2026-12-25T18:04:48Z",
+          "by": "claude-code",
+          "text": "Columns with numbers such as \"dose_mg/day\", \"visits/year\" and \"eGFR (mL/min)\" are no longer taken for points in time. A simple table gets a scatter plot first. With groups that share the same doses, a line is still possible, but it says \"steps\".\n- \"Time/h\", \"Duration/days\" and \"Follow-up/months\" still count as time, because journals write a name and its unit this way.\n- In Table 1, a rate with only a few different whole numbers is now counted, like other small counts.\n- An agy agent reviewed the first version and found names that were read wrongly. These are fixed and have tests. All tests and the build pass. The corrected version was not reviewed a second time.\n- Rare ways to write a rate, such as \"mL min-1\" and \"mg/24 hours\", are still read as time. They are a separate proposal."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T17:44:16Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "SS-08",
+      "title": "Read rarer ways to write a rate",
+      "state": "proposed",
+      "group": "SS",
+      "at": "2026-12-25T18:04:48Z",
+      "by": "claude-code",
+      "desc": "Some column names for rates are still taken for points in time: \"clearance (mL min-1)\", \"urine_protein (mg/24 hours)\", \"incidence_per_1000_person_years\" and \"beats/mins\". The other way round, visits written as \"Visit 3 / Day +14\" are not read as time. Finished means: these examples are read right, and \"Day -1\" and \"Visit 1 / 6 months\" still count as time. Small gain, because these names are less common.",
+      "notes": [
+        {
+          "at": "2026-12-25T19:00:14Z",
+          "by": "claude-code",
+          "text": "Built and in development, after the human said \"go\" in the conversation. The task still stands as proposed, because only the human can approve it on the board.\n- All examples of the description are read right now, and \"Day -1\" and \"Visit 1 / 6 months\" still count as time.\n- Also repaired: a plain \"Day -7, Day 0, Day +14\" was not put in order, because of the plus sign.\n- All tests and the build pass. No second agent reviewed this change."
+        }
+      ]
     }
   ]
 }
