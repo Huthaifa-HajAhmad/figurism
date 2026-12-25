@@ -1,4 +1,5 @@
 import { paperCopies } from '@/lib/papers/storage';
+import { stopSaving } from '@/lib/storage/current-user';
 import type { LocalCopy } from '@/lib/storage/local-copies';
 import { listDrafts, removeDraft } from './drafts';
 import { figureCopies } from './local-copies';
@@ -22,3 +23,15 @@ export function removeAccountCopies(owner: string): void {
 /** An open page hears these events. The last change may not be written yet, and it must not be written after signing out. */
 export const KEEP_WORK_NOW = 'figurism:keep-work-now';
 export const FORGET_WORK = 'figurism:forget-work';
+
+/** From now on, this page writes no work any more. */
+export function stopWork(): void {
+  stopSaving();
+  window.dispatchEvent(new Event(FORGET_WORK));
+}
+
+/** The user signed out: the page stops, and the browser forgets the work of the account. */
+export function forgetAccount(owner: string): void {
+  stopWork();
+  removeAccountCopies(owner);
+}

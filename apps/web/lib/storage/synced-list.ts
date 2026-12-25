@@ -1,4 +1,4 @@
-import { getPageAccount, getUserId, isShownTo } from './current-user';
+import { getPageAccount, getUserId, isSavingStopped, isShownTo } from './current-user';
 import type { LocalCopies, LocalCopy, Saved } from './local-copies';
 import { createServerList, type ServerItems, type ServerRoute } from './server-list';
 
@@ -61,12 +61,12 @@ function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Ser
 
   return {
     /** Lists the items of the server and of this browser. When both have an item, the newer copy wins. */
-    async list(): Promise<Required<ServerItems<Item>>> {
+    async list(): Promise<ServerItems<Item>> {
       const { items, isComplete, userId = await getUserId() } = await server.read();
       const known = new Set(items.map(({ id }) => id));
       // The account had this version and does not have it any more: the item was deleted on another computer.
       if (userId && isComplete) copies.remove(({ id, owner, isUploaded }) => owner === userId && Boolean(isUploaded) && !known.has(id));
-      return { items: newestCopies([...items, ...copies.read().filter((copy) => isShownTo(copy, userId))]), isComplete, userId: userId ?? null };
+      return { items: newestCopies([...items, ...copies.read().filter((copy) => isShownTo(copy, userId))]), isComplete, userId };
     },
 
     /** Opens the newer copy, like the list: this browser can hold work that the server could not store. */
@@ -78,6 +78,8 @@ function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Ser
     },
   };
 }
+
+const FORGOTTEN = 'This was removed from this browser before it was saved.';
 
 function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: ListOptions<Item>, server: Server<Item>) {
   const inOrder = createQueues();
@@ -99,13 +101,13 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
   /** Sends an item that is already in this browser. */
   async function upload(item: Item, ownerBefore: string | undefined, isSavedHere: boolean): Promise<{ item: Item; place: SavePlace }> {
     // Signing out removes the copies of the account. A save that is still running must not write one again.
-    const isForgotten = () => isSavedHere && !copies.find(item.id);
+    const isForgotten = () => isSavingStopped() || (isSavedHere && !copies.find(item.id));
     // The data of a guest must not leave the browser, and neither must personal data that the user has not decided about.
     const userId = await getUserId();
-    if (isForgotten()) throw new Error('This was removed from this browser before it was saved.');
+    if (isForgotten()) throw new Error(FORGOTTEN);
     // Another person can be signed in by now, in another tab. The work must not go to that account.
     const isOfOther = Boolean(ownerBefore && ownerBefore !== userId);
-    const answer = !userId || isOfOther ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item);
+    const answer = !userId || isOfOther ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item, ownerBefore ?? userId);
     const isUploaded = typeof answer === 'object';
     if (isForgotten()) return isUploaded ? { item: answer, place: 'account' } : { item, place: answer };
     // When the session has ended, the item still belongs to its account and not to the next guest.
@@ -114,7 +116,8 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
 
   return {
     /** Saves in this browser at once, so that a slow server cannot lose the work, and then on the server. Throws when neither worked. */
-    save(item: Item): Promise<{ item: Item; place: SavePlace }> {
+    async save(item: Item): Promise<{ item: Item; place: SavePlace }> {
+      if (isSavingStopped()) throw new Error(FORGOTTEN);
       const before = copies.find(item.id);
       const updated = {
         ...item, createdAt: before?.createdAt ?? item.createdAt,

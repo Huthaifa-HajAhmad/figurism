@@ -24,9 +24,11 @@ Run `pnpm check` in the main folder, not in `apps/web`.
 - `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The newer copy wins.
   `local-copies.ts` marks each copy in the browser with its account and whether the account has it. Copies of an account are removed when the user signs out.
 - `lib/storage/current-user.ts`: the first account that a page knew owns all new work on that page. When another person signs in
-  in another tab, `components/auth/AccountWatch.tsx` loads the page again. Work is never sent to an account that does not own it.
+  in another tab, `components/auth/AccountWatch.tsx` stores the last change for its owner and loads the page again. Work is never sent to an account
+  that does not own it: each save names its account (`account-header.ts`), and the server refuses it when another person is signed in.
 - `lib/figures/account-work.ts`: what an account would lose in this browser. Signing out sends two events: every open page that saves by itself
-  must write a waiting change on `KEEP_WORK_NOW`, and must write nothing any more after `FORGET_WORK`.
+  must write a waiting change on `KEEP_WORK_NOW`, and must write nothing any more after `FORGET_WORK`. New code that stores work must also
+  ask `isSavingStopped`. The other open tabs hear about signing out through `components/auth/sign-out-channel.ts`.
 - `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,
   and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.

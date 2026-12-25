@@ -75,3 +75,13 @@ it('refuses a request that is far larger than a paper', async () => {
   signInAs('bob');
   expect((await POST(request('POST', { text: 'x'.repeat(MAX_PAPER_BYTES) }))).status).toBe(413);
 });
+
+it('does not store a paper for the person who is signed in now when the page named another account', async () => {
+  signInAs('bob');
+  const send = (account: string) => POST(new NextRequest('http://localhost/api/papers', {
+    method: 'POST', headers: { 'x-figurism-account': account }, body: JSON.stringify(createPaper('New paper', 'gim')),
+  }));
+  expect((await send('alice')).status).toBe(409);
+  expect(paper.upsert).not.toHaveBeenCalled();
+  expect((await send('bob')).status).toBe(200);
+});

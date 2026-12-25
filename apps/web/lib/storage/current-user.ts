@@ -9,10 +9,20 @@ let pageAccount: string | undefined;
 
 export const getPageAccount = () => pageAccount;
 
+/** A signed-out user leaves nothing behind: until the page loads again, it stores and sends no work any more. */
+let isStopped = false;
+export const stopSaving = () => { isStopped = true; };
+export const isSavingStopped = () => isStopped;
+
+/** The page hears this event when the server names another account than the one that the page belongs to. */
+export const ACCOUNT_CHANGED = 'figurism:account-changed';
+
 /** Undefined means that nothing is known, like on a new page. */
 export function rememberUserId(userId: string | null | undefined): void {
   lastKnown = userId;
+  if (userId === undefined) isStopped = false;
   pageAccount = userId === undefined ? undefined : pageAccount ?? userId ?? undefined;
+  if (userId && userId !== pageAccount) window.dispatchEvent(new Event(ACCOUNT_CHANGED));
 }
 
 /**

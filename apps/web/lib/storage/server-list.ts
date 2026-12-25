@@ -1,3 +1,4 @@
+import { ACCOUNT_HEADER } from './account-header';
 import { rememberUserId } from './current-user';
 import type { Saved } from './local-copies';
 
@@ -47,9 +48,10 @@ export function createServerList<Item extends Saved>({ address, one, many }: Ser
     },
 
     /** Returns the item as the server stored it, or the reason why it is only in this browser. */
-    async send(item: Item): Promise<Item | 'browser' | 'too-large'> {
+    async send(item: Item, account: string): Promise<Item | 'browser' | 'too-large'> {
+      const headers = { 'Content-Type': 'application/json', [ACCOUNT_HEADER]: account };
       try {
-        const res = await fetch(address, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) });
+        const res = await fetch(address, { method: 'POST', headers, body: JSON.stringify(item) });
         if (!res.ok) return res.status === 413 ? 'too-large' : 'browser';
         const answer = await res.json();
         return answer.persisted ? answer[one] : 'browser';

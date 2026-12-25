@@ -20,6 +20,8 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  // Every test is a new page.
+  rememberUserId(undefined);
   nextAuth.useSession.mockReturnValue({ data: { user: { id: 'ann', name: 'Ann' } } });
   nextAuth.signOut.mockResolvedValue({ url: '/login' });
   render(<UserMenu />);
