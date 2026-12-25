@@ -74,7 +74,7 @@ describe('unsaved work', () => {
   it('is written shortly after a change, not only when the page closes', async () => {
     await openSaved();
     rename('Second title');
-    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Second title'), { timeout: 3000 });
+    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Second title'));
   });
 
   it('is shown in place of the saved figure, and can be discarded', async () => {
@@ -95,7 +95,7 @@ describe('unsaved work', () => {
     expect(asksBeforeClosing()).toBe(false);
     rename('Second title');
     expect(asksBeforeClosing()).toBe(true);
-    await waitFor(() => expect(readDraft('fig_1')).not.toBeNull(), { timeout: 3000 });
+    await waitFor(() => expect(readDraft('fig_1')).not.toBeNull());
     fireEvent.click(button('Undo'));
     expect(readDraft('fig_1')).toBeNull();
     expect(asksBeforeClosing()).toBe(false);
@@ -125,7 +125,7 @@ describe('unsaved work', () => {
     });
     await openSaved();
     useDataStore.getState().applyPiiStripping();
-    await waitFor(() => expect(readDraft('fig_1')).not.toBeNull(), { timeout: 3000 });
+    await waitFor(() => expect(readDraft('fig_1')).not.toBeNull());
     expect(JSON.stringify(readDraft('fig_1'))).not.toContain('John Smith');
   });
 
@@ -143,7 +143,7 @@ describe('unsaved work', () => {
     await openSaved();
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
     rename('Second title');
-    expect(await screen.findByText(/no space to keep them/, undefined, { timeout: 3000 })).toBeTruthy();
+    expect(await screen.findByText(/no space to keep them/)).toBeTruthy();
     full.mockRestore();
   });
 });
@@ -178,7 +178,7 @@ describe('a draft while the user saves', () => {
     rename('Version 1');
     fireEvent.click(button('Save Figure'));
     rename('Version 2');
-    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Version 2'), { timeout: 3000 });
+    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Version 2'));
     fail();
     await waitFor(() => expect(window.alert).toHaveBeenCalled());
     page.unmount();
@@ -223,7 +223,7 @@ describe('the address and the time of a draft', () => {
   it('go back to a new figure when the user takes back every change', async () => {
     render(<EditorClient />);
     rename('Second title');
-    await waitFor(() => expect(window.location.pathname).not.toBe('/editor'), { timeout: 3000 });
+    await waitFor(() => expect(window.location.pathname).not.toBe('/editor'));
     fireEvent.click(button('Undo'));
     expect(window.location.pathname).toBe('/editor');
   });
@@ -241,7 +241,7 @@ describe('the address and the time of a draft', () => {
     const page = render(<EditorClient figureId="fig_1" />);
     await findTitle('Draft title');
     rename('Newer title');
-    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Newer title'), { timeout: 3000 });
+    await waitFor(() => expect(readDraft('fig_1')?.title).toBe('Newer title'));
     fireEvent.click(button('Undo'));
     page.unmount();
     expect(readDraft('fig_1')?.title).toBe('Draft title');

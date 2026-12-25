@@ -21,7 +21,7 @@ const saved: SavedFigure = {
 };
 
 const chartTexts = () => [...document.querySelectorAll('svg[data-figure] text')].map((node) => node.textContent);
-const chartIsDrawn = () => waitFor(() => expect(chartTexts().length).toBeGreaterThan(0), { timeout: 5000 });
+const chartIsDrawn = () => waitFor(() => expect(chartTexts().length).toBeGreaterThan(0));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,7 +55,7 @@ describe('EditorClient', () => {
   it('opens a saved figure with its mappings and fills the missing ones', async () => {
     storage.getFigureById.mockResolvedValue(saved);
     render(<EditorClient figureId="fig_1" />);
-    await waitFor(() => expect(chartTexts()).toContain('-log10(padj)'), { timeout: 5000 });
+    await waitFor(() => expect(chartTexts()).toContain('-log10(padj)'));
     expect(chartTexts()).toContain('TP53');
     expect(useDataStore.getState().parsedData!.columns.map((column) => column.inferredType)).toContain('numerical');
   });
@@ -80,7 +80,7 @@ describe('EditorClient', () => {
       editorState: { ...saved.editorState, columnMappings: {} },
     });
     render(<EditorClient figureId="fig_1" />);
-    await waitFor(() => expect(chartTexts()).toContain('Bea'), { timeout: 5000 });
+    await waitFor(() => expect(chartTexts()).toContain('Bea'));
     expect(document.querySelector('[aria-label="female: Bea"]')!.getAttribute('transform')).toBe('translate(700, 100)');
   });
 

@@ -6,6 +6,9 @@ import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import { findProblems } from '@/test/accessibility';
 import EditorClient from '../EditorClient';
+// Loads the code of the chart before the first test. Otherwise the first test loads it while it waits for the chart,
+// and on a busy computer the loading alone can use up the whole wait.
+import '@/components/charts/renderers/ScatterPlot';
 
 vi.mock('@/lib/figures/storage', () => ({
   createFigureId: () => 'new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], isComplete: true }), saveFigure: vi.fn(),
@@ -16,7 +19,8 @@ beforeEach(async () => {
   useTemplateStore.setState({ selectedTemplateId: 'scatter-plot', columnMappings: { x: 'age_years', y: 'tumor_size' }, figureTitle: 'T' });
   render(<EditorClient />);
   fireEvent.keyDown(document.body, { key: 'x' });
-  await screen.findByRole('heading', { name: '2 things to fix' }, { timeout: 5000 });
+  // A search by text, because a search by role is slow on this large page and would hold up the chart it waits for.
+  await screen.findByText('2 things to fix', { selector: 'h2' });
 });
 afterEach(cleanup);
 

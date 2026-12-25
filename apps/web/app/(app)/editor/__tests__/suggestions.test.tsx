@@ -6,6 +6,9 @@ import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import { findProblems } from '@/test/accessibility';
 import EditorClient from '../EditorClient';
+// Loads the code of the chart before the first test. Otherwise the first test loads it while it waits for the chart,
+// and on a busy computer the loading alone can use up the whole wait.
+import '@/components/charts/renderers/BoxPlot';
 
 vi.mock('@/lib/figures/storage', () => ({
   createFigureId: () => 'new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], isComplete: true }), saveFigure: vi.fn(),
@@ -18,7 +21,8 @@ beforeEach(async () => {
   useTemplateStore.setState({ selectedTemplateId: 'box-plot', columnMappings: { x: 'arm', y: 'tumor_volume_mm3' }, figureTitle: 'T' });
   render(<EditorClient />);
   fireEvent.keyDown(document.body, { key: 'x' });
-  await screen.findByRole('region', { name: 'Suggestions' }, { timeout: 5000 });
+  // A search by text, because a search by role is slow on this large page and would hold up the chart it waits for.
+  await screen.findByText('Suggestions', { selector: 'h3' });
 });
 afterEach(cleanup);
 
