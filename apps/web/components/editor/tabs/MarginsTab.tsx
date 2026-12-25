@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { hasLeftMargin, isPedigree, isRadar } from '../chart-kind';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
-import { autoFitMargins } from '../margin-presets';
+import { autoFitMargins, usualBottomMargin } from '../margin-presets';
 import type { StyleControlsProps } from './types';
 
 export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsProps) {
@@ -31,7 +31,7 @@ export function MarginsTab({ chartType, styles, updateStyles }: StyleControlsPro
           label="Bottom Margin (Tick spacing)"
           min={20}
           max={140}
-          value={styles.marginBottom || 55}
+          value={styles.marginBottom || usualBottomMargin(chartType)}
           onChange={(marginBottom) => updateStyles({ marginBottom })}
         />
         {hasLeftMargin(chartType) && (

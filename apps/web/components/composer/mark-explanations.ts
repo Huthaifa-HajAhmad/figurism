@@ -72,7 +72,7 @@ const MARK_KINDS: MarkKind[] = [
   {
     selector: ".overlap-bar", name: "the bars and dots", words: /exactly|combination|intersection|overlap of/i,
     explain: ({ columnMappings: { item } }) =>
-      `Each bar above the dots counts the entries of "${item}" that are in exactly the lists with dark dots; the bars on the right show the size of each list.`,
+      `Each bar above the dots counts the entries${item ? ` of "${item}"` : ""} that are in exactly the lists with dark dots; the bars on the right show the size of each list.`,
   },
   { selector: ".chance-line", name: "the diagonal line", words: /chance|diagonal|random/i, explain: () => "The dashed diagonal shows a test that is no better than chance." },
   { selector: ".threshold", name: "the limit lines", words: /dashed|threshold|cut-?off|limit|\blines?:/i, explain: explainLimits },

@@ -41,6 +41,19 @@ describe('reading the overlaps of lists', () => {
       expect(summary([row('a', 'A', yes), row('a', 'B', no), row('b', 'B', yes)], columns)).toEqual(['A 1', 'B 1']);
     });
 
+    it('reads "-" as a no only beside "+", because it can also mean that nothing is known', () => {
+      expect(summary([row('a', 'A', '+'), row('a', 'B', '-'), row('b', 'A', '+'), row('b', 'B', '+')], columns)).toEqual(['A 1', 'A+B 1']);
+      expect(summary([row('a', 'A', 1), row('a', 'B', '-'), row('b', 'A', 1), row('b', 'B', 1)], columns)).toEqual(['A+B 1']);
+    });
+
+    it('does not say that a row is counted once when its entry is left out', () => {
+      const clear = [row('b', 'A', 1), row('b', 'B', 1)];
+      const leftOut = '1 entry of "gene" is left out, because "member" does not clearly say yes or no';
+      expect(read([row('a', 'A', 'maybe'), row('a', 'A', '???'), ...clear], columns).notes).toEqual([leftOut]);
+      expect(read([row('a', 'A', 1), row('a', 'A', 1), row('a', 'B', ''), ...clear], columns).notes).toEqual([leftOut]);
+      expect(read([...clear, ...clear], columns).notes).toEqual(['2 repeated rows are counted once']);
+    });
+
     it('does not guess the combination of an item with an empty or unclear cell', () => {
       const data = [row('a', 'A', 1), row('a', 'B', ''), row('b', 'A', 1), row('b', 'B', 1), row('c', 'A', 1), row('c', 'A', 0)];
       expect(summary(data, columns)).toEqual(['A+B 1']);

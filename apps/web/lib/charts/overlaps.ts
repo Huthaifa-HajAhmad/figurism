@@ -36,31 +36,37 @@ export const USUAL_OVERLAPS = 20;
 const YES = /^(1(\.0+)?|yes|y|true|t|x|\+|present|member)$/i;
 const NO = /^(0(\.0+)?|no|n|false|f|absent)$/i;
 
-/** Null when the cell is empty or says something else. */
-export function readMember(cell: unknown): boolean | null {
-  const text = typeof cell === 'boolean' ? String(cell) : readLabel(cell) ?? '';
-  return YES.test(text) ? true : NO.test(text) ? false : null;
+/** Reads the cells of a column as yes or no, and as null when a cell is empty or says something else. "-" is a no only in a column that also has "+". */
+export function createMemberReader(data: Row[], column: string): (row: Row) => boolean | null {
+  const hasPlus = data.some((row) => readLabel(row[column]) === '+');
+  return ({ [column]: cell }) => {
+    const text = typeof cell === 'boolean' ? String(cell) : readLabel(cell) ?? String(cell ?? '').trim();
+    return YES.test(text) ? true : NO.test(text) || (hasPlus && text === '-') ? false : null;
+  };
 }
 
 /** For each entry the lists that the table names, with yes, no or null for "not clear". */
 function collectEntries(data: Row[], { item, set, member }: OverlapColumns) {
   const entries = new Map<string, Map<string, boolean | null>>();
-  let [unnamed, repeated] = [0, 0];
+  /** The number of rows for each entry that say the same as an earlier one. */
+  const repeats = new Map<string, number>();
+  const isInList = member ? createMemberReader(data, member) : () => true;
+  let unnamed = 0;
   for (const row of data) {
     const [name, list] = [readLabel(row[item]), readLabel(row[set])];
     if (name === null || list === null) {
       unnamed += 1;
       continue;
     }
-    const isMember = member ? readMember(row[member]) : true;
+    const isMember = isInList(row);
     const lists = entries.get(name) ?? new Map<string, boolean | null>();
     entries.set(name, lists);
     const known = lists.get(list);
-    if (known === isMember) repeated += 1;
+    if (known === isMember) repeats.set(name, (repeats.get(name) ?? 0) + 1);
     // Two rows that say yes and no are not clear either.
     lists.set(list, known === undefined || known === isMember ? isMember : null);
   }
-  return { entries, unnamed, repeated };
+  return { entries, unnamed, repeats };
 }
 
 const countNames = (names: Iterable<string>) => {
@@ -73,10 +79,12 @@ const entriesOf = (count: number, item: string) => `${count} ${count === 1 ? 'en
 
 /** Counts the overlaps of lists in a table with one row for each entry of a list. */
 export function readOverlaps(data: Row[], columns: OverlapColumns): Overlaps {
-  const { entries, unnamed, repeated } = collectEntries(data, columns);
+  const { entries, unnamed, repeats } = collectEntries(data, columns);
   const all = [...entries.values()];
   // One unclear cell can change the combination of an entry, so the entry is left out and not guessed.
-  const clear = all.filter((lists) => ![...lists.values()].includes(null));
+  const isClear = (lists: Map<string, boolean | null>) => ![...lists.values()].includes(null);
+  const clear = all.filter(isClear);
+  const repeated = [...repeats].reduce((sum, [name, count]) => sum + (isClear(entries.get(name)!) ? count : 0), 0);
   const memberships = clear.map((lists) => [...lists].filter(([, isMember]) => isMember).map(([name]) => name)).filter((names) => names.length > 0);
 
   const sizes = countNames(memberships.flat());

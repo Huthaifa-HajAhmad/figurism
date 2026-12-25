@@ -12,7 +12,7 @@
       {
         "name": "item",
         "label": "Entry (such as a gene)",
-        "acceptedTypes": ["string", "text", "categorical"]
+        "acceptedTypes": ["string", "text", "categorical", "integer"]
       },
       {
         "name": "set",
@@ -30,8 +30,8 @@
   },
   "detectionRules": {
     "columnNameHints": {
-      "item": ["gene", "gene_symbol", "hugo_symbol", "symbol", "gene_id", "protein", "variant", "peak", "feature", "element", "entry"],
-      "set": ["list", "gene_list", "list_name", "gene_set", "set_name", "comparison", "contrast", "dataset", "source", "database", "signature", "caller", "sample", "group"],
+      "item": ["gene", "gene_symbol", "hugo_symbol", "symbol", "gene_id", "protein", "variant", "rsid", "peak", "feature", "element", "entry"],
+      "set": ["list", "gene_list", "list_name", "gene_set", "set_name", "comparison", "contrast", "dataset", "source", "database", "signature", "caller", "tool", "pipeline", "sample", "group"],
       "member": ["is_member", "membership", "present", "in_list", "detected", "value"]
     },
     "confidenceBoost": 1.5

@@ -293,6 +293,41 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
     accepted: ['heatmap', 'bar-chart'], never: FAMILY_AND_GENOME,
   },
   {
+    name: 'changes of expression in three comparisons, with missing rows',
+    rows: ['A vs B', 'A vs C', 'B vs C'].flatMap((comparison, c) => range(20).filter((i) => (i + c * 3) % 4 !== 0).map((i) => ({ gene: `GENE${i}`, comparison, log2fc: around(0, 6, c * 20 + i) }))),
+    accepted: ['heatmap', 'bar-chart', 'box-plot'], never: ['upset-plot'],
+  },
+  {
+    name: 'exact changes of proteins in two cohorts',
+    rows: ['Cohort A', 'Cohort B'].flatMap((group, c) => range(12).map((i) => ({ group, gene: `GENE${i + c * 4}`, protein_change: `p.R${i * 7 + c * 90}H` }))),
+    accepted: [], never: ['upset-plot'],
+  },
+  {
+    name: 'gene lists with a description of each gene',
+    rows: ['Day 1', 'Day 7'].flatMap((comparison, c) => range(12).map((i) => ({ gene: `GENE${i + c * 4}`, comparison, description: `Protein number ${i + c * 4}` }))),
+    accepted: ['upset-plot'],
+  },
+  {
+    name: 'variants that nearly every caller found',
+    rows: ['GATK', 'Mutect2', 'Strelka'].flatMap((caller, c) => range(100).filter((i) => i < 85 || i % 3 === c).map((i) => ({ variant: `chr1:${1000 + i * 37}A>G`, caller }))),
+    accepted: ['upset-plot'],
+  },
+  {
+    name: 'variants with 0 and 1 for each tool, and one empty answer',
+    rows: range(30).flatMap((i) => ['GATK', 'Mutect2', 'Strelka'].map((tool, t) => ({ rsid: `rs${1000 + i}`, tool, value: i === 4 && t === 1 ? 'n/d' : i < 26 || i % 3 === t ? 1 : 0 }))),
+    accepted: ['upset-plot'],
+  },
+  {
+    name: 'genes with numbers as names in several databases',
+    rows: ['GO', 'KEGG', 'Reactome'].flatMap((database, d) => range(30).filter((i) => noise(d * 40 + i) > 0.4).map((i) => ({ gene_id: 1000 + i, database }))),
+    accepted: ['upset-plot'],
+  },
+  {
+    name: 'genes with 0, 1 or 2 copies',
+    rows: range(20).flatMap((i) => ['S1', 'S2', 'S3'].map((sample, s) => ({ gene: `GENE${i}`, sample, value: (i * 3 + s) % 15 === 0 ? 2 : (i + s) % 2 }))),
+    accepted: ['heatmap', 'bar-chart', 'composition-breakdown', 'box-plot'], never: ['upset-plot'],
+  },
+  {
     name: 'genes with a group each',
     rows: range(20).map((i) => ({ gene: `GENE${i}`, group: i % 2 ? 'up' : 'down' })),
     accepted: [], never: FAMILY_AND_GENOME,

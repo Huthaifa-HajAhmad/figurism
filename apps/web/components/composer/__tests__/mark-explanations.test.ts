@@ -80,4 +80,5 @@ it('explains the bars and dots of an UpSet plot', () => {
   const sentence = 'Each bar above the dots counts the entries of "gene" that are in exactly the lists with dark dots; the bars on the right show the size of each list.';
   expect(sentences(drawing('overlap-bar'), chart, '')).toEqual([sentence]);
   expect(sentences(drawing('overlap-bar'), chart, sentence)).toEqual([]);
+  expect(sentences(drawing('overlap-bar'), { ...chart, columnMappings: {} }, '')).toEqual([sentence.replace(' of "gene"', '')]);
 });

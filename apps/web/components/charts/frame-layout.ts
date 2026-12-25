@@ -28,6 +28,9 @@ export interface NeededSpace {
   isLegendAbove?: boolean;
 }
 
+/** An UpSet plot has no numbers below the plot, so it needs less room there than other charts. */
+export const UPSET_BOTTOM_MARGIN = 30;
+
 /** Divides a figure into the plot and the space around it. "needed" is the space that labels need, even if the user set a smaller margin. */
 export function layoutFrame(size: { width: number; height: number }, styles: EditorStyles | undefined, needed: NeededSpace): FrameLayout {
   const titleHeight = styles?.marginTop ?? 45;
