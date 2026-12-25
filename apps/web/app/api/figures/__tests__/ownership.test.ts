@@ -199,3 +199,14 @@ it('tells the browser whose figures these are, so that it can sort out its own c
   signInAs(null);
   expect(await (await listFigures()).json()).toEqual({ userId: null, figures: [] });
 });
+
+it('does not store a figure for the person who is signed in now when the page named another account', async () => {
+  signInAs('mallory');
+  figure.findUnique.mockResolvedValue(null);
+  const send = (account: string) => POST(new NextRequest('http://localhost/api/figures', {
+    method: 'POST', headers: { 'x-figurism-account': account }, body: JSON.stringify({ id: 'fig_new', title: 'New', templateId: 'bar-chart', dataSnapshot: reviewed }),
+  }));
+  expect((await send('alice')).status).toBe(409);
+  expect(figure.upsert).not.toHaveBeenCalled();
+  expect((await send('mallory')).status).toBe(200);
+});

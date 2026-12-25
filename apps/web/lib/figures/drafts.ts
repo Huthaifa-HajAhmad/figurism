@@ -1,4 +1,4 @@
-import { getPageAccount, getUserId, isShownTo } from '@/lib/storage/current-user';
+import { getPageAccount, getUserId, isSavingStopped, isShownTo } from '@/lib/storage/current-user';
 import { readLocalCopies } from './local-copies';
 import type { SavedFigure } from './types';
 
@@ -36,9 +36,10 @@ const findOwner = ({ id, owner }: Draft) =>
 
 /**
  * Stores the draft for its owner. A new draft belongs to the user who is signed in.
- * Returns false when the browser refuses, for example because its space is full.
+ * Returns false when the browser refuses, for example because its space is full, and after the user signed out.
  */
 export function writeDraft(draft: Draft): boolean {
+  if (isSavingStopped()) return false;
   try {
     localStorage.setItem(PREFIX + draft.id, JSON.stringify({ ...draft, owner: findOwner(draft) }));
     return true;

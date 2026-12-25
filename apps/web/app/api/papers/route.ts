@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseOtherAccount } from '@/lib/api/other-account';
 import { readJson } from '@/lib/api/read-json';
 import { notFound, withUser } from '@/lib/api/with-user';
 import prisma from '@/lib/prisma';
@@ -17,6 +18,8 @@ export function GET() {
 /** Creates a paper or replaces it. The browser chooses the id, so that both copies stay the same paper. */
 export function POST(req: NextRequest) {
   return withUser(async (userId) => {
+    const refusal = refuseOtherAccount(req, userId);
+    if (refusal) return refusal;
     const body = await readJson(req, MAX_PAPER_BYTES);
     if (body === 'too-large') return NextResponse.json({ error: 'The paper is too large' }, { status: 413 });
     const parsed = paperSchema.safeParse(body.content);

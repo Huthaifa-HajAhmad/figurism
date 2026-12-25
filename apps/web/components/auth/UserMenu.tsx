@@ -5,9 +5,10 @@ import { useSession, signOut } from 'next-auth/react'
 import type { User } from 'next-auth'
 import { useState } from 'react'
 import { buttonClass } from '@/components/ui/Button'
-import { FORGET_WORK, KEEP_WORK_NOW, listUnsavedWork, removeAccountCopies } from '@/lib/figures/account-work'
+import { forgetAccount, KEEP_WORK_NOW, listUnsavedWork } from '@/lib/figures/account-work'
 import { DeleteAccountDialog, UnsavedWorkDialog } from './AccountDialogs'
 import { openLoginPage } from './open-login-page'
+import { announceSignOut } from './sign-out-channel'
 
 const ITEM = 'w-full text-left px-4 py-2.5 text-sm text-text-secondary hover:text-text-primary hover:bg-surface transition-colors'
 
@@ -17,8 +18,8 @@ const failWith = (message: string) => () => { throw new Error(message) }
 /** Signs out first: if that fails, the copies in this browser are still there. */
 async function leave(userId: string) {
   await signOut({ redirect: false }).catch(failWith('Signing out did not work. You are still signed in. Please try again.'))
-  window.dispatchEvent(new Event(FORGET_WORK))
-  removeAccountCopies(userId)
+  forgetAccount(userId)
+  announceSignOut(userId)
   openLoginPage()
 }
 
@@ -26,8 +27,7 @@ async function deleteAccount(userId: string) {
   const fail = failWith('Your account could not be deleted. Please try again.')
   const res = await fetch('/api/account', { method: 'DELETE' }).catch(fail)
   if (!res.ok) fail()
-  window.dispatchEvent(new Event(FORGET_WORK))
-  removeAccountCopies(userId)
+  forgetAccount(userId)
   await leave(userId).catch(failWith('Your account was deleted, but signing out did not work. Please try to sign out again.'))
 }
 
