@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import LoginButton from '@/components/auth/LoginButton';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import { isSignInAvailable } from '@/lib/auth';
 
 // Read the sign-in settings when the page is opened, not when the app is built.
@@ -26,6 +27,7 @@ export default function LoginPage() {
         <Link href="/" className="text-accent text-sm font-medium hover:underline">
           Back to home
         </Link>
+        <LegalLinks />
       </div>
     </main>
   );

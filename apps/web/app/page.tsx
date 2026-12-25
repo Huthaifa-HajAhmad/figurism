@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import { buttonClass } from '@/components/ui/Button';
 
 export default function LandingPage() {
@@ -15,6 +16,7 @@ export default function LandingPage() {
         <Link href="/upload" className={buttonClass('primary', 'md')}>Start with Data</Link>
         <Link href="/templates" className={buttonClass('secondary', 'md')}>Explore Templates</Link>
       </div>
+      <LegalLinks />
     </main>
   );
 }
