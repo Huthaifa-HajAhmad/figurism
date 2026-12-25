@@ -11,6 +11,7 @@ const DATA = Object.entries({ A: [5.1, 4.9, 6.2, 5.8, 6.0], B: [7.1, 6.8, 7.9, 8
 const BRACKET: FigureAnnotation = { id: 'b', type: 'bracket', group1: 'A', group2: 'B', yElevation: 30, label: '', isCalculated: true };
 
 async function draw(templateId: string, mappings: Record<string, string>, styles: EditorStyles = { groupTest: 'welch' }, data: object[] = DATA) {
+  cleanup();
   const { container } = render(<ChartRenderer templateId={templateId} data={data} config={{ mappings }} styles={styles} annotations={[BRACKET]} width={600} height={400} />);
   await waitFor(() => expect(container.querySelector('.annotation-bracket')).toBeTruthy(), { timeout: 10000 });
   return {
@@ -41,6 +42,13 @@ it('tests no means as if they were single values', async () => {
   const { label, notes } = await draw('bar-chart', { x: 'g', y: 'v', yError: 'sd' });
   expect(label).toBe('n/a');
   expect(notes).toContain("No Welch's t-test: the table holds means, not single values");
+});
+
+it('says nothing about a log axis in a bar chart, which never has one', async () => {
+  const note = 'The test uses the values themselves, not their logarithms';
+  const styles: EditorStyles = { groupTest: 'welch', yScale: 'log' };
+  expect((await draw('bar-chart', { x: 'g', y: 'v' }, styles)).notes).not.toContain(note);
+  expect((await draw('box-plot', { x: 'g', y: 'v' }, styles)).notes).toContain(note);
 });
 
 describe.each([['bar-chart', { x: 'g', y: 'v' }], ['box-plot', { x: 'g', y: 'v' }], ['violin-plot', { group: 'g', value: 'v' }]])('a paired test in a %s', (id, mappings) => {

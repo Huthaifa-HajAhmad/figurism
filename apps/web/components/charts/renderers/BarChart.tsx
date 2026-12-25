@@ -164,7 +164,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const { axis, axisNotes } = planBarAxis(bars, yKey, showPoints, styles);
   if (axis.problem) return drawMessage(svg, size, axis.problem);
   const barNames = bars.map((bar) => barName(bar.category, bar.group));
-  const tested = testBrackets(annotations, comparedInOrder(barNames, data, { names: groupKey ? [xKey, groupKey] : [xKey], value: yKey }, styles?.testSubject), styles, {
+  const tested = testBrackets(annotations, comparedInOrder(barNames, data, { names: groupKey ? [xKey, groupKey] : [xKey], value: yKey }, styles?.testSubject), { ...styles, yScale: undefined }, {
     problem: errorKey && "the table holds means, not single values",
     categories: groupKey ? names : [],
   });

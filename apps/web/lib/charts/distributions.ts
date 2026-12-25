@@ -117,11 +117,12 @@ export function studentizedRangeTail(q: number, groups: number, degrees: number)
   if (q === Infinity) return 0;
   const half = degrees / 2;
   const logFactor = Math.log(2) + half * Math.log(half) - logGamma(half);
-  // The estimated spread, divided by the real one, lies almost always this close to 1.
-  const reach = 9 / Math.sqrt(2 * degrees);
-  // For a large q, only very small spreads count. Steps of the logarithm are fine enough there, and equal steps are not.
-  const smallest = Math.max(1 - reach, 10 ** (-10 / degrees) / Math.max(1, q));
-  const p = integrate(Math.log(smallest), Math.log(1 + reach), 240, (logSpread) => {
+  // The estimated spread, divided by the real one, lies almost always around 1. For a large q, only the smaller spreads
+  // around "center" count. The ends lie so far away from both that the rest is too small to matter.
+  const center = 0.5 * Math.log(degrees / (degrees + (q * q) / 2));
+  const from = center - 25 / degrees - Math.sqrt(25 / degrees);
+  const to = Math.min(Math.log(1 + 9 / Math.sqrt(2 * degrees)), center + Math.sqrt(40 / degrees));
+  const p = integrate(from, to, 240, (logSpread) => {
     const spread = Math.exp(logSpread);
     return Math.exp(logFactor + degrees * logSpread - half * spread * spread) * rangeTail(q * spread, groups);
   });
