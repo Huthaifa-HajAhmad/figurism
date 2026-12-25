@@ -27,5 +27,6 @@ if (typeof HTMLDialogElement !== 'undefined') {
 /** Pages ask Next.js for the router. In a test no Next.js runs, so moving to another page does nothing. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
 
-// Tests wait at most 1 second for a change on the page, unless this is set. That is too short when the whole suite runs.
-configure({ asyncUtilTimeout: 5000 });
+// A test goes on as soon as the page has changed. This limit only stops a test whose page never changes.
+// It is long, because a busy computer can need many seconds for one change.
+configure({ asyncUtilTimeout: 20000 });

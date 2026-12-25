@@ -1,11 +1,14 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { parseText } from '@/lib/parser/csv-parser';
 import { useDataStore } from '@/stores/data-store';
 import { useTemplateStore } from '@/stores/template-store';
 import { findProblems } from '@/test/accessibility';
 import EditorClient from '../EditorClient';
+// Loads the code of the chart before the first test. Otherwise the first test loads it while it waits for the chart,
+// and on a busy computer the loading alone can use up the whole wait.
+import '@/components/charts/renderers/VolcanoPlot';
 
 vi.mock('@/lib/figures/storage', () => ({
   createFigureId: () => 'new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], isComplete: true }), saveFigure: vi.fn(),
@@ -16,7 +19,8 @@ beforeEach(async () => {
   useTemplateStore.setState({ selectedTemplateId: 'volcano-plot', columnMappings: {}, figureTitle: 'T' });
   render(<EditorClient />);
   fireEvent.keyDown(document.body, { key: 't' });
-  await waitFor(() => expect(screen.getByRole('button', { name: /^Left out/ })).toBeTruthy(), { timeout: 5000 });
+  // A search by text, because a search by role is slow on this large page and would hold up the chart it waits for.
+  await screen.findByText(/^Left out/, { selector: 'button' });
 });
 afterEach(cleanup);
 

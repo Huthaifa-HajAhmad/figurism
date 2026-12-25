@@ -93,9 +93,47 @@ describe('the reason', () => {
 
   it.each([
     ['visit', ['Visit 1 / Day -7', 'Visit 2 / Day 0', 'Visit 3 / Day 14']],
+    ['visit', ['Visit 1 / Day -7', 'Visit 2 / Day 0', 'Visit 3 / Day +14']],
     ['season_year', ['2018-2019', '2019-2020', '2020-2021']],
   ])('takes %s with %j for points in time', (column, names) => {
     const rows = names.flatMap((name, n) => [0, 1, 2, 3].map((i) => ({ [column]: name, score: 21.5 - n * 3 + i * 1.3 })));
+    expect(reasonOf(rows, 'line-chart')).toContain('3 points in time');
+  });
+
+  describe('columns with numbers', () => {
+    const amounts = [1, 2, 5, 10];
+    const single = (column: string): Row[] => amounts.map((amount, i) => ({ [column]: amount, score: 9.5 - i * 1.3 }));
+    const inTwoArms = (column: string): Row[] => ['Drug', 'Placebo'].flatMap((arm, a) => amounts.map((amount, i) => ({ arm, [column]: amount, score: 9.5 - i * 1.3 + a })));
+
+    it.each([
+      'dose_mg/day', 'dose_mg_per_day', 'visits/year', 'eGFR (mL/min)', 'eGFR (mL/min/1.73m2)', 'heart_rate_beats/min', 'cups_a_day', 'hours/week',
+      'time_outdoors_per_day', 'time_outdoors/day', 'screen_time/day', 'exercise_time/week', 'datapoints/min', 'dose_mg/day_baseline', 'visits/year_2024',
+    ])('does not take %s for a time', (column) => {
+      expect(suggest(single(column))[0].template.id).toBe('scatter-plot');
+      expect(reasonOf(inTwoArms(column), 'line-chart')).toBe(`"${column}" has 4 steps for each of the 2 entries of "arm".`);
+    });
+
+    // Many journals want the name and its unit with a slash between them.
+    it.each([
+      'day', 'Time/h', 'Time / days', 'Time/day', 't/min', 'study_time/weeks', 'timepoint/day', 'days_per_protocol', 'visit/day', 'Duration/days', 'Follow-up/months',
+      'Incubation/min', 'Retention time/min', 'Time post-dose/hours', 'Time (t)/min', 'Time since baseline/weeks', 'Arm A days', 'arm_a_day', 'phase_a_weeks', 'Year (A.D.)',
+    ])('takes %s for a time', (column) => {
+      expect(suggest(single(column))[0]).toMatchObject({ template: { id: 'line-chart' }, reason: `"${column}" has 4 points in time for "score".` });
+    });
+
+    it('compares a rate between groups before a time', () => {
+      const rows = ['Drug', 'Placebo'].flatMap((arm, a) => Array.from({ length: 10 }, (_, i) => ({ arm, days: 30 + ((i * 7) % 10) * 3 + a, 'visits/year': 3.5 + a + ((i * 3) % 10) / 3 })));
+      expect(suggest(rows).find(({ template }) => template.id === 'box-plot')?.mappings).toEqual({ x: 'arm', y: 'visits/year' });
+    });
+  });
+
+  it('does not take hours of sleep for points in time under "sleep_time/day"', () => {
+    const rows = ['6 hours', '7 hours', '8 hours'].flatMap((hours, h) => [0, 1, 2, 3].map((i) => ({ 'sleep_time/day': hours, score: 21.5 - h * 3 + i * 1.3 })));
+    expect(reasonOf(rows, 'line-chart') ?? '').not.toContain('points in time');
+  });
+
+  it('takes the names of weeks for points in time under "Time/weeks"', () => {
+    const rows = ['Week 0', 'Week 4', 'Week 8'].flatMap((week, w) => [0, 1, 2, 3].map((i) => ({ 'Time/weeks': week, score: 21.5 - w * 3 + i * 1.3 })));
     expect(reasonOf(rows, 'line-chart')).toContain('3 points in time');
   });
 
