@@ -1433,7 +1433,7 @@
     {
       "id": "SS-08",
       "title": "Read rarer ways to write a rate",
-      "state": "proposed",
+      "state": "review",
       "group": "SS",
       "at": "2026-12-25T18:04:48Z",
       "by": "claude-code",
@@ -1443,8 +1443,22 @@
           "at": "2026-12-25T19:00:14Z",
           "by": "claude-code",
           "text": "Built and in development, after the human said \"go\" in the conversation. The task still stands as proposed, because only the human can approve it on the board.\n- All examples of the description are read right now, and \"Day -1\" and \"Visit 1 / 6 months\" still count as time.\n- Also repaired: a plain \"Day -7, Day 0, Day +14\" was not put in order, because of the plus sign.\n- All tests and the build pass. No second agent reviewed this change."
+        },
+        {
+          "at": "2026-12-25T19:01:30Z",
+          "by": "claude-code",
+          "text": "The code is already in development. An agy agent reviews it now. Next: check its findings, repair the real ones, then hand over for review."
+        },
+        {
+          "at": "2026-12-25T19:22:29Z",
+          "by": "claude-code",
+          "text": "The app now also recognizes rarer ways to write a rate, such as \"clearance (mL min-1)\", \"urine_protein (mg/24 hours)\" and \"eGFR_visit_1 (mL/min)\". It no longer takes them for points in time. \"Day -1\", \"Visit 1 / 6 months\" and \"Arm A Day 0\" still count as time.\n- \"Day -7, Day 0, Day +14\" is put in the right order. In \"Drug +5 mg\", the plus still means that something was added.\n- An agy agent reviewed the first version and found real mistakes. They are repaired and have tests. All tests and the build pass. The repaired version was not reviewed again.\n- Still open: \"growth rate (day-1)\" counts as time, because \"day-1\" can also mean the day before the start."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-25T19:01:30Z",
+        "by": "claude-code"
+      }
     }
   ]
 }

@@ -64,14 +64,16 @@ const writeRange = (text: string) => text
   // The "e" of "1e9" is no unit.
   .replace(new RegExp(`^(${AMOUNT})\\s*[-–]\\s*(${AMOUNT})\\s*(?!e\\d)([\\p{L}µ%]+)`, 'u'), '$1 $3-$2 $3');
 
+/** The plus in "Day +14" and "+14 days" is a sign. In "Drug +5 mg" it says that something was added. */
+const PLUS_SIGN = /(?<=\b(?:minute|hour|day|week|month|year|time|timepoint)s?\s*)\+(?=\d)|^\+(?=[\d.]+\s*(?:min|h|hr|hour|minute|d|day|week|month|year)s?\b)/gi;
+
 /** "1,5" can be one and a half or fifteen hundred with a mistake, and "5 mg/1 g" has two amounts. */
 const IS_UNCLEAR = /\d,\d|\/\s*\d/;
 
 /** "10 mg/kg" and "Day 7". Everything beside the numbers and their units is the kind, so that only equal things are compared. */
 function readAmount(name: string): Rank | null {
   if (IS_UNCLEAR.test(name)) return null;
-  // "Day +14" is the day 14.
-  const text = writeRange(name.replace(/μ/g, 'µ').replace(/(?<=\s)\+(?=\d)/g, '').trim());
+  const text = writeRange(name.trim().replace(/μ/g, 'µ').replace(PLUS_SIGN, ''));
   const numbers: number[] = [];
   let hasUnit = false;
   const kind = text.replace(new RegExp(`(${NUMBER.source})(?:\\s*([\\p{L}µ%]+)(?![\\p{L}\\d]))?`, 'gu'), (_, number: string, word?: string) => {
