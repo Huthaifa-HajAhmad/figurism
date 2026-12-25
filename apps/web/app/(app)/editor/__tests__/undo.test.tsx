@@ -29,6 +29,15 @@ function rename(title: string) {
 }
 
 describe('undo and redo in the editor', () => {
+  it('leave the page as it is while a window is open above it', () => {
+    render(<><EditorClient /><dialog><button>Close window</button></dialog></>);
+    rename('Second title');
+    ctrl('z', screen.getByText('Close window'));
+    expect(screen.getByText('Second title')).toBeTruthy();
+    ctrl('z');
+    expect(screen.getByText('First title')).toBeTruthy();
+  });
+
   it('are switched off until there is something to undo or redo', () => {
     render(<EditorClient />);
     expect(button('Undo').disabled).toBe(true);

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-const TEXT_INPUTS = 'textarea, [contenteditable], input:not([type]), input[type=text], input[type=number], input[type=search]';
+/** An open window covers the page, so its keys must not change what is behind it. */
+const HAS_OWN_KEYS = 'dialog, dialog *, textarea, [contenteditable], input:not([type]), input[type=text], input[type=number], input[type=search]';
 
 /** Ctrl or Cmd + Z means undo. Ctrl + Shift + Z and Ctrl + Y mean redo. */
 function readUndoKey(event: KeyboardEvent): 'undo' | 'redo' | null {
@@ -16,7 +17,7 @@ export function useUndoKeys(undo: () => void, redo: () => void) {
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       const action = readUndoKey(event);
-      if (!action || (event.target instanceof Element && event.target.matches(TEXT_INPUTS))) return;
+      if (!action || (event.target instanceof Element && event.target.matches(HAS_OWN_KEYS))) return;
       event.preventDefault();
       if (action === 'undo') undo();
       else redo();

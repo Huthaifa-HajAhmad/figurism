@@ -45,6 +45,10 @@ function lineGroups(data: Row[], { x, y, color }: Record<string, string>): strin
 const scoredGroups = (data: Row[], { score, outcome, group: model }: Record<string, string>) =>
   readScoreGroups(data, { score, outcome, group: model }).filter(hasBothResults).map(({ name }) => name).filter((name) => name !== '');
 
+/** With percentages in place of rates, the chart shows only a message. */
+const holdsRates = (data: Row[], { fpr, tpr }: Record<string, string>) =>
+  data.every((row) => [row[fpr], row[tpr]].map(readNumber).every((value) => value === null || (value >= 0 && value <= 1)));
+
 /** An oncoprint has a color for each kind of change. One cell can name several. With too many kinds, it draws nothing. */
 function changeKinds(data: Row[], { sample, gene, change }: Record<string, string>): string[] {
   const { kinds } = sample && gene && change ? countChanges(data, { sample, gene, change }) : { kinds: [] };
@@ -74,7 +78,20 @@ export function chartGroups(templateId: string, data: Row[], mappings: Record<st
   // Without events there is no survival curve.
   if (!slot || (templateId === 'kaplan-meier' && !mappings.event)) return [];
   if (templateId === 'roc-curve' && mappings.score && mappings.outcome) return scoredGroups(data, mappings);
+  if (templateId === 'roc-curve' && !holdsRates(data, mappings)) return [];
   return namesOf(drawnRows(templateId, data, mappings), mappings[slot]);
+}
+
+/**
+ * The names in the order in which the chart gives them colors, before the user puts them in another order.
+ * Some charts read their data in another order, or count a name that they do not draw.
+ */
+export function namesInColorOrder(templateId: string, data: Row[], mappings: Record<string, string>): string[] {
+  const { x, y, group: groupColumn } = mappings;
+  // Bars stand together by category, so a group of the first category comes first.
+  if (templateId === 'bar-chart' && coloredSlot(templateId, mappings) === 'group') return [...new Set(readBars(data, { x, y, group: groupColumn }).map((bar) => bar.group))];
+  if (templateId === 'radar-comparison') return namedRoles(templateId, data, mappings).find(({ hasColors }) => hasColors)?.names ?? [];
+  return chartGroups(templateId, data, mappings);
 }
 
 /** A summary of fewer values says little about how they are spread. */

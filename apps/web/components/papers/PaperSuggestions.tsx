@@ -23,12 +23,28 @@ interface PaperSuggestionsProps {
 
 /** Large tables take a few seconds, so the window opens first and says that it is working. */
 function useSuggestions(paper: Paper, charts: SavedFigure[]) {
-  const [suggestions, setSuggestions] = useState<PaperSuggestion[] | null>(null);
+  const [found, setFound] = useState<{ paper: Paper; charts: SavedFigure[]; suggestions: PaperSuggestion[] } | null>(null);
   useEffect(() => {
-    const timer = setTimeout(() => setSuggestions(suggestForPaper(paper, charts)));
+    // The browser needs a moment to draw the window before the work begins.
+    const timer = setTimeout(() => setFound({ paper, charts, suggestions: suggestForPaper(paper, charts) }), 50);
     return () => clearTimeout(timer);
   }, [paper, charts]);
-  return suggestions;
+  // Suggestions for an earlier state of the paper can be wrong now.
+  return found?.paper === paper && found.charts === charts ? found.suggestions : null;
+}
+
+const NOTHING = 'Nothing found: the groups have the same colors everywhere, no two panels show the same data, and no table needs another figure.';
+
+function describeResult(suggestions: PaperSuggestion[] | null): string {
+  if (!suggestions) return 'Reading the tables…';
+  if (suggestions.length === 0) return NOTHING;
+  return suggestions.length === 1 ? '1 suggestion' : `${suggestions.length} suggestions`;
+}
+
+/** The text of the button, and a longer name for screen readers, because several buttons can have the same text. */
+function nameButton({ title, target }: PaperSuggestion): { text: string; label: string } {
+  const text = target.kind === 'new chart' ? `Create this chart: ${target.suggestion.template.name}` : `Open ${target.name}`;
+  return { text, label: target.kind === 'new chart' ? `${text}, from the table of ${target.name}` : `${text}: ${title}` };
 }
 
 /** Shows what could be missing in a paper. It opens only when the user asks, and it changes nothing by itself. */
@@ -58,19 +74,18 @@ export function PaperSuggestions({ paper, charts, isComplete, onOpenFigure, onCl
       </div>
       <div className="max-h-96 space-y-3 overflow-y-auto p-6 pt-3">
         {!isComplete && <Notice tone="warning" role="status">The charts on the server could not be loaded, so some charts of this paper may not be compared.</Notice>}
-        {!suggestions && <p role="status" className="text-sm text-text-secondary">Reading the tables…</p>}
-        {suggestions?.length === 0 && <p role="status" className="text-sm text-text-secondary">Nothing found: the groups have the same colors everywhere, no two panels show the same data, and no table needs another figure.</p>}
-        <ul className="space-y-3">
-          {suggestions?.map((suggestion) => (
+        <p role="status" className="text-sm text-text-secondary">{describeResult(suggestions)}</p>
+        {suggestions && suggestions.length > 0 && <ul className="space-y-3">
+          {suggestions.map((suggestion) => (
             <li key={suggestion.id} className="rounded-md border border-border bg-surface-elevated p-3">
               <h3 className="text-sm font-semibold">{suggestion.title}</h3>
               <p className="mb-2 mt-1 text-sm text-text-secondary">{suggestion.reason}</p>
-              <Button variant="secondary" onClick={() => follow(suggestion)}>
-                {suggestion.target.kind === 'new chart' ? `Create this chart: ${suggestion.target.suggestion.template.name}` : `Open ${suggestion.target.name}`}
+              <Button variant="secondary" aria-label={nameButton(suggestion).label} onClick={() => follow(suggestion)}>
+                {nameButton(suggestion).text}
               </Button>
             </li>
           ))}
-        </ul>
+        </ul>}
       </div>
     </Dialog>
   );
