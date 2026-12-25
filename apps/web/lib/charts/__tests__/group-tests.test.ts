@@ -77,6 +77,15 @@ describe('one-way ANOVA', () => {
     expect(tukeyTest(C, B, anova)).toBeCloseTo(0.01196669595109, 7);
   });
 
+  it('is right for small differences between large groups', () => {
+    const large = (shift: number) => Array.from({ length: 170 }, (_, i) => ((i + 1) % 5) - 2 + shift);
+    const groups = [0, 0.08, 0.5].map(large);
+    const result = oneWayAnova(groups);
+    if ('problem' in result) throw new Error(result.problem);
+    expect(tukeyTest(groups[0], groups[1], result)).toBeCloseTo(0.861611869558, 6);
+    expect(tukeyTest(groups[1], groups[2], result)).toBeCloseTo(0.017969055686, 6);
+  });
+
   it('says why it cannot be calculated', () => {
     expect(oneWayAnova([A])).toEqual({ problem: 'there is only one group' });
     expect(oneWayAnova([[1], [2], [3]])).toEqual({ problem: 'every group has only one value' });
