@@ -57,3 +57,12 @@ describe('completeMappings', () => {
     expect(result.x).toBe('log2FoldChange');
   });
 });
+
+it.each([
+  [{ fpr: 'fpr' }, { fpr: 'fpr', tpr: 'tpr' }],
+  [{ score: 'score' }, { score: 'score', outcome: 'outcome' }],
+])('completes the kind of table that the user started to choose: %o', (chosen, expected) => {
+  const types = { fpr: 'numerical', tpr: 'numerical', score: 'numerical', outcome: 'boolean' } as const;
+  const table = Object.entries(types).map(([name, inferredType]) => ({ name, inferredType }));
+  expect(completeMappings(TemplateRegistry.getById('roc-curve')!, table, chosen)).toEqual(expected);
+});

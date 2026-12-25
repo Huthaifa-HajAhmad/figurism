@@ -1,5 +1,5 @@
 import { ascending, bisectLeft, bisectRight, descending, groups, mean, variance } from 'd3';
-import { parseEvents } from './statistics';
+import { parseEvents } from './events';
 import { readLabel, readNumber, type Row } from './values';
 
 /** The 97.5% point of the normal distribution, for intervals of 95%. */

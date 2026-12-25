@@ -184,3 +184,10 @@ describe('ppro-parser', () => {
     expect(parsePproData({ format_version: '1.0', samples: [] }).isPpro).toBe(false);
   });
 });
+
+it('reads a file of another program with a birth year as a number and an empty annotation', () => {
+  const node = { id: 'I-1', sex: 'male', x: 1, y: 1, dob: 1980, affected: 'affected ' };
+  const { canvasData, rows, headers } = parsePproData(JSON.stringify({ canvas_data: { nodes: [node], edges: [], annotations: [null] } }));
+  expect(canvasData).toMatchObject({ nodes: [{ dob: '1980' }], annotations: [] });
+  expect(rows[0][headers.indexOf('affected')]).toBe(true);
+});

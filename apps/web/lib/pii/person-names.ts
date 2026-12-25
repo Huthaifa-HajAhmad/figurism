@@ -26,8 +26,13 @@ const WORDS = /^\p{L}[\p{L}'’.-]*(?:,? \p{L}[\p{L}'’.-]*){0,3}$/u;
 const wordsOf = (text: string) => text.toLowerCase().split(/[,\s]+/);
 const shareOf = (texts: string[], fits: (text: string) => boolean) => texts.filter(fits).length / texts.length;
 
+/** Words of an experiment. "Jan Baseline", "Kim WT" and "Mark Intensity" are no people, although they begin with a first name. */
+const EXPERIMENT_WORDS =
+  /\b(baseline|follow-?up|visit|control|treated|untreated|treatment|placebo|vehicle|drug|wt|ko|wild|mutant|low|high|mean|median|intensity|area|size|count|score|level|cohort|study|group|cells?|tumou?r)\b/i;
+
 /** True for a full name such as "jane doe", with one of the common first names. */
-const hasFirstName = (text: string) => WORDS.test(text) && wordsOf(text).length > 1 && wordsOf(text).some((word) => FIRST_NAMES.has(word));
+const hasFirstName = (text: string) =>
+  WORDS.test(text) && wordsOf(text).length > 1 && wordsOf(text).some((word) => FIRST_NAMES.has(word)) && !EXPERIMENT_WORDS.test(text);
 
 /** A column with one of these names says that every row is a person. */
 const ABOUT_PEOPLE = /\b(age|sex|gender|dob|birth\w*|patient|subject|participant)\b/i;
@@ -57,9 +62,11 @@ const E_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * One name can be an accident, such as "Mark Intensity". Next to clear names, other names with capital letters count too.
  */
 export function findPeople(columnNames: string[]): string[] {
-  const textOf = (name: string) => name.replace(/_+/g, ' ').trim();
-  const possible = columnNames.filter((name) => hasFirstName(textOf(name)) || PERSON_NAME.test(textOf(name)));
-  const clear = possible.filter((name) => hasFirstName(textOf(name)));
+  // A repeated name gets a number when the file is read, such as "Jane Doe_1".
+  const textOf = (name: string) => name.replace(/_\d+$/, '').replace(/_+/g, ' ').trim();
+  const isPossible = (text: string) => hasFirstName(text) || (PERSON_NAME.test(text) && !EXPERIMENT_WORDS.test(text));
+  const possible = [...new Set(columnNames.map(textOf))].filter(isPossible);
+  const clear = possible.filter(hasFirstName);
   const people = clear.length > 1 && clear.length >= possible.length / 2 ? possible : [];
-  return columnNames.filter((name) => people.includes(name) || E_MAIL.test(name));
+  return columnNames.filter((name) => people.includes(textOf(name)) || E_MAIL.test(textOf(name)));
 }

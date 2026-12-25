@@ -103,7 +103,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
     notes: [
       describeUnusableRows(data.length - rows.length, [chromosomeKey, positionKey, pKey]),
       describeLimits(rows, [pKey], "drawn"),
-      isLogarithm ? "" : describeZeroPValues(rows, pKey),
+      isLogarithm ? "" : describeZeroPValues(rows.filter((_, i) => !yAxis.isOutside(heights[i])), pKey),
       describeOutside(heights.filter(yAxis.isOutside).length, "y"),
     ],
   });

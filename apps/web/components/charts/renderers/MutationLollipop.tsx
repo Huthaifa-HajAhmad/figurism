@@ -142,7 +142,8 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const typeKey = pickColumn(data, mappings?.mutation_type, ["mutation_type", "type"]);
   if (!posKey || !countKey) return drawMessage(svg, size, "Choose the columns for position and count.");
 
-  const rows = data.filter((row) => readNumber(row[posKey]) !== null && (readMeasurement(row[countKey])?.value ?? -1) >= 0);
+  // A position below 0 lies outside of the protein.
+  const rows = data.filter((row) => (readNumber(row[posKey]) ?? -1) >= 0 && (readMeasurement(row[countKey])?.value ?? -1) >= 0);
   const variants = rows.map((row): Variant => {
     const text = (key?: string) => (key && readLabel(row[key])) || "";
     return {

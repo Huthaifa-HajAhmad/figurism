@@ -40,9 +40,11 @@ function containsWord(text: string, part: string): RegExp | null {
 
 /** The text without removed values, or null when a value has no replacement. */
 function replaceInText(text: string, replaced: ReplacedValues): string | null {
+  // "Jane Doe" comes before "Jane". Otherwise, the family name would stay.
+  const found = [...replaced].filter(([oldText]) => oldText && containsWord(text, oldText)).sort(([a], [b]) => b.length - a.length);
   let result = text;
-  for (const [oldText, newText] of replaced) {
-    const word = oldText ? containsWord(result, oldText) : null;
+  for (const [oldText, newText] of found) {
+    const word = containsWord(result, oldText);
     if (word && newText === null) return null;
     if (word) result = result.replace(word, () => newText!);
   }
@@ -93,12 +95,24 @@ export function removeFromFigure<Figure extends FigureTexts>(figure: Figure, rep
   const clean = (text: string) => replaceInText(text, replaced) ?? '';
   const titles = TITLES.filter((name) => styles[name]).map((name) => [name, clean(styles[name]!)]);
   // The new name of a column is known, so the figure still finds it.
-  const mappings = Object.entries(columnMappings).map(([slot, column]) => [slot, replaced.has(column) ? replaced.get(column) ?? '' : column]);
+  const newColumn = (column: string) => (replaced.has(column) ? replaced.get(column) ?? '' : column);
+  const mappings = Object.entries(columnMappings).map(([slot, column]) => [slot, newColumn(column)]);
+  // An answered suggestion holds the name of its column, such as "order-x:Jane Doe".
+  const answered = styles.dismissedSuggestions?.flatMap((id) => {
+    const [kind, column] = [id.slice(0, id.indexOf(':') + 1), id.slice(id.indexOf(':') + 1)];
+    return newColumn(column) ? [kind + newColumn(column)] : [];
+  });
   return {
     ...figure,
     title: clean(title),
     annotations: replaceInAnnotations(annotations, replaced),
     columnMappings: Object.fromEntries(mappings),
-    styles: { ...replaceInStyles(styles, replaced), ...Object.fromEntries(titles), nameOffsets: removeNames(styles.nameOffsets ?? {}, replaced) },
+    styles: {
+      ...replaceInStyles(styles, replaced),
+      ...Object.fromEntries(titles),
+      ...(styles.testSubject && { testSubject: newColumn(styles.testSubject) || undefined }),
+      ...(answered && { dismissedSuggestions: answered }),
+      nameOffsets: removeNames(styles.nameOffsets ?? {}, replaced),
+    },
   };
 }

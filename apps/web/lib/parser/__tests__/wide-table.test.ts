@@ -114,3 +114,11 @@ describe('toLongTable', () => {
     expect(best(groups)).toEqual(['box-plot', 'bar-chart']);
   });
 });
+
+it('gives the new column of groups a free name, also beside a name with a space at its end', () => {
+  const table = parseText('x\n1');
+  const headers = ['group ', 'Control_1', 'Control_2', 'Drug_1', 'Drug_2'];
+  const wide = { ...table, headers, rows: [['a', 1, 2, 3, 4]], columns: headers.map((name) => ({ ...table.columns[0], name })) };
+  const reshape = { selected: [1, 2, 3, 4], nameColumn: 'sample', valueColumn: 'value', hasStems: true };
+  expect(toLongTable(wide, reshape).headers).toContain('group_2');
+});

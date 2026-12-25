@@ -3,6 +3,7 @@
 import React from "react";
 import * as d3 from "d3";
 import { negativeLog10 } from "@/lib/charts/values";
+import { describeZeroPValues } from "@/lib/charts/left-out";
 import { describeOutside, planAxis, type ValueAxis, type ValueScale } from "@/lib/charts/value-axis";
 import { findVolcanoColumns, readGenes, type Gene } from "@/lib/charts/volcano";
 import type { EditorStyles } from "@/lib/figures/types";
@@ -46,7 +47,7 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const { x: xKey, y: yKey, label: labelKey } = findVolcanoColumns(data, config?.mappings);
   if (!xKey || !yKey) return drawMessage(svg, size, "Choose the columns for fold change and p-value.");
 
-  const { genes, rows, yTitle, notes, problem } = readGenes(data, { x: xKey, y: yKey, label: labelKey }, styles?.foldChangeKind);
+  const { genes, rows, isPValue, yTitle, notes, problem } = readGenes(data, { x: xKey, y: yKey, label: labelKey }, styles?.foldChangeKind);
   if (problem !== undefined) return drawMessage(svg, size, problem);
 
   const minChange = Math.abs(styles?.thresholdX ?? 1);
@@ -64,7 +65,12 @@ const draw: DrawChart = (svg, { data, config, styles, annotations }, size) => {
   const shown = genes.filter(isShown);
 
   const frame = createFrame(svg, size, styles, {
-    notes: [...notes, describeOutside(changes.filter(xAxis.isOutside).length, "x"), describeOutside(heights.filter(yAxis.isOutside).length, "y")],
+    notes: [
+      ...notes,
+      isPValue ? describeZeroPValues(rows.filter((_, i) => isShown(genes[i])), yKey) : "",
+      describeOutside(changes.filter(xAxis.isOutside).length, "x"),
+      describeOutside(heights.filter(yAxis.isOutside).length, "y"),
+    ],
   });
   const { g, innerWidth, innerHeight } = frame;
   const x = xAxis.createScale([0, innerWidth]);

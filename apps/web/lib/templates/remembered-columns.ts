@@ -3,7 +3,7 @@ import { isSavingStopped } from '../storage/current-user';
 import { completeMappings, isTypeCompatible, type MatchableColumn } from './column-matching';
 import { toWords } from './column-words';
 import type { TemplateConfig } from './schema';
-import { allSlots, followChoice } from './slots';
+import { allSlots, keepOpenSlots } from './slots';
 
 /** What the user once chose: this column has this role in this chart. It holds names only, and never a value of the table. */
 const rememberedSchema = z.object({ chart: z.string(), role: z.string(), column: z.string() });
@@ -51,14 +51,13 @@ export const forgetColumn = (template: TemplateConfig, role: string, column: str
 
 /** The columns of a table that the user chose before for the roles of this chart. */
 export function recallColumns(template: TemplateConfig, columns: MatchableColumn[], remembered: RememberedColumn[]): Mappings {
-  const slots = new Map(allSlots(template).map((slot) => [slot.name, slot]));
-  let found: Mappings = {};
+  const found: Mappings = {};
   for (const { chart, role, column } of remembered) {
-    const slot = slots.get(role);
-    if (chart !== template.id || !slot || found[role]) continue;
-    const match = columns.find(({ name, inferredType }) => nameOf(name) === column && isTypeCompatible(inferredType, slot.acceptedTypes) && !Object.values(found).includes(name));
     // Some charts accept two kinds of tables. The newest choice decides for one of them.
-    if (match) found = { ...followChoice(template, { [role]: match.name }, found), ...found };
+    const slot = chart === template.id ? allSlots(keepOpenSlots(template, found)).find(({ name }) => name === role) : undefined;
+    if (!slot) continue;
+    const match = columns.find(({ name, inferredType }) => nameOf(name) === column && isTypeCompatible(inferredType, slot.acceptedTypes) && !Object.values(found).includes(name));
+    if (match) found[role] = match.name;
   }
   return found;
 }
@@ -66,7 +65,7 @@ export function recallColumns(template: TemplateConfig, columns: MatchableColumn
 /** Adds remembered columns to the roles that are still open. */
 export function addRemembered(template: TemplateConfig, columns: MatchableColumn[], chosen: Mappings, remembered: RememberedColumn[]): Mappings {
   const free = columns.filter(({ name }) => !Object.values(chosen).includes(name));
-  return { ...followChoice(template, recallColumns(template, free, remembered), chosen), ...chosen };
+  return { ...recallColumns(keepOpenSlots(template, chosen), free, remembered), ...chosen };
 }
 
 /**

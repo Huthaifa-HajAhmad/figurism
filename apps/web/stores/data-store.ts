@@ -4,6 +4,7 @@ import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { detectPii } from '@/lib/pii/detector';
 import { DRAWING_TEXT, scanDrawing, textsOfDrawing } from '@/lib/pii/drawing';
 import { findReplacedValues, type ReplacedValues } from '@/lib/pii/replaced-values';
+import { COLUMN_NAMES } from '@/lib/pii/person-names';
 import { PiiMatch, PiiScanResult } from '@/lib/pii/types';
 import { stripPii } from '@/lib/pii/stripper';
 
@@ -91,6 +92,9 @@ export const useDataStore = create<DataState>((set, get) => ({
       matches.filter((match) => match.columnIndex !== DRAWING_TEXT)
     );
     const strippedColumns = new Set(matches.map((match) => match.columnIndex));
+    // A message can show a value of a column, or a name of a column.
+    const repeatsRemoved = (message: string) =>
+      matches.some(({ columnName }) => message.startsWith(`Column "${columnName}"`)) || (strippedColumns.has(COLUMN_NAMES) && /column names/i.test(message));
     // A column profile holds example values, so profiles of stripped columns are made again.
     const newProfiles = inferColumnTypes(headers, rows);
 
@@ -103,8 +107,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         // Without it, the pedigree is drawn again from the stripped table.
         canvasData: matches.length > 0 ? undefined : parsedData.canvasData,
         isPersonalDataReviewed: true,
-        // A message about a stripped column can show one of its values.
-        parseErrors: parsedData.parseErrors.filter(({ message }) => !matches.some(({ columnName }) => message.startsWith(`Column "${columnName}"`))),
+        parseErrors: parsedData.parseErrors.filter(({ message }) => !repeatsRemoved(message)),
         // The original text and the original table still hold the values that were stripped.
         reading: undefined,
         original: undefined,

@@ -74,7 +74,7 @@ const keptColumns = ({ headers }: ParsedData, selected: number[]) => [...headers
 
 /** The name of the group column stays free of the other names. */
 const stemColumn = (data: ParsedData, { selected, nameColumn, valueColumn }: Reshape) =>
-  freeName('group', [...keptColumns(data, selected).map((i) => data.headers[i]), nameColumn.trim(), valueColumn.trim()]);
+  freeName('group', [...keptColumns(data, selected).map((i) => data.headers[i].trim()), nameColumn.trim(), valueColumn.trim()]);
 
 /** The first suggestion, which the user can change. */
 export function startReshape(data: ParsedData): Reshape {

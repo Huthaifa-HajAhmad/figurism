@@ -223,3 +223,44 @@ describe('names of people as column names', () => {
     expect(typesOf(['Gene', 'ann@x.org'], [['TP53', 1]])).toEqual(['NAME']);
   });
 });
+
+const kindsOf = (header: string, ...cells: string[]) => detectPii([header], cells.map((cell) => [cell])).matches.map(({ piiType }) => piiType);
+
+it.each([
+  ['route', 'via oral 10 mg'], ['route', 'via IV 5 mg'], ['route', 'Via IV 5 mg'], ['route', 'via tail vein 2'], ['gel', '1 control lane'], ['gel', '3 sample lane'],
+  ['bins', '01 02 03 04'], ['bins', '02 03 2024 12'], ['day', '01-02-2020'], ['code', '05-12345'],
+])('leaves research values alone: %s "%s"', (header, cell) => {
+  expect(kindsOf(header, cell)).not.toContain('ADDRESS');
+  expect(kindsOf(header, cell)).not.toContain('PHONE');
+});
+
+it.each([
+  ['reach', '030-12345678', 'PHONE'], ['reach', '020-7946-0958', 'PHONE'], ['reach', '06-12345678', 'PHONE'], ['reach', '01 23 45 67 89', 'PHONE'],
+  ['place', '221B Baker St', 'ADDRESS'], ['place', '123 Oak Dr Apt 4', 'ADDRESS'], ['place', 'Hauptstraße 12 Berlin', 'ADDRESS'], ['place', '12 Oak Lane, Springfield', 'ADDRESS'],
+  ['place', 'Via Roma 12', 'ADDRESS'], ['place', 'rue de la Paix 12', 'ADDRESS'],
+])('finds contact data in any column: %s "%s"', (header, cell, kind) => {
+  expect(kindsOf(header, cell)).toEqual([kind]);
+});
+
+it.each([
+  ['cohort', 'Jan Control', 'Jan Treated', 'Feb Control', 'Feb Treated'], ['group', 'Kim WT', 'Kim KO'], ['group', 'Mark Low', 'Mark High'],
+])('does not take the groups of an experiment for people: %s', (header, ...cells) => {
+  expect(kindsOf(header, ...cells)).toEqual([]);
+});
+
+it.each([
+  [['Gene', 'Mark Intensity', 'Mark Area', 'Tumor Size', 'Cell Count']],
+  [['Gene', 'Jan Baseline', 'Jan Followup', 'Feb Baseline', 'Feb Followup']],
+  [['Gene', 'Kim Score', 'Kim Score_1']],
+])('does not take measurements for people: %s', (headers) => {
+  expect(detectPii(headers, []).matches).toEqual([]);
+});
+
+it.each(['sample', 'sample_id', 'sampleName'])('finds patients in the column "%s"', (header) => {
+  expect(kindsOf(header, 'Jane Doe', 'John Smith')).toEqual(['NAME']);
+  expect(kindsOf(header, 'S001', 'TCGA-A1-A0SB')).toEqual([]);
+});
+
+it('finds an e-mail address with spaces around it in a column name', () => {
+  expect(detectPii(['Gene', ' ann@x.org '], []).hasPii).toBe(true);
+});

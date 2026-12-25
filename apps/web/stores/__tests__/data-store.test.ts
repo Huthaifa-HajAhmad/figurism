@@ -150,3 +150,11 @@ it('also removes personal data from messages, column names and the texts of a dr
   loadData({ ...parseText('individualId,x\nI-1,1'), canvasData: { nodes: [node], edges: [] } as never });
   expect(applyPiiStripping().get('Jane Doe')).toBeNull();
 });
+
+it('removes the messages that repeat a column name', () => {
+  const { loadData, applyPiiStripping } = useDataStore.getState();
+  loadData(parseText('Gene,Jane Doe,Jane Doe,John Smith\nTP53,1,2,3'));
+  expect(JSON.stringify(useDataStore.getState().parsedData!.parseErrors)).toContain('Jane Doe_1');
+  applyPiiStripping();
+  expect(JSON.stringify(useDataStore.getState())).not.toContain('Jane');
+});

@@ -60,7 +60,7 @@ const FLAGS = ['affected', 'carrier', 'deceased', 'proband'] as const;
 
 /** Some programs write "false" or "no" as a text, or the name of the flag for yes. */
 function readFlags(node: PproNode): PproNode {
-  const flags = FLAGS.map((flag) => [flag, readYesNo(node[flag]) || String(node[flag] ?? '').toLowerCase() === flag]);
+  const flags = FLAGS.map((flag) => [flag, readYesNo(node[flag]) || String(node[flag] ?? '').trim().toLowerCase() === flag]);
   return { ...node, ...Object.fromEntries(flags) };
 }
 
@@ -270,7 +270,7 @@ export function parsePproData(input: string | unknown): ParsedPproResult {
 
   const fullCanvasData = keepDrawnParts({
     ...layout,
-    annotations: canvasData.annotations || [],
+    annotations: listOf(canvasData.annotations),
     settings: canvasData.settings || {},
   });
 

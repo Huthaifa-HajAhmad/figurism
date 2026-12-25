@@ -63,7 +63,7 @@ it('keeps the charts of a deleted paper', async () => {
   vi.stubGlobal('confirm', () => true);
   render(<DashboardPage />);
   fireEvent.click((await row('My paper')).getByRole('button', { name: 'Delete the paper My paper' }));
-  expect((await row('Unsorted')).getByText('Chart a')).toBeTruthy();
+  expect((await row('Unsorted')).getByRole('heading', { name: 'Chart a' })).toBeTruthy();
 });
 
 it('says that there is nothing only when that is known', async () => {

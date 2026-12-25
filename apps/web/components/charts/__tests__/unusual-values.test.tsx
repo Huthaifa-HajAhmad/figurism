@@ -58,6 +58,7 @@ it.each([
 ])('says where a p-value of 0 is drawn: %s', (_name, Chart, mappings) => {
   const rows = [{ chr: 1, pos: 100, log2fc: 2, p: 0 }, { chr: 1, pos: 200, log2fc: 1, p: 0.1 }];
   expect(draw(Chart, rows, mappings).notes).toEqual(['1 value of 0 in "p" is drawn at 5e-324, the smallest number of a computer']);
+  expect(draw(Chart, rows, mappings, { yMax: 50 }).notes).toEqual(['1 value lies outside the y axis']);
 });
 
 describe('lollipop plot', () => {
@@ -65,6 +66,12 @@ describe('lollipop plot', () => {
 
   it('leaves out a negative count and says so', () => {
     const { container, notes } = draw(MutationLollipop, [{ pos: 10, count: 4, protein_length: 50 }, { pos: 20, count: -3, protein_length: 50 }], columns);
+    expect(container.querySelectorAll('.lollipop-head')).toHaveLength(1);
+    expect(notes).toEqual(['1 row without a usable value in "pos" or "count" is left out']);
+  });
+
+  it('leaves out a position before the protein', () => {
+    const { container, notes } = draw(MutationLollipop, [{ pos: 10, count: 4, protein_length: 50 }, { pos: -5, count: 3, protein_length: 50 }], columns);
     expect(container.querySelectorAll('.lollipop-head')).toHaveLength(1);
     expect(notes).toEqual(['1 row without a usable value in "pos" or "count" is left out']);
   });

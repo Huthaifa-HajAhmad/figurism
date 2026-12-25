@@ -5,7 +5,7 @@ import { TemplateRegistry } from './registry';
 import { readRemembered, recallColumns, type RememberedColumn } from './remembered-columns';
 import type { TemplateConfig } from './schema';
 import { suggestShapes } from './shape-figures';
-import { followChoice, usedSlots } from './slots';
+import { keepOpenSlots, usedSlots } from './slots';
 import { readTableFacts, type SuggestableTable, type TableFacts } from './table-facts';
 
 export interface FigureSuggestion {
@@ -19,7 +19,7 @@ export interface FigureSuggestion {
 function findColumns(template: TemplateConfig, columns: ColumnProfile[], remembered: RememberedColumn[]): Record<string, string> {
   const recalled = recallColumns(template, columns, remembered);
   const free = columns.filter(({ name }) => !Object.values(recalled).includes(name));
-  return { ...followChoice(template, matchByName(template, free), recalled), ...recalled };
+  return { ...matchByName(keepOpenSlots(template, recalled), free), ...recalled };
 }
 
 /** Specialized figures whose key columns are all there, and whose values fit. More known columns come first. */

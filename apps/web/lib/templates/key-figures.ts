@@ -1,5 +1,5 @@
 import { hasBothResults, readScoreGroups } from '../charts/roc';
-import { parseEvents } from '../charts/statistics';
+import { parseEvents } from '../charts/events';
 import { countChanges, MOST_KINDS } from '../charts/oncoprint';
 import { createMemberReader, MOST_SETS, readOverlaps } from '../charts/overlaps';
 import { readRatio } from '../charts/enrichment';

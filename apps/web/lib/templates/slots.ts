@@ -32,9 +32,13 @@ function otherTable({ dataRequirements: { requiredSlots, alternativeSlots } }: T
   return isIn(requiredSlots, slot) ? alternativeSlots : [];
 }
 
-/** Removes suggestions for one kind of table when the user already chose columns for the other kind. */
-export function followChoice(template: TemplateConfig, suggested: Mappings, chosen: Mappings): Mappings {
-  return without(suggested, Object.keys(chosen).filter((slot) => chosen[slot]).flatMap((slot) => otherTable(template, slot)));
+/** The chart with only the roles that still need a suggestion. When the user already chose a column for one kind of table, the roles of the other kind are gone. */
+export function keepOpenSlots(template: TemplateConfig, chosen: Mappings): TemplateConfig {
+  const { requiredSlots, alternativeSlots, optionalSlots } = template.dataRequirements;
+  const isStarted = (slots: TemplateSlot[]) => slots.some(({ name }) => chosen[name]);
+  const openOf = (slots: TemplateSlot[]) => slots.filter(({ name }) => !(name in chosen));
+  const [first, second] = isStarted(alternativeSlots) ? [alternativeSlots, []] : [requiredSlots, isStarted(requiredSlots) ? [] : alternativeSlots];
+  return { ...template, dataRequirements: { ...template.dataRequirements, requiredSlots: openOf(first), alternativeSlots: openOf(second), optionalSlots: openOf(optionalSlots) } };
 }
 
 /** Sets the column of a role. A column for one kind of table clears the roles of the other kind. */
