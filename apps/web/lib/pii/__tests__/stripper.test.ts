@@ -167,3 +167,12 @@ it('gives a person the same number everywhere, and never one number to two peopl
 it('keeps the year of a time before ten o\'clock', () => {
   expect(strip(['visit_date'], [['2024-01-15 9:30:00'], ['2024-01-15 09:30:00']]).rows).toEqual([[2024], [2024]]);
 });
+
+it('never gives a number that already stands for somebody else in the table', () => {
+  const { rows } = strip(['patient_name'], [['SUBJECT_001'], ['Jane Doe'], ['SUBJECT_002'], ['John Smith']]);
+  expect(rows).toEqual([['SUBJECT_001'], ['SUBJECT_003'], ['SUBJECT_002'], ['SUBJECT_004']]);
+});
+
+it('also replaces record numbers that look like the new ones', () => {
+  expect(strip(['mrn'], [['MRN_1234567'], ['MRN_001']]).rows).toEqual([['MRN_002'], ['MRN_003']]);
+});

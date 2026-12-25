@@ -97,6 +97,11 @@ export function removeFromFigure<Figure extends FigureTexts>(figure: Figure, rep
   // The new name of a column is known, so the figure still finds it.
   const newColumn = (column: string) => (replaced.has(column) ? replaced.get(column) ?? '' : column);
   const mappings = Object.entries(columnMappings).map(([slot, column]) => [slot, newColumn(column)]);
+  // An answered suggestion holds the name of its column, such as "order-x:Jane Doe".
+  const answered = styles.dismissedSuggestions?.flatMap((id) => {
+    const [kind, column] = [id.slice(0, id.indexOf(':') + 1), id.slice(id.indexOf(':') + 1)];
+    return newColumn(column) ? [kind + newColumn(column)] : [];
+  });
   return {
     ...figure,
     title: clean(title),
@@ -106,6 +111,7 @@ export function removeFromFigure<Figure extends FigureTexts>(figure: Figure, rep
       ...replaceInStyles(styles, replaced),
       ...Object.fromEntries(titles),
       ...(styles.testSubject && { testSubject: newColumn(styles.testSubject) || undefined }),
+      ...(answered && { dismissedSuggestions: answered }),
       nameOffsets: removeNames(styles.nameOffsets ?? {}, replaced),
     },
   };

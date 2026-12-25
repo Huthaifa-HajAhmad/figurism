@@ -19,7 +19,7 @@ it.each(['p', 'P.Value', 'adj.P.Val', 'p_val_adj', 'Pr(>F)', 'Pr(>|t|)', 'Pr..Ch
   expect(isPValueColumn(name, [0.01])).toBe(true);
 });
 
-it.each(['proportion', 'probability', 'power', 'percent', 'purity', 'position', 'group_value', 'quality', 'quantile', 'PR', 'PR_AUC', 'pr_rate', 'fdr_cutoff', 'p_threshold', 'padj_filter', 'qval_score'])('does not take "%s" for a p-value', (name) => {
+it.each(['proportion', 'probability', 'power', 'percent', 'purity', 'position', 'group_value', 'quality', 'quantile', 'PR', 'PR_AUC', 'pr_rate', 'fdr_cutoff', 'p_threshold', 'padj_filter', 'p_hat', 'p_change', 'qval_score'])('does not take "%s" for a p-value', (name) => {
   expect(isPValueColumn(name, [0.01, 1])).toBe(false);
 });
 

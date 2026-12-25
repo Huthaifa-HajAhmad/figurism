@@ -3,8 +3,10 @@ import { cellToText } from './detector';
 import { COLUMN_NAMES, findPeople } from './person-names';
 import type { PiiMatch, StrippedData, ReplacementLog, ReplacementStrategy, PiiType } from './types';
 
+const SUBJECT = 'SUBJECT_';
+
 const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
-  NAME: { piiType: 'NAME', method: 'sequential_id', prefix: 'SUBJECT_' },
+  NAME: { piiType: 'NAME', method: 'sequential_id', prefix: SUBJECT },
   DATE_OF_BIRTH: { piiType: 'DATE_OF_BIRTH', method: 'age_from_dob' },
   DATE: { piiType: 'DATE', method: 'year_only' },
   MEDICAL_RECORD_NUMBER: { piiType: 'MEDICAL_RECORD_NUMBER', method: 'sequential_id', prefix: 'MRN_' },
@@ -16,13 +18,25 @@ const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
   FREE_TEXT: { piiType: 'FREE_TEXT', method: 'remove' },
 };
 
-/** Gives numbers such as "SUBJECT_001". The same text always gets the same one, also in another column, so a mother stays the same person as a patient. */
-function createNumbering() {
-  const known = new Map<string, Map<string, string>>();
+/**
+ * Gives numbers such as "SUBJECT_001". The same text always gets the same one, also in another column, so a mother stays the
+ * same person as a patient. A "SUBJECT_001" that the table already has stays, and nobody else gets this number.
+ */
+function createNumbering(headers: string[], rows: unknown[][]) {
+  const taken = new Set([...headers, ...rows.flat()].filter((cell) => typeof cell === 'string' && /^(SUBJECT|MRN)_\d+$/.test(cell)));
+  const idsOf = new Map<string, Map<string, string>>();
   return (prefix: string, text: string): string => {
-    const ids = known.get(prefix) ?? new Map<string, string>();
-    known.set(prefix, ids);
-    const id = ids.get(text) ?? `${prefix}${String(ids.size + 1).padStart(3, '0')}`;
+    const ids = idsOf.get(prefix) ?? new Map<string, string>();
+    idsOf.set(prefix, ids);
+    // A record number such as "MRN_1234567" can be real, so it never stays.
+    if (prefix === SUBJECT && /^SUBJECT_\d+$/.test(text)) return text;
+    const known = ids.get(text);
+    if (known) return known;
+    let number = ids.size + 1;
+    const idOf = () => `${prefix}${String(number).padStart(3, '0')}`;
+    while (taken.has(idOf())) number++;
+    const id = idOf();
+    taken.add(id);
     ids.set(text, id);
     return id;
   };
@@ -59,11 +73,11 @@ export function stripPii(
   const columnsRemoved: string[] = [];
   const columnsReplaced: string[] = [];
 
-  const numberFor = createNumbering();
+  const numberFor = createNumbering(headers, rows);
 
   if (matches.some(({ columnIndex }) => columnIndex === COLUMN_NAMES)) {
     const people = new Set(findPeople(headers));
-    headers.forEach((name, i) => { if (people.has(name)) newHeaders[i] = numberFor(DEFAULT_STRATEGIES.NAME.prefix!, name.trim()); });
+    headers.forEach((name, i) => { if (people.has(name)) newHeaders[i] = numberFor(SUBJECT, name.trim()); });
   }
 
   for (const match of matches.filter(({ columnIndex }) => columnIndex !== COLUMN_NAMES)) {

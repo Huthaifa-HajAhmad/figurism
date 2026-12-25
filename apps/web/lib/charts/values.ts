@@ -43,8 +43,8 @@ export function holdsLogarithms(name: string): boolean {
   return LOGARITHM_NAMES.some((pattern) => pattern.test(withoutTest));
 }
 
-/** A "q_score" is the quality of a read, and a "p_cutoff" is a limit that somebody chose. */
-const NOT_A_RESULT = /^(score|quality|phred|cutoff|threshold|filter)$/;
+/** A "q_score" is the quality of a read, a "p_cutoff" is a limit that somebody chose, and "p_hat" is an estimated share. */
+const NOT_A_RESULT = /^(score|quality|phred|cutoff|threshold|filter|hat|change)$/;
 
 /** Names of p-values that are corrected for many tests, such as "padj", "q_value", "FDR_BH" or "Bonferroni". */
 export function isCorrectedPValue(name: string): boolean {

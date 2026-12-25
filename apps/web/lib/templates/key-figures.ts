@@ -1,5 +1,5 @@
 import { hasBothResults, readScoreGroups } from '../charts/roc';
-import { parseEvents } from '../charts/statistics';
+import { parseEvents } from '../charts/events';
 import { readRatio } from '../charts/enrichment';
 import { holdsLogarithms, isPValueColumn, readLabel, readNumber } from '../charts/values';
 import { readMeasurement } from '../charts/limits';

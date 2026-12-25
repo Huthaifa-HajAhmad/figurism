@@ -70,6 +70,12 @@ describe('lollipop plot', () => {
     expect(notes).toEqual(['1 row without a usable value in "pos" or "count" is left out']);
   });
 
+  it('leaves out a position before the protein', () => {
+    const { container, notes } = draw(MutationLollipop, [{ pos: 10, count: 4, protein_length: 50 }, { pos: -5, count: 3, protein_length: 50 }], columns);
+    expect(container.querySelectorAll('.lollipop-head')).toHaveLength(1);
+    expect(notes).toEqual(['1 row without a usable value in "pos" or "count" is left out']);
+  });
+
   it('puts counts of 0 on the protein', () => {
     const { container } = draw(MutationLollipop, [{ pos: 10, count: 0, protein_length: 50 }], columns);
     const head = container.querySelector('.lollipop-head')!;

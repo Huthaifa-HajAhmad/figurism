@@ -1,6 +1,5 @@
 import { ascending, deviation, extent, group, mean, quantileSorted, range, sum } from 'd3';
 import { normalTail } from './distributions';
-import { readNumber } from './values';
 
 export interface SurvivalRecord {
   time: number;
@@ -154,36 +153,6 @@ export function logRankTest(groups: SurvivalRecord[][]): LogRankResult | null {
   if (!solution) return null;
   const chiSquare = sum(solution, (value, i) => value * difference[i]);
   return { chiSquare, degrees, p: chiSquareTail(chiSquare, degrees) };
-}
-
-const EVENT_WORDS = /^(1|true|yes|y|event|died|dead|death|deceased)$/;
-/** Numbers that often stand for a missing answer. */
-const MISSING_CODES = [9, 99, 999, -9, -99, -999];
-const CENSORED_WORDS = /^(0|false|no|n|censored|alive|living)$/;
-
-/**
- * Reads an event column. It understands 1/0, true/false, words such as "died" and "alive",
- * TCGA values such as "1:DECEASED", and the 1/2 coding of the R package "survival".
- * Unknown values give null. A column with 2 and also another number, such as 0 or 3, gives only null: the 2 can be a competing event or a grade,
- * so a guess could turn patients with the event into censored ones. The same is true for a 2 beside words such as "yes".
- */
-export function parseEvents(values: unknown[]): (boolean | null)[] {
-  const codes = new Set(values.map(readNumber));
-  const usesOneAndTwo = codes.has(2);
-  const isOtherCode = (code: number | null) => code !== null && ![1, 2, ...MISSING_CODES].includes(code);
-  const isWord = (value: unknown) => readNumber(value) === null && [EVENT_WORDS, CENSORED_WORDS].some((words) => words.test(String(value).trim().toLowerCase()));
-  if (usesOneAndTwo && ([...codes].some(isOtherCode) || values.some(isWord))) return values.map(() => null);
-  return values.map((value) => {
-    if (usesOneAndTwo) {
-      const number = readNumber(value);
-      return number === 2 ? true : number === 1 ? false : null;
-    }
-    const [, code, word] = /^(?:(\d):\s*)?([\s\S]*)$/.exec(String(value ?? '').trim().toLowerCase())!;
-    // The word is clearer than the number, because the numbers have two codings.
-    const text = code && !EVENT_WORDS.test(word) && !CENSORED_WORDS.test(word) ? code : word;
-    if (EVENT_WORDS.test(text)) return true;
-    return CENSORED_WORDS.test(text) ? false : null;
-  });
 }
 
 /** The error that a bar shows: standard deviation, standard error of the mean, or 95% confidence interval. */

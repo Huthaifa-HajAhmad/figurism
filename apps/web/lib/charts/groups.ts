@@ -3,7 +3,7 @@ import { readBars } from './bars';
 import { readMeasurement } from './limits';
 import { createXReader, findXKind, readLinePoints } from './line-points';
 import { hasBothResults, readScoreGroups } from './roc';
-import { parseEvents } from './statistics';
+import { parseEvents } from './events';
 import { readLabel, readNumber, type Row } from './values';
 
 interface GroupSource {

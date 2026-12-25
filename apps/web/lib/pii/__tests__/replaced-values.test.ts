@@ -77,3 +77,9 @@ it('follows the column of the subjects, which a paired test uses', () => {
   expect(removeFromFigure(figure, new Map([['Jane Doe', null]])).styles.testSubject).toBeUndefined();
   expect(removeFromFigure({ ...figure, styles: { testSubject: 'mouse' } }, new Map([['Jane Doe', null]])).styles.testSubject).toBe('mouse');
 });
+
+it('cleans the answered suggestions, which hold the name of a column', () => {
+  const figure = { title: '', annotations: [], columnMappings: {}, styles: { dismissedSuggestions: ['order-x:Jane Doe', 'log-y:Ann', 'log-y:dose'] } };
+  const replaced = new Map([['Jane Doe', 'SUBJECT_001'], ['Ann', null]]);
+  expect(removeFromFigure(figure, replaced).styles.dismissedSuggestions).toEqual(['order-x:SUBJECT_001', 'log-y:dose']);
+});

@@ -5,8 +5,9 @@ import * as d3 from "d3";
 import { formatP } from "@/lib/charts/bracket-tests";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { describeLeftOut } from "@/lib/charts/left-out";
+import { parseEvents } from "@/lib/charts/events";
 import {
-  countAtRisk, kaplanMeier, logRankTest, parseEvents, type SurvivalPoint, type SurvivalRecord,
+  countAtRisk, kaplanMeier, logRankTest, type SurvivalPoint, type SurvivalRecord,
 } from "@/lib/charts/statistics";
 import { orderNames } from "@/lib/charts/name-order";
 import { pickColumn, readLabel, readNumber, type Row } from "@/lib/charts/values";
