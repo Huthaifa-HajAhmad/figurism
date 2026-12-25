@@ -93,6 +93,7 @@ describe('the reason', () => {
 
   it.each([
     ['visit', ['Visit 1 / Day -7', 'Visit 2 / Day 0', 'Visit 3 / Day 14']],
+    ['visit', ['Visit 1 / Day -7', 'Visit 2 / Day 0', 'Visit 3 / Day +14']],
     ['season_year', ['2018-2019', '2019-2020', '2020-2021']],
   ])('takes %s with %j for points in time', (column, names) => {
     const rows = names.flatMap((name, n) => [0, 1, 2, 3].map((i) => ({ [column]: name, score: 21.5 - n * 3 + i * 1.3 })));

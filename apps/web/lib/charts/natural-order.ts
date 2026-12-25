@@ -70,7 +70,8 @@ const IS_UNCLEAR = /\d,\d|\/\s*\d/;
 /** "10 mg/kg" and "Day 7". Everything beside the numbers and their units is the kind, so that only equal things are compared. */
 function readAmount(name: string): Rank | null {
   if (IS_UNCLEAR.test(name)) return null;
-  const text = writeRange(name.replace(/μ/g, 'µ').trim());
+  // "Day +14" is the day 14.
+  const text = writeRange(name.replace(/μ/g, 'µ').replace(/(?<=\s)\+(?=\d)/g, '').trim());
   const numbers: number[] = [];
   let hasUnit = false;
   const kind = text.replace(new RegExp(`(${NUMBER.source})(?:\\s*([\\p{L}µ%]+)(?![\\p{L}\\d]))?`, 'gu'), (_, number: string, word?: string) => {

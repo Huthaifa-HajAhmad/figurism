@@ -131,3 +131,9 @@ it('finds a control with an empty treatment and the word for what was treated', 
   expect(orderOf('Drug', 'Mock-treated cells')).toEqual(['Mock-treated cells', 'Drug']);
   expect(orderOf('Drug', 'WT treated mice')).toBeNull();
 });
+
+it('reads "Day +14" as the day 14', () => {
+  expect(findNaturalOrder(['Day +14', 'Day 0', 'Day -7'])).toEqual({ order: ['Day -7', 'Day 0', 'Day +14'], control: null, isSorted: true });
+  // This plus adds something and is no sign of a number.
+  expect(findNaturalOrder(['Drug + 5 mg', 'Drug 10 mg'])).toBeNull();
+});

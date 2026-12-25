@@ -5,6 +5,7 @@ import { isPValueColumn, readLabel, type Row } from '../charts/values';
 import { rowsToRecords } from '../parser/records';
 import type { ColumnProfile, ParsedData } from '../parser/types';
 import { toWords } from './column-words';
+import { isRateEntry, isRateName } from './rate-names';
 
 export type SuggestableTable = Pick<ParsedData, 'headers' | 'rows' | 'columns' | 'canvasData'>;
 
@@ -92,31 +93,6 @@ export function rowsByEntries(rows: Row[], columns: string[]): Row[][] {
 }
 
 const TIME_ENTRY = /\b(day|week|month|year|hour|minute|visit)s?\b|\d\s*(min|h|hrs?|d|wks?|mo|yrs?)$/i;
-const TIME_UNITS = 'minutes?|min|hours?|hrs?|h|days?|d|weeks?|wks?|months?|mo|years?|yrs?';
-const TIME_UNIT = `(${TIME_UNITS})\\b`;
-/** "5 mg/day", "10 mg per week" and "every 3 weeks" say how much or how often, and not when. "Visit 1 / 6 months" and "Baseline / Day 0" say when. */
-const RATE = new RegExp(`/\\s*${TIME_UNIT}(?!\\s*-?\\d)|\\b(per|a|an|each|every)\\b[\\s\\d.-]*(other\\s+)?${TIME_UNIT}`, 'i');
-
-/** The part before the last slash with a time behind it, and this time. A name can go on behind it, as in "dose_mg/day_baseline". */
-const SLASH_TIME = new RegExp(`^(.*)/\\s*(${TIME_UNITS})(?![a-z])(?!\\s*-?\\d)`, 'i');
-const DURATION = '(time|timepoints?|time points?|visit|duration|follow ?up|incubation|exposure)';
-const IS_DURATION = new RegExp(`^(t|${DURATION})$`);
-const HAS_DURATION = new RegExp(`\\b${DURATION}\\b`);
-
-/** A slash means "per" in "visits/year" and "screen_time/day". In "Time/h", "Retention time/min" and "Duration/days" it stands between a name and its unit. */
-function hasPerSlash(name: string): boolean {
-  const [, before, unit] = SLASH_TIME.exec(name) ?? [];
-  // Nobody writes "visits/years" for a rate.
-  if (unit === undefined || /s$/i.test(unit)) return false;
-  const quantity = toWords(before).join(' ');
-  return !IS_DURATION.test(quantity) && !(HAS_DURATION.test(quantity) && /^(min|hr?)$/i.test(unit));
-}
-
-/** "dose per day" and "cups a day", but not "arm a day", because this "a" is the name of an arm. */
-const RATE_WORDS = new RegExp(`\\b(per|each|every)\\b[\\s\\d]*(other )?${TIME_UNIT}|s (a (day|week|month|year)|an hour)\\b`);
-
-/** True for column names such as "dose_mg/day" and "visits_per_year". */
-const isRateName = (name: string) => hasPerSlash(name) || RATE_WORDS.test(toWords(name).join(' '));
 
 /** Words for a time. A visit always has the same day, but the day is still a measurement of its own. */
 const TIME_NAME = /^(time|timepoint|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?)$/;
@@ -129,7 +105,7 @@ const RANGE = /(?<![\p{L}\d-])\d{1,3}(\.\d+)?\s*[-–]\s*\d/u;
 
 /** True for names such as "Week 4" and "24 h". Ages, ranges and rates are no points in time. */
 export function namesTime({ name, entries }: ColumnFacts): boolean {
-  if (isRateName(name) || entries.some((entry) => RATE.test(entry))) return false;
+  if (isRateName(name) || entries.some(isRateEntry)) return false;
   if (entries.some((entry) => OPEN_END.test(entry) || RANGE.test(entry))) return false;
   if (toWords([name, ...entries].join(' ')).some((word) => /^(age|ages|aged)$/.test(word))) return false;
   return isTimeName(name) || entries.some((entry) => TIME_ENTRY.test(entry));
