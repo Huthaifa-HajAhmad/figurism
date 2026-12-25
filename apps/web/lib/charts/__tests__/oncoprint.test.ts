@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../values';
-import { chooseSamples, readOncoprint } from '../oncoprint';
+import { chooseSamples, countChanges, findDrawn, readOncoprint } from '../oncoprint';
 
 const COLUMNS = { sample: 'sample', gene: 'gene', change: 'change' };
 const rows = (...cells: [sample: unknown, gene: unknown, change: unknown][]): Row[] => cells.map(([sample, gene, change]) => ({ sample, gene, change }));
 const read = (data: Row[], most = 20) => readOncoprint(data, COLUMNS, most);
+const drawnOf = (data: Row[], most?: number) => {
+  const table = read(data, most);
+  return findDrawn(table, table.samples);
+};
 const summary = (data: Row[], most?: number) => read(data, most).genes.map(({ name, changed, total }) => `${name} ${changed}/${total}`);
 
 describe('reading the changes of samples', () => {
@@ -15,20 +19,21 @@ describe('reading the changes of samples', () => {
   });
 
   it('never says that a sample without an entry is unchanged', () => {
-    const { genes, hasUnchanged, hasGaps, hasUnknown } = read(rows(['S1', 'TP53', 'Missense'], ['S2', 'KRAS', 'Missense']));
+    const data = rows(['S1', 'TP53', 'Missense'], ['S2', 'KRAS', 'Missense']);
+    const { genes } = read(data);
     expect(genes[0].cells.get('S2')).toBeUndefined();
-    expect({ hasUnchanged, hasGaps, hasUnknown }).toEqual({ hasUnchanged: false, hasGaps: true, hasUnknown: false });
+    expect(drawnOf(data)).toMatchObject({ hasUnchanged: false, hasGaps: true, hasUnknown: false });
   });
 
   it('counts only samples with a result when the table also lists unchanged samples', () => {
     const data = rows(['S1', 'TP53', 'Missense'], ['S2', 'TP53', 'WT'], ['S3', 'TP53', 'not tested'], ['S4', 'TP53', ''], ['S5', 'KRAS', 'Missense']);
-    const { genes, hasUnchanged, hasUnknown } = read(data);
+    const { genes } = read(data);
     // S3 and S4 are not known, and S5 is not in the table for this gene.
     expect(summary(data)).toEqual(['TP53 1/2', 'KRAS 1/1']);
     expect(genes[0].cells.get('S2')!.state).toBe('unchanged');
     expect(genes[0].cells.get('S3')!.state).toBe('unknown');
     expect(genes[0].cells.get('S4')!.state).toBe('unknown');
-    expect({ hasUnchanged, hasUnknown }).toEqual({ hasUnchanged: true, hasUnknown: true });
+    expect(drawnOf(data)).toMatchObject({ hasUnchanged: true, hasUnknown: true });
   });
 
   it('leaves unknown results out of the total also without unchanged samples', () => {
@@ -39,7 +44,7 @@ describe('reading the changes of samples', () => {
     const data = rows(['S1', 'TP53', 'Missense'], ['S2', '', '']);
     expect(summary(data)).toEqual(['TP53 1/2']);
     expect(read(data).samples).toEqual(['S1', 'S2']);
-    expect(read(data).notes).toEqual([]);
+    expect(read(data).notes).toEqual(['1 row that names only a sample is left out of the plot']);
   });
 
   it('reads several changes in one cell', () => {
@@ -49,7 +54,7 @@ describe('reading the changes of samples', () => {
 
   it('says which rows have no mark of their own', () => {
     const data = rows(['S1', 'TP53', 'Missense'], ['S1', 'TP53', 'Missense'], ['', 'TP53', 'Missense'], ['S1', '', 'Missense']);
-    expect(read(data).notes).toEqual(['2 rows without a usable value in "sample" or "gene" are left out', '1 repeated row is drawn once']);
+    expect(read(data).notes).toEqual(['2 rows without a usable value in "sample" or "gene" are left out', '1 repeated row is left out']);
   });
 
   it('shows the genes with the most changes and names the number of the others', () => {
@@ -73,8 +78,36 @@ describe('the order of the samples', () => {
     expect(chooseSamples(found, 10)).toEqual({ samples: ['S1', 'S2', 'S3', 'S4'], note: '' });
     expect(chooseSamples(found, 2)).toEqual({
       samples: ['S1', 'S2'],
-      note: '2 of 4 samples are left out, because there is no room for them. None of them has a change in these genes, and the numbers count them',
+      note: '2 of 4 samples are left out, because there is no room for them. None of them has a change in these genes. The numbers beside the genes are for all samples',
     });
     expect(chooseSamples(found, 1).note).toContain('3 of 4 samples are left out, because there is no room for them. 1 of them has a change in these genes');
   });
+});
+
+describe('words that say nothing about a change', () => {
+  const cellOf = (change: unknown) => read(rows(['S1', 'A', change], ['S2', 'A', 'Missense'])).genes[0].cells.get('S1')!;
+
+  it.each(['false', 'WT', 'Diploid', 'not mutated', 'WT; Diploid'])('"%s" is unchanged', (word) => expect(cellOf(word).state).toBe('unchanged'));
+  it.each(['#N/A', 'NA', 'Not profiled', 'No data', '—', '-', ';', 'WT; NA'])('"%s" is not known', (word) => expect(cellOf(word).state).toBe('unknown'));
+  it.each(['Missense; WT', 'NA; Missense', 'Missense;'])('"%s" is only one change', (word) => expect([...cellOf(word).changes.keys()]).toEqual(['Missense']));
+});
+
+it('joins rows about the same cell in every order, and says which ones have no mark', () => {
+  const cells: [unknown, unknown, unknown][] = [['S1', 'A', 'NA'], ['S1', 'A', 'WT'], ['S1', 'A', 'Missense'], ['S2', 'A', 'WT'], ['S2', 'A', 'NA']];
+  for (const data of [rows(...cells), rows(...[...cells].reverse())]) {
+    expect(summary(data)).toEqual(['A 1/2']);
+    expect(read(data).notes).toEqual(['3 rows without a change are left out, because another row has a result for the same sample and gene']);
+  }
+});
+
+it('explains only what is drawn', () => {
+  const data = rows(['S1', 'B', 'Missense'], ['S2', 'B', 'Missense'], ['S1', 'A', 'Fusion'], ['S1', 'C', 'WT']);
+  expect(drawnOf(data, 1)).toEqual({ kinds: ['Missense'], hasUnchanged: false, hasUnknown: false, hasGaps: false });
+});
+
+it('counts the changes of a large table quickly', () => {
+  const data = Array.from({ length: 100_000 }, (_, i) => ({ sample: `S${i % 5000}`, gene: `G${(i * 7) % 15_000}`, change: 'Missense' }));
+  const start = process.cpuUsage();
+  expect(countChanges(data, COLUMNS)).toMatchObject({ sampleCount: 5000, geneCount: 15_000, kinds: ['Missense'] });
+  expect(process.cpuUsage(start).user / 1000).toBeLessThan(2000);
 });

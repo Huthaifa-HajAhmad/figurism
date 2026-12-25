@@ -10,7 +10,7 @@ import { renderAnnotations } from "../annotations/AnnotationRenderer";
 import { createFrame, drawMessage, drawTitles, drawXAxis, drawYAxis, groupColor, type Frame } from "../chart-frame";
 import { textWidth } from "../chart-notes";
 import { layoutFrame } from "../frame-layout";
-import { fitSideNames, NAME_GAP, NAME_LINE, type SideNames } from "../side-names";
+import { describeShortened, fitSideNames, NAME_GAP, NAME_LINE, type SideNames } from "../side-names";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -34,7 +34,8 @@ function planParts({ data, styles, journalPreset }: ChartProps, { sets, overlaps
   const smallest = smallestText(journalPreset);
   const nameSize = styles?.yTickFontSize || TEXT_SIZE;
   const fitNames = (rowHeight: number) => fitSideNames(sets.map(({ name }) => name), { width: size.width * NAME_ROOM, rowHeight }, nameSize, smallest);
-  const left = Math.max(56, fitNames(ROW_HEIGHT).width + NAME_GAP + 8);
+  // The height of the rows decides later how the names are broken, so there is room for the widest line.
+  const left = Math.max(56, Math.min(size.width * NAME_ROOM, textWidth(sets.map(({ name }) => name), nameSize)) + NAME_GAP + 8);
   const narrow = { ...styles, marginLeft: 0 };
   const { innerWidth } = layoutFrame(size, narrow, { left });
   const listsWidth = innerWidth * (1 - SIZE_ROOM);
@@ -42,14 +43,13 @@ function planParts({ data, styles, journalPreset }: ChartProps, { sets, overlaps
   const columnWidth = Math.max(8, textWidth(overlaps.map(({ count }) => String(count)), TEXT_SIZE) + 4);
   const wanted = Math.max(1, Math.floor(styles?.maxOverlaps ?? USUAL_OVERLAPS));
   const { shown, note } = chooseOverlaps(overlaps, Math.min(wanted, Math.max(1, Math.floor(listsWidth / columnWidth))), columns.item);
-  const layOut = (shortened: string) => {
-    const needed = { left, notes: [`Each entry of "${columns.item}" counts once, in the exact combination of its lists`, note, ...notes, shortened] };
+  const layOut = (shortened: number) => {
+    const needed = { left, notes: [`Each entry of "${columns.item}" counts once, in the exact combination of its lists`, note, ...notes, describeShortened(shortened)] };
     const { innerHeight } = layoutFrame(size, narrow, needed);
     return { needed, innerHeight, rowHeight: Math.max(smallest * NAME_LINE, Math.min(ROW_HEIGHT, (innerHeight * LISTS_ROOM) / sets.length)) };
   };
   // The note about shortened names needs room of its own, which can make the rows lower.
-  const count = fitNames(layOut("").rowHeight).shortened;
-  const { needed, innerHeight, rowHeight } = layOut(count === 0 ? "" : `${count === 1 ? "1 name is" : `${count} names are`} shortened, because the rows are too low`);
+  const { needed, innerHeight, rowHeight } = layOut(fitNames(layOut(0).rowHeight).shortened);
   const names = fitNames(rowHeight);
   const barsHeight = Math.max(20, innerHeight - rowHeight * sets.length - SPACE);
   return { shown, needed, listsWidth, rowHeight, barsHeight, names, narrow };

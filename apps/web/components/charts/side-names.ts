@@ -32,6 +32,10 @@ export function fitSideNames(names: string[], room: { width: number; rowHeight: 
   return { fontSize, lines, width: textWidth(lines.flat(), fontSize), shortened: whole.filter((parts) => parts.length > most).length };
 }
 
+/** A note about names that lost their end. The text is empty when all are whole. */
+export const describeShortened = (count: number) =>
+  count === 0 ? "" : `${count === 1 ? "1 name is" : `${count} names are`} shortened, because the rows are too low`;
+
 /** The y axis with the names, one for each number of the scale. An axis of D3 writes only one line for each name. */
 export function drawSideNames(frame: Frame, y: d3.ScaleBand<number>, title: string, names: SideNames, styles?: EditorStyles) {
   drawYAxis(frame, d3.axisLeft(y).tickSize(0).tickPadding(NAME_GAP), title, { ...styles, yTickFontSize: names.fontSize });

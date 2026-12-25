@@ -4,16 +4,16 @@ import React from "react";
 import * as d3 from "d3";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { orderNames } from "@/lib/charts/name-order";
-import { chooseSamples, MOST_KINDS, readOncoprint, USUAL_GENES, type OncoCell, type OncoGene } from "@/lib/charts/oncoprint";
+import { chooseSamples, findDrawn, MOST_KINDS, readOncoprint, USUAL_GENES, type OncoCell, type OncoColumns, type OncoGene, type Oncoprint as OncoTable } from "@/lib/charts/oncoprint";
 import { smallestText } from "@/lib/charts/print-scale";
 import { pickColumn } from "@/lib/charts/values";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import { categoryRotation, createFrame, drawMessage, drawTitles, drawXAxis, groupColor, xAxisHeight, type Frame } from "../chart-frame";
+import { createFrame, drawMessage, drawTitles, drawXAxis, groupColor, xAxisHeight, type Frame } from "../chart-frame";
 import { drawLegend } from "../chart-legend";
 import { textWidth } from "../chart-notes";
 import { layoutFrame } from "../frame-layout";
 import { connectMarks } from "../row-marks";
-import { drawSideNames, fitSideNames, NAME_GAP, NAME_LINE } from "../side-names";
+import { describeShortened, drawSideNames, fitSideNames, NAME_GAP, NAME_LINE } from "../side-names";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -24,46 +24,75 @@ const NAME_ROOM = 0.35;
 const TITLE_ROOM = 24;
 /** A narrower column of a sample is hard to see in print. */
 const NARROWEST_COLUMN = 2.4;
-/** The names of the samples stand below the plot only when they do not cover each other. */
-const NAMED_COLUMN = 9;
+/** The names of the samples can use this part of the height. */
+const SAMPLE_ROOM = 0.35;
 
 const UNCHANGED_COLOR = "#D1D5DB";
 const LINE_COLOR = "#6B7280";
 
-type Columns = Record<"sample" | "gene" | "change", string>;
-
-/** Says what the cells without a change mean. An empty cell must never look like a sample without a change. */
-function describeCells({ hasUnchanged, hasUnknown, hasGaps, samples }: ReturnType<typeof readOncoprint>): string[] {
+/** Says what the drawn cells without a change mean. An empty cell must never look like a sample without a change. */
+function describeCells({ hasUnchanged, hasUnknown, hasGaps }: ReturnType<typeof findDrawn>, { listsUnchanged, samples, genes }: OncoTable): string[] {
   const kinds = [hasUnchanged && "Gray: no change found", hasUnknown && "Line: result not known", hasGaps && "White: not in the table"].filter(Boolean);
-  const others = hasUnchanged ? "samples with a result" : `${samples.length} samples in the table${hasUnknown ? ", without unknown results" : ""}`;
+  const others = listsUnchanged ? "samples with a result" : `${samples.length} samples in the table${genes.some(({ total }) => total < samples.length) ? ", without unknown results" : ""}`;
   return [kinds.join(". "), `Numbers: samples with a change / ${others}`];
 }
 
-/** Chooses the genes and samples that have room. Fewer genes can bring a new note, so the layout is repeated until all rows are high enough. */
-function planCells({ data, styles, journalPreset }: ChartProps, columns: Columns, size: { width: number; height: number }) {
+/** The angle for the names of the samples, so that they do not cover each other. Null when they have no room. */
+function findAngle(names: string[], column: number, room: { left: number; height: number }, styles: ChartProps["styles"]): number | null {
+  const fontSize = styles?.xTickFontSize ?? NAME_SIZE;
+  const width = textWidth(names, fontSize);
+  const fits = (angle: number) => {
+    const [sin, cos] = [Math.sin, Math.cos].map((turn) => turn((Math.abs(angle) * Math.PI) / 180));
+    if (angle === 0) return width + 4 <= column;
+    return column * sin >= fontSize && width * sin <= room.height * SAMPLE_ROOM && width * cos <= room.left + column / 2;
+  };
+  return (styles?.xTickRotation ? [styles.xTickRotation] : [0, -35, -90]).find(fits) ?? null;
+}
+
+type Size = { width: number; height: number };
+
+/** The colors of the kinds that are drawn. A kind keeps its color when others are left out. */
+function planLegend(kinds: string[], drawn: string[], styles: ChartProps["styles"]) {
+  const color = groupColor(styles);
+  return orderNames(kinds, styles?.nameOrder?.change).map((label, i) => ({ label, color: color(label, i) })).filter(({ label }) => drawn.includes(label));
+}
+
+function layOutCells(table: OncoTable, { styles, journalPreset }: ChartProps, size: Size) {
   const smallest = smallestText(journalPreset);
   const nameSize = styles?.yTickFontSize || NAME_SIZE;
-  const layOut = (most: number) => {
-    const table = readOncoprint(data, columns, most);
-    const kinds = orderNames(table.kinds, styles?.nameOrder?.change);
-    const color = groupColor(styles);
-    const legend = kinds.map((label, i) => ({ label, color: color(label, i) }));
-    const names = fitSideNames(table.genes.map(({ name }) => name), { width: size.width * NAME_ROOM, rowHeight: size.height }, nameSize, smallest);
-    const counts = table.genes.map(({ changed, total }) => `${changed}/${total}`);
-    const needed = { left: names.width + NAME_GAP + TITLE_ROOM, right: textWidth(counts, NAME_SIZE) + 14, legend: styles?.groupColors ? [] : legend, isLegendAbove: true };
-    const { innerWidth } = layoutFrame(size, { ...styles, marginLeft: 0 }, needed);
-    const { samples, note } = chooseSamples(table, Math.floor(innerWidth / NARROWEST_COLUMN));
-    const isNamed = innerWidth / samples.length >= NAMED_COLUMN;
-    const rotation = categoryRotation(samples, innerWidth);
-    const space = { ...needed, bottom: isNamed ? xAxisHeight(samples, styles?.xTickRotation || rotation, styles?.xTickFontSize ?? NAME_SIZE) : 40, notes: [...describeCells(table), ...table.notes, note] };
-    const { innerHeight } = layoutFrame(size, { ...styles, marginLeft: 0 }, space);
-    return { table, legend, counts, samples, isNamed, rotation, space, innerHeight, roomFor: Math.max(1, Math.floor(innerHeight / (smallest * NAME_LINE))) };
+  const plain = { ...styles, marginLeft: 0 };
+  const geneNames = table.genes.map(({ name }) => name);
+  const fit = (rowHeight: number) => fitSideNames(geneNames, { width: size.width * NAME_ROOM, rowHeight }, nameSize, smallest);
+  const counts = table.genes.map(({ changed, total }) => `${changed}/${total}`);
+  // The height of the rows decides later how the names are broken, so there is room for the widest line.
+  const left = Math.min(size.width * NAME_ROOM, textWidth(geneNames, nameSize)) + NAME_GAP + TITLE_ROOM;
+  const needed = { left, right: textWidth(counts, nameSize) + 14 };
+  const { innerWidth } = layoutFrame(size, plain, needed);
+  const { samples, note } = chooseSamples(table, Math.floor(innerWidth / NARROWEST_COLUMN));
+  const angle = findAngle(samples, innerWidth / samples.length, { left, height: size.height }, styles);
+  const drawn = findDrawn(table, samples);
+  const legend = planLegend(table.kinds, drawn.kinds, styles);
+  const spaceFor = (shortened: number) => ({
+    ...needed, legend: styles?.groupColors ? [] : legend, isLegendAbove: true,
+    bottom: angle === null ? 40 : xAxisHeight(samples, angle, styles?.xTickFontSize ?? NAME_SIZE),
+    notes: [...describeCells(drawn, table), angle === null ? `Each column is one of ${samples.length} samples` : "", ...table.notes, note, describeShortened(shortened)],
+  });
+  const heightWith = (shortened: number) => layoutFrame(size, plain, spaceFor(shortened)).innerHeight;
+  const { shortened } = fit(heightWith(0) / geneNames.length);
+  const innerHeight = heightWith(shortened);
+  return {
+    table, legend, counts, samples, angle, space: spaceFor(shortened), names: fit(innerHeight / geneNames.length),
+    /** The number of genes with rows that are high enough for the smallest text. */
+    roomFor: Math.max(1, Math.floor(innerHeight / (smallest * NAME_LINE))),
   };
-  let plan = layOut(Math.max(1, Math.floor(styles?.maxGenes ?? USUAL_GENES)));
+}
+
+/** Chooses the genes and samples that have room. Fewer genes can bring a new note, so the layout is repeated until all rows are high enough. */
+function planCells(props: ChartProps, columns: OncoColumns, size: Size) {
+  const layOut = (most: number) => layOutCells(readOncoprint(props.data, columns, most), props, size);
+  let plan = layOut(Math.max(1, Math.floor(props.styles?.maxGenes ?? USUAL_GENES)));
   while (plan.table.genes.length > plan.roomFor) plan = layOut(plan.roomFor);
-  const rowHeight = plan.innerHeight / plan.table.genes.length;
-  const names = fitSideNames(plan.table.genes.map(({ name }) => name), { width: size.width * NAME_ROOM, rowHeight }, nameSize, smallest);
-  return { ...plan, names };
+  return plan;
 }
 
 interface Scales {
@@ -110,9 +139,9 @@ const draw: DrawChart = (svg, props, size) => {
   const [sample, gene, change] = ["sample", "gene", "change"].map((slot) => pickColumn(data, config?.mappings?.[slot], [slot]));
   if (!sample || !gene || !change) return drawMessage(svg, size, "Choose the columns for the sample, the gene and the kind of change.");
 
-  const { table, legend, counts, samples, isNamed, rotation, space, names } = planCells(props, { sample, gene, change }, size);
-  if (legend.length === 0) return drawMessage(svg, size, `No row has a sample, a gene and a change in "${change}".`);
-  if (legend.length > MOST_KINDS) return drawMessage(svg, size, `Choose another column for the kind of change: "${change}" has ${legend.length} different entries.`);
+  const { table, legend, counts, samples, angle, space, names } = planCells(props, { sample, gene, change }, size);
+  if (table.kinds.length === 0) return drawMessage(svg, size, `No row has a sample, a gene and a change in "${change}".`);
+  if (table.kinds.length > MOST_KINDS) return drawMessage(svg, size, `Choose another column for the kind of change: "${change}" has ${table.kinds.length} different entries.`);
 
   const frame = createFrame(svg, size, { ...styles, marginLeft: 0 }, space);
   const { g, innerWidth, innerHeight } = frame;
@@ -121,7 +150,7 @@ const draw: DrawChart = (svg, props, size) => {
 
   drawRows(frame, y, counts, names.fontSize);
   drawCells(frame, table.genes, { x, y }, legend);
-  drawXAxis(frame, d3.axisBottom(x).tickSize(0).tickValues(isNamed ? samples : []), isNamed ? sample : `${sample} (${samples.length < table.samples.length ? `${samples.length} of ` : ""}${table.samples.length})`, styles, rotation);
+  drawXAxis(frame, d3.axisBottom(x).tickSize(0).tickValues(angle === null ? [] : samples), sample, styles, angle ?? 0);
   drawSideNames(frame, y, gene, names, styles);
   g.selectAll(".domain").remove();
   drawLegend(frame, styles);

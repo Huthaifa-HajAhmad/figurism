@@ -1,7 +1,7 @@
 import { group } from 'd3';
 import { readBars } from './bars';
 import { readMeasurement } from './limits';
-import { readOncoprint } from './oncoprint';
+import { countChanges, MOST_KINDS } from './oncoprint';
 import { createXReader, findXKind, readLinePoints } from './line-points';
 import { hasBothResults, readScoreGroups } from './roc';
 import { parseEvents } from './statistics';
@@ -45,9 +45,11 @@ function lineGroups(data: Row[], { x, y, color }: Record<string, string>): strin
 const scoredGroups = (data: Row[], { score, outcome, group: model }: Record<string, string>) =>
   readScoreGroups(data, { score, outcome, group: model }).filter(hasBothResults).map(({ name }) => name).filter((name) => name !== '');
 
-/** An oncoprint has a color for each kind of change. One cell can name several. */
-const changeKinds = (data: Row[], { sample, gene, change }: Record<string, string>) =>
-  sample && gene && change ? readOncoprint(data, { sample, gene, change }, 1).kinds : [];
+/** An oncoprint has a color for each kind of change. One cell can name several. With too many kinds, it draws nothing. */
+function changeKinds(data: Row[], { sample, gene, change }: Record<string, string>): string[] {
+  const { kinds } = sample && gene && change ? countChanges(data, { sample, gene, change }) : { kinds: [] };
+  return kinds.length > MOST_KINDS ? [] : kinds;
+}
 
 /** The names of a column, in the order of the data. */
 const namesOf = (rows: Row[], column: string) => [...new Set(rows.map((row) => readLabel(row[column])).filter((name) => name !== null))];

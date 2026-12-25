@@ -59,7 +59,7 @@ describe('Oncoprint', () => {
     const drawn = new Set(all('.alteration').map((mark) => findRow(mark)!.sample)).size;
     expect(drawn).toBeLessThan(400);
     expect(notes.some((note) => note!.startsWith(`${400 - drawn} of 400 samples are left out`))).toBe(true);
-    expect(texts()).toContain(`sample (${drawn} of 400)`);
+    expect(texts()).toContain('sample');
     expect(all('.alteration').every((mark) => number(mark, 'width') >= 1.5)).toBe(true);
   });
 
@@ -76,4 +76,52 @@ describe('Oncoprint', () => {
     expect(draw([row('S1', 'TP53', 'WT')]).message).toBe('No row has a sample, a gene and a change in "change".');
     expect(draw(Array.from({ length: 40 }, (_, i) => row(`S${i}`, 'TP53', `p.R${i}H`))).message).toBe('Choose another column for the kind of change: "change" has 40 different entries.');
   });
+});
+
+describe('long texts in an oncoprint', () => {
+  const place = (node: Element) => Number(/translate\(([-\d.]+)/.exec(node.closest('svg > g')!.getAttribute('transform')!)![1]);
+  const widthOf = (node: Element) => node.textContent!.length * Number(node.getAttribute('font-size')) * 0.6;
+
+  it('keep the names of the genes away from the title of the axis, and say when a name lost its end', () => {
+    const genes = Array.from({ length: 12 }, (_, i) => row('S1', i ? `G${i}` : 'GeneAlpha BetaGamma', 'Missense'));
+    const { all, notes } = draw([...genes, row('S2', 'G1', 'Deletion')], undefined, { width: 336, height: 240 });
+    const title = all('.axis-title').find((node) => node.textContent === 'gene')!;
+    const lines = all('.y-axis .tick').flatMap((tick) => [...tick.querySelectorAll('tspan')].map((line) => line.textContent!.length * Number(tick.querySelector('text')!.getAttribute('font-size')) * 0.6));
+    expect(-10 - Math.max(...lines)).toBeGreaterThan(number(title, 'y'));
+    cleanup();
+    const long = Array.from({ length: 15 }, (_, i) => row('S1', `SUPER_LONG_GENE_IDENTIFIER_NUMBER_${i}_EXTRA`, 'Missense'));
+    expect(draw(long, undefined, { width: 336, height: 240 }).notes.join()).toMatch(/\d+ names are shortened, because the rows are too low/);
+    expect(notes.join()).not.toContain('shortened');
+  });
+
+  it('keep large numbers beside the genes inside the figure', () => {
+    const many = Array.from({ length: 100 }, (_, i) => row(`S${i}`, 'TP53', 'Missense'));
+    const { all } = draw(many, { yTickFontSize: 16 });
+    const count = all('.gene-count')[0];
+    expect(place(count) + number(count, 'x') + widthOf(count)).toBeLessThanOrEqual(336);
+  });
+
+  it('turn or hide the names of the samples before they cover each other', () => {
+    const angleOf = (count: number, name = 'S', styles?: EditorStyles) => {
+      const samples = Array.from({ length: count }, (_, i) => row(`${name}${10 + i}`, 'TP53', 'Missense'));
+      const { all, notes } = draw(samples, styles);
+      const names = all('.x-axis .tick text');
+      const angle = names.length === 0 ? 'hidden' : names[0].getAttribute('transform') ?? 'flat';
+      expect(notes.includes(`Each column is one of ${count} samples`)).toBe(names.length === 0);
+      cleanup();
+      return angle;
+    };
+    expect(angleOf(4)).toBe('flat');
+    expect(angleOf(18)).toBe('rotate(-90)');
+    expect(angleOf(60)).toBe('hidden');
+    expect(angleOf(10, 'TCGA-A1-A0S0-01A-11D-A142-')).toBe('hidden');
+    expect(angleOf(18, 'S', { xTickFontSize: 16 })).toBe('hidden');
+  });
+});
+
+it('has a legend only for the kinds that are drawn, in their usual colors', () => {
+  const data = [row('S1', 'A', 'Fusion'), row('S1', 'B', 'Missense'), row('S2', 'B', 'Missense')];
+  const { all } = draw(data, { maxGenes: 1, colors: ['#111111', '#222222'] });
+  expect(all('.legend-item').map((item) => item.textContent)).toEqual(['Missense']);
+  expect(all('.alteration')[0].getAttribute('fill')).toBe('#222222');
 });

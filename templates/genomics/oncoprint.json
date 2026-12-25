@@ -29,7 +29,7 @@
   },
   "detectionRules": {
     "columnNameHints": {
-      "sample": ["tumor_sample_barcode", "sample_id", "patient", "patient_id", "case_id", "tumor"],
+      "sample": ["tumor_sample_barcode", "sample_id", "sample_barcode", "sample_name", "patient", "patient_id", "patient_barcode", "case", "case_id", "donor", "donor_id", "subject", "subject_id"],
       "gene": ["hugo_symbol", "gene_symbol", "gene_name", "symbol"],
       "change": ["variant_classification", "alteration", "alteration_type", "mutation_type", "variant_type", "variant_class", "consequence", "mutation", "effect"]
     },

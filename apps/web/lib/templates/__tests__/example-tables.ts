@@ -259,8 +259,23 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
   },
   {
     name: 'changes that are different in every row',
-    rows: range(30).map((i) => ({ sample: `S${(i % 10) + 1}`, gene: GENES[i % 7], protein_change: `p.R${i + 10}H` })),
+    rows: range(12).map((i) => ({ sample: `S${(i % 4) + 1}`, gene: GENES[i % 7], protein_change: `p.R${i + 10}H` })),
     accepted: [], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'tumor volumes beside a gene and its effect',
+    rows: range(12).map((i) => ({ tumor_volume: around(120, 60, i), gene: GENES[i % 3], effect: i % 2 ? 'Up' : 'Down' })),
+    accepted: ['box-plot', 'bar-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'counted mutations of tumor types',
+    rows: ['LUAD', 'BRCA', 'COAD', 'SKCM'].flatMap((tumor_type, t) => ['TP53', 'KRAS'].flatMap((gene, g) => ['missense', 'nonsense'].map((mutation_type, m) => ({ tumor_type, gene, mutation_type, count: 5 + t * 7 + g * 3 + m })))),
+    accepted: ['bar-chart', 'heatmap', 'box-plot', 'composition-breakdown'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'changes of donors with a type of sample',
+    rows: range(12).map((i) => ({ sample_type: i % 2 ? 'Primary' : 'Metastasis', donor_id: `DO${(i % 5) + 1}`, gene: GENES[i % 4], variant_classification: i % 3 ? 'Missense' : 'Nonsense' })),
+    accepted: ['oncoprint'],
   },
   {
     name: 'gene lists of several comparisons',

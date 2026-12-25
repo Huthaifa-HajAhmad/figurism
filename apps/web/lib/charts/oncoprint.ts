@@ -28,10 +28,8 @@ export interface Oncoprint {
   samples: string[];
   /** The kinds of change, in the order of the table. */
   kinds: string[];
-  hasUnchanged: boolean;
-  hasUnknown: boolean;
-  /** True when a shown gene has no entry for a sample. */
-  hasGaps: boolean;
+  /** True when the table also says which samples have no change. The numbers then count only samples with a result. */
+  listsUnchanged: boolean;
   /** Rows and genes that the figure does not show. */
   notes: string[];
 }
@@ -42,58 +40,69 @@ export const USUAL_GENES = 20;
 /** More kinds than this cannot have a color of their own. The column then holds something else, such as the exact change "p.R175H". */
 export const MOST_KINDS = 20;
 
-const UNCHANGED = /^(0|no|none|wt|wild[ _-]?type|negative|normal|neutral|diploid|absent|un(changed|altered|mutated)|(no|not)[ _-](change|mutation|alteration|variant|changed|mutated|altered|detected|found)s?)$/i;
-const UNKNOWN = /^(na|n\/a|nan|null|-|\.|\?|nd|unknown|missing|failed|not[ _-](tested|done|known|available|sequenced|assessed|covered))$/i;
+const UNCHANGED = /^(0|no|none|false|wt|wild[ _-]?type|negative|normal|neutral|diploid|absent|un(changed|altered|mutated)|(no|not)[ _-](change|mutation|alteration|variant|changed|mutated|altered|detected|found)s?)$/i;
+const UNKNOWN = /^(#?n\/?a!?|nan|null|[-–—.?]|nd|unknown|missing|failed|no[ _-](data|call|result|coverage)|not[ _-](tested|done|known|available|sequenced|assessed|covered|profiled|analy[sz]ed))$/i;
 
 type Entry = { kinds: string[] } | { state: 'unchanged' | 'unknown' };
 
+/** A cell can name several things, such as "Missense; WT". Only the changes count then. Half a result, such as "WT; NA", is not known. */
 function readEntry(cell: unknown): Entry {
-  const text = readLabel(cell);
-  if (text === null || UNKNOWN.test(text)) return { state: 'unknown' };
-  if (UNCHANGED.test(text)) return { state: 'unchanged' };
-  return { kinds: text.split(/\s*[;|]\s*/).filter(Boolean) };
+  const parts = (readLabel(cell) ?? '').split(/[;|]/).map((part) => part.trim()).filter(Boolean);
+  const kinds = parts.filter((part) => !UNKNOWN.test(part) && !UNCHANGED.test(part));
+  if (kinds.length > 0) return { kinds };
+  return { state: parts.length > 0 && parts.every((part) => UNCHANGED.test(part)) ? 'unchanged' : 'unknown' };
 }
 
-interface OncoColumns {
+export interface OncoColumns {
   sample: string;
   gene: string;
   change: string;
 }
 
-/** Collects the entries of every gene, and counts the rows that get no mark of their own. */
+type NamedEntry = { row: Row; entry: Entry };
+
+/** Sorts the rows by gene and sample. */
 function collectCells(data: Row[], columns: OncoColumns) {
-  const genes = new Map<string, Map<string, OncoCell>>();
+  const genes = new Map<string, Map<string, NamedEntry[]>>();
   const samples = new Set<string>();
   const kinds = new Set<string>();
-  let [unnamed, repeated] = [0, 0];
+  let [unnamed, onlySample] = [0, 0];
   for (const row of data) {
     const [sample, gene, entry] = [readLabel(row[columns.sample]), readLabel(row[columns.gene]), readEntry(row[columns.change])];
     if (sample !== null) samples.add(sample);
     if (sample === null || gene === null) {
       // A row can also name only a sample, to say that it was part of the study.
       if (sample === null || 'kinds' in entry) unnamed += 1;
+      else onlySample += 1;
       continue;
     }
-    const cells = genes.get(gene) ?? new Map<string, OncoCell>();
+    const cells = genes.get(gene) ?? new Map<string, NamedEntry[]>();
     genes.set(gene, cells);
-    if (!addEntry(cells, sample, entry, row)) repeated += 1;
+    const known = cells.get(sample);
+    if (known) known.push({ row, entry });
+    else cells.set(sample, [{ row, entry }]);
     if ('kinds' in entry) entry.kinds.forEach((kind) => kinds.add(kind));
   }
-  return { genes, samples: [...samples], kinds: [...kinds], unnamed, repeated };
+  return { genes, samples: [...samples], kinds: [...kinds], unnamed, onlySample };
 }
 
-/** Gives false when the cell already says the same or more. A change counts more than "unchanged", and that more than "unknown". */
-function addEntry(cells: Map<string, OncoCell>, sample: string, entry: Entry, row: Row): boolean {
-  const cell: OncoCell = cells.get(sample) ?? { changes: new Map() };
-  cells.set(sample, cell);
-  if ('kinds' in entry) {
-    const added = entry.kinds.filter((kind) => !cell.changes.has(kind));
-    added.forEach((kind) => cell.changes.set(kind, row));
-    return added.length > 0;
+/** Joins the rows of one cell. A change counts more than "unchanged", and that more than "unknown", in every order of the rows. */
+function joinEntries(entries: NamedEntry[]): { cell: OncoCell; repeated: number; overruled: number } {
+  const cell: OncoCell = { changes: new Map() };
+  const [changed, others] = [entries.filter(({ entry }) => 'kinds' in entry), entries.filter(({ entry }) => 'state' in entry)];
+  if (changed.length > 0) {
+    let repeated = 0;
+    for (const { row, entry } of changed) {
+      const added = 'kinds' in entry ? entry.kinds.filter((kind) => !cell.changes.has(kind)) : [];
+      added.forEach((kind) => cell.changes.set(kind, row));
+      if (added.length === 0) repeated += 1;
+    }
+    return { cell, repeated, overruled: others.length };
   }
-  if (cell.changes.size > 0 || cell.state === 'unchanged' || cell.state === entry.state) return false;
-  Object.assign(cell, { state: entry.state, row });
-  return true;
+  const withState = (state: OncoCell['state']) => others.filter(({ entry }) => 'state' in entry && entry.state === state);
+  const [unchanged, unknown] = [withState('unchanged'), withState('unknown')];
+  const [state, shown] = unchanged.length > 0 ? ['unchanged' as const, unchanged] : ['unknown' as const, unknown];
+  return { cell: { ...cell, state, row: shown[0].row }, repeated: shown.length - 1, overruled: others.length - shown.length };
 }
 
 const isChanged = (cell?: OncoCell) => Boolean(cell?.changes.size);
@@ -104,35 +113,49 @@ function sortSamples(samples: string[], genes: OncoGene[]): string[] {
   return [...samples].sort((a, b) => (keys.get(a) === keys.get(b) ? 0 : keys.get(a)! > keys.get(b)! ? -1 : 1));
 }
 
+const rowsAre = (count: number, one: string, many: string) => (count === 0 ? '' : `${count} ${count === 1 ? one : many}`);
+
+const OVERRULED = 'left out, because another row has a result for the same sample and gene';
+
+/** What a table holds, without the order of the genes and samples. This is fast also for thousands of genes. */
+export function countChanges(data: Row[], columns: OncoColumns) {
+  const { genes, samples, kinds } = collectCells(data, columns);
+  const cells = [...genes.values()].flatMap((entries) => [...entries.values()]);
+  const changes = cells.reduce((sum, entries) => sum + new Set(entries.flatMap(({ entry }) => ('kinds' in entry ? entry.kinds : []))).size, 0);
+  return { geneCount: genes.size, sampleCount: samples.length, kinds, changes };
+}
+
 /**
  * Reads a table with one row for each change of a gene in a sample. A sample without an entry for a gene is never called unchanged,
  * because many tables list only what was found.
  */
 export function readOncoprint(data: Row[], columns: OncoColumns, mostGenes: number): Oncoprint {
-  const { genes, samples, kinds, unnamed, repeated } = collectCells(data, columns);
-  const states = [...genes.values()].flatMap((cells) => [...cells.values()]);
-  const listsUnchanged = states.some((cell) => !isChanged(cell) && cell.state === 'unchanged');
-  const counted = [...genes].map(([name, cells]): OncoGene => {
-    const entries = [...cells.values()];
-    const changed = entries.filter(isChanged).length;
-    const unknown = entries.filter((cell) => !isChanged(cell) && cell.state === 'unknown').length;
+  const { genes, samples, kinds, unnamed, onlySample } = collectCells(data, columns);
+  let [repeated, overruled] = [0, 0];
+  const joined = [...genes].map(([name, entries]) => {
+    const cells = new Map([...entries].map(([sample, rows]) => {
+      const found = joinEntries(rows);
+      repeated += found.repeated;
+      overruled += found.overruled;
+      return [sample, found.cell] as const;
+    }));
+    return { name, cells, states: [...cells.values()] };
+  });
+  const listsUnchanged = joined.some(({ states }) => states.some(({ state }) => state === 'unchanged'));
+  const counted = joined.map(({ name, cells, states }): OncoGene => {
+    const unknown = states.filter(({ state }) => state === 'unknown').length;
     // A table that lists unchanged samples lists every result, so a sample without an entry has none.
-    return { name, cells, changed, total: listsUnchanged ? entries.length - unknown : samples.length - unknown };
+    return { name, cells, changed: states.filter(isChanged).length, total: (listsUnchanged ? states.length : samples.length) - unknown };
   });
   const shown = counted.sort((a, b) => b.changed - a.changed).slice(0, mostGenes);
-  const others = counted.length - shown.length;
-  const shownCells = shown.flatMap(({ cells }) => [...cells.values()]).filter((cell) => !isChanged(cell));
   return {
-    genes: shown,
-    samples: sortSamples(samples, shown),
-    kinds,
-    hasUnchanged: listsUnchanged,
-    hasUnknown: shownCells.some(({ state }) => state === 'unknown'),
-    hasGaps: shown.some(({ cells }) => cells.size < samples.length),
+    genes: shown, samples: sortSamples(samples, shown), kinds, listsUnchanged,
     notes: [
       describeUnusableRows(unnamed, [columns.sample, columns.gene]),
-      repeated > 0 ? `${repeated} repeated ${repeated === 1 ? 'row is' : 'rows are'} drawn once` : '',
-      others > 0 ? `${others} ${others === 1 ? 'gene' : 'genes'} with fewer changes ${others === 1 ? 'is' : 'are'} left out` : '',
+      rowsAre(onlySample, 'row that names only a sample is left out of the plot', 'rows that name only a sample are left out of the plot'),
+      rowsAre(repeated, 'repeated row is left out', 'repeated rows are left out'),
+      rowsAre(overruled, `row without a change is ${OVERRULED}`, `rows without a change are ${OVERRULED}`),
+      rowsAre(counted.length - shown.length, 'gene with fewer changes is left out', 'genes with fewer changes are left out'),
     ].filter(Boolean),
   };
 }
@@ -145,6 +168,19 @@ export function chooseSamples({ samples, genes }: Pick<Oncoprint, 'samples' | 'g
   return {
     samples: samples.slice(0, most),
     note: `${others.length} of ${samples.length} samples are left out, because there is no room for them. ` +
-      `${changed === 0 ? 'None' : changed} of them ${changed > 1 ? 'have' : 'has'} a change in these genes, and the numbers count them`,
+      `${changed === 0 ? 'None' : changed} of them ${changed > 1 ? 'have' : 'has'} a change in these genes. The numbers beside the genes are for all samples`,
+  };
+}
+
+/** What the drawn cells show. The legend and the notes explain only this. */
+export function findDrawn({ genes, kinds }: Pick<Oncoprint, 'genes' | 'kinds'>, samples: string[]) {
+  const cells = genes.flatMap((gene) => samples.map((sample) => gene.cells.get(sample)));
+  const drawn = new Set(cells.flatMap((cell) => [...(cell?.changes.keys() ?? [])]));
+  return {
+    kinds: kinds.filter((kind) => drawn.has(kind)),
+    hasUnchanged: cells.some((cell) => cell?.state === 'unchanged'),
+    hasUnknown: cells.some((cell) => cell?.state === 'unknown'),
+    /** True when a drawn gene has no entry for a drawn sample. */
+    hasGaps: cells.includes(undefined),
   };
 }

@@ -64,6 +64,8 @@ describe('chartGroups', () => {
     const mappings = { sample: 'sample', gene: 'gene', change: 'change' };
     expect(chartGroups('oncoprint', rows, mappings)).toEqual(['Missense', 'Gain', 'Deletion']);
     expect(chartGroups('oncoprint', rows, { sample: 'sample' })).toEqual([]);
+    // The chart draws nothing then, so there is nothing to color.
+    expect(chartGroups('oncoprint', Array.from({ length: 30 }, (_, i) => ({ sample: 'S1', gene: 'A', change: `p.R${i}H` })), mappings)).toEqual([]);
     expect(namedRoles('oncoprint', rows, mappings)).toEqual([{ slot: 'change', column: 'change', names: ['Missense', 'Gain', 'Deletion'], hasColors: true }]);
   });
 

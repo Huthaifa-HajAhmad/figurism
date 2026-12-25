@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TemplateRegistry, ColumnProfile } from '../registry';
+import { inferColumnTypes } from '@/lib/parser/column-inference';
+import { findWideColumns } from '@/lib/parser/wide-table';
 
 const profile = (name: string, inferredType: ColumnProfile['inferredType'], sampleValues: unknown[] = []): ColumnProfile =>
   ({ name, inferredType, confidence: 1, uniqueCount: 9, nullCount: 0, totalCount: 9, sampleValues });
@@ -80,6 +82,11 @@ describe('TemplateRegistry', () => {
     it('can use the second kind of table of a chart', () => {
       expect(possible(['risk_score', 'numerical'], ['diagnosis', 'categorical'])).toContain('roc-curve');
     });
+  });
+
+  it('leaves names such as "tumor" to tables with one column for each group', () => {
+    const table = { headers: ['gene', 'normal', 'tumor'], rows: [['TP53', 1.5, 2.5], ['KRAS', 3.5, 4.5]] };
+    expect(findWideColumns({ ...table, columns: inferColumnTypes(table.headers, table.rows), rowCount: 2, parseErrors: [], fileName: 'a.csv' })).toEqual([1, 2]);
   });
 
   it('should contain all 19 scientific templates', () => {

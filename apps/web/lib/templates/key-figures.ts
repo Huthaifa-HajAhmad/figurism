@@ -1,6 +1,6 @@
 import { hasBothResults, readScoreGroups } from '../charts/roc';
 import { parseEvents } from '../charts/statistics';
-import { MOST_KINDS, readOncoprint } from '../charts/oncoprint';
+import { countChanges, MOST_KINDS } from '../charts/oncoprint';
 import { MOST_SETS, readMember, readOverlaps } from '../charts/overlaps';
 import { nameKindOf } from '../charts/subjects';
 import { readRatio } from '../charts/enrichment';
@@ -104,10 +104,16 @@ const enrichment: Check = (facts, { pathway, ratio, size, significance }) => {
   return `"${pathway}" names ${names.length} pathways, with "${ratio}" and "${significance ?? size}" for each.`;
 };
 
-const oncoprint: Check = ({ rows }, { sample, gene, change }) => {
-  const { samples, genes, kinds } = readOncoprint(rows, { sample, gene, change }, Infinity);
-  if (samples.length < 3 || genes.length < 2 || kinds.length === 0 || kinds.length > MOST_KINDS) return null;
-  return `"${change}" names ${kinds.length} ${kinds.length === 1 ? 'kind' : 'kinds'} of change in ${genes.length} genes of ${samples.length} samples.`;
+/** Only words for a sample or its number. "tumor_volume" is a measurement, and "sample_type" sorts the samples into groups. */
+const SAMPLE_WORD = /^(tumou?r|normal|matched|sample|specimen|patient|case|donor|subject|participant|barcode|id|no|nr|number|name|code)s?$/;
+
+const oncoprint: Check = ({ rows, columns }, { sample, gene, change }) => {
+  const isWhole = columns.find(({ name }) => name === sample)!.numbers.every(Number.isInteger);
+  if (!isWhole || !toWords(sample).every((word) => SAMPLE_WORD.test(word))) return null;
+  const { sampleCount, geneCount, kinds, changes } = countChanges(rows, { sample, gene, change });
+  // Entries that are different in most rows are exact changes such as "p.R175H", and not kinds of change.
+  if (sampleCount < 3 || geneCount < 2 || kinds.length === 0 || kinds.length > MOST_KINDS || kinds.length * 2 > changes) return null;
+  return `"${change}" names ${kinds.length} ${kinds.length === 1 ? 'kind' : 'kinds'} of change in ${geneCount} genes of ${sampleCount} samples.`;
 };
 
 /** The column says yes for some rows and no for others. Other numbers are measurements. */

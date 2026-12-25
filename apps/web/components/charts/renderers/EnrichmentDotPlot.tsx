@@ -11,7 +11,7 @@ import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis } from "../ch
 import { SMALLEST_PLOT } from "../chart-legend";
 import { layoutFrame } from "../frame-layout";
 import { connectMarks } from "../row-marks";
-import { drawSideNames, fitSideNames, NAME_GAP, NAME_LINE } from "../side-names";
+import { describeShortened, drawSideNames, fitSideNames, NAME_GAP, NAME_LINE } from "../side-names";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -47,7 +47,7 @@ function planRows({ data, styles, journalPreset }: ChartProps, columns: Columns,
     const ratios = pathways.map(({ ratio }) => ratio);
     const axis = planAxis("x", styles, { column: columns.ratio, values: ratios, domain: ratioDomain(ratios, styles?.xScale === "log") });
     const outside = describeOutside(ratios.filter(axis.isOutside).length, "x");
-    const { innerHeight } = layoutFrame(size, { ...styles, marginLeft: 0 }, space(0, ["10 names are shortened, because the rows are too low"]));
+    const { innerHeight } = layoutFrame(size, { ...styles, marginLeft: 0 }, space(0, [describeShortened(10)]));
     const roomFor = Math.max(1, Math.floor(innerHeight / (smallest * NAME_LINE)));
     return { pathways, dots, space, axis, innerHeight, roomFor };
   };
@@ -58,8 +58,7 @@ function planRows({ data, styles, journalPreset }: ChartProps, columns: Columns,
 
   const width = Math.min(size.width * NAME_ROOM, size.width * (1 - SMALLEST_PLOT) - (dots.isAbove ? 30 : dots.width) - NAME_GAP - TITLE_ROOM);
   const names = fitSideNames(pathways.map(({ name }) => name), { width, rowHeight: innerHeight / pathways.length }, styles?.yTickFontSize || 11, smallest);
-  const shortened = names.shortened === 0 ? "" : `${names.shortened === 1 ? "1 name is" : `${names.shortened} names are`} shortened, because the rows are too low`;
-  return { pathways, dots, names, axis, space: space(names.width, [shortened]) };
+  return { pathways, dots, names, axis, space: space(names.width, [describeShortened(names.shortened)]) };
 }
 
 /** The ends of the axis, with some space beside the first and the last dot. A ratio above 0 gives no axis below 0. */
