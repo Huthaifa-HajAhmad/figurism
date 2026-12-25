@@ -5,9 +5,6 @@ import { SITE_DETAILS } from '@/lib/legal/site-details';
 
 export const metadata: Metadata = { title: 'Terms of use – Figurism' };
 
-// Read the sign-in settings when the page is opened, not when the app is built.
-export const dynamic = 'force-dynamic';
-
 export default function TermsPage() {
   const { operator, email, country, liability } = SITE_DETAILS;
   return (

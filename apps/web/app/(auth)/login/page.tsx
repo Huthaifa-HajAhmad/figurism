@@ -3,9 +3,6 @@ import LoginButton from '@/components/auth/LoginButton';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { isSignInAvailable } from '@/lib/auth';
 
-// Read the sign-in settings when the page is opened, not when the app is built.
-export const dynamic = 'force-dynamic';
-
 export default function LoginPage() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-desk p-4">

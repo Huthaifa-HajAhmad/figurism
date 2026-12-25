@@ -19,6 +19,7 @@ This is enough to load data, edit figures and export them. You work as a guest, 
 1. Copy `.env.example` to `.env` and to `apps/web/.env.local`, and fill in the values.
 2. Start the database: `docker-compose up -d db`
 3. Create the tables: `pnpm db:migrate`. Run it again after every update of the code.
+4. Build the app again (`pnpm build`) when you add or remove these values. The build decides whether people can sign in, and writes the login, privacy and terms pages for it.
 
 A migration is a file with the steps that bring a database to the newest form, without losing the work in it. When you change `prisma/schema.prisma`,
 run `pnpm db:change --name what-changed`. It writes the migration into `prisma/migrations`, and you commit it together with the change.
@@ -34,6 +35,20 @@ pnpm check        # lint, type check, tests and build of the web app
 On some Windows computers, `pnpm build` prints "Attempted to load @next/swc-win32-x64-msvc" and can then stop with
 exit code 3221225477 or -1073741819 after the page list is already complete. Windows cannot load the fast compiler of
 Next.js there, and Next.js uses a slower one. The build itself is complete; run the command again to get a clean exit.
+
+## Put it online
+
+The app runs on Cloudflare Workers, without accounts. `apps/web/wrangler.jsonc` holds the settings.
+A build made on Windows does not start there, so GitHub builds it on Linux (`.github/workflows/cloudflare.yml`) and puts nothing online by itself.
+
+```bash
+gh run download --name cloudflare --dir apps/web/dist-cloudflare   # delete the old folder first, and choose the newest "Cloudflare build"
+cd apps/web
+pnpm try:cloudflare      # on this computer. It needs a file .dev.vars with AUTH_SECRET=...
+pnpm deploy:cloudflare   # online
+```
+
+Before the first deploy, store a random `AUTH_SECRET` with `pnpm wrangler secret put AUTH_SECRET`. The app asks "who is signed in?" also without accounts, and that needs it.
 
 ## Where things are
 

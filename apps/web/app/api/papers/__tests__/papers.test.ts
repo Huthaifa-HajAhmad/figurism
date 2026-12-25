@@ -5,7 +5,7 @@ import { createPaper } from '@/lib/papers/paper';
 import { MAX_PAPER_BYTES } from '@/lib/papers/schema';
 
 const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
-vi.mock('@/lib/auth', () => ({ auth }));
+vi.mock('@/lib/auth', () => ({ auth, isSignInAvailable: true }));
 vi.mock('@/lib/prisma', async () => ({ default: await (await import('@/test/database')).createTestDatabase() }));
 
 import prisma from '@/lib/prisma';
@@ -22,7 +22,6 @@ const signInAs = (user: string | null) => auth.mockResolvedValue(user ? { user: 
 const stored = (paperId = id) => prisma.paper.findUnique({ where: { id: paperId } });
 
 beforeEach(async () => {
-  vi.stubEnv('DATABASE_URL', 'postgresql://test');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await startWithUsers(prisma, ['alice', 'bob', 'mallory']);
   signInAs('alice');

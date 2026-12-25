@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson } from '@/lib/api/read-json';
 import { notFound, withUser } from '@/lib/api/with-user';
+import { isSignInAvailable } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { toPaper } from '@/lib/papers/api-schema';
 import { MAX_PAPER_BYTES, sentPaperSchema } from '@/lib/papers/schema';
 import { storePaper } from '@/lib/papers/server-papers';
 
 export function GET(req: NextRequest) {
-  // Without a database there are no accounts, so every paper is in the browser.
-  if (!process.env.DATABASE_URL) return NextResponse.json({ papers: [], userId: null });
+  // Without accounts, every paper is in the browser.
+  if (!isSignInAvailable) return NextResponse.json({ papers: [], userId: null });
   return withUser(req, async (userId) => {
     const papers = await prisma.paper.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } });
     return NextResponse.json({ papers: papers.map(toPaper), userId });

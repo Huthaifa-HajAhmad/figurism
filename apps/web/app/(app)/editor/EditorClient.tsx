@@ -59,12 +59,14 @@ function ChartSettings({ editor, drawn: { place, styles, journalPreset }, ...par
 
 interface EditorClientProps {
   figureId?: string;
+  /** The id that a new figure gets. */
+  newId?: string;
   /** The figure of a paper that the user comes from. */
   pageId?: string;
 }
 
-export default function EditorClient({ figureId, pageId }: EditorClientProps) {
-  const { canvasRef, editor, drawn, workspace, guard, parts, rows, fixes, zoom, setZoom, save, saveAndLeave } = useEditorPage(figureId, pageId);
+export default function EditorClient({ figureId, newId, pageId }: EditorClientProps) {
+  const { canvasRef, editor, drawn, workspace, guard, parts, rows, fixes, zoom, setZoom, save, saveAndLeave } = useEditorPage(figureId, pageId, newId);
   const { view } = workspace;
   const drafts = useAnnotationDrafts();
   const [tableShare, setTableShare] = useState(42);

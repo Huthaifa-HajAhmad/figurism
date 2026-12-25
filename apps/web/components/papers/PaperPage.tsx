@@ -11,6 +11,8 @@ function PageMessage({ children }: { children: React.ReactNode }) {
   return <div className="grid h-dvh place-items-center p-8 text-center text-text-secondary"><div>{children}</div></div>;
 }
 
+export const LoadingPaper = () => <PageMessage><p role="status">Loading the paper…</p></PageMessage>;
+
 /** Loads a paper and shows one of its figures on a page of the journal. */
 export function PaperPage({ paperId, figureId }: { paperId: string; figureId: PaperFigure['id'] }) {
   const page = usePaperPage(paperId, figureId);
@@ -23,6 +25,6 @@ export function PaperPage({ paperId, figureId }: { paperId: string; figureId: Pa
       </PageMessage>
     );
   }
-  if (!paper || !figure || !page.isReady) return <PageMessage><p role="status">Loading the paper…</p></PageMessage>;
+  if (!paper || !figure || !page.isReady) return <LoadingPaper />;
   return <FigurePage page={page} paper={paper} figure={figure} />;
 }

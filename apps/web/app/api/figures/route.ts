@@ -3,13 +3,14 @@ import { notFound, withUser } from '@/lib/api/with-user';
 import { toChartRecord } from '@/lib/figures/api-schema';
 import { readFigureInput } from '@/lib/figures/read-figure-input';
 import { storeFigure } from '@/lib/figures/server-figures';
+import { isSignInAvailable } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { PART_MISSING } from '@/lib/storage/server-list';
 
 /** Lists the charts without their tables. The library needs all of them, because it also shows which charts are in no paper. */
 export function GET(req: NextRequest) {
-  // Without a database there are no accounts, so every chart is in the browser.
-  if (!process.env.DATABASE_URL) return NextResponse.json({ figures: [], userId: null });
+  // Without accounts, every chart is in the browser.
+  if (!isSignInAvailable) return NextResponse.json({ figures: [], userId: null });
   return withUser(req, async (userId) => {
     const figures = await prisma.figure.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } });
     return NextResponse.json({ figures: figures.map(toChartRecord), userId });

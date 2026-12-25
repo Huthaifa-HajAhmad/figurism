@@ -11,12 +11,12 @@ async function loadAuthConfig() {
   vi.resetModules();
   nextAuth.mockClear();
   const authModule = await import('../auth');
-  const config = (nextAuth.mock.calls as unknown[][])[0][0] as { secret?: string; providers: unknown[] };
+  const config = (nextAuth.mock.calls as unknown[][])[0][0] as { secret?: string; providers: unknown[]; callbacks: { jwt: (session: object) => Promise<unknown> } };
   return { config, isSignInAvailable: authModule.isSignInAvailable };
 }
 
 beforeEach(() => {
-  for (const name of ['AUTH_SECRET', 'NEXTAUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL']) {
+  for (const name of ['AUTH_SECRET', 'NEXTAUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL', 'HAS_ACCOUNTS']) {
     vi.stubEnv(name, '');
   }
 });
@@ -44,7 +44,19 @@ it('offers Google sign-in only when its credentials and the database are configu
   expect(await loadAuthConfig()).toMatchObject({ isSignInAvailable: false, config: { providers: [] } });
 
   vi.stubEnv('DATABASE_URL', 'postgresql://test');
+  // The privacy page was built without accounts, so nobody may sign in, although the keys are there now.
+  expect(await loadAuthConfig()).toMatchObject({ isSignInAvailable: false, config: { providers: [] } });
+
+  vi.stubEnv('HAS_ACCOUNTS', 'true');
   const withCredentials = await loadAuthConfig();
   expect(withCredentials.config.providers).toHaveLength(1);
   expect(withCredentials.isSignInAvailable).toBe(true);
+});
+
+it('ends a session from an earlier build when this build has no accounts', async () => {
+  for (const name of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL']) vi.stubEnv(name, 'set');
+  const session = { token: { id: 'ann' } };
+  expect(await (await loadAuthConfig()).config.callbacks.jwt(session)).toBeNull();
+  vi.stubEnv('HAS_ACCOUNTS', 'true');
+  expect(await (await loadAuthConfig()).config.callbacks.jwt(session)).toEqual({ id: 'ann' });
 });
