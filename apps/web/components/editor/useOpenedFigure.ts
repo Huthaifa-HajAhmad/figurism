@@ -14,7 +14,7 @@ export interface FigureContent {
   parsedData: ParsedData | null;
 }
 
-function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed, isCut }: FigureDataSnapshot): ParsedData {
+export function toParsedData({ headers, rows, fileName, canvasData, isPersonalDataReviewed, isCut }: FigureDataSnapshot): ParsedData {
   return {
     headers,
     rows,

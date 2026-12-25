@@ -24,6 +24,7 @@ import { WorkspaceTools } from '@/components/workspace/WorkspaceTools';
 import { chartAddress, paperName, type Paper, type PaperFigure } from '@/lib/papers/paper';
 import { PaperOutline } from './PaperOutline';
 import { SaveNote } from './SaveNote';
+import { PaperSuggestions } from './PaperSuggestions';
 import type { PaperPage } from './usePaperPage';
 
 /** Connects a figure with everything that stands around it on the page. */
@@ -88,6 +89,7 @@ function PageBar({ editor, exporting, fixes, composer }: Pick<FigureView, 'expor
 /** A figure on a page of the journal, with its paper, its fixes and its settings. */
 export function FigurePage({ page, paper, figure }: { page: PaperPage; paper: Paper; figure: PaperFigure }) {
   const view = useFigurePage(page, paper, figure);
+  const [isSuggesting, setIsSuggesting] = useState(false);
   const { composer, workspace, fixes, assign } = view;
   const { isFocused, side } = workspace.view;
   return (
@@ -98,7 +100,7 @@ export function FigurePage({ page, paper, figure }: { page: PaperPage; paper: Pa
         left={!isFocused && (
           <PaperOutline
             paper={paper} onChange={page.editor.change} figure={figure} layout={composer.layout} fixes={fixes.list}
-            onOpenFigure={page.openFigure} onAddFigure={page.addFigure}
+            onOpenFigure={page.openFigure} onAddFigure={page.addFigure} onSuggest={() => setIsSuggesting(true)}
           />
         )}
         right={side && (
@@ -123,6 +125,9 @@ export function FigurePage({ page, paper, figure }: { page: PaperPage; paper: Pa
         </ComposerStage>
       </WorkspaceFrame>
       {fixes.linked && <FixThread id={fixes.linked} />}
+      {isSuggesting && (
+        <PaperSuggestions paper={paper} charts={page.charts} isComplete={page.isComplete} onOpenFigure={page.openFigure} onClose={() => setIsSuggesting(false)} />
+      )}
       <AssignPanelDialog
         slotIndex={view.slotToAssign}
         charts={page.charts}

@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { CircleCheck, Plus } from 'lucide-react';
+import { CircleCheck, Lightbulb, Plus } from 'lucide-react';
 import { formatPanelLetter } from '@/components/composer/layout-math';
 import type { FigureLayout } from '@/components/composer/composition';
 import type { Fixes } from '@/components/fixes/fixes';
@@ -21,6 +21,8 @@ interface PaperOutlineProps {
   /** Undefined where a link to the page is enough. */
   onOpenFigure?: (figureId: string) => void;
   onAddFigure: () => void;
+  /** Asks the app what could be missing. Undefined in the editor, which shows only one chart. */
+  onSuggest?: () => void;
 }
 
 const LINK_CLASS = 'flex items-center justify-between gap-2 rounded-md px-2 py-2 text-[15px] transition-colors hover:bg-surface aria-[current=page]:bg-accent-light aria-[current=page]:font-semibold';
@@ -57,7 +59,7 @@ function PanelList({ figure, layout: { visiblePanels, hiddenCount }, chartId }: 
 }
 
 /** The paper around the open figure: its title, its journal and all its figures. */
-export function PaperOutline({ paper, onChange, figure: open, layout, chartId, fixes, onOpenFigure, onAddFigure }: PaperOutlineProps) {
+export function PaperOutline({ paper, onChange, figure: open, layout, chartId, fixes, onOpenFigure, onAddFigure, onSuggest }: PaperOutlineProps) {
   const openFigure = (event: React.MouseEvent, figureId: string) => {
     // With one of these keys, the link opens in another tab.
     if (!onOpenFigure || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -100,6 +102,12 @@ export function PaperOutline({ paper, onChange, figure: open, layout, chartId, f
         <Plus className="h-[18px] w-[18px]" />
         Add a figure
       </button>
+      {onSuggest && (
+        <button type="button" onClick={onSuggest} className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-[15px] font-semibold text-accent hover:bg-surface">
+          <Lightbulb className="h-[18px] w-[18px]" />
+          What could be missing?
+        </button>
+      )}
     </OutlinePanel>
   );
 }

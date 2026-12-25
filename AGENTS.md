@@ -21,6 +21,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   so personal data has one place. "Unsorted" is not stored: it is every chart that no paper names (`findUnsorted`).
 - `components/papers/usePaper.ts`: one open paper with its undo history. It saves itself after every change (`change`).
   `components/composer/useComposer.ts` changes one figure of it, and `composition.ts` (`layOutFigure`) finds everything that is needed to draw it.
+- `components/papers/paper-suggestions.ts`: what could be missing in a paper (groups with different colors, panels with the same data, another figure from a table).
+  It runs only when the user asks for it, and it only leads to a place. It never changes the paper.
 - `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The newer copy wins.
   `local-copies.ts` marks each copy in the browser with its account and whether the account has it. Copies of an account are removed when the user signs out.
 - `lib/storage/current-user.ts`: the first account that a page knew owns all new work on that page. When another person signs in
