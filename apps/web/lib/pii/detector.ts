@@ -72,7 +72,7 @@ function typeOfName(name: string, { isAboutPeople }: TableTopic): PiiType | unde
 function areCellsPeople(name: string, texts: string[], { isAboutPeople }: TableTopic): boolean {
   if (IS_NAME_COLUMN.test(name)) return holdsPersonNames(texts, isAboutPeople && /^names?$/i.test(name));
   // A sample often has the name of its patient.
-  return (/^sample$/i.test(name) || !NAMES_SOMETHING_ELSE.test(name)) && holdsManyPeople(texts);
+  return (/^sample( (id|name|label))?$/i.test(name) || !NAMES_SOMETHING_ELSE.test(name)) && holdsManyPeople(texts);
 }
 
 /** The patterns to try in the cells of a column. */

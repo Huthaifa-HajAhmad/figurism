@@ -22,7 +22,7 @@ function pick<T extends object>(source: T, fields: (keyof T)[]): T {
 }
 
 /** The figure shows only the year of birth, for example "b.1980". */
-const keepBirthYear = (dob?: string) => ({ dob: dob?.match(/(?:18|19|20)\d\d/)?.[0] });
+const keepBirthYear = (dob: string | number) => ({ dob: String(dob).match(/(?:18|19|20)\d\d/)?.[0] });
 
 export function keepDrawnParts({ nodes, edges, annotations = [], settings }: CanvasData): CanvasData {
   return {

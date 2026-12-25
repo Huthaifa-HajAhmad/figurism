@@ -16,12 +16,22 @@ const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
   FREE_TEXT: { piiType: 'FREE_TEXT', method: 'remove' },
 };
 
-const subjectId = (number: number) => `SUBJECT_${String(number).padStart(3, '0')}`;
+/** Gives numbers such as "SUBJECT_001". The same text always gets the same one, also in another column, so a mother stays the same person as a patient. */
+function createNumbering() {
+  const known = new Map<string, Map<string, string>>();
+  return (prefix: string, text: string): string => {
+    const ids = known.get(prefix) ?? new Map<string, string>();
+    known.set(prefix, ids);
+    const id = ids.get(text) ?? `${prefix}${String(ids.size + 1).padStart(3, '0')}`;
+    ids.set(text, id);
+    return id;
+  };
+}
 
 /** Keeps the four-digit year of a date in any order, such as 2024-02-28 or 28/02/2024. */
 function keepYear(dateStr: string): number | 'REDACTED' {
   // A text with more digits than a date and a time have other numbers, such as a phone number.
-  const [day] = dateStr.split(/[T ]\d\d:/);
+  const [day] = dateStr.split(/[T ]\d{1,2}:/);
   if (day.replace(/\D/g, '').length > 8) return 'REDACTED';
   const year = dateStr.match(/(?<!\d)(?:19|20)\d\d(?!\d)/)?.[0];
   return year ? Number(year) : 'REDACTED';
@@ -49,8 +59,11 @@ export function stripPii(
   const columnsRemoved: string[] = [];
   const columnsReplaced: string[] = [];
 
+  const numberFor = createNumbering();
+
   if (matches.some(({ columnIndex }) => columnIndex === COLUMN_NAMES)) {
-    findPeople(headers).forEach((name, i) => { newHeaders[headers.indexOf(name)] = subjectId(i + 1); });
+    const people = new Set(findPeople(headers));
+    headers.forEach((name, i) => { if (people.has(name)) newHeaders[i] = numberFor(DEFAULT_STRATEGIES.NAME.prefix!, name.trim()); });
   }
 
   for (const match of matches.filter(({ columnIndex }) => columnIndex !== COLUMN_NAMES)) {
@@ -58,8 +71,6 @@ export function stripPii(
     const strategy = DEFAULT_STRATEGIES[match.piiType];
     let affectedRows = 0;
 
-    const valueMap = new Map<string, string>();
-    let seqCounter = 1;
     // The dates of a column share one order, so they are read together.
     const ages = strategy.method === 'age_from_dob' ? agesToday(rows.map((row) => cellToText(row[colIdx]))) : [];
 
@@ -75,12 +86,7 @@ export function stripPii(
       if (strategy.method === 'remove') {
         newRows[rowIdx][colIdx] = '';
       } else if (strategy.method === 'sequential_id') {
-        if (!valueMap.has(strValue)) {
-          const prefix = strategy.prefix || 'ID_';
-          valueMap.set(strValue, `${prefix}${String(seqCounter).padStart(3, '0')}`);
-          seqCounter++;
-        }
-        newRows[rowIdx][colIdx] = valueMap.get(strValue);
+        newRows[rowIdx][colIdx] = numberFor(strategy.prefix || 'ID_', strValue);
       } else if (strategy.method === 'age_from_dob') {
         newRows[rowIdx][colIdx] = ages[rowIdx];
       } else if (strategy.method === 'year_only') {

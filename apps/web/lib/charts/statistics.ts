@@ -89,10 +89,11 @@ export function countAtRisk(records: SurvivalRecord[], times: number[]): number[
  * It starts with the formula for 1 or 2 degrees of freedom and adds one term for every two more.
  */
 export function chiSquareTail(value: number, degrees: number): number {
-  const half = value / 2;
+  // Rounding can give a tiny value below 0 for groups without any difference.
+  const half = Math.max(0, value) / 2;
   const isOdd = degrees % 2 === 1;
   // With 1 degree of freedom, it is the square of a value from the normal distribution.
-  let tail = isOdd ? normalTail(Math.sqrt(value)) : Math.exp(-half);
+  let tail = isOdd ? normalTail(Math.sqrt(2 * half)) : Math.exp(-half);
   let term = isOdd ? Math.exp(-half) * Math.sqrt(half) * (2 / Math.sqrt(Math.PI)) : Math.exp(-half) * half;
   for (let k = isOdd ? 1 : 2; k < degrees; k += 2) {
     tail += term;
@@ -177,7 +178,7 @@ export function parseEvents(values: unknown[]): (boolean | null)[] {
       const number = readNumber(value);
       return number === 2 ? true : number === 1 ? false : null;
     }
-    const [, code, word] = /^(?:(\d):)?([\s\S]*)$/.exec(String(value ?? '').trim().toLowerCase())!;
+    const [, code, word] = /^(?:(\d):\s*)?([\s\S]*)$/.exec(String(value ?? '').trim().toLowerCase())!;
     // The word is clearer than the number, because the numbers have two codings.
     const text = code && !EVENT_WORDS.test(word) && !CENSORED_WORDS.test(word) ? code : word;
     if (EVENT_WORDS.test(text)) return true;

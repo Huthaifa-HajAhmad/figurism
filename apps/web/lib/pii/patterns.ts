@@ -49,15 +49,20 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
   ['SSN', /^(?!666|000|9\d{2})\d{3}-(?!00)\d{2}-(?!0{4})\d{4}$/],
   // A phone number needs a "+", brackets or separators. Ten plain digits can be a measurement.
   ['PHONE', /^(?:\+\d{1,3}[-.\s]?\(?\d{1,4}\)?(?:[-.\s]?\d{2,4}){2,4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})$/],
-  // Without a country code, such as "030 12345678". A date such as "01 02 2020" also starts with a zero.
-  ['PHONE', /^0\d{1,5}[ /](?!\d\d (?:\d\d){1,2}$)(?=(?:\D*\d){6,10}$)[\d ]+$/],
+  // Without a country code, such as "030 12345678". Dates such as "01 02 2020" and lists such as "01 02 03 04" also start with a zero.
+  ['PHONE', /^0\d{1,5}[ /](?!\d\d (?:\d\d){1,2}(?: \d+)?$)(?=(?:\D*\d){6,10}$)[\d ]+$/],
+  // With "-", only long numbers count: dates and the numbers of samples are shorter.
+  ['PHONE', /^(?=(?:\D*\d){10,12}$)0\d{1,5}(?:-\d{3,8}){1,3}$/],
   ['MEDICAL_RECORD_NUMBER', /^MRN[-: ]?\d{4,10}$/i],
-  ['ADDRESS', /^\d+\s+[\p{L}\s.'-]+\s(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Ln|Lane)(?!\p{L})/iu],
+  ['ADDRESS', /^\d+[a-z]?\s+[\p{L}\s.'-]+\s(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard)(?!\p{L})/iu],
   // These short words are also usual in science, so they need capital letters and must stand at the end.
-  ['ADDRESS', /^\d+(?:\s\p{Lu}[\p{L}.'-]*)+\s(?:Dr|Drive|Ct|Court|Way|Pl|Place)\.?(?:,|$)/u],
+  ['ADDRESS', /^\d+[A-Za-z]?(?:\s\p{Lu}[\p{L}.'-]*)+\s(?:Dr|Drive|Ct|Court|Way|Pl|Place|Ln|Lane)\.?(?:,|$|\s(?:Apt|Suite|Unit)\b)/u],
   // In many countries, the number comes after the street.
   ['ADDRESS', /^\p{L}[\p{L}.' -]*(?:straße|strasse|str\.|weg|platz|gasse|allee)\s*\d+\s?[a-z]?(?:,|$)/iu],
-  ['ADDRESS', /^(?:rue|avenue|boulevard|via|piazza|calle|avenida|plaza)\s\p{L}[\p{L}' -]*,?\s\d+/iu],
+  ['ADDRESS', /^\p{Lu}[\p{L}.' -]*(?:straße|strasse|str\.)\s*\d+\s?[a-z]?\s\p{Lu}/u],
+  ['ADDRESS', /^(?:rue|avenue|boulevard|piazza|calle|avenida|plaza)\s\p{L}[\p{L}' -]*,?\s\d+/iu],
+  // "via oral 10 mg" tells how a drug was given.
+  ['ADDRESS', /^Via\s\p{L}[\p{L}' -]*,?\s\d+\s?[a-z]?(?:,|$)/u],
   ['DATE', DATE],
   ['NAME', TITLED_NAME],
   ['NAME', TITLED_NAME_WITH_POINT],

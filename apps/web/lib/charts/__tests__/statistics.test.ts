@@ -69,6 +69,10 @@ describe('chiSquareTail', () => {
   });
 });
 
+it('chiSquareTail is 1 when rounding gives a tiny value below 0', () => {
+  expect(chiSquareTail(-1e-16, 1)).toBe(1);
+});
+
 it.each([[1e-6, 1, 0.999202115572], [1e-6, 3, 0.999999999734], [0, 3, 1]])('chiSquareTail(%d, %d) is exact for tiny values, as in R', (value, degrees, expected) => {
   expect(chiSquareTail(value, degrees)).toBeCloseTo(expected, 9);
   expect(chiSquareTail(value, degrees)).toBeLessThanOrEqual(1);
@@ -105,6 +109,7 @@ describe('parseEvents', () => {
     [[true, false], [true, false]],
     [['Died', 'alive', 'censored', 'Dead'], [true, false, false, true]],
     [['1:DECEASED', '0:LIVING'], [true, false]],
+    [['1: Alive', '0: Dead'], [false, true]],
     // The word is clear, and the number can have another coding.
     [['1:ALIVE', '2:DECEASED'], [false, true]],
     [['1:LIVING', '0:DECEASED'], [false, true]],

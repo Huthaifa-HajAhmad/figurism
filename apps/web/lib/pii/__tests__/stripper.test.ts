@@ -150,3 +150,20 @@ it('does not take the end of a phone number for a year', () => {
   const rows = [['Call 202-555-1999'], ['3 March 2019'], ['2024-01-15T10:00:00.000Z'], ['2020'], ['28/02/2024 14:30:05']];
   expect(stripPii(['seen'], rows, [match]).rows).toEqual([['REDACTED'], [2019], [2024], [2020], [2024]]);
 });
+
+const strip = (headers: string[], rows: unknown[][]) => stripPii(headers, rows, detectPii(headers, rows).matches);
+
+it('also replaces a repeated name, which gets a number when the file is read', () => {
+  const { headers } = strip(['Gene', 'Jane Doe', 'Jane Doe_1', 'John Smith'], [['TP53', 1, 2, 3]]);
+  expect(headers).toEqual(['Gene', 'SUBJECT_001', 'SUBJECT_002', 'SUBJECT_003']);
+});
+
+it('gives a person the same number everywhere, and never one number to two people', () => {
+  const { headers, rows } = strip(['name', 'Jane Doe', 'John Smith'], [['Alice Brown', 1, 2], ['Jane Doe', 3, 4]]);
+  expect(headers).toEqual(['name', 'SUBJECT_001', 'SUBJECT_002']);
+  expect(rows).toEqual([['SUBJECT_003', 1, 2], ['SUBJECT_001', 3, 4]]);
+});
+
+it('keeps the year of a time before ten o\'clock', () => {
+  expect(strip(['visit_date'], [['2024-01-15 9:30:00'], ['2024-01-15 09:30:00']]).rows).toEqual([[2024], [2024]]);
+});

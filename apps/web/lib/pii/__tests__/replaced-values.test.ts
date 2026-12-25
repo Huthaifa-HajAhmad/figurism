@@ -65,3 +65,15 @@ it('removes the values from the titles and the chosen columns of a figure', () =
     styles: { title: 'SUBJECT_001', subtitle: '', xAxisTitle: 'Age', nameOffsets: {} },
   });
 });
+
+it('replaces a full name before a first name that is a part of it', () => {
+  const replaced = new Map([['Jane', 'SUBJECT_001'], ['Jane Doe', 'SUBJECT_002']]);
+  expect(replaceInAnnotations([text('Jane Doe and Jane')], replaced)).toEqual([text('SUBJECT_002 and SUBJECT_001')]);
+});
+
+it('follows the column of the subjects, which a paired test uses', () => {
+  const figure = { title: '', annotations: [], columnMappings: {}, styles: { testSubject: 'Jane Doe' } };
+  expect(removeFromFigure(figure, new Map([['Jane Doe', 'SUBJECT_001']])).styles.testSubject).toBe('SUBJECT_001');
+  expect(removeFromFigure(figure, new Map([['Jane Doe', null]])).styles.testSubject).toBeUndefined();
+  expect(removeFromFigure({ ...figure, styles: { testSubject: 'mouse' } }, new Map([['Jane Doe', null]])).styles.testSubject).toBe('mouse');
+});

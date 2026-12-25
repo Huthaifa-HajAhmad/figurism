@@ -58,6 +58,7 @@ it.each([
 ])('says where a p-value of 0 is drawn: %s', (_name, Chart, mappings) => {
   const rows = [{ chr: 1, pos: 100, log2fc: 2, p: 0 }, { chr: 1, pos: 200, log2fc: 1, p: 0.1 }];
   expect(draw(Chart, rows, mappings).notes).toEqual(['1 value of 0 in "p" is drawn at 5e-324, the smallest number of a computer']);
+  expect(draw(Chart, rows, mappings, { yMax: 50 }).notes).toEqual(['1 value lies outside the y axis']);
 });
 
 describe('lollipop plot', () => {
