@@ -81,6 +81,9 @@ const PEDIGREE_SAMPLE = {
 };
 
 /** The CSV samples are files in public/sample-data. generate_samples.py creates them. */
+/** True for the table of a sample dataset, also in a saved figure. */
+export const isSampleFile = (fileName?: string) => sampleDatasets.some((dataset) => dataset.fileName === fileName);
+
 export async function getSampleDatasetContent(id: string): Promise<string> {
   if (id === 'pedigree-pro') return JSON.stringify(PEDIGREE_SAMPLE);
 

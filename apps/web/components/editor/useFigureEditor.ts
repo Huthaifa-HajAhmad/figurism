@@ -3,15 +3,17 @@ import type { TestChoice } from '@/lib/charts/suggest-test';
 import { readDraft, removeDraft, writeDraft } from '@/lib/figures/drafts';
 import { createFigureId, saveFigure, type SaveResult } from '@/lib/figures/storage';
 import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/types';
+import { isSampleFile } from '@/lib/sample-data/samples';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
-import { readRemembered, recallColumns, rememberColumns } from '@/lib/templates/remembered-columns';
+import { readRemembered, recallColumns } from '@/lib/templates/remembered-columns';
 import { chooseColumn } from '@/lib/templates/slots';
 import { useDataStore } from '@/stores/data-store';
 import { axisOfSlot } from './chart-kind';
 import { moveNames, type NameMove } from './name-moves';
 import { useChartData } from './useChartData';
 import { useCloseWarning } from './useCloseWarning';
+import { useColumnMemory } from './useColumnMemory';
 import { useDraft } from './useDraft';
 import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
 import { useOpenedFigure } from './useOpenedFigure';
@@ -118,6 +120,9 @@ export function useFigureEditor(openedId?: string) {
   const { template, mappings } = useMappings(chartType, columns, columnMappings);
   const actions = useMemo(() => createActions(change), [change]);
 
+  const isOwnTable = !isExample && !isSampleFile(parsedData?.fileName);
+  const memory = useColumnMemory({ template, columns, mappings, isOwnTable, isPersonalDataReviewed, setColumnMapping: actions.setColumnMapping });
+
   const createSnapshot = (zoom = 100): SavedFigure => {
     const now = new Date().toISOString();
     const { fileName, canvasData, isCut } = parsedData ?? {};
@@ -129,11 +134,6 @@ export function useFigureEditor(openedId?: string) {
   };
   const draft = useDraft({ content, isUnsaved, isFromDraft, isNew: figureId === undefined, createSnapshot });
 
-  /** Learns from a finished figure. A name that could be a person is not kept, and an example has no names of the user. */
-  const keepColumnNames = () => {
-    if (template && !isExample && isPersonalDataReviewed) rememberColumns(template, columns, mappings);
-  };
-
   const save = async (zoom: number) => {
     draft.skipWaiting();
     const snapshot = createSnapshot(zoom);
@@ -142,7 +142,7 @@ export function useFigureEditor(openedId?: string) {
       throw err;
     });
     markAsSaved(content);
-    keepColumnNames();
+    memory.keepColumnNames();
     setFigureId(saved.id);
     if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);
     setIsReviewOpen(place === 'needs-review');
@@ -154,9 +154,10 @@ export function useFigureEditor(openedId?: string) {
     figure,
     figureTitle, chartType, journalPreset, styles, annotations, mappings,
     ...actions,
+    ...memory,
     undo, redo, canUndo, canRedo,
     data, isExample, headers, fileName: isExample ? 'Example data' : parsedData?.fileName ?? 'Pasted data', template, canvasData: parsedData?.canvasData, isCut: parsedData?.isCut,
-    figureId, status, save, keepColumnNames,
+    figureId, status, save,
     isUnsaved, isDraftKept: draft.isKept, openedDraft, discardDraft,
     isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };

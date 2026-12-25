@@ -4,7 +4,7 @@ import { nameKindOf } from '../charts/subjects';
 import { readLabel, readNumber } from '../charts/values';
 import { findGrid, suggestForGrid, type Grid } from './grid-figures';
 import { suggestForGroups } from './group-figures';
-import { ENOUGH_FOR_GROUPS, FEWEST_POINTS, formatRange, preferred, type NamesFor, type ShapeFigure } from './shape';
+import { ENOUGH_FOR_GROUPS, FEWEST_POINTS, formatRange, preferred, type ColumnNames, type NamesFor, type ShapeFigure } from './shape';
 import { groupColumns, isRepeatedGroup, isTimeName, rowsByEntries, withRole, type ColumnFacts, type TableFacts } from './table-facts';
 
 /** True when every line has the same x values, as in "0, 24, 48 hours for each group". */
@@ -26,17 +26,27 @@ function isPlanned(facts: TableFacts, x: ColumnFacts, series?: ColumnFacts): boo
   return isShared && (count >= cells.length * 2 || (count === cells.length && !hasOwnSubjects(facts)));
 }
 
-function suggestLine(facts: TableFacts, namesFor: NamesFor): ShapeFigure[] {
-  const series = preferred(groupColumns(facts), namesFor('line-chart').color);
+/** The column whose values are the points of the lines. A column that the user chose before is tried first. */
+function findPoints(facts: TableFacts, series?: ColumnFacts, remembered?: string): { x?: ColumnFacts; isTime: boolean } {
+  const rememberedFirst = (columns: ColumnFacts[]) => [...columns].sort((a, b) => Number(b.name === remembered) - Number(a.name === remembered));
   const measures = withRole(facts, 'measure');
-  const timed = [...withRole(facts, 'date'), ...measures.filter(({ name }) => isTimeName(name))].find((column) => isPlanned(facts, column, series));
-  const x = timed ?? (series && measures.length > 1 ? measures.find((column) => sharesPoints(facts, column, series)) : undefined);
-  const y = preferred(measures.filter((column) => column !== x), namesFor('line-chart').y);
+  const timed = rememberedFirst([...withRole(facts, 'date'), ...measures.filter(({ name }) => isTimeName(name))]).find((column) => isPlanned(facts, column, series));
+  const steps = series && measures.length > 1 ? rememberedFirst(measures).find((column) => sharesPoints(facts, column, series)) : undefined;
+  const isTime = Boolean(timed) && (!steps || steps === timed || steps.name !== remembered);
+  return { x: isTime ? timed : steps, isTime };
+}
+
+function suggestLine(facts: TableFacts, { all, remembered }: ColumnNames): ShapeFigure[] {
+  const names = all('line-chart');
+  const series = preferred(groupColumns(facts), names.color);
+  const measures = withRole(facts, 'measure');
+  const { x, isTime } = findPoints(facts, series, remembered('line-chart').x);
+  const y = preferred(measures.filter((column) => column !== x), names.y);
   if (!x || !y) return [];
   const drawn = facts.rows.filter((row) => readLabel(row[x.name]) !== null && readMeasurement(row[y.name]) !== null && (!series || readLabel(row[series.name]) !== null));
   const points = [...rollup(drawn, (rows) => new Set(rows.map((row) => readLabel(row[x.name]))).size, (row) => (series ? readLabel(row[series.name]) : '')).values()];
   if (points.length === 0 || Math.max(...points) < FEWEST_POINTS) return [];
-  const kind = timed ? 'points in time' : 'steps';
+  const kind = isTime ? 'points in time' : 'steps';
   return [{
     id: 'line-chart',
     reason: `"${x.name}" has ${formatRange(points)} ${kind}${series ? ` for each of the ${points.length} entries of "${series.name}"` : ` for "${y.name}"`}.`,
@@ -97,13 +107,16 @@ function comparableGroups(facts: TableFacts): ColumnFacts[] {
 }
 
 /** General figures for a table, from the shape of its values. One chart can appear only once. */
-export function suggestShapes(facts: TableFacts, namesFor: NamesFor): ShapeFigure[] {
-  const grid = findGrid(facts, namesFor);
+export function suggestShapes(facts: TableFacts, names: ColumnNames): ShapeFigure[] {
+  // Remembered names can fit to no grid, although the names in the table do.
+  const rememberedGrid = findGrid(facts, names.all);
+  const grid = rememberedGrid ?? findGrid(facts, names.inTable);
+  const gridNames = rememberedGrid ? names.all : names.inTable;
   const found = [
-    ...suggestLine(facts, namesFor),
+    ...suggestLine(facts, names),
     ...(grid
-      ? [...suggestForGrid(facts, grid, namesFor), ...suggestForGroups(facts, groupsOfGrid(grid), namesFor)]
-      : [...suggestScatter(facts, namesFor), ...suggestForGroups(facts, comparableGroups(facts), namesFor), ...suggestSingleBars(facts, namesFor)]),
+      ? [...suggestForGrid(facts, grid, gridNames), ...suggestForGroups(facts, groupsOfGrid(grid), names)]
+      : [...suggestScatter(facts, names.all), ...suggestForGroups(facts, comparableGroups(facts), names), ...suggestSingleBars(facts, names.all)]),
   ];
   return found.filter(({ id }, i) => found.findIndex((other) => other.id === id) === i);
 }

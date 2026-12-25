@@ -10,6 +10,13 @@ export interface ShapeFigure {
 /** The columns that a chart would choose by their names, for example x: "treatment". */
 export type NamesFor = (templateId: string) => Record<string, string>;
 
+/** The columns for a chart by the names in the table, by the names that the user chose in earlier figures, and by both. */
+export interface ColumnNames {
+  inTable: NamesFor;
+  remembered: NamesFor;
+  all: NamesFor;
+}
+
 /** Fewer points make no line, and fewer names make no heatmap. */
 export const FEWEST_POINTS = 3;
 

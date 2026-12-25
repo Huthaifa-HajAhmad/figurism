@@ -32,7 +32,7 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   must write a waiting change on `KEEP_WORK_NOW`, and must write nothing any more after `FORGET_WORK`. New code that stores work must also
   ask `isSavingStopped`. The other open tabs hear about signing out through `components/auth/sign-out-channel.ts`.
 - `lib/templates/remembered-columns.ts`: names of columns that the user corrected, with their role in a chart. Only in this browser, and never a value of a table.
-  It learns when a figure is saved or exported. It fills open roles of a new figure, and never changes a choice or a saved figure. Signing out empties it.
+  It learns a column that the user chose by hand (`components/editor/useColumnMemory.ts`), when the figure is saved or exported. The list belongs to the account that was signed in. It fills open roles of a new figure, and never changes a choice or a saved figure. Signing out empties it.
 - `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,
   and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.

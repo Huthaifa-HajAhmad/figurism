@@ -1,12 +1,10 @@
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { CustomSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { LABEL_CLASS } from '@/components/ui/field';
 import { TemplateRegistry } from '@/lib/templates/registry';
-import { forgetColumn, isRemembered, readRemembered } from '@/lib/templates/remembered-columns';
 import type { TemplateSlot } from '@/lib/templates/schema';
-import { allSlots } from '@/lib/templates/slots';
 import { Panel, PanelHeader } from '../fields/Panel';
 import type { FigureEditor } from '../useFigureEditor';
 
@@ -30,27 +28,20 @@ function ColumnField({ label, value, ...select }: ColumnFieldProps) {
   );
 }
 
-type SlotMappingProps = Pick<FigureEditor, 'template' | 'headers' | 'mappings' | 'setColumnMapping'>;
+type SlotMappingProps = Pick<FigureEditor, 'template' | 'headers' | 'mappings' | 'setColumnMapping' | 'rememberedSlots' | 'forgetColumnName'>;
 
 /** Says which columns come from earlier figures. The user can take that back. */
-function RememberedNames({ template, mappings }: Pick<FigureEditor, 'template' | 'mappings'>) {
-  // The list is in the browser and not in React, so the panel reads it again after a change.
-  const [list, setList] = useState(readRemembered);
-  const names = template ? allSlots(template).filter(({ name }) => mappings[name] && isRemembered(list, template, name, mappings[name])) : [];
-  const forget = (slot: string) => {
-    forgetColumn(template!, slot, mappings[slot]);
-    setList(readRemembered());
-  };
-  return names.map(({ name, label }) => (
+function RememberedNames({ mappings, rememberedSlots, forgetColumnName }: Pick<FigureEditor, 'mappings' | 'rememberedSlots' | 'forgetColumnName'>) {
+  return rememberedSlots.map(({ name, label }) => (
     <div key={name} className="flex items-center justify-between gap-3 text-xs text-text-secondary">
       <span>You used &ldquo;{mappings[name]}&rdquo; as &ldquo;{label}&rdquo; before, so this browser remembers it.</span>
-      <Button onClick={() => forget(name)} aria-label={`Forget "${mappings[name]}" as ${label}`}>Forget</Button>
+      <Button onClick={() => forgetColumnName(name)} aria-label={`Forget "${mappings[name]}" as ${label}`}>Forget</Button>
     </div>
   ));
 }
 
 /** Connects the columns of the table to the roles ("slots") of the chart, such as x or p-value. */
-function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMappingProps) {
+function SlotMapping({ template, headers, mappings, setColumnMapping, ...memory }: SlotMappingProps) {
   const { requiredSlots = [], alternativeSlots = [], optionalSlots = [] } = template?.dataRequirements ?? {};
   const columns = headers.map((header) => ({ value: header, label: header }));
   const fieldProps = (slot: string) => ({
@@ -88,7 +79,7 @@ function SlotMapping({ template, headers, mappings, setColumnMapping }: SlotMapp
         />
       ))}
 
-      <RememberedNames template={template} mappings={mappings} />
+      <RememberedNames mappings={mappings} {...memory} />
 
       {requiredSlots.length === 0 && optionalSlots.length === 0 && (
         <>

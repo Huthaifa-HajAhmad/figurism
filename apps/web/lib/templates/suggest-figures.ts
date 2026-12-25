@@ -22,17 +22,31 @@ function findColumns(template: TemplateConfig, columns: ColumnProfile[], remembe
   return { ...matchByName(keepOpenSlots(template, recalled), free), ...recalled };
 }
 
-/** Specialized figures whose key columns are all there, and whose values fit. More known columns come first. */
-function suggestKeyFigures(facts: TableFacts, templates: TemplateConfig[], remembered: RememberedColumn[]): FigureSuggestion[] {
+/** The specialized figure with these columns, when all key columns are there and their values fit. */
+function checkKeyFigure(facts: TableFacts, template: TemplateConfig, remembered: RememberedColumn[]): FigureSuggestion | null {
+  const mappings = findColumns(template, facts.columns.map(({ profile }) => profile), remembered);
+  const optional = template.dataRequirements.optionalSlots.map(({ name }) => name);
+  const isComplete = usedSlots(template, mappings).every(({ name }) => mappings[name] || optional.includes(name));
+  const reason = isComplete ? KEY_FIGURES[template.id]?.(facts, mappings) : null;
+  return reason ? { template, reason, mappings } : null;
+}
+
+/** "isInTable" is true when the names in the table show the figure, also without the names that the user chose before. */
+interface KeyFigure {
+  figure: FigureSuggestion;
+  isInTable: boolean;
+}
+
+/** Specialized figures, the one with the most known columns first. Remembered names can add a figure, but they never hide one. */
+function suggestKeyFigures(facts: TableFacts, templates: TemplateConfig[], remembered: RememberedColumn[]): KeyFigure[] {
   return templates
     .flatMap((template) => {
-      const mappings = findColumns(template, facts.columns.map(({ profile }) => profile), remembered);
-      const optional = template.dataRequirements.optionalSlots.map(({ name }) => name);
-      const isComplete = usedSlots(template, mappings).every(({ name }) => mappings[name] || optional.includes(name));
-      const reason = isComplete ? KEY_FIGURES[template.id]?.(facts, mappings) : null;
-      return reason ? [{ template, reason, mappings }] : [];
+      const inTable = checkKeyFigure(facts, template, []);
+      const isKnown = remembered.some(({ chart }) => chart === template.id);
+      const figure = (isKnown ? checkKeyFigure(facts, template, remembered) : null) ?? inTable;
+      return figure ? [{ figure, isInTable: inTable !== null }] : [];
     })
-    .sort((a, b) => Object.keys(b.mappings).length - Object.keys(a.mappings).length);
+    .sort((a, b) => Object.keys(b.figure.mappings).length - Object.keys(a.figure.mappings).length);
 }
 
 /** Several parts of a page ask for the same table, and a large one takes a few seconds. A changed table is always a new object. */
@@ -59,8 +73,13 @@ function findFigures(table: SuggestableTable, remembered: RememberedColumn[]): F
   const facts = readTableFacts(table);
   const templates = TemplateRegistry.getAll();
   const special = suggestKeyFigures(facts, templates.filter(({ id }) => id in KEY_FIGURES), remembered);
-  if (special.length > 0) return special;
+  if (special.some(({ isInTable }) => isInTable)) return special.map(({ figure }) => figure);
   const profiles = facts.columns.map(({ profile }) => profile);
-  const namesFor = (id: string) => findColumns(TemplateRegistry.getById(id)!, profiles, remembered);
-  return suggestShapes(facts, namesFor).map(({ id, ...figure }) => ({ ...figure, template: TemplateRegistry.getById(id)! }));
+  const namesWith = (list: RememberedColumn[]) => (id: string) => findColumns(TemplateRegistry.getById(id)!, profiles, list);
+  const names = {
+    inTable: namesWith([]), all: namesWith(remembered),
+    remembered: (id: string) => recallColumns(TemplateRegistry.getById(id)!, profiles, remembered),
+  };
+  const general = suggestShapes(facts, names).map(({ id, ...figure }) => ({ ...figure, template: TemplateRegistry.getById(id)! }));
+  return [...special.map(({ figure }) => figure), ...general];
 }

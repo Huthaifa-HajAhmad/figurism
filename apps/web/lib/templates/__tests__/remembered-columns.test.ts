@@ -1,11 +1,20 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rememberUserId, stopSaving } from '@/lib/storage/current-user';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
-import { addRemembered, forgetAllColumns, forgetColumn, isRemembered, readRemembered, recallColumns, rememberColumns } from '../remembered-columns';
+import { addRemembered, forgetAllColumns, forgetColumn, isRemembered, readRemembered, recallColumns, rememberColumns as learn } from '../remembered-columns';
+import type { MatchableColumn } from '../column-matching';
+import type { TemplateConfig } from '../schema';
 import { TemplateRegistry } from '../registry';
 import { suggestFigures } from '../suggest-figures';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  rememberUserId(undefined);
+});
+
+/** A finished figure in which the user chose the columns of these roles by hand, or of all roles. */
+const rememberColumns = (chart: TemplateConfig, columns: MatchableColumn[], mappings: Record<string, string>, picked = Object.keys(mappings)) =>
+  learn(chart, columns, mappings, picked.map((role) => ({ chart: chart.id, role, column: mappings[role] })));
 
 const template = (id: string) => TemplateRegistry.getById(id)!;
 const box = template('box-plot');
@@ -24,7 +33,7 @@ describe('remembering a column', () => {
 
   it('stores the name and the role, and no value of the table', () => {
     rememberColumns(box, columnsOf('arm', 'BW_d0', 'TV_d21'), { x: 'arm', y: 'TV_d21' });
-    expect(JSON.parse(localStorage.getItem('figurism_column_names_v1')!)).toEqual([{ chart: 'box-plot', role: 'y', column: 'tv d21' }]);
+    expect(JSON.parse(localStorage.getItem('figurism_column_names_v1')!)).toEqual({ names: [{ chart: 'box-plot', role: 'y', column: 'tv d21' }] });
   });
 
   it('stores nothing that the app finds by itself', () => {
@@ -59,7 +68,7 @@ describe('remembering a column', () => {
   });
 
   it('reads a broken list as an empty one', () => {
-    for (const text of ['{', '{"a":1}', '[{"chart":1}]']) {
+    for (const text of ['{', '{"a":1}', '{"names":[{"chart":1}]}', '{"names":[{"chart":"box-plot","role":"y","column":""}]}']) {
       localStorage.setItem('figurism_column_names_v1', text);
       expect(readRemembered()).toEqual([]);
     }
@@ -105,4 +114,100 @@ it('stores nothing any more after signing out, also in a tab that is still open'
   rememberColumns(box, columnsOf('arm', 'BW_d0', 'TV_d21'), { x: 'arm', y: 'TV_d21' });
   expect(localStorage.getItem('figurism_column_names_v1')).toBeNull();
   rememberUserId(undefined);
+});
+
+const table = columnsOf('arm', 'BW_d0', 'TV_d21');
+const chosen = { x: 'arm', y: 'TV_d21' };
+
+it('learns only what the user chose by hand and kept', () => {
+  // A suggestion chose the column.
+  rememberColumns(box, table, chosen, []);
+  // The user took the choice back.
+  learn(box, table, chosen, [{ chart: 'box-plot', role: 'y', column: 'BW_d0' }]);
+  // The choice was made in another chart.
+  learn(box, table, chosen, [{ chart: 'violin-plot', role: 'y', column: 'TV_d21' }]);
+  // A name cannot be drawn as a number.
+  rememberColumns(box, table, { x: 'BW_d0', y: 'arm' }, ['y']);
+  expect(readRemembered()).toEqual([]);
+});
+
+it('replaces every older name of a role that is in the same table', () => {
+  const wide = columnsOf('arm', 'BW_d0', 'TV_d21', 'TV_d28');
+  rememberColumns(box, columnsOf('arm', 'BW_d0', 'TV_d21'), { x: 'arm', y: 'TV_d21' });
+  rememberColumns(box, columnsOf('arm', 'BW_d0', 'TV_d28'), { x: 'arm', y: 'TV_d28' });
+  expect(readRemembered()).toHaveLength(2);
+  rememberColumns(box, wide, { x: 'arm', y: 'BW_d0' });
+  expect(readRemembered()).toEqual([]);
+});
+
+it('does not confuse names that differ only in a letter or sign that is not Latin', () => {
+  const pcr = columnsOf('arm', 'Ct', 'ΔCt');
+  rememberColumns(box, pcr, { x: 'arm', y: 'ΔCt' });
+  expect(recallColumns(box, pcr, readRemembered())).toEqual({ y: 'ΔCt' });
+  expect(recall('cage', 'Ct')).toEqual({});
+});
+
+it('shows the names of an account to nobody else', () => {
+  rememberUserId('user-1');
+  rememberColumns(box, table, chosen);
+  expect(readRemembered()).toHaveLength(1);
+  // The page loads again, first without an answer about the user, and then for another person.
+  rememberUserId(undefined);
+  expect(readRemembered()).toEqual([]);
+  rememberUserId('user-2');
+  expect(readRemembered()).toEqual([]);
+  rememberColumns(box, columnsOf('arm', 'BW_d0', 'TV_d28'), { x: 'arm', y: 'TV_d28' });
+  expect(readRemembered().map(({ column }) => column)).toEqual(['tv d28']);
+});
+
+it('does not stop signing out when the browser blocks its storage', () => {
+  const blocked = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('blocked'); });
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(forgetAllColumns).not.toThrow();
+  blocked.mockRestore();
+  log.mockRestore();
+});
+
+it('removes the list together with its last name', () => {
+  rememberColumns(box, table, chosen);
+  forgetColumn(box, 'y', 'TV_d21');
+  expect(localStorage.length).toBe(0);
+});
+
+describe('suggestions with remembered names', () => {
+  const suggest = (headers: string[], rows: unknown[][]) => suggestFigures({ headers, rows, columns: inferColumnTypes(headers, rows) });
+  const remember = (...names: [chart: string, role: string, column: string][]) =>
+    localStorage.setItem('figurism_column_names_v1', JSON.stringify({ names: names.map(([chart, role, column]) => ({ chart, role, column })) }));
+  const find = (figures: ReturnType<typeof suggest>, id: string) => figures.find(({ template }) => template.id === id);
+
+  it('uses the names of each chart that compares groups', () => {
+    const rows = Array.from({ length: 24 }, (_, i) => [i % 2 ? 'A' : 'B', i * 1.5 + 0.1, 90.3 - i * 1.1]);
+    remember(['violin-plot', 'value', 'm2']);
+    const figures = suggest(['arm', 'm1', 'm2'], rows);
+    expect(find(figures, 'violin-plot')?.mappings).toEqual({ group: 'arm', value: 'm2' });
+    expect(find(figures, 'violin-plot')?.reason).toContain('"m2"');
+    expect(find(figures, 'box-plot')?.mappings).toEqual({ x: 'arm', y: 'm1' });
+  });
+
+  it('does not lose a figure that the names of the table show without help', () => {
+    const roc = Array.from({ length: 11 }, (_, i) => [i / 10, Math.sqrt(i / 10), i * 1.3]);
+    remember(['roc-curve', 'score', 'm1']);
+    expect(find(suggest(['fpr', 'tpr', 'm1'], roc), 'roc-curve')?.mappings).toMatchObject({ fpr: 'fpr', tpr: 'tpr' });
+
+    const grid = ['TP53', 'EGFR', 'MYC', 'KRAS'].flatMap((gene, g) => ['s1', 's2', 's3', 's4'].map((sample, s) => [gene, sample, g % 2 ? 'low' : 'high', g * 1.3 + s + 0.2]));
+    remember(['heatmap', 'row', 'level'], ['heatmap', 'col', 'sample']);
+    expect(find(suggest(['gene', 'sample', 'level', 'expression'], grid), 'heatmap')?.mappings).toEqual({ row: 'gene', col: 'sample', value: 'expression' });
+  });
+
+  it('keeps the general figures beside a special one that only a remembered name shows', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => [i * 1.5 + 0.1, 40.3 - i * 1.1]);
+    remember(['embedding-plot', 'dim1', 'weight'], ['embedding-plot', 'dim2', 'length']);
+    expect(suggest(['weight', 'length'], rows).map(({ template }) => template.id)).toEqual(['embedding-plot', 'scatter-plot']);
+  });
+
+  it('uses a remembered x column of a line chart when its points fit', () => {
+    const rows = ['A', 'B'].flatMap((arm) => [1, 2, 3, 4].map((n) => [arm, n * 1.5, n * 10.5, n * n + 0.3]));
+    remember(['line-chart', 'x', 'dose b']);
+    expect(find(suggest(['arm', 'dose_a', 'dose_b', 'signal'], rows), 'line-chart')?.mappings.x).toBe('dose_b');
+  });
 });
