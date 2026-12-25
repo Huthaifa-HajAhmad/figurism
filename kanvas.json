@@ -297,6 +297,11 @@
           "at": "2026-12-25T18:00:16Z",
           "by": "claude-code",
           "text": "Trial is online on Cloudflare (branch feature/cloudflare, not merged). GitHub builds it on Linux, because a build from Windows does not start. All pages answer, and an example table was turned into a saved figure in a real browser, with no data sent. Computing time, usual value: 1 ms for finished pages, 3 to 10 ms for the login page, the legal pages and small requests, 13 ms for opening a figure (the limit is 10). No request was refused in 456. Before the launch: make the pages of a figure and of a paper finished pages too."
+        },
+        {
+          "at": "2026-12-25T19:31:04Z",
+          "by": "claude-code",
+          "text": "Figures and papers now open from one finished page each: about 2 ms in place of 13 ms on the trial. Checked in a real browser: a new figure keeps its undo history when its address appears, and reload, back and links work. Branch feature/cloudflare, not merged."
         }
       ]
     },
@@ -1433,7 +1438,7 @@
     {
       "id": "SS-08",
       "title": "Read rarer ways to write a rate",
-      "state": "review",
+      "state": "done",
       "group": "SS",
       "at": "2026-12-25T18:04:48Z",
       "by": "claude-code",
