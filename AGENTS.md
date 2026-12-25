@@ -29,6 +29,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   in another tab, `components/auth/AccountWatch.tsx` loads the page again. Work is never sent to an account that does not own it.
 - `lib/figures/account-work.ts`: what an account would lose in this browser. Signing out sends two events: every open page that saves by itself
   must write a waiting change on `KEEP_WORK_NOW`, and must write nothing any more after `FORGET_WORK`.
+- `lib/templates/remembered-columns.ts`: names of columns that the user corrected, with their role in a chart. Only in this browser, and never a value of a table.
+  It learns when a figure is saved or exported. It fills open roles of a new figure, and never changes a choice or a saved figure. Signing out empties it.
 - `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,
   and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.

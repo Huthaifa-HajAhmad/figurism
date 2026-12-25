@@ -1,5 +1,6 @@
 import { paperCopies } from '@/lib/papers/storage';
 import type { LocalCopy } from '@/lib/storage/local-copies';
+import { forgetAllColumns } from '@/lib/templates/remembered-columns';
 import { listDrafts, removeDraft } from './drafts';
 import { figureCopies } from './local-copies';
 
@@ -17,6 +18,7 @@ export function removeAccountCopies(owner: string): void {
   figureCopies.remove((copy) => copy.owner === owner);
   paperCopies.remove((copy) => copy.owner === owner);
   for (const draft of listDrafts()) if (draft.owner === owner) removeDraft(draft.id);
+  forgetAllColumns();
 }
 
 /** An open page hears these events. The last change may not be written yet, and it must not be written after signing out. */

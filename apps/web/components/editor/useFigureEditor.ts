@@ -5,6 +5,7 @@ import { createFigureId, saveFigure, type SaveResult } from '@/lib/figures/stora
 import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/types';
 import { completeMappings } from '@/lib/templates/column-matching';
 import { TemplateRegistry } from '@/lib/templates/registry';
+import { readRemembered, recallColumns, rememberColumns } from '@/lib/templates/remembered-columns';
 import { chooseColumn } from '@/lib/templates/slots';
 import { useDataStore } from '@/stores/data-store';
 import { axisOfSlot } from './chart-kind';
@@ -28,9 +29,9 @@ const resetDirection = (slot: string) => (slot === 'score' || slot === 'outcome'
 const resetSubject = ({ testSubject }: EditorStyles, column: string) => (testSubject === column ? { testSubject: undefined } : {});
 
 /** What a new chart type resets. "x" means something else in every chart, and annotations describe the old one. */
-const changeType = (chartType: string) => ({ styles }: Figure): Partial<Figure> => ({
+const changeType = (chartType: string, columnMappings: Figure['columnMappings']) => ({ styles }: Figure): Partial<Figure> => ({
   chartType,
-  columnMappings: {},
+  columnMappings,
   annotations: [],
   styles: {
     ...styles, ...X_RESET, ...Y_RESET, nameOrder: undefined,
@@ -52,7 +53,11 @@ const createActions = (change: ChangeFigure) => ({
         nameOrder: { ...styles.nameOrder, [slot]: [] },
       },
     })),
-  changeChartType: (chartType: string) => change(changeType(chartType)),
+  changeChartType: (chartType: string) => {
+    const template = TemplateRegistry.getById(chartType);
+    const columns = useDataStore.getState().parsedData?.columns;
+    change(changeType(chartType, template && columns ? recallColumns(template, columns, readRemembered()) : {}));
+  },
   updateStyles: (changes: EditorStyles, movement?: string) =>
     change(({ styles }) => {
       const settings = Object.keys(changes) as (keyof EditorStyles)[];
@@ -124,6 +129,11 @@ export function useFigureEditor(openedId?: string) {
   };
   const draft = useDraft({ content, isUnsaved, isFromDraft, isNew: figureId === undefined, createSnapshot });
 
+  /** Learns from a finished figure. A name that could be a person is not kept, and an example has no names of the user. */
+  const keepColumnNames = () => {
+    if (template && !isExample && isPersonalDataReviewed) rememberColumns(template, columns, mappings);
+  };
+
   const save = async (zoom: number) => {
     draft.skipWaiting();
     const snapshot = createSnapshot(zoom);
@@ -132,6 +142,7 @@ export function useFigureEditor(openedId?: string) {
       throw err;
     });
     markAsSaved(content);
+    keepColumnNames();
     setFigureId(saved.id);
     if (!window.location.pathname.includes(saved.id)) window.history.pushState(null, '', `/editor/${saved.id}`);
     setIsReviewOpen(place === 'needs-review');
@@ -145,7 +156,7 @@ export function useFigureEditor(openedId?: string) {
     ...actions,
     undo, redo, canUndo, canRedo,
     data, isExample, headers, fileName: isExample ? 'Example data' : parsedData?.fileName ?? 'Pasted data', template, canvasData: parsedData?.canvasData, isCut: parsedData?.isCut,
-    figureId, status, save,
+    figureId, status, save, keepColumnNames,
     isUnsaved, isDraftKept: draft.isKept, openedDraft, discardDraft,
     isReviewOpen, closeReview: () => setIsReviewOpen(false), removeValues,
   };

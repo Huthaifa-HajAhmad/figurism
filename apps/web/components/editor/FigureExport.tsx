@@ -9,10 +9,12 @@ interface FigureExportProps {
   canvasRef: React.RefObject<HTMLDivElement | null>;
   fileName: string;
   fixes: FixView;
+  /** The user has a finished figure now. */
+  onExported: () => void;
 }
 
 /** Saves the figure that the canvas shows. */
-export function FigureExport({ canvasRef, fileName, fixes }: FigureExportProps) {
+export function FigureExport({ canvasRef, fileName, fixes, onExported }: FigureExportProps) {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async (format: ExportFormat, dpi: number) => {
@@ -24,6 +26,7 @@ export function FigureExport({ canvasRef, fileName, fixes }: FigureExportProps) 
     setIsExporting(true);
     try {
       await saveFigureFile(svg, fileName, { format, dpi });
+      onExported();
     } catch (err) {
       console.error('Export failed:', err);
       alert(exportProblem(format, dpi));

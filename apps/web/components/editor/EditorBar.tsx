@@ -41,7 +41,7 @@ export function EditorBar({ editor, place, fixes, onSave, canvasRef }: EditorBar
       )}
       <UndoButtons {...editor} />
       <SaveButton onSave={onSave} disabled={status !== 'ready'} />
-      <FigureExport canvasRef={canvasRef} fileName={fileName} fixes={fixes} />
+      <FigureExport canvasRef={canvasRef} fileName={fileName} fixes={fixes} onExported={editor.keepColumnNames} />
     </WorkspaceBar>
   );
 }
