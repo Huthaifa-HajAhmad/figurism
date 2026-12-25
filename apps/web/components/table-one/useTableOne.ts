@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { ParsedData } from '@/lib/parser/types';
 import type { PiiScanResult } from '@/lib/pii/types';
+import { entryOf } from '@/lib/charts/name-order';
 import { findSmallCounts } from '@/lib/table-one/small-counts';
 import { findRepeats, suggestGroup, suggestRows } from '@/lib/table-one/suggest';
-import { buildTableOne } from '@/lib/table-one/summarize';
+import { prepareTableOne } from '@/lib/table-one/summarize';
 import type { RowChoice } from '@/lib/table-one/types';
 import { readTableFacts } from '@/lib/templates/table-facts';
 
@@ -24,16 +25,17 @@ export function useTableOne(data: ParsedData, scan: PiiScanResult | null) {
   const group = isKnown ? chosenGroup : suggestedGroup.column;
   const suggested = useMemo(() => suggestRows(facts, group, personalColumns), [facts, group, personalColumns]);
   const rows = useMemo(() => suggested.map((row) => {
-    const change = changes[row.column] ?? {};
+    const change = entryOf(changes, row.column) ?? {};
     // After a change of the data, a column can have other values that do not fit the choice any more.
     const display = change.display && row.displays.includes(change.display) ? change.display : row.display;
     return { ...row, ...change, display, label: change.label?.trim() ? change.label : row.label, typedLabel: change.label };
   }), [suggested, changes]);
+  const buildTable = useMemo(() => prepareTableOne(facts, group), [facts, group]);
   const table = useMemo(() => {
-    const { notes, ...parts } = buildTableOne(facts, group, rows);
+    const { notes, ...parts } = buildTable(rows);
     // The note also stands in the exported file, where nobody sees the messages of this page.
     return { ...parts, notes: data.isCut ? [...notes, `The file was too large, so only its first ${data.rows.length} rows are counted.`] : notes };
-  }, [facts, group, rows, data]);
+  }, [buildTable, rows, data]);
   const small = useMemo(() => findSmallCounts(table), [table]);
 
   return {

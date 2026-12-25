@@ -1,3 +1,5 @@
+import { entryOf } from './name-order';
+
 /** Units as they stand in a column name, and as a journal writes them. "nM" and "nm" are different units, so the case counts. */
 const UNITS: Record<string, string> = {
   mm: 'mm', cm: 'cm', um: 'µm', nm: 'nm', mm2: 'mm²', cm2: 'cm²', um2: 'µm²', mm3: 'mm³', cm3: 'cm³',
@@ -57,9 +59,9 @@ function takeUnit(parts: string[]): { words: string[]; unit?: string } | null {
 
 /** One word for a reader. null for a short form that the app does not know. */
 function readWord(word: string, i: number, words: string[]): string | null {
-  const known = KNOWN[word.toLowerCase()];
+  const known = entryOf(KNOWN, word.toLowerCase());
   if (known) return known;
-  const unit = words[i - 1] === 'per' ? PER[word] ?? UNITS[word] : undefined;
+  const unit = words[i - 1] === 'per' ? entryOf(PER, word) ?? entryOf(UNITS, word) : undefined;
   if (unit) return unit;
   // Minutes or a minimum.
   if (word.toLowerCase() === 'min' || UNCLEAR.test(word)) return null;

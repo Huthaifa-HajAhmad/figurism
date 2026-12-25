@@ -9,12 +9,15 @@ import type { TableOne } from '@/lib/table-one/types';
 /** Spreadsheets need this sign at the start, or they read "–" and "—" wrongly. */
 const UTF8_SIGN = '\uFEFF';
 
-/** Word pastes the HTML as a table, and simple text fields take the text. Some browsers copy only text. */
+/** Word pastes the HTML as a table, and simple text fields take the text. Some browsers refuse HTML and copy only text. */
 async function copyTable(title: string, table: TableOne): Promise<void> {
   const text = toTabText(title, table);
-  if (typeof ClipboardItem === 'undefined') return navigator.clipboard.writeText(text);
   const asBlob = (content: string, type: string) => new Blob([content], { type });
-  await navigator.clipboard.write([new ClipboardItem({ 'text/html': asBlob(toHtmlTable(title, table), 'text/html'), 'text/plain': asBlob(text, 'text/plain') })]);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': asBlob(toHtmlTable(title, table), 'text/html'), 'text/plain': asBlob(text, 'text/plain') })]);
+  } catch {
+    await navigator.clipboard.writeText(text);
+  }
 }
 
 export function TableExport({ title, table }: { title: string; table: TableOne }) {

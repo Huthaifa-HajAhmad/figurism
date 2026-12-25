@@ -36,6 +36,13 @@ it('writes a Word file whose table repeats its header on each page', () => {
   expect(document.documentElement.textContent).toContain('SD: standard deviation.');
 });
 
+it('turns the page for many groups, and ends with a paragraph also without notes', () => {
+  const columns = Array.from({ length: 7 }, (_, i) => ({ name: `Group ${i}`, count: 9 }));
+  const xml = strFromU8(unzipSync(encodeDocx(title, { columns, rows: [], notes: [] }))['word/document.xml']);
+  expect(xml).toContain('w:orient="landscape"');
+  expect(xml).toMatch(/<\/w:tbl><w:p>.*<\/w:p><w:sectPr>/);
+});
+
 it('writes the table as text with tabs', () => {
   expect(toTabText(title, table).split('\n')).toEqual([
     title, '', 'Characteristic\tDrug <1 mg (N = 12)\tTotal (N = 12)', 'Age, mean (SD)\t50.1 (3.2)\t50.1 (3.2)', 'Sex, n (%)\t\t',

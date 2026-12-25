@@ -7,13 +7,16 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
 import type { ParsedData } from '@/lib/parser/types';
 import { useDataStore } from '@/stores/data-store';
-import { RowChoices } from './RowChoices';
+import { nameOfColumn, RowChoices } from './RowChoices';
 import { TableExport } from './TableExport';
 import { TablePreview } from './TablePreview';
 import { TableWarnings } from './TableWarnings';
 import { useTableOne, type TableOneState } from './useTableOne';
 
 type GroupFieldProps = Pick<TableOneState, 'group' | 'groupOptions' | 'isGroupSuggested' | 'setGroup'>;
+
+/** A column can have any name, also none. So the field works with the places of the columns. */
+const NO_GROUPS = '-1';
 
 function GroupField({ group, groupOptions, isGroupSuggested, setGroup }: GroupFieldProps) {
   const id = useId();
@@ -24,8 +27,8 @@ function GroupField({ group, groupOptions, isGroupSuggested, setGroup }: GroupFi
     <div>
       <label htmlFor={id} className={LABEL_CLASS}>Groups beside each other</label>
       <CustomSelect
-        id={id} size="sm" value={group ?? ''} onChange={(column) => setGroup(column === '' ? null : column)}
-        options={[{ value: '', label: 'No groups, all participants together' }, ...groupOptions.map((name) => ({ value: name, label: name }))]}
+        id={id} size="sm" value={group === null ? NO_GROUPS : String(groupOptions.indexOf(group))} onChange={(place) => setGroup(groupOptions[Number(place)] ?? null)}
+        options={[{ value: NO_GROUPS, label: 'No groups, all participants together' }, ...groupOptions.map((name, i) => ({ value: String(i), label: nameOfColumn(name) }))]}
       />
       {hint && <p className="mt-1 text-xs text-text-secondary">{hint}</p>}
     </div>

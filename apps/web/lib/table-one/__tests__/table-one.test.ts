@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { readableAxisName } from '@/lib/charts/axis-names';
 import { parseText } from '@/lib/parser/csv-parser';
 import { readTableFacts } from '@/lib/templates/table-facts';
 import { findSmallCounts } from '../small-counts';
 import { findParticipants, findRepeats, suggestGroup, suggestRows } from '../suggest';
-import { buildTableOne } from '../summarize';
+import { buildTableOne, prepareTableOne } from '../summarize';
 import type { Display, TableOne } from '../types';
 
 const factsOf = (text: string) => readTableFacts(parseText(text));
@@ -72,6 +73,37 @@ describe('numbers', () => {
   });
 });
 
+describe('the digits', () => {
+  const cellOf = (values: number[], display: Display) => Object.values(read(buildTableOne(tableOf({ x: values }), null, [choice('x', display)])))[0][0];
+
+  it('never write a small value as zero', () => {
+    expect(cellOf([1e-7, 2e-7, 3e-7], 'median-range')).toBe('0.00000020 (0.0000001–0.0000003)');
+    expect(cellOf([0.0005, 0.0005, 0.0005], 'mean-sd')).toBe('0.00050 (0.00000)');
+    expect(cellOf([0.0005], 'mean-sd')).toBe('0.00050 (—)');
+    // One very large value makes the SD large, but the median and quartiles stay small.
+    expect(cellOf([0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 50], 'median-iqr')).toBe('0.0040 (0.0025–0.0055)');
+    expect(cellOf([0.001, 20, 30, 40, 50], 'median-range')).toBe('30.00 (0.001–50.000)');
+  });
+
+  it('show the values of a small group beside a group with large values', () => {
+    const facts = tableOf({ arm: ['A', 'A', 'B', 'B'], x: [0.001, 0.003, 50, 90] });
+    expect(Object.values(read(buildTableOne(facts, 'arm', [choice('x', 'mean-sd')])))[0][0]).toBe('0.002 (0.001)');
+  });
+
+  it('write no minus before zero', () => {
+    expect(cellOf([-10, 10, -0.01], 'mean-sd')).toBe('0.00 (10.00)');
+  });
+});
+
+it('calculates a column only once while the user types a name', () => {
+  const facts = tableOf({ age: [1, 2, 3], sex: ['m', 'f', 'm'] });
+  const build = prepareTableOne(facts, null);
+  build([choice('age', 'mean-sd'), choice('sex', 'entries')]);
+  const readRow = vi.spyOn(facts.rows, 'map');
+  expect(read(build([{ ...choice('age', 'mean-sd'), label: 'Age' }, choice('sex', 'entries')]))).toHaveProperty(['Age, mean (SD)']);
+  expect(readRow).not.toHaveBeenCalled();
+});
+
 describe('the suggested rows', () => {
   it('use names for categories and leave out what describes nobody', () => {
     const n = 12;
@@ -106,7 +138,49 @@ describe('the suggested rows', () => {
     expect(suggestGroup(tableOf({ arm: ['a', 'a', 'b', 'b'], cohort: ['x', 'y', 'x', 'y'] }), []).column).toBeNull();
   });
 
+  it('offer codes, doses and unusual names as groups, and suggest no name that says nothing', () => {
+    const codes = (name: string, values: unknown[]) => suggestGroup(tableOf({ [name]: values, age: values.map((_, i) => 40.5 + i) }), []);
+    expect(codes('allocation', [1, 1, 1, 2, 2, 2])).toEqual({ column: 'allocation', options: ['allocation'] });
+    expect(codes('dose', [0, 0, 50, 50, 100, 100])).toEqual({ column: null, options: ['dose'] });
+    expect(codes('treated', [0, 0, 0, 1, 1, 1, 'NA']).options).toEqual(['treated']);
+    expect(codes('name', ['a', 'a', 'b', 'b']).column).toBeNull();
+    expect(codes('性別', ['a', 'a', 'b', 'b']).column).toBeNull();
+  });
+
+  it('describe only the participants who are in a group', () => {
+    const facts = tableOf({ arm: ['A', 'A', 'A', 'B', 'B', 'B', ''], smoker: ['Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'No'] });
+    expect(suggestionFor(facts, 'smoker', 'arm')).toMatchObject({ display: 'entries', displays: ['entries'] });
+  });
+
+  it('say nothing about values that the app did not see', () => {
+    const codes = tableOf({ treated: [0, 0, 1, 1, 'NA'] });
+    expect(suggestionFor(codes, 'treated').display).toBe('entries');
+    const limits = tableOf({ crp: ['<0.5', '<0.5', '<0.5', '<0.5', '<0.5'] });
+    expect(suggestionFor(limits, 'crp')).toMatchObject({ isIncluded: false, displays: ['entries'] });
+    const few = tableOf({ arm: ['A', 'A', 'B', 'B'], crp: [1.5, 2, 3, 1000] });
+    expect(suggestionFor(few, 'crp', 'arm').reason).toMatch(/too few values/);
+    // Each group is small, but all values together show the unusual one.
+    const split = tableOf({ arm: ['A', 'A', 'A', 'A', 'B', 'B', 'B', 'B'], crp: [1.5, 2, 3, 1000, 1, 2, 3, 2] });
+    expect(suggestionFor(split, 'crp', 'arm').display).toBe('median-iqr');
+    const same = tableOf({ delta: [-1, 0, 0, 0, 0, 0, 0, 100.5] });
+    expect(suggestionFor(same, 'delta')).toMatchObject({ display: 'median-iqr', reason: expect.stringMatching(/half of the values/) });
+    const withLimit = tableOf({ crp: Array.from({ length: 20 }, (_, i) => (i % 5 === 4 ? '<1' : (i % 5) + 1)) });
+    expect(suggestionFor(withLimit, 'crp').reason).not.toMatch(/whole numbers/);
+  });
+
+  it('count words when the user calls their column a number', () => {
+    const data = parseText(['status', ...Array.from({ length: 9 }, (_, i) => ['Mild', 'Moderate', 'Severe'][i % 3])].join('\n'));
+    const facts = readTableFacts({ ...data, columns: data.columns.map((column) => ({ ...column, inferredType: 'numerical' as const })) });
+    expect(suggestionFor(facts, 'status')).toMatchObject({ display: 'entries', displays: ['entries'], reason: 'It has 3 different entries.' });
+  });
+
+  it('take a name such as "constructor" as it is', () => {
+    expect(readableAxisName('constructor_score')).toBe('Constructor score');
+    expect(readableAxisName('dose_per_valueOf')).toBeNull();
+  });
+
   it('notice participants with several rows', () => {
+    expect(findRepeats(tableOf({ patient_id: ['P1', 'P2', 'P3', 'P4', 'NA', 'NA'], crp: [1, 2, 3, 4, 5, 6] }))).toBeNull();
     expect(findRepeats(tableOf({ patient_id: ['P1', 'P1', 'P2', 'P2'], crp: [1, 2, 3, 4] }))).toEqual({ column: 'patient_id', entries: 2, rows: 4 });
     expect(findRepeats(tableOf({ patient_id: ['P1', 'P2', 'P3', 'P4'], crp: [1, 2, 3, 4] }))).toBeNull();
     expect(findRepeats(tableOf({ pair: ['P1', 'P1', 'P2', 'P2'], crp: [1, 2, 3, 4] }))).toBeNull();
@@ -117,6 +191,7 @@ it('recognizes a table with one row for each participant', () => {
   const id = ['P1', 'P2', 'P3', 'P4', 'P5'];
   expect(findParticipants(tableOf({ patient_id: id, age: [1, 2, 3, 4, 5] }))).toBe('patient_id');
   expect(findParticipants(tableOf({ patient_id: [...id.slice(1), 'P2'], age: [1, 2, 3, 4, 5] }))).toBeNull();
+  expect(findParticipants(tableOf({ patient_id: [...id.slice(1), 'NA'], age: [1, 2, 3, 4, 5] }))).toBeNull();
   expect(findParticipants(tableOf({ gene: id, age: [1, 2, 3, 4, 5] }))).toBeNull();
 });
 
@@ -136,6 +211,8 @@ describe('small counts', () => {
 
   it('name small groups, and ranges, which show the value of one person', () => {
     expect(smallOf('median-range', 'age').ranges).toEqual(['age']);
+    const limits = tableOf({ crp: ['<0.5', '<0.5', '<0.5'] });
+    expect(findSmallCounts(buildTableOne(limits, null, [choice('crp', 'median-range')])).ranges).toEqual([]);
     const few = tableOf({ arm: ['A', 'A', 'B', 'B', 'B', 'B', 'B'], age: [1, 2, 3, 4, 5, 6, 7] });
     expect(findSmallCounts(buildTableOne(few, 'arm', [choice('age', 'mean-sd')])).groups).toEqual(['A']);
   });
