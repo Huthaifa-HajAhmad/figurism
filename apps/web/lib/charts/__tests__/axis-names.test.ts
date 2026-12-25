@@ -34,3 +34,18 @@ describe('a readable name for an axis', () => {
     expect(readableAxisName('time_min')).toBe('Time (min)');
   });
 });
+
+describe('names with a unit that is easy to misread', () => {
+  it.each([
+    ['dose_in_mg', 'Dose (mg)'],
+    ['cells_per_ul', 'Cells per µL'],
+    ['flow_ml_per_min', 'Flow (mL/min)'],
+    ['gene_expr', 'Gene expression'],
+    ['conc_µM', 'Concentration (µM)'],
+  ])('writes %s as %s', (column, name) => expect(readableAxisName(column)).toBe(name));
+
+  it.each([
+    'number_of_days', 'age_years_min', 'weight_kg_min', 'heart_rate_bpm_min', 'tumorVolumeMm3', 'bodyWeightKg', 'patientMeanBMI', 'patientAgeYrs',
+    'dose_MG', 'weight_KG', 'cells_ml', 'copies_ml', 'viral_load_ml', 'cell_num',
+  ])('makes no suggestion for %s', (column) => expect(readableAxisName(column)).toBeNull());
+});

@@ -31,7 +31,7 @@ it('changes the figure with one click, and one undo takes it back', async () => 
   expect(await findProblems(document.body)).toEqual([]);
   expect(groupsInFigure()).toEqual(['Drug', 'Placebo']);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Use this order' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Use this order: / }));
   await waitFor(() => expect(groupsInFigure()).toEqual(['Placebo', 'Drug']));
   expect(names()).toEqual(['Show the single values']);
 

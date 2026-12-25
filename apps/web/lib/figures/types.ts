@@ -62,10 +62,10 @@ export interface EditorStyles {
   // The ends and the scale of the number axes. Without a choice, they follow the data and the scale is linear.
   xMin?: number;
   xMax?: number;
-  xScale?: 'log';
+  xScale?: 'log' | 'linear';
   yMin?: number;
   yMax?: number;
-  yScale?: 'log';
+  yScale?: 'log' | 'linear';
 
   // Geometry & Pedigree
   pointRadius?: number; // 2 to 12
@@ -91,6 +91,8 @@ export interface EditorStyles {
   showNames?: boolean;
   /** How many pathways an enrichment plot shows at most. */
   maxPathways?: number;
+  /** How many genes an oncoprint shows at most. */
+  maxGenes?: number;
 
   // Lollipop
   /** The number of amino acids. Without it, the table can give the length. */

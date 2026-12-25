@@ -25,7 +25,7 @@ export function AxisRange({ axis, chartType, styles, updateStyles }: StyleContro
         <CheckboxField
           label={`Log Scale (${name})`}
           checked={styles[scale] === 'log'}
-          onChange={(isLog) => updateStyles({ [scale]: isLog ? 'log' : undefined })}
+          onChange={(isLog) => updateStyles({ [scale]: isLog ? 'log' : 'linear' })}
         />
       )}
     </div>

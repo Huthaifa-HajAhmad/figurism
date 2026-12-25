@@ -1,9 +1,11 @@
 import { ascending, extent, quantileSorted } from 'd3';
 import { axisOfSlot, canUseLogScale } from '@/components/editor/chart-kind';
+import { readPathways, readRatio, USUAL_PATHWAYS } from '@/lib/charts/enrichment';
 import { namedRoles, SMALL_GROUP, smallestGroupSize, type NamedRole } from '@/lib/charts/groups';
 import { readMeasurement } from '@/lib/charts/limits';
+import { findXKind } from '@/lib/charts/line-points';
 import { findNaturalOrder, type NaturalOrder } from '@/lib/charts/natural-order';
-import type { Row } from '@/lib/charts/values';
+import { holdsLogarithms, readLabel, readNumber, type Row } from '@/lib/charts/values';
 import type { EditorStyles } from '@/lib/figures/types';
 import { toWords } from '@/lib/templates/column-words';
 
@@ -36,10 +38,31 @@ const WIDE_MIDDLE = 100;
 /** With fewer different values, there is little to spread out. */
 const FEWEST_VALUES = 4;
 
-function findWideAxis(axis: 'x' | 'y', column: string, data: Row[]) {
-  // "log10_titer" holds logarithms already.
-  if (toWords(column).some((word) => /^(log|ln)\d*$/.test(word))) return [];
-  const values = data.map((row) => readMeasurement(row[column])?.value ?? null).filter((value) => value !== null);
+/** "log10_titer" and "lfc" hold logarithms already. */
+const isLogarithm = (column: string) => holdsLogarithms(column) || toWords(column).some((word) => /^(lfc|ln|log(\d.*)?)$/.test(word));
+
+/**
+ * The exact values that the chart draws on an axis. The real value behind a limit such as "<0.1" is not known, so it cannot say how wide the axis is.
+ * An empty list means that a log scale does not work.
+ */
+function readDrawnValues(chartType: string, axis: 'x' | 'y', data: Row[], mappings: Record<string, string>): number[] {
+  if (chartType === 'enrichment-dot-plot') {
+    const { pathway, ratio, size, significance } = mappings;
+    // The user can show more pathways later, so none of them can be 0.
+    if (!pathway || data.some((row) => (readRatio(row[ratio]) ?? 1) <= 0)) return [];
+    return readPathways(data, { pathway, ratio, size: size || undefined, significance: significance || undefined }, USUAL_PATHWAYS).pathways.map((found) => found.ratio);
+  }
+  const placed = Object.entries(mappings).flatMap(([slot, column]) => (column && axisOfSlot(slot) ? [{ column, isWanted: axisOfSlot(slot) === axis }] : []));
+  const column = placed.find(({ isWanted }) => isWanted)!.column;
+  if (chartType === 'line-chart' && axis === 'x' && findXKind(data.map((row) => row[column])) !== 'number') return [];
+  const isNumber = chartType === 'scatter-plot';
+  const drawn = data.filter((row) => placed.every((other) => other.column === column || (isNumber ? readMeasurement(row[other.column]) : readLabel(row[other.column])) !== null));
+  if (drawn.some((row) => (readMeasurement(row[column])?.value ?? 1) <= 0)) return [];
+  return drawn.map((row) => readNumber(row[column])).filter((value) => value !== null);
+}
+
+function findWideAxis(axis: 'x' | 'y', column: string, values: number[]) {
+  if (isLogarithm(column)) return [];
   const [smallest, largest] = extent(values);
   if (smallest === undefined || largest === undefined || smallest <= 0 || largest / smallest < WIDE || new Set(values).size < FEWEST_VALUES) return [];
   const sorted = values.sort(ascending);
@@ -57,7 +80,7 @@ export function readSettingFacts(chartType: string, data: Row[], mappings: Recor
     chartType,
     wideAxes: Object.entries(mappings).flatMap(([slot, column]) => {
       const axis = axisOfSlot(slot);
-      return column && axis && canUseLogScale(chartType, axis) ? findWideAxis(axis, column, data) : [];
+      return column && axis && canUseLogScale(chartType, axis) ? findWideAxis(axis, column, readDrawnValues(chartType, axis, data, mappings)) : [];
     }),
     orders: namedRoles(chartType, data, mappings).flatMap(findOrder),
     smallestGroup: smallestGroupSize(chartType, data, mappings),
@@ -80,9 +103,11 @@ const suggestLogAxes = ({ wideAxes }: SettingFacts, styles: EditorStyles): Setti
       styles: { [`${axis}Scale`]: 'log' },
     }));
 
+export const orderSuggestionId = (slot: string, column: string) => `order-${slot}:${column}`;
+
 const suggestOrders = ({ orders }: SettingFacts, { nameOrder }: EditorStyles): SettingSuggestion[] =>
   orders.filter(({ slot }) => !nameOrder?.[slot]?.length).map(({ slot, column, names, natural: { order, control, isSorted } }) => ({
-    id: `order-${slot}:${column}`,
+    id: orderSuggestionId(slot, column),
     name: `Order of "${column}"`,
     reason: [
       control && `"${control}" looks like the group that the others are compared with, and readers expect it first.`,
@@ -98,7 +123,7 @@ function suggestPoints({ chartType, smallestGroup }: SettingFacts, { showPoints 
   return [{
     id: `points:${chartType}`,
     name: 'Show the single values',
-    reason: `The smallest group has ${smallestGroup} ${smallestGroup === 1 ? 'value' : 'values'}. The chart shows only a summary of them, and many journals ask for the single values of small groups.`,
+    reason: `The smallest group has ${smallestGroup} ${smallestGroup === 1 ? 'value' : 'values'}. A summary hides how few there are, and many journals ask for the single values of small groups.`,
     action: 'Show every value',
     styles: { showPoints: true },
   }];

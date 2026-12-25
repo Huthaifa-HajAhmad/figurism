@@ -52,3 +52,53 @@ describe('the natural order of names', () => {
     expect(orderOf('Control')).toBeNull();
   });
 });
+
+describe('names that are easy to misread', () => {
+  it('do not take a treated group for the control', () => {
+    expect(orderOf('WT treated', 'WT untreated')).toBeNull();
+    expect(orderOf('Control treated', 'KO')).toBeNull();
+    expect(orderOf('Drug', 'Vehicle treated')).toEqual(['Vehicle treated', 'Drug']);
+  });
+
+  it.each(['Ctrl+', 'Control (+)', 'WT Δ', 'PBS + α', 'WT -/-'])('do not take %s for the control', (name) => {
+    expect(orderOf('Drug', name)).toBeNull();
+  });
+
+  it('read letters with marks', () => expect(orderOf('Activated', 'Naïve')).toEqual(['Naïve', 'Activated']));
+
+  it('sort ranges with different units by their size', () => {
+    expect(orderOf('1-2 years', '6-12 months')).toEqual(['6-12 months', '1-2 years']);
+    expect(orderOf('1-2 mg', '500-1000 µg')).toEqual(['500-1000 µg', '1-2 mg']);
+    expect(orderOf('60+ years', '40-59 years', '<18 years', '18-39 years')).toEqual(['<18 years', '18-39 years', '40-59 years', '60+ years']);
+  });
+
+  it('sort numbers with an exponent', () => {
+    expect(orderOf('1e-3 M', '1e-6 M', '1e-9 M')).toEqual(['1e-9 M', '1e-6 M', '1e-3 M']);
+  });
+
+  it('stay as they are when a comma can mean two things, or when a ratio has two amounts', () => {
+    expect(orderOf('1,5 mg', '1,25 mg')).toBeNull();
+    expect(orderOf('10 mg/10 g', '5 mg/1 g')).toBeNull();
+  });
+
+  it('do not take a letter in a code for a unit', () => {
+    expect(orderOf('CYP3D1', 'CYP2D6')).toBeNull();
+    expect(orderOf('Clone 2D', 'Clone 10H')).toBeNull();
+    expect(orderOf('24 h', '3 h')).toEqual(['3 h', '24 h']);
+  });
+
+  it('take short Roman numbers for stages only when the name says so', () => {
+    expect(orderOf('IV', 'IA')).toBeNull();
+    expect(orderOf('V', 'I')).toBeNull();
+    expect(orderOf('III', 'I', 'II')).toEqual(['I', 'II', 'III']);
+    expect(orderOf('Stage II', 'Stage I', 'Stage 0')).toEqual(['Stage 0', 'Stage I', 'Stage II']);
+    expect(orderOf('Stage IB1', 'Stage IA2', 'Stage IA1')).toEqual(['Stage IA1', 'Stage IA2', 'Stage IB1']);
+    expect(orderOf('NYHA Class II', 'NYHA Class I')).toEqual(['NYHA Class I', 'NYHA Class II']);
+  });
+
+  it('put a follow-up after the treatment, and sort volumes and lengths', () => {
+    expect(orderOf('Follow-up', 'After', 'Before')).toEqual(['Before', 'After', 'Follow-up']);
+    expect(orderOf('2 mL', '100 µL')).toEqual(['100 µL', '2 mL']);
+    expect(orderOf('1 µm', '500 nm')).toEqual(['500 nm', '1 µm']);
+  });
+});

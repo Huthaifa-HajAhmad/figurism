@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { groupColor } from '@/components/charts/chart-frame';
+import { orderSuggestionId } from '@/components/fixes/setting-suggestions';
 import type { NamedRole } from '@/lib/charts/groups';
 import { entryOf, orderNames } from '@/lib/charts/name-order';
 import { ColorInput } from '../fields/ColorFields';
@@ -29,7 +30,12 @@ function MoveButton({ label, icon: Icon, ...button }: { label: string; icon: typ
 export function GroupList({ role: { slot, column, names, hasColors }, styles, updateStyles }: GroupListProps) {
   const ordered = orderNames(names, styles.nameOrder?.[slot]);
   const colorOf = groupColor(styles);
-  const setOrder = (order: string[] | undefined) => updateStyles({ nameOrder: { ...styles.nameOrder, [slot]: order ?? [] } });
+  const setOrder = (order: string[]) => updateStyles({ nameOrder: { ...styles.nameOrder, [slot]: order } });
+  // The user wants this order, so the app does not suggest another one.
+  const useTableOrder = () => updateStyles({
+    nameOrder: { ...styles.nameOrder, [slot]: [] },
+    dismissedSuggestions: [...(styles.dismissedSuggestions ?? []), orderSuggestionId(slot, column)],
+  });
   const hasOwnColor = hasColors && names.some((name) => entryOf(styles.ownColors, name));
   return (
     <Panel>
@@ -51,7 +57,7 @@ export function GroupList({ role: { slot, column, names, hasColors }, styles, up
         ))}
       </ul>
       <div className="flex gap-4 text-xs">
-        {Boolean(styles.nameOrder?.[slot]?.length) && <button onClick={() => setOrder(undefined)} className="underline text-text-secondary">Order of the table</button>}
+        {Boolean(styles.nameOrder?.[slot]?.length) && <button onClick={useTableOrder} className="underline text-text-secondary">Order of the table</button>}
         {hasOwnColor && <button onClick={() => updateStyles({ ownColors: undefined })} className="underline text-text-secondary">Colors of the palette</button>}
       </div>
     </Panel>

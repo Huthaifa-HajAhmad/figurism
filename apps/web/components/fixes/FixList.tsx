@@ -72,7 +72,8 @@ export function FixList({ fixes: { open, done, isReady }, chosen, onPoint, sugge
       <ol ref={ref} className="-mx-1.5 mt-4 grid gap-2">
         {open.map((fix) => <OpenItem key={fix.id} fix={fix} onPoint={onPoint} />)}
       </ol>
-      {suggestions}
+      {/* A chart that is not complete needs its columns first. */}
+      {!open.some(({ id }) => id === 'columns') && suggestions}
       <h3 className="mb-1 mt-6 text-[15px] font-semibold">Checked</h3>
       <ul>{done.map((check) => <DoneItem key={check.id} check={check} />)}</ul>
     </>

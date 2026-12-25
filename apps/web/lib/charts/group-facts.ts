@@ -43,7 +43,9 @@ function findFarValues(values: number[]): number[] {
 }
 
 const TIME_WORDS = /^(before|after|pre|post|baseline|followup|follow|week|day|month|year|visit|hour|timepoint|admission|discharge)s?$|^(week|day|month|visit)\d+$/;
-const isTimePoint = (name: string) => toWords(name).some((word) => TIME_WORDS.test(word));
+/** "40-59 years" and "60+ years" are ages, and "10 mg/day" is a dose. */
+const NO_TIME_POINT = /\/|\d\s*[-–]\s*\d|[<>≤≥+]|\b(age|aged|old)\b/i;
+const isTimePoint = (name: string) => !NO_TIME_POINT.test(name) && toWords(name).some((word) => TIME_WORDS.test(word));
 
 /** Every group is compared with the next one, which shows an unusual subject in any of them. */
 const findFarDifferences = (groups: ComparedGroup[]) => neighbours(groups).flatMap(([a, b]) => {

@@ -79,3 +79,41 @@ it('leaves out what the user dismissed', () => {
   expect(suggest('bar-chart', data, BARS).map(({ id }) => id)).toEqual(['order-x:arm', 'points:bar-chart']);
   expect(suggest('bar-chart', data, BARS, { dismissedSuggestions: ['order-x:arm'] }).map(({ id }) => id)).toEqual(['points:bar-chart']);
 });
+
+describe('a log axis for the values that the chart draws', () => {
+  const ids = (chartType: string, data: Row[], mappings: Record<string, string>, styles?: EditorStyles) => suggest(chartType, data, mappings, styles).map(({ id }) => id);
+  const wide = [1, 10, 100, 1000, 10000];
+
+  it('needs numbers on the x axis of a line chart', () => {
+    const line = (xs: unknown[]) => ids('line-chart', xs.map((dose, i) => ({ dose, crp: 10 + i })), { x: 'dose', y: 'crp' });
+    expect(line(wide)).toEqual(['log-x:dose']);
+    expect(line(['Baseline', ...wide])).toEqual([]);
+    expect(line(['<0.1', ...wide])).toEqual([]);
+  });
+
+  it('ignores limits, because the real value is not known', () => {
+    const values = ['<0.01', '<0.01', 500, 600, 700, 800, 550, 650];
+    expect(ids('scatter-plot', scatter(values), XY)).toEqual([]);
+    expect(ids('box-plot', values.map((titer) => ({ arm: 'A', titer })), { x: 'arm', y: 'titer' }, { showPoints: true })).toEqual([]);
+  });
+
+  it('ignores rows that are not in the figure', () => {
+    const rows = [{ age: '', titer: 0.001 }, { age: '', titer: 0.002 }, ...scatter([10, 12, 14, 16, 18])];
+    expect(ids('scatter-plot', rows, XY)).toEqual([]);
+  });
+
+  it('reads the ratios of pathways as the chart does', () => {
+    const of = (ratios: unknown[]) => ids('enrichment-dot-plot', ratios.map((ratio, i) => ({ term: `Pathway ${i}`, ratio })), { pathway: 'term', ratio: 'ratio' });
+    expect(of(['1/10000', '1/1000', '1/100', '1/10', '1/2'])).toEqual(['log-x:ratio']);
+    expect(of(['0/100', 0.001, 0.01, 0.1, 1, 2])).toEqual([]);
+    expect(of([...Array.from({ length: 15 }, (_, i) => 0.2 + i / 50), ...Array.from({ length: 15 }, (_, i) => (i + 1) / 10000)])).toEqual([]);
+  });
+
+  it('is not suggested for a logarithm with a short name', () => {
+    for (const name of ['log2fc', 'log10titer', 'lfc']) expect(ids('scatter-plot', wide.map((value, age) => ({ age, [name]: value })), { x: 'age', y: name })).toEqual([]);
+  });
+
+  it('does not come back after the user switched it off', () => {
+    expect(ids('scatter-plot', scatter(wide), XY, { yScale: 'linear' })).toEqual([]);
+  });
+});

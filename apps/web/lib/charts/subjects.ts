@@ -51,12 +51,12 @@ function isCrossed({ groups }: Candidate): boolean {
     groups.every(({ values }, i) => lists[i].length === values.length && lists[i].length === names.size && new Set(lists[i]).size === names.size && lists[i].every((name) => names.has(name)));
 }
 
-/** "M1, M2, M3" or "A, B, C": every group can have its own count, so the second M1 can be another animal. Some numbers can be missing. */
+/** "M1, M2, M3" or "A, B, C": every group can have its own count, so the second M1 can be another animal. Some numbers can be missing, also the first ones. */
 function isSimpleCount(labels: string[]): boolean {
   if (labels.every((label) => /^[a-z]$/i.test(label))) return true;
   const parts = labels.map((label) => /^(\D*)0*(\d+)$/.exec(label));
   const numbers = parts.map((part) => Number(part?.[2]));
-  return parts.every((part) => part && part[1] === parts[0]![1]) && min(numbers)! <= 1 && max(numbers)! <= 2 * labels.length;
+  return parts.every((part) => part && part[1] === parts[0]![1]) && min(numbers)! <= 3 && max(numbers)! <= 2 * labels.length;
 }
 
 /** People come back for the next visit. Each point in time can have its own animals. */
@@ -65,8 +65,9 @@ const comeBack = (column: string, areTimePoints: boolean) => areTimePoints && !t
 function countSubjects({ column, groups, kind }: Candidate, areTimePoints: boolean): SubjectFacts {
   // The number of values of each subject in each group. Large tables have many subjects, so everything is counted once.
   const counts = groups.map((found) => rollup(labelsOf(found), (list) => list.length, (label) => label));
-  const all = [...new Set(counts.flatMap((count) => [...count.keys()]))];
-  const placesOf = (label: string) => counts.filter((count) => count.has(label)).length;
+  const places = rollup(counts.flatMap((count) => [...count.keys()]), (list) => list.length, (label) => label);
+  const all = [...places.keys()];
+  const placesOf = (label: string) => places.get(label)!;
   const repeated = all.filter((label) => counts.some((count) => (count.get(label) ?? 0) > 1));
   const shared = all.filter((label) => placesOf(label) > 1);
   return {
@@ -75,7 +76,7 @@ function countSubjects({ column, groups, kind }: Candidate, areTimePoints: boole
     inSeveralGroups: shared.length,
     total: all.length,
     repeatedInGroup: repeated.length,
-    example: shared[0] ?? repeated[0] ?? all[0],
+    example: repeated[0] ?? shared[0] ?? all[0],
     // Inside one group there is only one count, so a repeated name is the same subject.
     isCertain: kind === 'subject' && (comeBack(column, areTimePoints) || repeated.length > 0 || !isSimpleCount(all)),
   };
@@ -96,9 +97,12 @@ export function findSubjects(columns: string[], readGroups: (column: string) => 
   const isRepeated = ({ inSeveralGroups, repeatedInGroup }: SubjectFacts) => inSeveralGroups + repeatedInGroup > 0;
   const named = read('subject');
   const subjects = named.map(count);
-  const unclear = subjects.some(isRepeated) ? [] : read('unclear');
+  // Different patients can still belong to one pair.
+  const unclear = subjects.some(isRepeated) ? [] : read('unclear').filter(({ column }) => subjects.length === 0 || /pair/i.test(column));
   const repeated = [...subjects, ...unclear.map(count)].find(isRepeated);
   if (repeated) return repeated;
-  const crossed = [...named, ...unclear, ...read(null)].find(isCrossed);
-  return crossed ? count(crossed) : subjects[0] ?? null;
+  // Patients who are all different answer the question. A replicate or a gene beside them says nothing else.
+  if (subjects.length > 0) return subjects[0];
+  const crossed = [...unclear, ...read(null)].find(isCrossed);
+  return crossed ? count(crossed) : null;
 }

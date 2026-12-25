@@ -189,3 +189,36 @@ describe('a test that the user already chose', () => {
     expect(tests(check(paired, 'welch'))).toEqual(['paired-t']);
   });
 });
+
+describe('columns that only look like repeated subjects', () => {
+  const twoGroups = groups({ Control: FIVE, Drug: FIVE });
+
+  it('asks about numbered replicates also when bars have two columns of groups', () => {
+    const rows = ['Day 1', 'Day 2'].flatMap((day) => ['WT', 'KO'].flatMap((type) => FIVE.map((crp, i) => ({ day, type, crp, replicate: i + 1 }))));
+    const suggestion = suggest(rows, { x: 'day', group: 'type', y: 'crp' }, 'bar-chart')!;
+    expect(suggestion.question).toBe('Is "1" the same subject in every group?');
+    expect(tests(suggestion)).toEqual(['welch']);
+    expect(suggestion.unknown).toContain('mixed model');
+  });
+
+  it.each([[['18-39 years', '40-59 years']], [['10 mg/day', '50 mg/day']], [['<60 years', '60+ years']]])('takes %s for separate people with their own count', ([first, second]) => {
+    const suggestion = suggest(withSubjects(groups({ [first]: FIVE, [second]: FIVE }), [1, 2, 3, 4, 5]))!;
+    expect(suggestion.question).toBe('Is "1" the same subject in every group?');
+    expect(suggest(groups({ [first]: FIVE, [second]: SIX }))!.question).toBeUndefined();
+  });
+
+  it('believes a column of different patients more than a replicate', () => {
+    const rows = withSubjects(twoGroups, [1, 2, 3, 4, 5], 'replicate').map((row, i) => ({ ...row, patient_id: `P${i}` }));
+    expect(suggest(rows)!.question).toBeUndefined();
+    expect(tests(suggest(rows))).toEqual(['welch']);
+  });
+
+  it('names an entry that really has several values in one group', () => {
+    const rows = ['S1', 'S2', 'S2', 'S1', 'S3', 'S4'].map((sample, i) => ({ arm: i < 3 ? 'A' : 'B', crp: 10 + i, sample }));
+    expect(suggest(rows)!.reason).toContain('such as "S2"');
+  });
+
+  it('asks about counted animals when the first one is missing', () => {
+    expect(suggest(withSubjects(groups({ Control: [10, 12, 15, 11], Drug: [14, 12, 9, 13] }), ['M2', 'M3', 'M4', 'M5'], 'mouse'))!.question).toBe('Is "M2" the same subject in every group?');
+  });
+});

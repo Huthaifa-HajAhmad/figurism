@@ -41,6 +41,9 @@ it('offers a log scale only where it keeps the meaning of the marks', () => {
   const { unmount } = render(<Range chartType="scatter-plot" />);
   fireEvent.click(screen.getByLabelText('Log Scale (Y)'));
   expect(styles.yScale).toBe('log');
+  // The choice is kept, so the app does not suggest a log scale again.
+  fireEvent.click(screen.getByLabelText('Log Scale (Y)'));
+  expect(styles.yScale).toBe('linear');
   unmount();
   const bars = render(<Range chartType="bar-chart" />);
   expect(screen.queryByLabelText('Log Scale (Y)')).toBeNull();

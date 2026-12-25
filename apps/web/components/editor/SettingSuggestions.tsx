@@ -18,7 +18,7 @@ export function SettingSuggestions({ chartType, data, mappings, styles, answerSu
             <h4 className="text-[15px] font-semibold">{name}</h4>
             <p className="mb-2.5 mt-0.5 break-words text-sm">{reason}</p>
             <div className="flex flex-wrap gap-1">
-              <Button size="md" className="!px-3" onClick={() => answerSuggestion(id, accepted)}>{action}</Button>
+              <Button size="md" className="!px-3" aria-label={`${action}: ${name}`} onClick={() => answerSuggestion(id, accepted)}>{action}</Button>
               <Button size="md" variant="quiet" className="!px-3" aria-label={`No, thanks: ${name}`} onClick={() => answerSuggestion(id)}>No, thanks</Button>
             </div>
           </li>

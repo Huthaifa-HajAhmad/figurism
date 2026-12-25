@@ -36,4 +36,6 @@ it('moves and colours a group, and goes back to the table and the palette', () =
   fireEvent.click(screen.getByText('Colors of the palette'));
   expect(shown()).toEqual(['low', 'mid', 'high']);
   expect(styles.ownColors).toBeUndefined();
+  // The user chose this order, so the app does not suggest another one.
+  expect(styles.dismissedSuggestions).toEqual(['order-x:dose']);
 });

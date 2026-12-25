@@ -90,6 +90,7 @@ function askAboutSubjects(facts: GroupFacts, subjects: SubjectFacts): TestSugges
     question: `Is "${example}" the same subject in every group?`,
   };
   const no = { ...separate, answer: 'No' };
+  if (facts.hasTwoGroupColumns) return { ...asked, choices: [no], unknown: 'If it is, the values are not independent. With two columns of groups, this needs a mixed model, which is not available here. Then ask a statistician.' };
   return hasEnoughPairs(subjects)
     ? { ...asked, choices: [{ test: 'paired-t', subjectColumn: column, answer: 'Yes' }, no] }
     : { ...asked, choices: [no], unknown: 'If it is, the values are not independent, and a paired test leaves out most of them. Then ask a statistician.' };
@@ -99,14 +100,14 @@ function askAboutSubjects(facts: GroupFacts, subjects: SubjectFacts): TestSugges
 function suggestForSubjects(facts: GroupFacts, subjects: SubjectFacts): TestSuggestion | null {
   const { column, inAllGroups, inSeveralGroups, repeatedInGroup, total, isCertain } = subjects;
   if (inSeveralGroups === 0 && repeatedInGroup === 0) return null;
+  if (!isCertain) return askAboutSubjects(facts, subjects);
   if (facts.hasTwoGroupColumns) {
     return suggestNothing(`Entries of "${column}" have several values. With two columns of groups, this needs a mixed model, which is not available here. Ask a statistician.`);
   }
-  if (repeatedInGroup > 0 && isCertain) {
+  if (repeatedInGroup > 0) {
     return suggestNothing(`${repeatedInGroup} ${repeatedInGroup === 1 ? 'entry' : 'entries'} of "${column}" ${repeatedInGroup === 1 ? 'has' : 'have'} several values in the same group. ` +
       'They are not independent, but every test here counts them as if they were. Use one value for each subject and group, for example the mean.');
   }
-  if (!isCertain) return askAboutSubjects(facts, subjects);
   if (!hasEnoughPairs(subjects)) {
     return suggestNothing(`${inSeveralGroups} of ${total} entries of "${column}" ${inSeveralGroups === 1 ? 'is' : 'are'} in more than one group, but only ${inAllGroups} in every group. ` +
       'Tests for separate groups count them twice, and a paired test leaves out most of the others.');
