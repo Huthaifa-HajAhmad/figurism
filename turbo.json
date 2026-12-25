@@ -5,12 +5,18 @@
       "dependsOn": [
         "^build"
       ],
+      "env": [
+        "DATABASE_URL",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET"
+      ],
       "outputs": [
         ".next/**",
         "!.next/cache/**"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
+        ".env*",
         "../../templates/**",
         "../../prisma/**"
       ]

@@ -150,6 +150,7 @@ To add a chart: add the JSON file and register it in `lib/templates/registry.ts`
   The editor also writes the address itself (`useDraft.ts`, `save`). That must not start it again, or undo and the last change are lost.
 
 - The privacy page describes what the app stores and sends (`app/(app)/(pages)/privacy`). When you change that, change the page too.
+  The build decides whether there are accounts (`HAS_ACCOUNTS` in `next.config.ts`), so the page and the sign-in always agree.
   Facts that only the owner knows are in `lib/legal/site-details.ts`. Never invent one: a missing fact marks the page as a draft.
 - Every field and icon button needs a name for screen readers. `app/(app)/__tests__/accessibility.test.tsx` checks all pages with axe-core.
 - Use `components/ui/Dialog.tsx` and `components/ui/Tabs.tsx`: they bring the keyboard behaviour. Do not remove the focus outline.

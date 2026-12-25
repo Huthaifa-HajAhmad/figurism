@@ -7,9 +7,11 @@ const { DATABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NODE_ENV } = proce
 
 /**
  * False when the Google keys or the database are missing. The login page then explains this instead of showing a dead button.
+ * The build decides it, because the login, privacy and terms pages are finished then: next.config.ts writes "process.env.HAS_ACCOUNTS"
+ * into the program, only where the code names it in full. So nobody can sign in while the privacy page says that there are no accounts.
  * Without a database, NextAuth would give the same person a new id at every sign-in, and their work would seem to be gone.
  */
-export const isSignInAvailable = Boolean(DATABASE_URL && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET)
+export const isSignInAvailable = Boolean(process.env.HAS_ACCOUNTS === "true" && DATABASE_URL && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET)
 
 // This value is public, so it may only sign sessions on a developer's own machine.
 // In production NextAuth stops with a clear error when no secret is configured.

@@ -19,6 +19,7 @@ This is enough to load data, edit figures and export them. You work as a guest, 
 1. Copy `.env.example` to `.env` and to `apps/web/.env.local`, and fill in the values.
 2. Start the database: `docker-compose up -d db`
 3. Create the tables: `pnpm db:migrate`. Run it again after every update of the code.
+4. Build the app again (`pnpm build`) when you add or remove these values. The build decides whether people can sign in, and writes the login, privacy and terms pages for it.
 
 A migration is a file with the steps that bring a database to the newest form, without losing the work in it. When you change `prisma/schema.prisma`,
 run `pnpm db:change --name what-changed`. It writes the migration into `prisma/migrations`, and you commit it together with the change.

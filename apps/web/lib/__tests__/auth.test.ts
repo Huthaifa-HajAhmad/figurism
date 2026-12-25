@@ -16,7 +16,7 @@ async function loadAuthConfig() {
 }
 
 beforeEach(() => {
-  for (const name of ['AUTH_SECRET', 'NEXTAUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL']) {
+  for (const name of ['AUTH_SECRET', 'NEXTAUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DATABASE_URL', 'HAS_ACCOUNTS']) {
     vi.stubEnv(name, '');
   }
 });
@@ -44,6 +44,10 @@ it('offers Google sign-in only when its credentials and the database are configu
   expect(await loadAuthConfig()).toMatchObject({ isSignInAvailable: false, config: { providers: [] } });
 
   vi.stubEnv('DATABASE_URL', 'postgresql://test');
+  // The privacy page was built without accounts, so nobody may sign in, although the keys are there now.
+  expect(await loadAuthConfig()).toMatchObject({ isSignInAvailable: false, config: { providers: [] } });
+
+  vi.stubEnv('HAS_ACCOUNTS', 'true');
   const withCredentials = await loadAuthConfig();
   expect(withCredentials.config.providers).toHaveLength(1);
   expect(withCredentials.isSignInAvailable).toBe(true);

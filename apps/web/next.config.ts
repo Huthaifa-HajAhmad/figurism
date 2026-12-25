@@ -1,7 +1,11 @@
 import type { NextConfig } from 'next';
 import { IS_CHECKED_BY_LAWYER } from './lib/legal/site-details';
 
+const { DATABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env;
+
 const nextConfig: NextConfig = {
+  // Next.js writes this value into the program when it builds the app. The login page and the legal pages depend on it (lib/auth.ts).
+  env: { HAS_ACCOUNTS: String(Boolean(DATABASE_URL && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET)) },
   // The composer is now a part of each paper. Old bookmarks lead to the list of papers.
   // "/papers" alone is the finished page behind all papers, and it names no paper.
   redirects: async () => ['/composer', '/papers'].map((source) => ({ source, destination: '/dashboard', permanent: false })),
