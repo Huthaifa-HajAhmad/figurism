@@ -7,7 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { toFileName } from "@/lib/export/svg-file";
 import { captionToLatex, captionToMarkdown } from "@/lib/figures/caption";
 import { CaptionIntroduction } from "./CaptionIntroduction";
-import { formatPanelLetter } from "./layout-math";
+import { formatPanelLetter } from "@/lib/papers/layout-math";
 import type { Composer } from "./useComposer";
 
 type CaptionFormat = "md" | "latex";

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useUndoKeys } from '@/components/editor/useUndoKeys';
 import { createPaperFigure, figureAddress, moveFigure, type Paper, type PaperFigure } from '@/lib/papers/paper';
+import { chartsOf, useChartTables } from './useChartTables';
 import { useLibrary } from './useLibrary';
 import { usePaper } from './usePaper';
 
@@ -43,6 +44,8 @@ export function usePaperPage(paperId: string, openedId: string) {
   // The figure of an old address can be gone. The first figure is always there.
   const figure = paper?.figures.find(({ id }) => id === figureId) ?? paper?.figures[0];
 
+  const tables = useChartTables(isLoaded && figure ? chartsOf([figure], charts) : null);
+
   /** Shows the figure that a step changed. Without that, undo could change figures that nobody sees. */
   const follow = (step: () => Paper | null) => () => {
     const after = step();
@@ -52,8 +55,8 @@ export function usePaperPage(paperId: string, openedId: string) {
   useUndoKeys(steps.undo, steps.redo);
 
   return {
-    editor: { ...editor, ...steps }, figure, charts,
-    isReady: isLoaded, isComplete,
+    editor: { ...editor, ...steps }, figure, charts, tables,
+    isReady: tables.hasLoaded, isComplete,
     openFigure: (id: string) => open(paper!, id),
     addFigure: () => {
       const added = createPaperFigure();

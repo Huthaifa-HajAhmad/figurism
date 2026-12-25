@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/components/ui/field';
-import { hasUsualCutoffs, hasXCutoff } from '../../chart-kind';
+import { hasUsualCutoffs, hasXCutoff } from '@/lib/charts/chart-kind';
 import { CheckboxField } from '../../fields/CheckboxField';
 import { ColorInput } from '../../fields/ColorFields';
 import { Panel } from '../../fields/Panel';

@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { CircleCheck, Lightbulb, Plus } from 'lucide-react';
-import { formatPanelLetter } from '@/components/composer/layout-math';
+import { formatPanelLetter } from '@/lib/papers/layout-math';
 import type { FigureLayout } from '@/components/composer/composition';
 import type { Fixes } from '@/components/fixes/fixes';
 import { OutlinePanel } from '@/components/workspace/OutlinePanel';

@@ -1,5 +1,5 @@
 import { ascending, extent, quantileSorted } from 'd3';
-import { axisOfSlot, canUseLogScale } from '@/components/editor/chart-kind';
+import { axisOfSlot, canUseLogScale } from '@/lib/charts/chart-kind';
 import { readPathways, readRatio, USUAL_PATHWAYS } from '@/lib/charts/enrichment';
 import { namedRoles, SMALL_GROUP, smallestGroupSize, type NamedRole } from '@/lib/charts/groups';
 import { isLimit, readMeasurement } from '@/lib/charts/limits';

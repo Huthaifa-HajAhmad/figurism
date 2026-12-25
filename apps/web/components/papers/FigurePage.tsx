@@ -31,7 +31,7 @@ import type { PaperPage } from './usePaperPage';
 function useFigurePage(page: PaperPage, paper: Paper, figure: PaperFigure) {
   const router = useRouter();
   const workspace = useWorkspace();
-  const composer = useComposer(paper, figure, page.charts, page.editor.change);
+  const composer = useComposer(paper, figure, page.tables, page.editor.change);
   const { canvasRef, ...exporting } = useCompositeExport(composer);
   const [slotToAssign, assign] = useState<number | null>(null);
   const [isCaptionOpen, setIsCaptionOpen] = useState(false);

@@ -14,7 +14,7 @@ const STATES = {
   'too-large': { ...SAVED_IN_BROWSER, text: 'Too large for your account, saved in this browser' },
 };
 
-export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveResult['place']>; disabled: boolean }) {
+export function SaveButton({ onSave, disabled }: { onSave: () => Promise<SaveResult['place'] | null>; disabled: boolean }) {
   const [isSaving, setIsSaving] = useState(false);
   const [savedIn, setSavedIn] = useState<SaveResult['place'] | null>(null);
   const { text, icon: Icon, iconClass } = STATES[isSaving ? 'saving' : savedIn ?? 'ready'];

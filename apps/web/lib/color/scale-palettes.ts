@@ -1,4 +1,4 @@
-import { isHeatmap } from '@/components/editor/chart-kind';
+import { isHeatmap } from '@/lib/charts/chart-kind';
 import { COLOR_PALETTES, type ColorPalette } from './palettes';
 
 interface ScaleStyles {

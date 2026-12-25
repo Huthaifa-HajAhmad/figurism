@@ -5,7 +5,7 @@ import { findChartSvg } from "@/lib/export/svg-file";
 import type { CompositePanelSlot } from "@/lib/figures/types";
 import type { PaperFigure } from "@/lib/papers/paper";
 import { LOST_CHART, type FigureLayout } from "./composition";
-import type { SlotLayoutBox } from "./layout-math";
+import type { SlotLayoutBox } from "@/lib/papers/layout-math";
 import { findUnexplainedMarks } from "./mark-explanations";
 
 /** What was measured in the drawing of one panel. */
@@ -100,8 +100,8 @@ function joinPassed(passed: { letter: string; check: Check }[], panelCount: numb
   });
 }
 
-function checkSlots({ slots, visiblePanels, lostSlots }: FigureLayout, { assign }: PageTools): Check[] {
-  const filled = new Set(visiblePanels.map(({ slotIndex }) => slotIndex));
+function checkSlots({ slots, visiblePanels, lostSlots, waitingSlots }: FigureLayout, { assign }: PageTools): Check[] {
+  const filled = new Set([...visiblePanels.map(({ slotIndex }) => slotIndex), ...waitingSlots]);
   return slots.filter(({ slotIndex }) => !filled.has(slotIndex)).map((slot) => ({
     id: `slot ${slot.slotIndex}`, name: `Panel ${slot.defaultLetter}: choose a chart`, isOk: false,
     text: lostSlots.includes(slot.slotIndex) ? LOST_CHART : "This place is empty.",

@@ -1,7 +1,7 @@
 import React from "react";
 import { BODY_FONT } from "@/lib/charts/fonts";
 import { noteLines, type PlacedNote } from "./notes";
-import type { CanvasConfig } from "./types";
+import type { CanvasConfig } from "@/lib/pedigree/types";
 
 /** The notes next to the people. Notes above and below a symbol have a white background, because lines run behind them. */
 export function NoteLayer({ notes, config }: { notes: PlacedNote[]; config: CanvasConfig }) {

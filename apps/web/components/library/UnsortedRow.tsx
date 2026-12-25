@@ -4,31 +4,38 @@ import { readChart } from '@/components/composer/composition';
 import { PanelChart } from '@/components/composer/PanelChart';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { FIELD_CLASS } from '@/components/ui/field';
+import { useChartTables } from '@/components/papers/useChartTables';
 import { IconButton } from '@/components/ui/IconButton';
 import { resolveChartDimensions } from '@/lib/charts/resolve-dimensions';
-import type { SavedFigure } from '@/lib/figures/types';
+import type { ChartRecord } from '@/lib/figures/types';
 import { chartAddress, paperName, type Paper } from '@/lib/papers/paper';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { LibraryRow, STRIP_CLASS } from './PaperRow';
 import { Thumbnail } from './Thumbnail';
 
 const NEW_PAPER = 'new';
-const kindOf = ({ templateId }: SavedFigure) => TemplateRegistry.getById(templateId)?.name ?? templateId;
+const kindOf = ({ templateId }: ChartRecord) => TemplateRegistry.getById(templateId)?.name ?? templateId;
 
 export interface ChartActions {
   /** Without a paper, the user first makes a new one. */
-  onPutInto: (chart: SavedFigure, paper: Paper | undefined) => void;
-  onDuplicate: (chart: SavedFigure) => void;
-  onDelete: (chart: SavedFigure) => void;
+  onPutInto: (chart: ChartRecord, paper: Paper | undefined) => void;
+  onDuplicate: (chart: ChartRecord) => void;
+  onDelete: (chart: ChartRecord) => void;
 }
 
-function ChartItem({ chart, papers, actions }: { chart: SavedFigure; papers: Paper[]; actions: ChartActions }) {
+/** It is only there when the chart comes near, so the tables of the others are not loaded. */
+function ChartPicture({ chart }: { chart: ChartRecord }) {
+  const { charts: [loaded] } = useChartTables([chart]);
+  return loaded && <PanelChart panel={readChart(loaded)} paletteId={null} journalPreset={chart.journalPreset} {...resolveChartDimensions(chart.journalPreset)} />;
+}
+
+function ChartItem({ chart, papers, actions }: { chart: ChartRecord; papers: Paper[]; actions: ChartActions }) {
   const size = resolveChartDimensions(chart.journalPreset);
   const name = chart.title || 'Untitled chart';
   return (
     <li>
       <Thumbnail size={size} address={chartAddress(chart.id)} label={`Open ${name}`}>
-        <PanelChart panel={readChart(chart)} paletteId={null} journalPreset={chart.journalPreset} {...size} />
+        <ChartPicture chart={chart} />
       </Thumbnail>
       <h3 className="mt-1 max-w-64 truncate font-semibold">{name}</h3>
       <p className="mb-2 text-xs text-text-secondary">{kindOf(chart)}</p>
@@ -49,7 +56,7 @@ function ChartItem({ chart, papers, actions }: { chart: SavedFigure; papers: Pap
 }
 
 /** The charts that are in no paper yet. */
-export function UnsortedRow({ charts, papers, actions }: { charts: SavedFigure[]; papers: Paper[]; actions: ChartActions }) {
+export function UnsortedRow({ charts, papers, actions }: { charts: ChartRecord[]; papers: Paper[]; actions: ChartActions }) {
   const [search, setSearch] = useState('');
   const found = charts.filter((chart) => `${chart.title} ${kindOf(chart)}`.toLowerCase().includes(search.trim().toLowerCase()));
   return (

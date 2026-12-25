@@ -1,9 +1,9 @@
-import { groupFamiliesByParents, type FamilyGroup } from "./layout-shared";
+import { groupFamiliesByParents, type FamilyGroup } from "@/lib/pedigree/layout-shared";
 import { layoutLabels } from "./person-labels";
 import { notesHeight } from "./notes";
 import { isSameRow } from "./rows";
 import { assignTracks } from "./tracks";
-import { TWIN_DROP, type PedigreeEdge, type PedigreeNode, type People } from "./types";
+import { TWIN_DROP, type PedigreeEdge, type PedigreeNode, type People } from "@/lib/pedigree/types";
 
 /** The distances between parallel lines: between couples, and between groups of brothers and sisters. */
 const LOOP_STEP = 8;

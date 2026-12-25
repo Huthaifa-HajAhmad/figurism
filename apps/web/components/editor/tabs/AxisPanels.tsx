@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
 import { LABEL_CLASS } from '@/components/ui/field';
-import { isUpset } from '../chart-kind';
+import { isUpset } from '@/lib/charts/chart-kind';
 import { ColorField } from '../fields/ColorFields';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { CompactSliderField } from '../fields/SliderFields';

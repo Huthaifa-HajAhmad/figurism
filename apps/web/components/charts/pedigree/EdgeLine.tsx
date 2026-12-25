@@ -1,7 +1,7 @@
 import React from "react";
 import { crossingsOfLoop } from "./crossings";
 import { DOUBLE_LINE, type Loop, type Tree } from "./tree-geometry";
-import type { PedigreeEdge } from "./types";
+import type { PedigreeEdge } from "@/lib/pedigree/types";
 
 /** Two short lines across the line of a divorced couple. */
 function Slashes({ x, y, width }: { x: number; y: number; width: number }) {

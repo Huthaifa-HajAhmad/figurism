@@ -1,7 +1,7 @@
 import { saveFigureFile, type FileOptions } from './save-figure';
 import { findChartSvg } from './svg-file';
 import { BODY_FONT, TITLE_FONT } from '@/lib/charts/fonts';
-import { SlotLayoutBox, formatPanelLetter } from '@/components/composer/layout-math';
+import { SlotLayoutBox, formatPanelLetter } from '@/lib/papers/layout-math';
 import { CompositePanelSlot, PanelLetterFormat } from '@/lib/figures/types';
 
 export interface AssembleCompositeSvgOptions {

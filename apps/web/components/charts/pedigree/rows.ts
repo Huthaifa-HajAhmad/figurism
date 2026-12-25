@@ -1,5 +1,5 @@
-import { ROW_TOLERANCE } from "./layout-shared";
-import type { PedigreeNode } from "./types";
+import { ROW_TOLERANCE } from "@/lib/pedigree/layout-shared";
+import type { PedigreeNode } from "@/lib/pedigree/types";
 
 export const isSameRow = (a: number, b: number) => Math.abs(a - b) <= ROW_TOLERANCE;
 

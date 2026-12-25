@@ -95,6 +95,14 @@ describe('logRankTest', () => {
     expect(result.p).toBeCloseTo(1.629175e-4, 9);
   });
 
+  it('reads each patient once, so that a study with 100,000 patients does not stop the page', () => {
+    let reads = 0;
+    const patient = (i: number): SurvivalRecord => ({ get time() { reads += 1; return i; }, event: i % 2 === 0 });
+    const arms = [0, 1].map((arm) => Array.from({ length: 5000 }, (_, i) => patient(2 * i + arm)));
+    expect(logRankTest(arms)?.degrees).toBe(1);
+    expect(reads).toBeLessThan(100_000);
+  });
+
   it('gives no result when there is nothing to compare', () => {
     expect(logRankTest([drug6mp])).toBeNull();
     expect(logRankTest([patients([], [1, 2]), patients([], [3])])).toBeNull();

@@ -76,7 +76,7 @@ const NAME_PARTICLES = '(?:(?:van|von|de|del|della|der|den|la|le|du|da|di|dos|te
 export const PERSON_NAME = new RegExp(`^${NAME_PARTICLES}\\p{Lu}[\\p{L}.'’-]*(?:,? ${NAME_PARTICLES}\\p{Lu}[\\p{L}.'’-]*)+$`, 'u');
 
 /** Columns in which capitalized words are probably people, and not "Autosomal Dominant". */
-export const MAY_HOLD_PERSON_NAMES = /\b(name|label|patient|subject|participant|proband|relative|contact|physician|clinician|doctor|surgeon|nurse|examiner)\b/i;
+export const MAY_HOLD_PERSON_NAMES = /\b(name|label|patient|subject|participant|proband|relative|father|mother|spouse|partner|contact|physician|clinician|doctor|surgeon|nurse|examiner)\b/i;
 /** Columns in which names in small letters are expected too. Any other word in the column name, as in "file name", means something else. */
 export const IS_NAME_COLUMN = /^names?$|\b(physician|clinician|doctor|surgeon|nurse|examiner)( name)?$/i;
 export const NAMES_SOMETHING_ELSE = /\b(gene|variant|disease|diagnosis|syndrome|phenotype|condition|drug|compound|pathway|species|cell|tissue|protein|sample|file)\b/i;

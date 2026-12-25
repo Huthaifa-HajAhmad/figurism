@@ -14,7 +14,7 @@ import { NoteLayer } from "./NoteLayer";
 import { legendItems, PedigreeLegend } from "./PedigreeLegend";
 import { groupIntoRows } from "./rows";
 import { isCouple, type Tree } from "./tree-geometry";
-import { DEFAULT_CANVAS_CONFIG, type CanvasConfig, type CanvasData } from "./types";
+import { DEFAULT_CANVAS_CONFIG, type CanvasConfig, type CanvasData } from "@/lib/pedigree/types";
 
 interface PedigreeCanvasProps {
   canvasData: CanvasData;

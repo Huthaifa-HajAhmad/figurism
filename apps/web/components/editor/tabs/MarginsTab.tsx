@@ -1,7 +1,7 @@
 import React from 'react';
 import { Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { hasLeftMargin, isPedigree, isRadar } from '../chart-kind';
+import { hasLeftMargin, isPedigree, isRadar } from '@/lib/charts/chart-kind';
 import { Panel, PanelHeader } from '../fields/Panel';
 import { SliderField } from '../fields/SliderFields';
 import { autoFitMargins, usualBottomMargin } from '../margin-presets';

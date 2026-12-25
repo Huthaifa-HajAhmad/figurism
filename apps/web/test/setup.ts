@@ -1,3 +1,5 @@
+// jsdom has no IndexedDB, the large storage of a browser. This one lives in memory, as long as one test file.
+import 'fake-indexeddb/auto';
 import { configure } from '@testing-library/react';
 import { vi } from 'vitest';
 

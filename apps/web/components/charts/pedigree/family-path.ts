@@ -1,6 +1,6 @@
 import { crossingsOfDrop, crossingsOfLoop } from "./crossings";
 import type { Family, Tree } from "./tree-geometry";
-import { TWIN_DROP, type PedigreeNode } from "./types";
+import { TWIN_DROP, type PedigreeNode } from "@/lib/pedigree/types";
 
 /** A line down that jumps over the lines it crosses. */
 function drawDown(x: number, from: number, to: number, crossings: number[], radius: number): string {

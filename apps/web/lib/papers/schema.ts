@@ -43,6 +43,9 @@ export const paperSchema = z.object({
   figures: z.array(figureSchema).min(1).max(50),
 });
 
+/** A paper as the browser sends it, with the time of its last change. */
+export const sentPaperSchema = paperSchema.extend({ updatedAt: z.iso.datetime() });
+
 export type PanelRef = z.infer<typeof panelSchema>;
 export type PaperFigure = z.infer<typeof figureSchema>;
 export type PaperContent = z.infer<typeof paperSchema>;

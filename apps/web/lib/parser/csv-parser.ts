@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import type { ParsedData, ParseOptions, ReadingChoice } from './types';
-import { findDecimalSign, findUnreadNumber, readColumn } from './cell-values';
+import { findDecimalSign, findPossibleThousands, findUnreadNumber, readColumn } from './cell-values';
 import { inferColumnTypes } from './column-inference';
 import { describeRenamed } from './column-names';
 import { parsePedText } from './ped-parser';
@@ -21,6 +21,11 @@ function describeUnreadNumbers(headers: string[], columns: unknown[][]): string[
       : [];
   });
 }
+
+/** Asks about numbers that can be 1,000 times too small now. */
+const describePossibleThousands = (headers: string[], examples: (string | undefined)[]) => headers.flatMap((header, i) => (examples[i]
+  ? [`Column "${header}": ${examples[i]} was read as a decimal number, about ${Math.round(Number(examples[i]))}. If it means ${examples[i].replaceAll('.', ',')} (a point between the thousands), choose the comma as the decimal sign. Otherwise choose the point.`]
+  : []));
 
 /** Reads a table with columns that are separated by commas, tabs or semicolons. */
 function parseTable(text: string, source: File | string, options: ParseOptions, encoding?: string) {
@@ -47,7 +52,10 @@ function parseTable(text: string, source: File | string, options: ParseOptions, 
     reading: {
       source, decimal, encoding,
       chosen: { decimal: options.decimal, encoding: options.encoding },
-      hints: options.decimal ? [] : describeUnreadNumbers(headers, columns),
+      hints: options.decimal ? [] : [
+        ...describeUnreadNumbers(headers, columns),
+        ...(decimal === '.' ? describePossibleThousands(headers, findPossibleThousands(texts, meta.delimiter === ';')) : []),
+      ],
     },
   };
   return { parsed, isShortened: meta.truncated };

@@ -1,6 +1,6 @@
 import React from 'react';
 import type { EditorStyles } from '@/lib/figures/types';
-import { canUseLogScale, hasAxisLimits } from '../chart-kind';
+import { canUseLogScale, hasAxisLimits } from '@/lib/charts/chart-kind';
 import { CheckboxField } from '../fields/CheckboxField';
 import { OptionalNumberField } from '../fields/OptionalNumberField';
 import type { StyleControlsProps } from './types';

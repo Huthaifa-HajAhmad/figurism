@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FORGET_WORK, KEEP_WORK_NOW } from '@/lib/figures/account-work';
-import { readDraft, removeDraft, writeDraft } from '@/lib/figures/drafts';
+import { claimDraft, readDraft, writeDraft } from '@/lib/figures/drafts';
+import { tableIdOf } from '@/lib/figures/table-content';
+import { keepTableFor } from '@/lib/figures/tables';
+import { discardDraft, forgetTables } from '@/lib/figures/unused-tables';
 import { getUserId } from '@/lib/storage/current-user';
 import type { SavedFigure } from '@/lib/figures/types';
 import type { FigureContent } from './useOpenedFigure';
@@ -31,7 +34,7 @@ export function useDraft({ content: { figure, parsedData }, isUnsaved, isFromDra
   useEffect(() => {
     if (!isUnsaved) {
       writeNow.current = null;
-      if (writtenId.current) removeDraft(writtenId.current);
+      if (writtenId.current) void discardDraft(writtenId.current);
       if (writtenId.current && latest.current.isNew) window.history.replaceState(null, '', NEW_FIGURE);
       writtenId.current = null;
       setIsKept(true);
@@ -41,24 +44,30 @@ export function useDraft({ content: { figure, parsedData }, isUnsaved, isFromDra
       writeNow.current = null; // It is stored already, with the right time.
       return;
     }
-    const write = () => {
+    const write = (hasTable = false) => {
       if (writeNow.current !== write) return;
       writeNow.current = null;
       const snapshot = latest.current.createSnapshot();
       // With this address, a reload of the page brings the work back.
       if (window.location.pathname === NEW_FIGURE) window.history.replaceState(null, '', `${NEW_FIGURE}/${snapshot.id}`);
       writtenId.current = snapshot.id;
-      setIsKept(writeDraft(snapshot));
+      const before = readDraft(snapshot.id);
+      setIsKept(writeDraft(snapshot, hasTable));
+      // The table before can hold personal data that the user has just removed.
+      if (before) void forgetTables([before.tableId]);
     };
     writeNow.current = write;
-    const timer = setTimeout(write, PAUSE);
+    const timer = setTimeout(async () => {
+      const { dataSnapshot } = latest.current.createSnapshot();
+      // With the table in its own place, the draft is small. When the browser refuses, the draft holds the table itself.
+      await keepTableFor({ tableId: tableIdOf(dataSnapshot) }, dataSnapshot, write);
+    }, PAUSE);
     return () => clearTimeout(timer);
   }, [isUnsaved, figure, parsedData]);
 
   useEffect(() => {
     const addOwner = () => {
-      const draft = writtenId.current && readDraft(writtenId.current);
-      if (draft && !draft.owner) writeDraft(draft);
+      if (writtenId.current) claimDraft(writtenId.current);
     };
     // Asked at the start, so that a draft gets its owner also when the computer is offline later.
     getUserId().then(addOwner);
@@ -73,12 +82,12 @@ export function useDraft({ content: { figure, parsedData }, isUnsaved, isFromDra
     };
   }, []);
 
-  /** The user saves the change that waits, so it needs no draft. */
-  const skipWaiting = useCallback(() => { writeNow.current = null; }, []);
+  /** Writes a change that still waits at once. */
+  const keepWaiting = useCallback(() => { writeNow.current?.(); }, []);
   /** Saving failed, and the work was stored as a draft instead. The user can have taken the change back in the meantime. */
   const markAsKept = useCallback((id: string) => {
     if (latest.current.isUnsaved) writtenId.current = id;
-    else removeDraft(id);
+    else void discardDraft(id);
   }, []);
-  return { isKept, skipWaiting, markAsKept };
+  return { isKept, keepWaiting, markAsKept };
 }

@@ -7,7 +7,7 @@ import type { CompositePanelSlot } from '@/lib/figures/types';
 import { createPaperFigure } from '@/lib/papers/paper';
 import { openPaper, paperWith } from '@/test/papers';
 import { CompositeCanvas } from '../CompositeCanvas';
-import { computeCompositeLayout } from '../layout-math';
+import { computeCompositeLayout } from '@/lib/papers/layout-math';
 import { createSharedLegend } from '../shared-legend';
 import { SharedLegendView } from '../SharedLegendView';
 
@@ -81,7 +81,7 @@ describe('a figure with a shared legend', () => {
   async function renderCanvas() {
     const { container } = render(
       <CompositeCanvas
-        layout={{ journalPreset: '', canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300 - legend.height, 16), visiblePanels: panels, legend, lostSlots: [], hiddenCount: 0 }}
+        layout={{ journalPreset: '', canvasWidth: 600, slots: computeCompositeLayout('1x2', 600, 300 - legend.height, 16), visiblePanels: panels, legend, lostSlots: [], waitingSlots: [], hiddenCount: 0 }}
         figure={createPaperFigure({ canvasHeight: 300 })}
         paletteId={null}
       />

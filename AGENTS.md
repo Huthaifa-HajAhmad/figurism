@@ -23,7 +23,19 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   `components/composer/useComposer.ts` changes one figure of it, and `composition.ts` (`layOutFigure`) finds everything that is needed to draw it.
 - `components/papers/paper-suggestions.ts`: what could be missing in a paper (groups with different colors, panels with the same data, another figure from a table).
   It runs only when the user asks for it, and it only leads to a place. It never changes the paper.
-- `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The newer copy wins.
+- `lib/figures/types.ts`: a `ChartRecord` is a chart as it is stored and listed, without its table. A `SavedFigure` is a chart with its table.
+  Lists must stay with records, because tables are large. `loadFigure` (`tables.ts`) or `useChartTables` (`components/papers`) adds the table where something is drawn.
+- `lib/figures/tables.ts`: a table is stored once, also when several charts show it. Its id is the checksum of its content (`table-content.ts`), so a stored table never changes:
+  another cell makes another table. In the browser, tables are in IndexedDB, the large storage (`lib/storage/table-store.ts`), and everything else is in localStorage,
+  which is small but can be written while a page closes. Until IndexedDB has a table, its chart or draft holds it itself (`table`).
+  `unused-tables.ts` removes a table when nothing shows it any more. Code that stores a table id in a new place must be added to `usedIds` there, or the table gets lost.
+  Always store a table with `keepTableFor`. It writes the table and what points to it in one step, so that no other tab removes the table in between (`table-lock.ts`).
+- `lib/storage/synced-list.ts`: saves figures and papers in the browser and, for signed-in users, on the server. The later change wins.
+  Every change gets a time that is later than the version it changed, and the server keeps this time and never writes its own. So a slow upload cannot make an old version look new.
+  What the server did not get is sent again when the list is opened. The browser sends a chart without its table first. The server answers 424 ("a part is missing") when it needs the table.
+  Requests go through `askServer` (`ask-server.ts`), which gives up after some time.
+- `components/editor/useNewerFigure.ts`: shows a version of the open chart from another tab or computer when nothing is unsaved, and asks before a save replaces it.
+  A paper saves itself after every change, so there the last change wins without a question.
   `local-copies.ts` marks each copy in the browser with its account and whether the account has it. Copies of an account are removed when the user signs out.
 - `lib/storage/current-user.ts`: the first account that a page knew owns all new work on that page. When another person signs in
   in another tab, `components/auth/AccountWatch.tsx` stores the last change for its owner and loads the page again. Work is never sent to an account
@@ -37,6 +49,16 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
+- Code in `lib` and `stores` never imports from `components` or `app`. The lint check refuses it.
+
+## Server
+
+- Every route goes through `withUser` (`lib/api/with-user.ts`). It refuses guests before it reads anything, and also a page that belongs to another account.
+- `lib/figures/server-figures.ts` and `lib/papers/server-papers.ts` hold the database steps. A chart and its table change together, in one transaction.
+  Every transaction that writes starts with `waitForOtherWrites` (`lib/api/user-lock.ts`), so two requests of one user cannot disturb each other.
+  A table belongs to one user. Nobody learns from an answer that another user has the same table.
+- A change of `prisma/schema.prisma` needs a migration (`pnpm db:change`, see `README.md`).
+- Tests of routes use a real PostgreSQL in memory (`test/database.ts`). Tests of the browser side use `test/account-server.ts`.
 
 ## Recognize and suggest
 
@@ -65,7 +87,9 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
 - A limit such as "<0.001" is not an exact number. A chart with one mark for each value reads it with `readMeasurement` (`lib/charts/limits.ts`) and draws it at the limit.
   A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
+- `lib/pii/linked-columns.ts` finds columns that name the people of another column, such as the parents in a family table. Both get the same new numbers, and one decision counts for both.
 - `lib/parser/cell-values.ts` reads the cells of text files. "007" stays text, and a number such as "1,234" is not changed until the decimal sign is clear or the user chooses it.
+  "1.234" is read as a decimal number, and the upload page asks when it can also be a thousand (`findPossibleThousands`).
 - `lib/parser/wide-table.ts` turns a table with one column for each group into one row for each value. The app offers it, and only the user does it.
 - Statistics belong in `lib/charts/statistics.ts` (clustering in `clustering.ts`, tests between groups in `group-tests.ts`), with a test against known values. Renderers only draw.
 - The user decides which statistical test a figure uses. A bracket stores only that it is calculated, never its p-value:
@@ -86,7 +110,7 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
   because many tables list only what was found. Only words such as "WT" say that a gene is unchanged.
 - `lib/charts/overlaps.ts` counts the overlaps of lists for the UpSet plot. An entry counts once, in the exact combination of its lists.
   An entry with an unclear cell is left out, because its combination is not known.
-- The family tree is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
+- The rules of family trees are in `lib/pedigree` (places of people, clinical values). The drawing is in `components/charts/pedigree`. It is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
   and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at the smallest size of the journal where the names leave room.
 - Figures use only the two fonts in `lib/charts/fonts.ts`, because journals ask for them. An SVG file names its fonts and does not contain them.
 - Sizes come from `lib/charts/resolve-dimensions.ts` in millimetres. Do not write pixel sizes of journals anywhere else.
@@ -105,8 +129,8 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - In a paper, a chart gets its size from its panel and its colors from the paper (`lib/color/paper-colors.ts`). Both are applied
   while drawing. The settings of the chart stay as the user made them.
 
-To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, write the renderer, add it to
-`ChartRenderer.tsx`, and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.
+To add a chart: add the JSON file and register it in `lib/templates/registry.ts`, add a line with what the chart can do to
+`lib/charts/chart-kind.ts`, write the renderer, add it to `ChartRenderer.tsx` (the type check finds a missing one), and add example data in `lib/sample-data/template-defaults.ts`. The tests check that the example fills every slot.
 
 ## Pages and controls
 

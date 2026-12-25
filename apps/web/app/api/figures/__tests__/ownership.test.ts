@@ -1,155 +1,157 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { REQUESTS_PER_MINUTE } from '@/lib/api/request-limit';
+import { MAX_FIGURE_BYTES } from '@/lib/figures/limits';
+import { splitFigure } from '@/lib/figures/table-content';
+import type { FigureDataSnapshot } from '@/lib/figures/types';
+import { startWithUsers } from '@/test/database';
 
-const { figure, auth } = vi.hoisted(() => ({
-  auth: vi.fn(),
-  figure: {
-    findUnique: vi.fn(),
-    findFirst: vi.fn(),
-    findMany: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    upsert: vi.fn(),
-    delete: vi.fn(),
-    deleteMany: vi.fn(),
-  },
-}));
-
+const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ auth }));
-vi.mock('@/lib/prisma', () => ({ default: { figure } }));
+vi.mock('@/lib/prisma', async () => ({ default: await (await import('@/test/database')).createTestDatabase() }));
 
+import prisma from '@/lib/prisma';
 import { GET as listFigures, POST } from '../route';
-import { DELETE, GET, PUT } from '../[id]/route';
-import { MAX_REQUESTS_PER_MINUTE } from '@/lib/api/request-limit';
-import { MAX_FIGURE_BYTES } from '@/lib/figures/read-figure-input';
+import { DELETE, GET } from '../[id]/route';
+import { GET as getTable } from '../../tables/[id]/route';
 
-const aliceFigure = {
-  id: 'fig_alice',
-  title: 'Alice figure',
-  templateId: 'bar-chart',
-  dataSnapshot: { headers: ['a'], rows: [[1]], isPersonalDataReviewed: true },
-  editorState: { journalPreset: 'gim' },
-  createdAt: new Date('2026-01-01'),
-  updatedAt: new Date('2026-01-02'),
-  userId: 'alice',
-};
+const TABLE: FigureDataSnapshot = { headers: ['gene', 'p'], rows: [['TP53', 0.01], ['BRCA1', '<0.001']], isPersonalDataReviewed: true };
 
-const reviewed = { headers: ['a'], rows: [[1]], isPersonalDataReviewed: true };
-
-const context = { params: Promise.resolve({ id: aliceFigure.id }) };
-
-function request(method: string, body?: unknown) {
-  return new NextRequest('http://localhost/api/figures/fig_alice', {
-    method,
-    body: body === undefined ? undefined : JSON.stringify(body),
+/** A chart as the browser packs it. */
+function chart(id: string, { dataSnapshot = TABLE, updatedAt = '2026-01-01T10:00:00.000Z', title = id } = {}) {
+  const { tableFacts, tableId, table } = splitFigure({
+    id, title, templateId: 'bar-chart', journalPreset: 'gim', createdAt: updatedAt, updatedAt, dataSnapshot,
+    editorState: { columnMappings: { x: 'gene' }, styles: {}, annotations: [], zoom: 100 },
   });
+  const packed = { id, title, templateId: 'bar-chart', journalPreset: 'gim', updatedAt, editorState: { columnMappings: { x: 'gene' }, styles: {}, annotations: [], zoom: 100 }, tableId, tableFacts };
+  return { packed, complete: { ...packed, table }, tableId };
 }
 
-function signInAs(id: string | null) {
-  auth.mockResolvedValue(id ? { user: { id } } : null);
-}
+const request = (method: string, body?: unknown, account?: string) => new NextRequest('http://localhost/api/figures', {
+  method, body: body === undefined ? undefined : JSON.stringify(body), headers: account ? { 'x-figurism-account': account } : {},
+});
+const at = (id: string) => ({ params: Promise.resolve({ id }) });
+const signInAs = (id: string | null) => auth.mockResolvedValue(id ? { user: { id } } : null);
+const save = (body: unknown, account?: string) => POST(request('POST', body, account));
+const list = async () => (await (await listFigures(request('GET'))).json()).figures as { id: string; title: string }[];
+const readTable = (id: string) => getTable(request('GET'), at(id));
 
-/** A tiny stand-in for the database: it holds one figure, which belongs to Alice. */
-function matches(where: { id?: string; userId?: string }) {
-  const idMatches = where.id === undefined || where.id === aliceFigure.id;
-  const ownerMatches = where.userId === undefined || where.userId === aliceFigure.userId;
-  return idMatches && ownerMatches;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
+beforeEach(async () => {
   vi.stubEnv('DATABASE_URL', 'postgresql://test');
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  figure.findUnique.mockImplementation(async ({ where }) => (matches(where) ? aliceFigure : null));
-  figure.findFirst.mockImplementation(async ({ where }) => (matches(where) ? aliceFigure : null));
-  figure.deleteMany.mockImplementation(async ({ where }) => ({ count: matches(where) ? 1 : 0 }));
-  figure.update.mockResolvedValue(aliceFigure);
-  figure.upsert.mockResolvedValue(aliceFigure);
-  figure.create.mockResolvedValue(aliceFigure);
+  await startWithUsers(prisma, ['alice', 'mallory']);
+  signInAs('alice');
+});
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+
+describe('a chart and its table', () => {
+  it('come back to their owner, and the list holds no table', async () => {
+    const { complete, tableId } = chart('a');
+    expect((await save(complete)).status).toBe(200);
+    expect(await list()).toMatchObject([{ id: 'a', journalPreset: 'gim', tableId, updatedAt: '2026-01-01T10:00:00.000Z' }]);
+    expect(JSON.stringify(await list())).not.toContain('BRCA1');
+    expect((await (await GET(request('GET'), at('a'))).json()).figure).toMatchObject({ id: 'a', tableId });
+    const table = await readTable(tableId);
+    expect([await table.json(), table.headers.get('Cache-Control')]).toEqual([{ headers: TABLE.headers, rows: TABLE.rows }, 'no-store']);
+  });
+
+  it('are asked for the table only when the server does not have it', async () => {
+    expect((await save(chart('a').packed)).status).toBe(424);
+    expect(await list()).toEqual([]);
+    await save(chart('a').complete);
+    expect((await save(chart('b').packed)).status).toBe(200);
+    expect(await prisma.dataTable.count()).toBe(1);
+  });
+
+  it('are deleted together, unless another chart shows the table', async () => {
+    const { complete, tableId } = chart('a');
+    await save(complete);
+    await save(chart('b').packed);
+    await DELETE(request('DELETE'), at('a'));
+    expect((await readTable(tableId)).status).toBe(200);
+    await DELETE(request('DELETE'), at('b'));
+    expect((await readTable(tableId)).status).toBe(404);
+  });
+
+  it('leave no old table behind when the chart gets another one, for example without names', async () => {
+    const old = chart('a');
+    await save(old.complete);
+    const next = chart('a', { dataSnapshot: { ...TABLE, rows: [['SUBJECT_001', 1]] }, updatedAt: '2026-01-01T11:00:00.000Z' });
+    expect((await save(next.complete)).status).toBe(200);
+    expect([(await readTable(old.tableId)).status, (await readTable(next.tableId)).status]).toEqual([404, 200]);
+  });
+
+  it('keep every character, also those that a database can refuse', async () => {
+    const { complete, tableId } = chart('a', { dataSnapshot: { ...TABLE, rows: [['a\u0000b "quoted" µ', 1e-300]] } });
+    expect((await save(complete)).status).toBe(200);
+    expect((await (await readTable(tableId)).json()).rows).toEqual([['a\u0000b "quoted" µ', 1e-300]]);
+  });
+
+  it('are refused when the table does not fit its checksum', async () => {
+    const { complete } = chart('a');
+    expect((await save({ ...complete, table: { ...complete.table, rows: [['TP53', 0.02]] } })).status).toBe(400);
+    expect(await prisma.dataTable.count()).toBe(0);
+  });
 });
 
-describe('a figure can only be reached by its owner', () => {
-  it('lets the owner read it', async () => {
-    signInAs('alice');
-    const res = await GET(request('GET'), context);
-    expect(res.status).toBe(200);
-    expect((await res.json()).figure).toMatchObject({ id: 'fig_alice', journalPreset: 'gim' });
-  });
+describe('only the owner', () => {
+  beforeEach(async () => { await save(chart('a').complete); });
 
-  it.each([
-    ['a guest', null, 401],
-    ['another user', 'mallory', 404],
-  ])('refuses to show it to %s', async (_who, user, status) => {
+  it.each([['a guest', null, 401], ['another user', 'mallory', 404]])('and not %s can read or delete a chart or its table', async (_who, user, status) => {
     signInAs(user);
-    expect((await GET(request('GET'), context)).status).toBe(status);
+    const answers = [await GET(request('GET'), at('a')), await DELETE(request('DELETE'), at('a')), await readTable(chart('a').tableId)];
+    expect(answers.map((answer) => answer.status)).toEqual([status, status, status]);
+    expect(await prisma.figure.count()).toBe(1);
   });
 
-  it.each([
-    ['a guest', null, 401],
-    ['another user', 'mallory', 404],
-  ])('refuses to delete it for %s', async (_who, user, status) => {
-    signInAs(user);
-    const res = await DELETE(request('DELETE'), context);
-    expect(res.status).toBe(status);
-    expect(figure.delete).not.toHaveBeenCalled();
-  });
-
-  it('refuses to change it for another user, by PUT or by POST with the same id', async () => {
+  it('can replace a chart by its id', async () => {
     signInAs('mallory');
-    const put = await PUT(request('PUT', { title: 'stolen' }), context);
-    const post = await POST(request('POST', { id: 'fig_alice', title: 'stolen', templateId: 'bar-chart', dataSnapshot: reviewed }));
-    expect([put.status, post.status]).toEqual([404, 404]);
-    expect(figure.update).not.toHaveBeenCalled();
-    expect(figure.upsert).not.toHaveBeenCalled();
+    expect((await save(chart('a', { title: 'stolen', updatedAt: '2027-01-01T00:00:00.000Z' }).complete)).status).toBe(404);
+    expect((await prisma.figure.findUniqueOrThrow({ where: { id: 'a' } })).title).toBe('a');
   });
 
-  it('lets the owner delete it', async () => {
-    signInAs('alice');
-    expect((await DELETE(request('DELETE'), context)).status).toBe(200);
+  it('has a table, and another user who guesses its id does not learn that', async () => {
+    signInAs('mallory');
+    expect((await save(chart('m').packed)).status).toBe(424);
+    expect((await save(chart('m').complete)).status).toBe(200);
+    expect(await prisma.dataTable.count()).toBe(2);
   });
 });
 
-describe('saving', () => {
-  it('keeps the id the browser chose, so the local and server copies stay the same figure', async () => {
-    signInAs('alice');
-    figure.findUnique.mockResolvedValue(null);
-    await POST(request('POST', { id: 'fig_new', title: 'New', templateId: 'bar-chart', dataSnapshot: reviewed }));
-    expect(figure.upsert.mock.calls[0][0].create).toMatchObject({ id: 'fig_new', userId: 'alice' });
+describe('the later change wins', () => {
+  it('also when the older one arrives last, and the browser hears about it', async () => {
+    await save(chart('a', { title: 'new', updatedAt: '2026-01-01T12:00:00.000Z' }).complete);
+    const late = await save(chart('a', { title: 'old', updatedAt: '2026-01-01T11:00:00.000Z' }).packed);
+    expect((await late.json()).figure).toMatchObject({ title: 'new', updatedAt: '2026-01-01T12:00:00.000Z' });
+    expect(await list()).toMatchObject([{ title: 'new' }]);
   });
 
-  it('answers 400 for a body that is not a figure', async () => {
-    signInAs('alice');
-    expect((await POST(request('POST', { title: 42 }))).status).toBe(400);
-    expect((await POST(request('POST', []))).status).toBe(400);
-    expect((await PUT(request('PUT', ['text']), context)).status).toBe(400);
+  it('when it arrives last', async () => {
+    await save(chart('a').complete);
+    await save(chart('a', { title: 'new', updatedAt: '2026-01-01T10:00:00.001Z' }).packed);
+    expect(await list()).toMatchObject([{ title: 'new' }]);
+  });
+});
+
+describe('a request', () => {
+  it('of a guest is refused before it is read', async () => {
+    signInAs(null);
+    const body = new ReadableStream({ pull: () => { throw new Error('This was read'); } }, { highWaterMark: 0 });
+    const sent = new NextRequest('http://localhost/api/figures', { method: 'POST', body, duplex: 'half' } as ConstructorParameters<typeof NextRequest>[1]);
+    expect((await POST(sent)).status).toBe(401);
   });
 
-  it('answers 413 for a figure above the size limit, and does not store it', async () => {
-    signInAs('alice');
-    const large = { title: 'Large', dataSnapshot: { headers: ['a'], rows: [['x'.repeat(MAX_FIGURE_BYTES)]] } };
-    const post = await POST(request('POST', large));
-    const put = await PUT(request('PUT', large), context);
-    expect([post.status, put.status]).toEqual([413, 413]);
-    expect(figure.upsert).not.toHaveBeenCalled();
-    expect(figure.update).not.toHaveBeenCalled();
-  });
+  it.each([['a wrong field', { title: 42 }], ['a list', []], ['no time', { ...chart('a').complete, updatedAt: undefined }], ['no checksum', { ...chart('a').complete, tableId: 'x' }]])(
+    'with %s is refused', async (_what, body) => {
+      expect((await save(body)).status).toBe(400);
+    });
 
-  it('refuses a figure when the user has not decided about personal data in it', async () => {
-    signInAs('alice');
-    const undecided = { title: 'New', dataSnapshot: { headers: ['name'], rows: [['A']] } };
-    const answers = [
-      await POST(request('POST', undecided)),
-      await POST(request('POST', { ...undecided, dataSnapshot: { ...undecided.dataSnapshot, isPersonalDataReviewed: 'yes' } })),
-      await PUT(request('PUT', undecided), context),
-    ];
-    expect(answers.map(({ status }) => status)).toEqual([422, 422, 422]);
-    expect(figure.upsert).not.toHaveBeenCalled();
-    expect(figure.update).not.toHaveBeenCalled();
+  it('above the size limit is refused', async () => {
+    expect((await save({ title: 'x'.repeat(MAX_FIGURE_BYTES) })).status).toBe(413);
   });
 
   it('measures the size itself, because a request does not have to tell its length', async () => {
-    signInAs('alice');
     const part = new TextEncoder().encode('x'.repeat(1024 * 1024));
     let sent = 0;
     const body = new ReadableStream({ pull: (controller) => { sent += 1; controller.enqueue(part); } });
@@ -157,56 +159,51 @@ describe('saving', () => {
     expect((await POST(endless)).status).toBe(413);
     expect(sent).toBeLessThan(10);
   });
-});
 
-describe('the number of requests', () => {
-  afterEach(() => { vi.useRealTimers(); });
+  it('is refused when the user has not decided about personal data', async () => {
+    expect((await save(chart('a', { dataSnapshot: { ...TABLE, isPersonalDataReviewed: undefined } }).complete)).status).toBe(422);
+    expect(await prisma.dataTable.count()).toBe(0);
+  });
 
-  it('is limited for each user, for reading and for saving, and starts again after a minute', async () => {
+  it('that names another account is refused, for saving and for deleting', async () => {
+    await save(chart('a').complete);
+    expect((await save(chart('b').packed, 'mallory')).status).toBe(409);
+    expect((await DELETE(request('DELETE', undefined, 'mallory'), at('a'))).status).toBe(409);
+    expect((await save(chart('b').packed, 'alice')).status).toBe(200);
+  });
+
+  it('is counted for each user, with more room for tables, and starts again after a minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime('2030-01-01T10:00:00Z');
-    figure.findMany.mockResolvedValue([]);
-    signInAs('eager');
-    for (let i = 0; i < MAX_REQUESTS_PER_MINUTE; i += 1) expect((await listFigures()).status).toBe(200);
-
-    const refused = await listFigures();
+    const count = async () => (await GET(request('GET'), at('none'))).status;
+    for (let i = 0; i < REQUESTS_PER_MINUTE.work; i += 1) await count();
+    const refused = await GET(request('GET'), at('none'));
     expect([refused.status, refused.headers.get('Retry-After')]).toEqual([429, '60']);
-    expect((await POST(request('POST', { title: 'New', dataSnapshot: reviewed }))).status).toBe(429);
-    expect((await GET(request('GET'), context)).status).toBe(429);
+    expect((await save(chart('a').complete)).status).toBe(429);
+    expect((await readTable('none')).status).toBe(404);
 
+    signInAs('mallory');
+    expect(await count()).toBe(404);
     signInAs('alice');
-    expect((await listFigures()).status).toBe(200);
-    signInAs('eager');
     vi.setSystemTime('2030-01-01T10:01:00Z');
-    expect((await listFigures()).status).toBe(200);
+    expect(await count()).toBe(404);
     // The clock of a server can be set back.
-    for (let i = 0; i < MAX_REQUESTS_PER_MINUTE; i += 1) await listFigures();
+    for (let i = 0; i < REQUESTS_PER_MINUTE.work; i += 1) await count();
     vi.setSystemTime('2030-01-01T09:00:00Z');
-    expect((await listFigures()).status).toBe(200);
+    expect(await count()).toBe(404);
   });
 });
 
-it('reports a database failure instead of pretending the user has no figures', async () => {
-  signInAs('alice');
-  figure.findMany.mockRejectedValue(new Error('database is down'));
-  expect((await listFigures()).status).toBe(500);
-});
-
 it('tells the browser whose figures these are, so that it can sort out its own copies', async () => {
-  signInAs('alice');
-  figure.findMany.mockResolvedValue([aliceFigure]);
-  expect(await (await listFigures()).json()).toMatchObject({ userId: 'alice', figures: [{ id: 'fig_alice' }] });
+  expect(await (await listFigures(request('GET'))).json()).toEqual({ userId: 'alice', figures: [] });
   signInAs(null);
-  expect(await (await listFigures()).json()).toEqual({ userId: null, figures: [] });
+  expect((await listFigures(request('GET'))).status).toBe(401);
+  vi.stubEnv('DATABASE_URL', '');
+  expect(await (await listFigures(request('GET'))).json()).toEqual({ userId: null, figures: [] });
 });
 
-it('does not store a figure for the person who is signed in now when the page named another account', async () => {
-  signInAs('mallory');
-  figure.findUnique.mockResolvedValue(null);
-  const send = (account: string) => POST(new NextRequest('http://localhost/api/figures', {
-    method: 'POST', headers: { 'x-figurism-account': account }, body: JSON.stringify({ id: 'fig_new', title: 'New', templateId: 'bar-chart', dataSnapshot: reviewed }),
-  }));
-  expect((await send('alice')).status).toBe(409);
-  expect(figure.upsert).not.toHaveBeenCalled();
-  expect((await send('mallory')).status).toBe(200);
+// The last test, because the database of this file stays broken after it.
+it('reports a database failure instead of pretending the user has no figures', async () => {
+  vi.spyOn(prisma.figure, 'findMany').mockRejectedValue(new Error('database is down'));
+  expect((await listFigures(request('GET'))).status).toBe(500);
 });

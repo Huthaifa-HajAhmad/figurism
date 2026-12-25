@@ -1,7 +1,11 @@
-import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { CanvasData } from '@/lib/pedigree/types';
 import type { ClusterDistance, ClusterLinkage } from '@/lib/charts/clustering';
 import type { PCorrection } from '@/lib/charts/group-tests';
+import type { ColumnType } from '@/lib/parser/types';
 import type { ErrorKind } from '@/lib/charts/statistics';
+import type { FigureAnnotation } from './annotations';
+
+export type * from './annotations';
 
 /** "No effect" is 1 for a ratio (odds, hazard, risk) and 0 for a difference (such as beta). */
 export type EffectKind = 'ratio' | 'difference';
@@ -158,78 +162,28 @@ export interface EditorStyles {
   annotations?: FigureAnnotation[];
 }
 
-
-export interface BaseAnnotation {
-  id: string;
-  type: 'bracket' | 'callout' | 'text' | 'region';
-}
-
-export interface SignificanceBracketAnnotation extends BaseAnnotation {
-  type: 'bracket';
-  group1: string; // Left categorical group or X value
-  group2: string; // Right categorical group or X value
-  yElevation: number; // Pixels above top bar or Y value offset
-  label: string; // "***", "**", "*", "ns", "p = 0.003"
-  /** True when the app writes the p-value of the chosen test. Otherwise the user typed the label. */
-  isCalculated?: boolean;
-  color?: string;
-  fontSize?: number;
-}
-
-export interface CalloutPinAnnotation extends BaseAnnotation {
-  type: 'callout';
-  featureId: string; // Unique row key or feature name (e.g. "TP53")
-  xVal?: number | string;
-  yVal?: number;
-  customLabel?: string; // Custom label or defaults to featureId
-  dx: number; // Offset X in px
-  dy: number; // Offset Y in px
-  color?: string;
-  fontSize?: number;
-}
-
-export interface TextLabelAnnotation extends BaseAnnotation {
-  type: 'text';
-  text: string;
-  xPercent: number; // 0 to 100% of inner plot canvas
-  yPercent: number; // 0 to 100% of inner plot canvas
-  fontSize?: number;
-  fontWeight?: 'normal' | 'bold';
-  color?: string;
-  backgroundColor?: string;
-}
-
-export interface RegionHighlightAnnotation extends BaseAnnotation {
-  type: 'region';
-  label?: string;
-  xMinPercent?: number; // 0 to 100%
-  xMaxPercent?: number;
-  yMinPercent?: number;
-  yMaxPercent?: number;
-  fillColor?: string;
-  fillOpacity?: number;
-}
-
-export type FigureAnnotation = 
-  | SignificanceBracketAnnotation 
-  | CalloutPinAnnotation 
-  | TextLabelAnnotation 
-  | RegionHighlightAnnotation;
-
-export interface FigureDataSnapshot {
+/** The cells of a table. A saved table never changes: another cell makes another table. */
+export interface TableContent {
   headers: string[];
   rows: unknown[][];
-  fileName?: string;
   /** Positions and relations of a family tree (.ppro file). The table alone does not hold them. */
   canvasData?: CanvasData;
-  summaryStats?: Record<string, unknown>;
+}
+
+/** What a chart knows about its table without reading the cells. */
+export interface TableFacts {
+  fileName?: string;
   /** True when the scan found no personal data, or when the user decided what happens with it. */
   isPersonalDataReviewed?: boolean;
   /** True when the figure shows the example data of its chart type, and not a table of the user. */
   isExample?: boolean;
   /** True when the file has more rows than this table. */
   isCut?: boolean;
+  /** The types that the user gave to columns, by the name of the column. The app finds the others in the values. */
+  chosenTypes?: Record<string, ColumnType>;
 }
+
+export interface FigureDataSnapshot extends TableContent, TableFacts {}
 
 export interface FigureEditorState {
   columnMappings: Record<string, string>;
@@ -238,17 +192,30 @@ export interface FigureEditorState {
   zoom: number;
 }
 
-export interface SavedFigure {
+interface FigureBase {
   id: string;
   title: string;
   templateId: string;
   journalPreset: string;
   createdAt: string;
   updatedAt: string;
-  thumbnailSvg?: string;
-  dataSnapshot: FigureDataSnapshot;
   editorState: FigureEditorState;
-  userId?: string;
+}
+
+/** A chart together with its table, as the editor and the drawings need it. */
+export interface SavedFigure extends FigureBase {
+  dataSnapshot: FigureDataSnapshot;
+}
+
+/**
+ * A chart as it is stored and listed. Its table is stored once, also when several charts show it,
+ * so that a list of charts stays small. `lib/figures/tables.ts` reads the table.
+ */
+export interface ChartRecord extends FigureBase {
+  tableId: string;
+  tableFacts: TableFacts;
+  /** Only while this browser could not store the table by itself. */
+  table?: TableContent;
 }
 
 export type MultiPanelLayoutGrid =

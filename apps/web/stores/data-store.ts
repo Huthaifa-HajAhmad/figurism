@@ -47,7 +47,10 @@ function changeTable(state: DataState, changes: Partial<ParsedData>): Partial<Da
 function findPersonalData(data: ParsedData): PiiScanResult | null {
   if (data.isPersonalDataReviewed) return null;
   const scan = detectPii(data.headers, data.rows);
-  const matches = [...scan.matches.filter(({ columnName }) => !data.reviewedColumns?.includes(columnName)), ...scanDrawing(data.canvasData)];
+  const isReviewed = (columnName: string | undefined) => columnName !== undefined && Boolean(data.reviewedColumns?.includes(columnName));
+  // A linked column shares the decision about its source.
+  const isOpen = ({ columnName, linkedTo }: PiiMatch) => !isReviewed(columnName) && !(linkedTo !== undefined && isReviewed(data.headers[linkedTo]));
+  const matches = [...scan.matches.filter(isOpen), ...scanDrawing(data.canvasData)];
   return matches.length > 0 ? { ...scan, hasPii: true, matches } : null;
 }
 
@@ -76,7 +79,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     const { parsedData } = get();
     if (parsedData && parsedData.columns[columnIndex]) {
       const newColumns = [...parsedData.columns];
-      newColumns[columnIndex] = { ...newColumns[columnIndex], inferredType: newType };
+      newColumns[columnIndex] = { ...newColumns[columnIndex], inferredType: newType, isTypeChosen: true };
       set((state) => changeTable(state, { columns: newColumns }));
     }
   },

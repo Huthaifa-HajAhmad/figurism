@@ -1,6 +1,6 @@
-import { computeAutoLayout } from '@/components/charts/pedigree/auto-layout';
-import { readSex, readYesNo } from '@/components/charts/pedigree/clinical-values';
-import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation } from '@/components/charts/pedigree/types';
+import { computeAutoLayout } from '@/lib/pedigree/auto-layout';
+import { readSex, readYesNo } from '@/lib/pedigree/clinical-values';
+import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation } from '@/lib/pedigree/types';
 import { keepDrawnParts } from './ppro-drawing';
 
 export type PproNode = PedigreeNode;

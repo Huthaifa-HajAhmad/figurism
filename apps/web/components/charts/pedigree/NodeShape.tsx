@@ -4,7 +4,7 @@ import { connectMark } from "../row-marks";
 import { layoutLabels, type PersonLabel } from "./person-labels";
 import { PersonMarks } from "./PersonMarks";
 import { PersonSymbol } from "./PersonSymbol";
-import { STILLBIRTH_SIZE, type CanvasConfig, type PedigreeNode } from "./types";
+import { STILLBIRTH_SIZE, type CanvasConfig, type PedigreeNode } from "@/lib/pedigree/types";
 
 const LABEL_LOOK: Record<PersonLabel["kind"], React.SVGAttributes<SVGTextElement>> = {
   name: { fontWeight: "600", fill: "#111827" },

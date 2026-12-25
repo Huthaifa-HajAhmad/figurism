@@ -1,5 +1,5 @@
 import React from "react";
-import type { CanvasConfig, PedigreeNode } from "./types";
+import type { CanvasConfig, PedigreeNode } from "@/lib/pedigree/types";
 
 type Point = [x: number, y: number];
 type Quarter = "q1" | "q2" | "q3" | "q4";

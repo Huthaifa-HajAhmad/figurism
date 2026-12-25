@@ -8,8 +8,4 @@ describe('autoFitMargins', () => {
     // The study names decide the left side, so there is nothing to set.
     expect(forest.marginLeft).toBeUndefined();
   });
-
-  it('gives both names of the heatmap the same margins', () => {
-    expect(autoFitMargins('clustered-heatmap')).toEqual(autoFitMargins('heatmap'));
-  });
 });

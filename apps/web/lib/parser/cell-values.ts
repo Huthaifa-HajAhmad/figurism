@@ -43,6 +43,18 @@ export function findDecimalSign(columns: Cell[][]): DecimalSign {
   return isUsed(',') && !isUsed('.') ? ',' : '.';
 }
 
+/**
+ * For each column, a number such as 1.234 that was read as a decimal number, although its point can separate thousands.
+ * There is none when another number of the table shows what a point means. Files with semicolons usually come from a country
+ * that writes thousands in this way. In other files, the column must also have whole numbers below 1000.
+ */
+export function findPossibleThousands(columns: Cell[][], hasSemicolons: boolean): (string | undefined)[] {
+  const read = columns.map((cells) => (holdsIdentifiers(cells) ? [] : cells));
+  if (read.some((cells) => cells.some((cell) => usesClearly(cell, '.')))) return columns.map(() => undefined);
+  return read.map((cells) =>
+    hasSemicolons || cells.some((cell) => /^\s*-?\d{1,3}\s*$/.test(cell ?? '')) ? cells.find((cell) => GROUPED[','].test(cell?.trim() ?? '') && PLAIN['.'].test(cell!.trim()))?.replace(/^[<>≤≥=\s]+/, '').trim() : undefined);
+}
+
 /** Writes a number the way that JavaScript reads it. Gives null for other texts. */
 function toPointNumber(text: string, decimal: DecimalSign, areGroupsClear: boolean): string | null {
   const parts = PLAIN[decimal].exec(text) ?? (areGroupsClear ? GROUPED[decimal].exec(text) : null);

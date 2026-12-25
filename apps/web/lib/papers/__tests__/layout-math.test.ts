@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeCompositeLayout, formatPanelLetter } from '../layout-math';
+import { computeCompositeLayout, formatPanelLetter } from '@/lib/papers/layout-math';
 
 describe('formatPanelLetter', () => {
   it('formats standard letters correctly', () => {

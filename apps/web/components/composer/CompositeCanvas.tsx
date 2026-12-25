@@ -5,7 +5,7 @@ import type { CompositePanelSlot } from "@/lib/figures/types";
 import type { PaperFigure } from "@/lib/papers/paper";
 import type { FigureLayout } from "./composition";
 import { EmptySlot, PanelButtons } from "./PanelButtons";
-import { formatPanelLetter, type SlotLayoutBox } from "./layout-math";
+import { formatPanelLetter, type SlotLayoutBox } from "@/lib/papers/layout-math";
 import { PanelChart } from "./PanelChart";
 import { SharedLegendView } from "./SharedLegendView";
 
@@ -31,7 +31,7 @@ type SlotProps = CompositeCanvasProps & { slot: SlotLayoutBox };
 /** One place of the figure, with its chart and its letter. */
 function Slot({ layout, figure, paletteId, actions, slot }: SlotProps) {
   const { slotIndex, defaultLetter, x, y, width, height } = slot;
-  const { visiblePanels, lostSlots, legend, slots, journalPreset } = layout;
+  const { visiblePanels, lostSlots, waitingSlots, legend, slots, journalPreset } = layout;
   const panel = visiblePanels.find((candidate) => candidate.slotIndex === slotIndex);
   const letter = formatPanelLetter(defaultLetter, figure.panelLetterFormat);
   const letterFont = figure.panelLetterFontFamily === "serif" ? TITLE_FONT : BODY_FONT;
@@ -54,7 +54,7 @@ function Slot({ layout, figure, paletteId, actions, slot }: SlotProps) {
           letter={letter}
           slotName={defaultLetter}
           letterFont={letterFont}
-          isLost={lostSlots.includes(slotIndex)}
+          state={lostSlots.includes(slotIndex) ? "lost" : waitingSlots.includes(slotIndex) ? "waiting" : "empty"}
           onClick={() => actions.onAssign(slotIndex)}
         />
       )}

@@ -28,7 +28,7 @@ export function useAutosave(paper: Paper | null) {
   const stored = useRef<Paper | null>(null);
   /** The paper of the last attempt. When it failed, only a new change or leaving the page tries again. */
   const tried = useRef<Paper | null>(null);
-  /** The time of the stored version. Another time in the storage means that somebody else wrote it. */
+  /** The time of the version on the page. A later one in the storage means that somebody else wrote it. */
   const version = useRef<string | undefined>(undefined);
   useEffect(() => { newest.current = paper; }, [paper]);
 
@@ -40,7 +40,7 @@ export function useAutosave(paper: Paper | null) {
     const result = await savePaper(next).catch(() => null);
     // Another paper can be open by now, and the answer says nothing about it.
     if (stored.current === next) {
-      if (result) version.current = result.item.updatedAt;
+      if (result) version.current = result.version;
       else stored.current = null;
     }
     setState(result?.place ?? 'failed');
@@ -67,10 +67,13 @@ export function useAutosave(paper: Paper | null) {
       stored.current = opened && from === 'opening' && isWaitingForUpload(opened) ? null : opened;
       version.current = opened?.updatedAt;
     }, [store]),
-    /** True for a version that somebody else stored, while nothing here waits to be saved. */
+    /**
+     * True for a newer version that somebody else stored, while nothing here waits to be saved.
+     * An older one is a slow answer to a question from before the last change.
+     */
     isFromElsewhere: useCallback((other: Paper) => {
       const isAtRest = newest.current === stored.current && !isSaving;
-      return isAtRest && other.updatedAt !== version.current;
+      return isAtRest && other.updatedAt > (version.current ?? '');
     }, [isSaving]),
   };
 }

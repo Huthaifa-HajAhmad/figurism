@@ -53,8 +53,12 @@ export function useEditorPage(figureId?: string, pageId?: string) {
     return savedIn;
   };
   const saveAndLeave = async () => {
-    // Personal data needs a decision first. The page then shows its own question.
-    if ((await save()) === 'needs-review') guard.stay();
+    const savedIn = await save().catch((err: Error) => {
+      alert(err.message);
+      return null;
+    });
+    // Personal data needs a decision first. The page then shows its own question. Null: the user did not save.
+    if (savedIn === null || savedIn === 'needs-review') guard.stay();
     else guard.leave();
   };
 

@@ -1,15 +1,11 @@
-export type ColumnType = 
-  | 'numerical'
-  | 'categorical'
-  | 'text'
-  | 'date'
-  | 'boolean'
-  | 'genomic_id'
-  | 'unknown';
+export const COLUMN_TYPES = ['numerical', 'categorical', 'text', 'date', 'boolean', 'genomic_id', 'unknown'] as const;
+export type ColumnType = (typeof COLUMN_TYPES)[number];
 
 export interface ColumnProfile {
   name: string;
   inferredType: ColumnType;
+  /** True when the user chose the type. Otherwise the app found it in the values. */
+  isTypeChosen?: boolean;
   confidence: number; // 0-1
   uniqueCount: number;
   nullCount: number;
@@ -25,7 +21,7 @@ export interface ColumnProfile {
 }
 
 import type { DecimalSign } from './cell-values';
-import type { CanvasData } from '@/components/charts/pedigree/types';
+import type { CanvasData } from '@/lib/pedigree/types';
 
 export interface ParsedData {
   headers: string[];

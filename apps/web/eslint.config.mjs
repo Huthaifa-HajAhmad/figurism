@@ -14,6 +14,15 @@ const config = [
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
+  {
+    // The rules of the app do not need a page. This way, a test or a server can use them without React.
+    files: ['lib/**', 'stores/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{ group: ['@/components/**', '@/app/**', '**/components/**'], message: 'Code in "lib" and "stores" does not use pages or components. Move the shared part into "lib".' }],
+      }],
+    },
+  },
 ];
 
 export default config;
