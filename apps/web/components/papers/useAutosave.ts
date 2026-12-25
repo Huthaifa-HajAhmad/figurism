@@ -38,8 +38,11 @@ export function useAutosave(paper: Paper | null) {
     stored.current = tried.current = next;
     setState('saving');
     const result = await savePaper(next).catch(() => null);
-    if (result) version.current = result.item.updatedAt;
-    else if (stored.current === next) stored.current = null;
+    // Another paper can be open by now, and the answer says nothing about it.
+    if (stored.current === next) {
+      if (result) version.current = result.item.updatedAt;
+      else stored.current = null;
+    }
     setState(result?.place ?? 'failed');
   }, []);
 

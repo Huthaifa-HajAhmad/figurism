@@ -1,28 +1,42 @@
 import React from 'react';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FORGET_WORK } from '@/lib/figures/account-work';
 import { getPageAccount, rememberUserId } from '@/lib/storage/current-user';
+import { openPaper, paperWith, storedPapers } from '@/test/papers';
 
 const nextAuth = vi.hoisted(() => ({ useSession: vi.fn() }));
 vi.mock('next-auth/react', () => nextAuth);
-const page = vi.hoisted(() => ({ reloadPage: vi.fn() }));
+const page = vi.hoisted(() => ({ reloadPage: vi.fn(), openLoginPage: vi.fn() }));
 vi.mock('../open-login-page', () => page);
 
 import { AccountWatch } from '../AccountWatch';
+import { announceSignOut } from '../sign-out-channel';
 
 const forget = vi.fn();
 const signedIn = (id: string | null) => nextAuth.useSession.mockReturnValue({ data: id && { user: { id } } });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   rememberUserId(undefined);
   window.addEventListener(FORGET_WORK, forget);
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
 });
 afterEach(() => {
   cleanup();
   window.removeEventListener(FORGET_WORK, forget);
+  vi.unstubAllGlobals();
 });
+
+/** Ann changes the title of her paper, and the pause before the automatic saving is not over yet. */
+async function changePaperOfAnn() {
+  signedIn('ann');
+  const { rerender } = render(<AccountWatch />);
+  await openPaper(paperWith());
+  fireEvent.change(screen.getByLabelText('Title of the paper'), { target: { value: 'Last change' } });
+  return () => rerender(<AccountWatch />);
+}
 
 it('loads the page again when another person signed in in another tab', () => {
   signedIn('ann');
@@ -35,6 +49,21 @@ it('loads the page again when another person signed in in another tab', () => {
   expect(page.reloadPage).toHaveBeenCalledTimes(1);
 });
 
+it('also does so when only an answer of the server names the other person', () => {
+  signedIn('ann');
+  render(<AccountWatch />);
+  rememberUserId('bob');
+  rememberUserId('bob');
+  expect(page.reloadPage).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the last change for its owner before the page loads again', async () => {
+  const update = await changePaperOfAnn();
+  signedIn('bob');
+  update();
+  expect(storedPapers()[0]).toMatchObject({ title: 'Last change', owner: 'ann' });
+});
+
 it('changes nothing when a guest signs in, or when the session of the same person ends and starts again', () => {
   signedIn(null);
   const { rerender } = render(<AccountWatch />);
@@ -45,4 +74,37 @@ it('changes nothing when a guest signs in, or when the session of the same perso
   expect(getPageAccount()).toBe('ann');
   expect(forget).not.toHaveBeenCalled();
   expect(page.reloadPage).not.toHaveBeenCalled();
+});
+
+it('forgets the work when the user signs out in another tab', async () => {
+  await changePaperOfAnn();
+  localStorage.clear();
+  announceSignOut('ann');
+  await waitFor(() => expect(page.openLoginPage).toHaveBeenCalledTimes(1));
+  window.dispatchEvent(new Event('pagehide'));
+  cleanup();
+  expect(JSON.stringify(localStorage)).not.toContain('Last change');
+});
+
+it('stays open when somebody else signs out in another tab', async () => {
+  signedIn('ann');
+  render(<AccountWatch />);
+  announceSignOut('bob');
+  announceSignOut('ann');
+  await waitFor(() => expect(page.openLoginPage).toHaveBeenCalled());
+  // Only the second message was about this page.
+  expect(forget).toHaveBeenCalledTimes(1);
+});
+
+it('loads again when the Back button brings back a page of an account from memory', () => {
+  const goBack = (persisted: boolean) => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+  signedIn(null);
+  const { rerender } = render(<AccountWatch />);
+  goBack(true);
+  signedIn('ann');
+  rerender(<AccountWatch />);
+  goBack(false);
+  expect(page.reloadPage).not.toHaveBeenCalled();
+  goBack(true);
+  expect(page.reloadPage).toHaveBeenCalledTimes(1);
 });

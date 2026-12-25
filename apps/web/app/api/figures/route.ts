@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseOtherAccount } from '@/lib/api/other-account';
 import { refuseTooMany } from '@/lib/api/request-limit';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
@@ -27,7 +28,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const userId = (await auth())?.user?.id;
-  const refusal = userId ? refuseTooMany(userId) : null;
+  const refusal = userId ? refuseTooMany(userId) ?? refuseOtherAccount(req, userId) : null;
   if (refusal) return refusal;
 
   const input = await readFigureInput(req);
