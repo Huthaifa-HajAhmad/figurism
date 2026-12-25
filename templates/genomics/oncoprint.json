@@ -1,0 +1,38 @@
+{
+  "id": "oncoprint",
+  "name": "Oncoprint",
+  "version": "1.0.0",
+  "category": "genomics",
+  "tags": ["mutation", "cancer", "alteration", "waterfall", "maf"],
+  "description": "Shows which genes are changed in which samples: one row for each gene, one column for each sample, and a color for each kind of change.",
+  "bestFor": "Comparing the mutations of many tumor samples, for example from a MAF file.",
+  "dataRequirements": {
+    "minColumns": 3,
+    "requiredSlots": [
+      {
+        "name": "sample",
+        "label": "Sample or Patient",
+        "acceptedTypes": ["string", "text", "categorical", "integer"]
+      },
+      {
+        "name": "gene",
+        "label": "Gene",
+        "acceptedTypes": ["string", "text", "categorical"]
+      },
+      {
+        "name": "change",
+        "label": "Kind of Change (such as missense or deletion)",
+        "acceptedTypes": ["string", "text", "categorical"]
+      }
+    ],
+    "optionalSlots": []
+  },
+  "detectionRules": {
+    "columnNameHints": {
+      "sample": ["tumor_sample_barcode", "sample_id", "patient", "patient_id", "case_id", "tumor"],
+      "gene": ["hugo_symbol", "gene_symbol", "gene_name", "symbol"],
+      "change": ["variant_classification", "alteration", "alteration_type", "mutation_type", "variant_type", "variant_class", "consequence", "mutation", "effect"]
+    },
+    "confidenceBoost": 1.5
+  }
+}

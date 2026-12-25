@@ -65,6 +65,10 @@ const MARK_KINDS: MarkKind[] = [
       return parts.length > 0 ? `Each dot is one pathway; ${parts.join(", and ")}.` : "Each dot is one pathway; the size of the dots has no meaning.";
     },
   },
+  {
+    selector: ".alteration", name: "the columns", words: /(column|bar) is (one|a|an) |one (column|bar) for (each|every)/i,
+    explain: () => "Each column is one sample, and the color shows the kind of change.",
+  },
   { selector: ".chance-line", name: "the diagonal line", words: /chance|diagonal|random/i, explain: () => "The dashed diagonal shows a test that is no better than chance." },
   { selector: ".threshold", name: "the limit lines", words: /dashed|threshold|cut-?off|limit|\blines?:/i, explain: explainLimits },
 ];

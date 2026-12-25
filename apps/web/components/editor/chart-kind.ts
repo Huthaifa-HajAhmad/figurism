@@ -19,13 +19,15 @@ export const isEnrichment = (chartType: string) => chartType === 'enrichment-dot
 
 export const isForest = (chartType: string) => chartType === 'forest-plot';
 
+export const isOncoprint = (chartType: string) => chartType === 'oncoprint';
+
 export const isRadar = (chartType: string) => ['radar', 'radar-comparison'].includes(chartType);
 
 /** Charts that turn numbers into colours. The other charts have a colour for each group. */
 export const hasColorScale = (chartType: string) => isHeatmap(chartType) || isEnrichment(chartType);
 
 /** Charts with lines behind the data that help to read values. */
-export const hasGrid = (chartType: string) => !isPedigree(chartType) && !isHeatmap(chartType) && !isForest(chartType);
+export const hasGrid = (chartType: string) => !isPedigree(chartType) && !isHeatmap(chartType) && !isForest(chartType) && !isOncoprint(chartType);
 
 /** Charts where a vertical line can mark a limit of the x values. */
 export const hasXCutoff = (chartType: string) => ['volcano-plot', 'scatter-plot', 'embedding-plot'].includes(chartType);
@@ -35,7 +37,7 @@ export const hasUsualCutoffs = (chartType: string) => ['volcano-plot', 'manhatta
 
 /** Charts that need the full width of a journal page. */
 export const isWide = (chartType: string) =>
-  ['pedigree-tree', 'mutation-lollipop', 'manhattan-plot', 'heatmap', 'forest-plot', 'enrichment-dot-plot'].includes(chartType);
+  ['pedigree-tree', 'mutation-lollipop', 'manhattan-plot', 'heatmap', 'forest-plot', 'enrichment-dot-plot', 'oncoprint'].includes(chartType);
 
 const LIMITED_AXES: Record<string, string> = {
   'bar-chart': 'y', 'box-plot': 'y', 'violin-plot': 'y', 'manhattan-plot': 'y', 'scatter-plot': 'xy', 'line-chart': 'xy', 'volcano-plot': 'xy',

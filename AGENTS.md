@@ -76,6 +76,8 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - Scatter plots and PCA/UMAP plots share `components/charts/point-cloud.ts`. A PCA plot draws coordinates that are in the table and calculates none.
   It shows the explained variance only from a column (`lib/charts/explained-variance.ts`).
 - `lib/charts/enrichment.ts` reads the rows of a pathway enrichment, and also ratios such as "12/345". `side-names.ts` fits long names beside the rows.
+- `lib/charts/oncoprint.ts` reads the changes of genes in samples. A sample without an entry is "not in the table" and never "unchanged",
+  because many tables list only what was found. Only words such as "WT" say that a gene is unchanged.
 - The family tree is drawn by React in its own units. `pedigree/tree-geometry.ts` finds all lines, `pedigree/notes.ts` places the notes,
   and `pedigree/fit-tree.ts` fits the tree into the shared frame (`frame-layout.ts`) and keeps its text at the smallest size of the journal where the names leave room.
 - Figures use only the two fonts in `lib/charts/fonts.ts`, because journals ask for them. An SVG file names its fonts and does not contain them.

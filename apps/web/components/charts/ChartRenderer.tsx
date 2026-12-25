@@ -18,6 +18,7 @@ const MutationLollipop = React.lazy(() => import("./renderers/MutationLollipop")
 const RadarChart = React.lazy(() => import("./renderers/RadarChart").then(m => ({ default: m.RadarChart })));
 const EmbeddingPlot = React.lazy(() => import("./renderers/EmbeddingPlot").then(m => ({ default: m.EmbeddingPlot })));
 const EnrichmentDotPlot = React.lazy(() => import("./renderers/EnrichmentDotPlot").then(m => ({ default: m.EnrichmentDotPlot })));
+const Oncoprint = React.lazy(() => import("./renderers/Oncoprint").then(m => ({ default: m.Oncoprint })));
 const CompositionBreakdown = React.lazy(() => import("./renderers/CompositionBreakdown").then(m => ({ default: m.CompositionBreakdown })));
 
 export interface ChartRendererProps {
@@ -93,6 +94,8 @@ export function ChartRenderer({ templateId, data, config, styles, annotations, j
         return <EmbeddingPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       case "enrichment-dot-plot":
         return <EnrichmentDotPlot data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
+      case "oncoprint":
+        return <Oncoprint data={data} config={config} styles={chartStyles} annotations={effectiveAnnotations} journalPreset={journalPreset} width={width} height={height} />;
       default:
         return <div className="flex items-center justify-center h-full w-full text-error p-8">Unsupported chart type: {templateId}</div>;
     }

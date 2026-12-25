@@ -160,10 +160,11 @@ it('is fast for a table with many columns', () => {
   const headers = ['group', ...Array.from({ length: 599 }, (_, c) => `gene_${c}`)];
   const rows = Array.from({ length: 2000 }, (_, i) => headers.map((_, c) => (c === 0 ? `Group ${i % 10}` : ((i * 31 + c * 17) % 997) / 7)));
   const table = { headers, rows, columns: inferColumnTypes(headers, rows) };
-  const start = performance.now();
+  // The time of the processor, because other programs can make the computer slow.
+  const start = process.cpuUsage();
   expect(suggestFigures(table).length).toBeGreaterThan(0);
   // It took 20 seconds when every column was compared with every group. The limit leaves room for a slow computer.
-  expect(performance.now() - start).toBeLessThan(6000);
+  expect(process.cpuUsage(start).user / 1000).toBeLessThan(6000);
 });
 
 it('suggests nothing without data', () => {

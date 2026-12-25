@@ -25,6 +25,7 @@ const ICONS: Record<string, React.ReactNode> = {
   'enrichment-dot-plot': <ScatterChart className="w-5 h-5" />,
   'line-chart': <LineChart className="w-5 h-5" />,
   'box-plot': <AreaChart className="w-5 h-5" />,
+  'oncoprint': <Table className="w-5 h-5" />,
   'heatmap': <Table className="w-5 h-5" />,
 };
 

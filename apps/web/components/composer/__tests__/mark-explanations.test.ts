@@ -69,3 +69,8 @@ it('explains the color of a pathway only when the drawing has a color scale', ()
   expect(sentences(drawing('enrichment-dot', 'color-legend'), chart, '')).toEqual(['Each dot is one pathway; the size of a dot shows "Count", and the color of a dot shows "padj".']);
   expect(sentences(drawing('enrichment-dot'), chart, '')).toEqual(['Each dot is one pathway; the size of a dot shows "Count".']);
 });
+
+it('explains the columns of an oncoprint', () => {
+  expect(sentences(drawing('alteration'), panel('oncoprint'), '')).toEqual(['Each column is one sample, and the color shows the kind of change.']);
+  expect(sentences(drawing('alteration'), panel('oncoprint'), 'Each column is one sample.')).toEqual([]);
+});

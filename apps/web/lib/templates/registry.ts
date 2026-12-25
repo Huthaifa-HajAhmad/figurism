@@ -16,6 +16,7 @@ import pedigreeTree from '../../../../templates/genomics/pedigree-tree.json';
 import mutationLollipop from '../../../../templates/genomics/mutation-lollipop.json';
 import embeddingPlot from '../../../../templates/genomics/embedding-plot.json';
 import enrichmentDotPlot from '../../../../templates/genomics/enrichment-dot-plot.json';
+import oncoprint from '../../../../templates/genomics/oncoprint.json';
 import radarComparison from '../../../../templates/universal/radar-comparison.json';
 import compositionBreakdown from '../../../../templates/universal/composition-breakdown.json';
 
@@ -24,7 +25,7 @@ const rawTemplates = [
   barChart, scatterPlot, lineChart, boxPlot, heatmap,
   volcanoPlot, kaplanMeier, forestPlot, rocCurve, manhattanPlot, violinPlot,
   pedigreeTree, mutationLollipop, radarComparison, compositionBreakdown,
-  embeddingPlot, enrichmentDotPlot
+  embeddingPlot, enrichmentDotPlot, oncoprint
 ];
 
 export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchema.parse(t));
@@ -40,10 +41,15 @@ function canFill([slot, ...others]: TemplateSlot[], free: Map<ColumnType, number
   return [...free].some(([type, count]) => count > 0 && isTypeCompatible(type, slot.acceptedTypes) && canFill(others, new Map(free).set(type, count - 1)));
 }
 
+/** A family tree and an oncoprint need three columns with names. A whole number can be the name of a patient. */
+const hasThreeNames = (columns: ColumnProfile[]) =>
+  columns.filter(({ inferredType, sampleValues }) => inferredType !== 'numerical' || sampleValues.every((value) => Number.isInteger(Number(value)))).length >= 3;
+
 /** What the types of the columns cannot say: a text can be a ratio such as "12/345", and a number can be a name such as 7. */
 const VALUE_CHECKS: Record<string, (columns: ColumnProfile[]) => boolean> = {
   'enrichment-dot-plot': (columns) => columns.some(({ inferredType, sampleValues }) => inferredType === 'numerical' || sampleValues.some((value) => /^\s*\d+\s*\/\s*\d+\s*$/.test(String(value)))),
-  'pedigree-tree': (columns) => columns.filter(({ inferredType, sampleValues }) => inferredType !== 'numerical' || sampleValues.every((value) => Number.isInteger(Number(value)))).length >= 3,
+  'pedigree-tree': hasThreeNames,
+  oncoprint: hasThreeNames,
 };
 
 export class TemplateRegistry {

@@ -59,6 +59,14 @@ describe('chartGroups', () => {
     expect(chartGroups('bar-chart', bars, { x: 'dose', y: 'level', group: 'arm' })).toEqual(['Drug']);
   });
 
+  it('gives the kinds of change of an oncoprint, and not the words for no change', () => {
+    const rows = [['Missense; Gain', 'S1'], ['WT', 'S2'], ['NA', 'S3'], ['Deletion', 'S3']].map(([change, sample]) => ({ sample, gene: 'TP53', change }));
+    const mappings = { sample: 'sample', gene: 'gene', change: 'change' };
+    expect(chartGroups('oncoprint', rows, mappings)).toEqual(['Missense', 'Gain', 'Deletion']);
+    expect(chartGroups('oncoprint', rows, { sample: 'sample' })).toEqual([]);
+    expect(namedRoles('oncoprint', rows, mappings)).toEqual([{ slot: 'change', column: 'change', names: ['Missense', 'Gain', 'Deletion'], hasColors: true }]);
+  });
+
   it('is empty for charts without coloured groups', () => {
     expect(chartGroups('volcano-plot', [{ x: 1 }], { x: 'x' })).toEqual([]);
     expect(chartGroups('scatter-plot', [{ a: 1, b: 2 }], { x: 'a', y: 'b' })).toEqual([]);

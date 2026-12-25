@@ -6,13 +6,12 @@ import { readPathways, readRatio, USUAL_PATHWAYS, type Pathway } from "@/lib/cha
 import { smallestText } from "@/lib/charts/print-scale";
 import { describeOutside, planAxis } from "@/lib/charts/value-axis";
 import { pickColumn, type Row } from "@/lib/charts/values";
-import type { EditorStyles } from "@/lib/figures/types";
 import { renderAnnotations } from "../annotations/AnnotationRenderer";
-import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis, drawYAxis, type Frame } from "../chart-frame";
+import { createFrame, drawGrid, drawMessage, drawTitles, drawXAxis } from "../chart-frame";
 import { SMALLEST_PLOT } from "../chart-legend";
 import { layoutFrame } from "../frame-layout";
 import { connectMarks } from "../row-marks";
-import { fitSideNames, NAME_LINE } from "../side-names";
+import { drawSideNames, fitSideNames, NAME_GAP, NAME_LINE } from "../side-names";
 import { SvgCanvas } from "../SvgCanvas";
 import { useChart, type DrawChart } from "../useChart";
 import type { ChartProps } from "./BarChart";
@@ -20,7 +19,6 @@ import { drawDotLegends, planDots } from "./enrichment-marks";
 
 /** The part of the width that the names can use. */
 const NAME_ROOM = 0.42;
-const NAME_GAP = 10;
 /** The space for the title of the y axis. */
 const TITLE_ROOM = 24;
 
@@ -72,18 +70,6 @@ function ratioDomain(ratios: number[], isLog: boolean): [number, number] {
   return [low >= 0 ? Math.max(0, low - space) : low - space, high + space];
 }
 
-/** The y axis with the names. An axis of D3 writes only one line for each name. */
-function drawNames(frame: Frame, y: d3.ScaleBand<number>, column: string, names: ReturnType<typeof fitSideNames>, styles?: EditorStyles) {
-  drawYAxis(frame, d3.axisLeft(y).tickSize(0).tickPadding(NAME_GAP), column, { ...styles, yTickFontSize: names.fontSize });
-  frame.g.selectAll<SVGTextElement, number>(".y-axis .tick text").text(null).attr("dy", null).each(function (index) {
-    const lines = names.lines[index];
-    const lineHeight = names.fontSize * NAME_LINE;
-    const first = names.fontSize * 0.35 - ((lines.length - 1) / 2) * lineHeight;
-    d3.select(this).selectAll("tspan").data(lines).join("tspan")
-      .attr("x", -NAME_GAP).attr("y", (_, i) => first + i * lineHeight).text((line) => line);
-  });
-}
-
 /** Names the ratio only when it is the reason. Otherwise each row fails in some column, so all of them are named. */
 function explainNoRows(data: Row[], ratio: string, others: (string | undefined)[]): string {
   if (!data.some((row) => readRatio(row[ratio]) !== null)) return `Choose another column: "${ratio}" has no numbers or ratios such as 12/345.`;
@@ -111,7 +97,7 @@ const draw: DrawChart = (svg, props, size) => {
 
   drawGrid(frame, y as unknown as d3.AxisScale<d3.NumberValue>, styles, config);
   drawXAxis(frame, d3.axisBottom(x), ratio, styles);
-  drawNames(frame, y, pathway, names, styles);
+  drawSideNames(frame, y, pathway, names, styles);
   const marks = g.selectAll("circle.enrichment-dot")
     .data(placed)
     .join("circle")

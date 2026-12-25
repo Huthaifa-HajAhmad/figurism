@@ -1,5 +1,6 @@
 import { hasBothResults, readScoreGroups } from '../charts/roc';
 import { parseEvents } from '../charts/statistics';
+import { MOST_KINDS, readOncoprint } from '../charts/oncoprint';
 import { readRatio } from '../charts/enrichment';
 import { holdsLogarithms, isPValueColumn, readLabel, readNumber } from '../charts/values';
 import { readMeasurement } from '../charts/limits';
@@ -101,7 +102,13 @@ const enrichment: Check = (facts, { pathway, ratio, size, significance }) => {
   return `"${pathway}" names ${names.length} pathways, with "${ratio}" and "${significance ?? size}" for each.`;
 };
 
+const oncoprint: Check = ({ rows }, { sample, gene, change }) => {
+  const { samples, genes, kinds } = readOncoprint(rows, { sample, gene, change }, Infinity);
+  if (samples.length < 3 || genes.length < 2 || kinds.length === 0 || kinds.length > MOST_KINDS) return null;
+  return `"${change}" names ${kinds.length} ${kinds.length === 1 ? 'kind' : 'kinds'} of change in ${genes.length} genes of ${samples.length} samples.`;
+};
+
 export const KEY_FIGURES: Record<string, Check> = {
   'kaplan-meier': survival, 'volcano-plot': volcano, 'manhattan-plot': manhattan, 'forest-plot': forest, 'roc-curve': roc,
-  'mutation-lollipop': lollipop, 'pedigree-tree': pedigree, 'embedding-plot': embedding, 'enrichment-dot-plot': enrichment,
+  'mutation-lollipop': lollipop, 'pedigree-tree': pedigree, 'embedding-plot': embedding, 'enrichment-dot-plot': enrichment, oncoprint,
 };

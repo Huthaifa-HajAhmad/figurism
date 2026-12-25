@@ -221,6 +221,13 @@ export function getTemplateDefaultData(templateId: string): Record<string, unkno
         ['Extracellular matrix organization', 17, 0.019], ['Lipid catabolic process', 9, 0.036],
       ].map(([Description, Count, padj]) => ({ Description, GeneRatio: `${Count}/310`, Count, padj }));
 
+    case 'oncoprint':
+      // Invented changes. As in most tables of this kind, only what was found has a row.
+      return [
+        ['TP53', 'Missense', [1, 2, 4, 6, 9, 11]], ['TP53', 'Nonsense', [3, 8]], ['KRAS', 'Missense', [1, 3, 5, 7, 10]], ['PIK3CA', 'Missense', [2, 5, 12]],
+        ['PTEN', 'Deletion', [4, 8]], ['PTEN', 'Frameshift', [6]], ['CDKN2A', 'Deletion', [1, 9]], ['ERBB2', 'Amplification', [2, 7]],
+      ].flatMap(([gene, change, samples]) => (samples as number[]).map((i) => ({ sample: `T${String(i).padStart(2, '0')}`, gene, change })));
+
     case 'line':
     case 'line-chart':
       return [

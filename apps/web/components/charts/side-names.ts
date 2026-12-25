@@ -1,9 +1,15 @@
+import * as d3 from "d3";
+import type { EditorStyles } from "@/lib/figures/types";
+import { drawYAxis, type Frame } from "./chart-frame";
 import { breakIntoLines, textWidth } from "./chart-notes";
 
 /** The distance between the lines of a name, for each unit of its font size. */
 export const NAME_LINE = 1.15;
 
-interface SideNames {
+/** The space between the names and the plot. */
+export const NAME_GAP = 10;
+
+export interface SideNames {
   fontSize: number;
   /** Each name, broken into lines. */
   lines: string[][];
@@ -24,4 +30,16 @@ export function fitSideNames(names: string[], room: { width: number; rowHeight: 
   const whole = breakAt(fontSize);
   const lines = whole.map((parts) => (parts.length <= most ? parts : [...parts.slice(0, most - 1), `${parts[most - 1].slice(0, -1).trimEnd()}…`]));
   return { fontSize, lines, width: textWidth(lines.flat(), fontSize), shortened: whole.filter((parts) => parts.length > most).length };
+}
+
+/** The y axis with the names, one for each number of the scale. An axis of D3 writes only one line for each name. */
+export function drawSideNames(frame: Frame, y: d3.ScaleBand<number>, title: string, names: SideNames, styles?: EditorStyles) {
+  drawYAxis(frame, d3.axisLeft(y).tickSize(0).tickPadding(NAME_GAP), title, { ...styles, yTickFontSize: names.fontSize });
+  frame.g.selectAll<SVGTextElement, number>(".y-axis .tick text").text(null).attr("dy", null).each(function (index) {
+    const lines = names.lines[index];
+    const lineHeight = names.fontSize * NAME_LINE;
+    const first = names.fontSize * 0.35 - ((lines.length - 1) / 2) * lineHeight;
+    d3.select(this).selectAll("tspan").data(lines).join("tspan")
+      .attr("x", -NAME_GAP).attr("y", (_, i) => first + i * lineHeight).text((line) => line);
+  });
 }

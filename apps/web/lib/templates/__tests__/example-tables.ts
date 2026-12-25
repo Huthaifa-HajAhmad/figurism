@@ -18,7 +18,7 @@ const noise = (seed: number) => {
 };
 const around = (center: number, width: number, seed: number) => Number((center + (noise(seed) - 0.5) * width).toFixed(2));
 const GENES = ['BRCA1', 'TP53', 'EGFR', 'MYC', 'PTEN', 'KRAS', 'VEGFA', 'TNF'];
-const FAMILY_AND_GENOME = ['pedigree-tree', 'manhattan-plot', 'kaplan-meier', 'volcano-plot', 'forest-plot', 'roc-curve', 'mutation-lollipop', 'embedding-plot', 'enrichment-dot-plot'];
+const FAMILY_AND_GENOME = ['pedigree-tree', 'manhattan-plot', 'kaplan-meier', 'volcano-plot', 'forest-plot', 'roc-curve', 'mutation-lollipop', 'embedding-plot', 'enrichment-dot-plot', 'oncoprint'];
 
 /** One value for each subject of each group. */
 const grouped = (group: string, value: string, names: string[], count: number): Row[] =>
@@ -238,6 +238,29 @@ export const EXAMPLE_TABLES: ExampleTable[] = [
     name: 'a note where the value is missing',
     rows: grouped('group', 'crp', ['A', 'B'], 8).flatMap((row, i) => (i % 4 === 0 ? [{ ...row, crp: '', note: 'lost' }] : [{ ...row, note: '' }])),
     accepted: ['box-plot'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'mutations of tumor samples in the format of a MAF file',
+    rows: range(24).map((i) => ({
+      Hugo_Symbol: GENES[Math.floor(noise(i) * 5)], Chromosome: String((i % 20) + 1), Start_Position: 1_000_000 + i * 977, Variant_Classification: ['Missense_Mutation', 'Nonsense_Mutation', 'Frame_Shift_Del'][i % 3],
+      Tumor_Sample_Barcode: `T-${(i % 9) + 1}`, HGVSp_Short: `p.R${i + 10}H`,
+    })),
+    accepted: ['oncoprint'], never: ['pedigree-tree', 'manhattan-plot', 'mutation-lollipop'],
+  },
+  {
+    name: 'changes of genes in patients, with unchanged ones',
+    rows: ['TP53', 'KRAS', 'EGFR'].flatMap((gene, g) => range(8).map((i) => ({ patient_id: i + 1, gene, alteration: noise(g * 8 + i) > 0.5 ? 'WT' : i % 2 ? 'missense' : 'deletion' }))),
+    accepted: ['oncoprint'],
+  },
+  {
+    name: 'variants of one patient',
+    rows: GENES.map((gene, i) => ({ sample: 'P1', gene, consequence: i % 2 ? 'missense' : 'nonsense', vaf: around(0.4, 0.3, i) })),
+    accepted: ['box-plot', 'bar-chart'], never: FAMILY_AND_GENOME,
+  },
+  {
+    name: 'changes that are different in every row',
+    rows: range(30).map((i) => ({ sample: `S${(i % 10) + 1}`, gene: GENES[i % 7], protein_change: `p.R${i + 10}H` })),
+    accepted: [], never: FAMILY_AND_GENOME,
   },
   { name: 'a list of names', rows: GENES.map((gene) => ({ gene, comment: `${gene} was checked twice` })), accepted: [], never: FAMILY_AND_GENOME },
 ];

@@ -82,9 +82,9 @@ describe('TemplateRegistry', () => {
     });
   });
 
-  it('should contain all 17 scientific templates', () => {
+  it('should contain all 18 scientific templates', () => {
     const templates = TemplateRegistry.getAll();
-    expect(templates).toHaveLength(17);
+    expect(templates).toHaveLength(18);
     const ids = templates.map(t => t.id);
     expect(ids).toContain('volcano-plot');
     expect(ids).toContain('kaplan-meier');
@@ -98,5 +98,6 @@ describe('TemplateRegistry', () => {
     expect(ids).toContain('composition-breakdown');
     expect(ids).toContain('embedding-plot');
     expect(ids).toContain('enrichment-dot-plot');
+    expect(ids).toContain('oncoprint');
   });
 });
