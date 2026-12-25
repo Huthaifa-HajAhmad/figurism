@@ -117,3 +117,17 @@ describe('a log axis for the values that the chart draws', () => {
     expect(ids('scatter-plot', scatter(wide), XY, { yScale: 'linear' })).toEqual([]);
   });
 });
+
+it('reads the points of a line chart as the chart does', () => {
+  const line = (rows: [unknown, unknown][]) => suggest('line-chart', rows.map(([day, titer]) => ({ day, titer })), { x: 'day', y: 'titer' });
+  const rest: [unknown, unknown][] = [[10, 2], [100, 3], [1000, 4], [10000, 5], [100000, 6]];
+  expect(line([[0, 'NA'], ...rest]).map(({ id }) => id)).toEqual(['log-x:day']);
+  expect(line([[1, 'NA'], ...rest])[0].reason).toContain('"day" goes from 10 to 100000');
+  expect(line([[0, 1], ...rest])).toEqual([]);
+});
+
+it('does not count a limit of a ratio as an exact value', () => {
+  const of = (ratios: unknown[]) => suggest('enrichment-dot-plot', ratios.map((ratio, i) => ({ term: `Pathway ${i}`, ratio })), { pathway: 'term', ratio: 'ratio' });
+  expect(of(['<0.001', 0.1, 0.5, 1, 10])).toEqual([]);
+  expect(of(['<0.0001', 0.001, 0.01, 0.1, 1, 10])[0].reason).toContain('goes from 0.001 to 10');
+});

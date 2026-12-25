@@ -1,6 +1,6 @@
 import { group } from 'd3';
 import { readMeasurement } from '../charts/limits';
-import { nameKindOf } from '../charts/subjects';
+import { nameKindOf, numbersNameSubjects } from '../charts/subjects';
 import { isPValueColumn, readLabel, type Row } from '../charts/values';
 import { rowsToRecords } from '../parser/records';
 import type { ColumnProfile, ParsedData } from '../parser/types';
@@ -39,16 +39,9 @@ const GROUP_WORD = /^(group|arm|treatment|cohort|cluster|condition|batch|genotyp
 const MOST_CODES = 6;
 const P_WORDS = /^(p|q|fdr|padj|pval|pvalue|qval|qvalue)$/;
 
-/** "sample" with the numbers 1, 2 and 3 names samples. "samples" counts them, and so does "patients". */
-function namesSubjects(name: string, numbers: number[]): boolean {
-  const kind = nameKindOf(name);
-  const isAmount = /^(mice|.*s)$/.test(toWords(name).at(-1) ?? '');
-  return kind !== null && !isAmount && (kind === 'subject' || numbers.every(Number.isInteger));
-}
-
 function roleOfNumbers(name: string, numbers: number[], entryCount: number): ColumnRole {
   const words = toWords(name);
-  if (namesSubjects(name, numbers)) return 'subject';
+  if (numbersNameSubjects(name, numbers)) return 'subject';
   if (words.some((word) => ERROR_WORDS.test(word))) return 'error';
   if (words.some((word) => P_WORDS.test(word)) && isPValueColumn(name, numbers)) return 'p';
   if (entryCount <= MOST_CODES && GROUP_WORD.test(words.at(-1) ?? '') && numbers.every(Number.isInteger)) return 'code';

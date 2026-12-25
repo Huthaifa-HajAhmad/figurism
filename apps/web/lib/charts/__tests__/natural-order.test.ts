@@ -102,3 +102,11 @@ describe('names that are easy to misread', () => {
     expect(orderOf('1 µm', '500 nm')).toEqual(['500 nm', '1 µm']);
   });
 });
+
+it('sorts ranges with an open end, with and without a unit', () => {
+  expect(orderOf('5+', '1-5', '<1')).toEqual(['<1', '1-5', '5+']);
+  expect(orderOf('>10', '5-10', '<5')).toEqual(['<5', '5-10', '>10']);
+  expect(orderOf('60+', '40-59', '<18', '18-39')).toEqual(['<18', '18-39', '40-59', '60+']);
+  expect(orderOf('>=60 years', '40-59 years', '<=39 years')).toEqual(['<=39 years', '40-59 years', '>=60 years']);
+  expect(orderOf('>1e3 mg', '1e2-1e3 mg', '<1e2 mg')).toEqual(['<1e2 mg', '1e2-1e3 mg', '>1e3 mg']);
+});

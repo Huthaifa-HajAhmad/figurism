@@ -49,3 +49,11 @@ describe('names with a unit that is easy to misread', () => {
     'dose_MG', 'weight_KG', 'cells_ml', 'copies_ml', 'viral_load_ml', 'cell_num',
   ])('makes no suggestion for %s', (column) => expect(readableAxisName(column)).toBeNull());
 });
+
+describe('the word after "per"', () => {
+  it.each(['mutations_per_Mb', 'cost_per_pt', 'dose_per_hr', 'dose_per_m2', 'patients_per_wk', 'deaths_per_yr', 'score_per_id', 'events_per_qtr'])(
+    'stays as it is when the app does not know it: %s', (column) => expect(readableAxisName(column)).toBeNull());
+
+  it.each([['score_per_FOV', 'Score per FOV'], ['expression_per_TPM', 'Expression per TPM'], ['colonies_per_well', 'Colonies per well'], ['visits_per_day', 'Visits per day']])(
+    'keeps its letters: %s', (column, name) => expect(readableAxisName(column)).toBe(name));
+});

@@ -13,14 +13,16 @@ export interface Grid {
   value: ColumnFacts;
   /** The combinations that have a value. */
   filled: number;
+  /** The same without limits such as "<0.01", which bars leave out. */
+  exact: number;
 }
 
 const MOST_PARTS = 10;
-const COUNT_WORDS = /^(counts?|numbers?|cases|patients|samples|cells|reads|freq|frequency|total|events|deaths|variants|mutations|people|animals)$/;
+const COUNT_WORDS = /^(counts?|numbers?|cases|patients|samples|cells|reads|freq|frequency|events|deaths|variants|mutations|people|animals)$/;
 
-/** Whole numbers can also be measurements, such as a concentration of 15 nM. Only the name says that they count something, as in "n_patients". */
+/** Whole numbers can also be measurements, such as a concentration of 15 nM. Only the name says that they count something, as in "n_patients". "total" counts only alone, because "total_cholesterol" is a measurement. */
 const isCount = ({ name, numbers }: ColumnFacts) =>
-  toWords(name).some((word, i) => COUNT_WORDS.test(word) || (word === 'n' && i === 0)) && numbers.every((value) => Number.isInteger(value) && value >= 0);
+  toWords(name).some((word, i, words) => COUNT_WORDS.test(word) || (word === 'n' && i === 0) || (word === 'total' && words.length === 1)) && numbers.every((value) => Number.isInteger(value) && value >= 0);
 const isWhole = (total: number) => Math.abs(total - 1) < 0.02 || Math.abs(total - 100) < 2;
 
 /** The category whose parts add up to 100 percent. */
@@ -46,12 +48,12 @@ export function findGrid(facts: TableFacts, namesFor: NamesFor): Grid | null {
     if (fewer < 2 || measured.length <= more || measured.length < (fewer * more) / 2 || areGroupsOfSubjects(a, b)) continue;
     const cells = rowsByEntries(measured, [a.name, b.name]);
     const isRepeated = cells.length > more && cells.length >= (fewer * more) / 2;
-    if (isRepeated && cells.every((rows) => rows.length === 1)) return { a, b, value, filled: cells.length };
+    if (isRepeated && cells.every((rows) => rows.length === 1)) return { a, b, value, filled: cells.length, exact: cells.filter(([row]) => readNumber(row[value.name]) !== null).length };
   }
   return null;
 }
 
-function describeSize({ a, b, filled }: Grid): string {
+function describeSize({ a, b }: Grid, filled: number): string {
   const size = a.entries.length * b.entries.length;
   const pairs = `of "${a.name}" (${a.entries.length}) and "${b.name}" (${b.entries.length})`;
   return filled === size ? `one value for each pair ${pairs}` : `values for ${filled} of the ${size} pairs ${pairs}`;
@@ -77,15 +79,14 @@ function suggestComposition(facts: TableFacts, { a, b, value }: Grid, namesFor: 
 
 export function suggestForGrid(facts: TableFacts, grid: Grid, namesFor: NamesFor): ShapeFigure[] {
   const { a, b, value } = grid;
-  const size = describeSize(grid);
   const { row, col } = namesFor('heatmap');
   const isNamed = Boolean(row && col);
   const isLarge = Math.min(a.entries.length, b.entries.length) >= FEWEST_POINTS;
-  const heatmap = { id: 'heatmap', reason: `"${value.name}" has ${size}.`, mappings: { row: isNamed ? row : a.name, col: isNamed ? col : b.name, value: value.name } };
+  const heatmap = { id: 'heatmap', reason: `"${value.name}" has ${describeSize(grid, grid.filled)}.`, mappings: { row: isNamed ? row : a.name, col: isNamed ? col : b.name, value: value.name } };
   const isSmall = Math.max(a.entries.length, b.entries.length) < ENOUGH_FOR_GROUPS;
   if (isNamed && (isLarge || isSmall)) return [heatmap];
-  const bars = { id: 'bar-chart', reason: `"${value.name}" has ${size}, so the bars can stand side by side.`, mappings: { x: a.name, group: b.name, y: value.name } };
+  const bars = grid.exact === 0 ? [] : [{ id: 'bar-chart', reason: `"${value.name}" has ${describeSize(grid, grid.exact)}, so the bars can stand side by side.`, mappings: { x: a.name, group: b.name, y: value.name } }];
   const special = suggestRadar(grid, namesFor) ?? suggestComposition(facts, grid, namesFor);
-  if (special) return [special, bars];
-  return isLarge ? [heatmap, bars] : [bars];
+  if (special) return [special, ...bars];
+  return isLarge ? [heatmap, ...bars] : bars;
 }

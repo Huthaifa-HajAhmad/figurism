@@ -3,9 +3,11 @@ import type { Row } from '@/lib/charts/values';
 import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { recordsToRows } from '@/lib/parser/records';
 import { getTemplateDefaultData } from '@/lib/sample-data/template-defaults';
+import { KEY_FIGURES } from '../key-figures';
 import { TemplateRegistry } from '../registry';
 import { suggestFigures } from '../suggest-figures';
 import { usedSlots } from '../slots';
+import { readTableFacts } from '../table-facts';
 import { EXAMPLE_TABLES } from './example-tables';
 
 const suggest = (records: Row[]) => {
@@ -169,4 +171,41 @@ it('is fast for a table with many columns', () => {
 
 it('suggests nothing without data', () => {
   expect(suggestFigures({ headers: [], rows: [], columns: [] })).toEqual([]);
+});
+
+describe('values that a figure cannot draw', () => {
+  const idsOf = (rows: Row[]) => suggest(rows).map(({ template }) => template.id);
+  const reasonOf = (rows: Row[], id: string) => suggest(rows).find(({ template }) => template.id === id)?.reason;
+  const grid = (value: string, cell: (i: number) => unknown): Row[] =>
+    Array.from({ length: 9 }, (_, i) => ({ cohort: `Cohort ${'ABC'[Math.floor(i / 3)]}`, drug: `Drug ${'XYZ'[i % 3]}`, [value]: cell(i) }));
+
+  it('need several points for a line', () => {
+    expect(idsOf([0, 7, 14, 21].map((day) => ({ day, weight: day === 0 ? 20 : '' })))).not.toContain('line-chart');
+  });
+
+  it('are not counted for the bars, which leave out limits', () => {
+    const rows = grid('score', (i) => (i === 4 ? '<0.01' : i * 1.5 + 1));
+    expect(reasonOf(rows, 'heatmap')).toContain('one value for each pair');
+    expect(reasonOf(rows, 'bar-chart')).toContain('values for 8 of the 9 pairs');
+    expect(idsOf(grid('score', (i) => `<0.0${i + 1}`))).not.toContain('bar-chart');
+  });
+
+  it('are not parts of a whole because their name says "total"', () => {
+    expect(idsOf(grid('total_cholesterol', (i) => 150 + i * 10))).not.toContain('composition-breakdown');
+    for (const name of ['total', 'n_total', 'patients_total']) expect(idsOf(grid(name, (i) => 15 + i))).toContain('composition-breakdown');
+  });
+
+  it('give no reason about zero rows', () => {
+    const rows = [1, 2, 3].map((chr) => ({ name: '', chr, position: chr * 1000, change: '', p: 'NA', ratio: 0.5, pvalue: 0.01 }));
+    const { headers, rows: cells } = recordsToRows(rows);
+    const facts = readTableFacts({ headers, rows: cells, columns: inferColumnTypes(headers, cells) });
+    expect(KEY_FIGURES['volcano-plot'](facts, { x: 'change', y: 'pvalue' })).toBeNull();
+    expect(KEY_FIGURES['manhattan-plot'](facts, { chromosome: 'chr', position: 'position', pvalue: 'p' })).toBeNull();
+    expect(KEY_FIGURES['enrichment-dot-plot'](facts, { pathway: 'name', ratio: 'ratio', significance: 'pvalue' })).toBeNull();
+  });
+
+  it('writes one row as one row', () => {
+    const rows = [1, 2, 3].map((i) => ({ pathway: i === 1 ? 'Apoptosis' : '', gene_ratio: i / 10, padj: i / 1000 }));
+    expect(reasonOf(rows, 'enrichment-dot-plot')).toBe('"pathway" names 1 pathway, with "gene_ratio" and "padj" for each.');
+  });
 });

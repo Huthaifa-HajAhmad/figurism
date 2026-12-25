@@ -118,3 +118,40 @@ it('recognizes groups that are points in time', () => {
   expect(isTimeline(['T1', 'T2'])).toBe(false);
   expect(isTimeline(['premenopausal', 'postmenopausal'])).toBe(false);
 });
+
+describe('numbers under a name of subjects', () => {
+  const inBoth = (subjects: unknown[], column: string, groups = ['Control', 'Drug']) => facts(crossed(groups, subjects, column)).subjects;
+
+  it('reads "PT" with decimals as the prothrombin time, and not as patients', () => {
+    expect(inBoth([11.2, 12.1, 13.4], 'PT')).toBeNull();
+    expect(inBoth([11.2, 12.1, 13.4], 'PT', ['before', 'after'])).toBeNull();
+  });
+
+  it('asks about whole numbers in "PT", which can be seconds or patients', () => {
+    expect(inBoth([11, 12, 14], 'PT')).toMatchObject({ column: 'PT', isCertain: false });
+    expect(inBoth([11, 12, 14], 'PT', ['before', 'after'])).toMatchObject({ isCertain: false });
+    expect(inBoth(['P11', 'P12', 'P14'], 'pt')).toMatchObject({ isCertain: true });
+  });
+
+  it.each(['patients', 'mice', 'animals'])('reads numbers in "%s" as a count', (column) => {
+    expect(inBoth([10, 12, 15], column)).toBeNull();
+    expect(inBoth(['K10', 'K12', 'K15'], column)).toMatchObject({ column, isCertain: true });
+  });
+
+  it('still finds the subjects beside such a column', () => {
+    const rows = crossed(['Control', 'Drug'], ['K10', 'K12', 'K15'], 'mouse_id').map((row, i) => ({ PT: 11.5 + (i % 3), patients: 10 + (i % 3), ...row }));
+    expect(facts(rows).subjects).toMatchObject({ column: 'mouse_id', isCertain: true });
+  });
+});
+
+describe('the subject that stands for the others', () => {
+  it('is in every group when there is one', () => {
+    const rows = crossed(['Baseline', 'Week 4', 'Week 12'], ['P01', 'P02', 'P03', 'P04', 'P05']).filter(({ arm, ...row }) => !(arm === 'Week 12' && Object.values(row).includes('P01')));
+    expect(facts(rows).subjects).toMatchObject({ inAllGroups: 4, example: 'P02' });
+  });
+});
+
+it('asks when each sex has its own count of animals', () => {
+  expect(facts(crossed(['Control', 'Drug'], ['M1', 'M2', 'M3', 'F1', 'F2', 'F3'], 'mouse')).subjects).toMatchObject({ isCertain: false });
+  expect(facts(crossed(['Control', 'Drug'], ['M101', 'M102', 'F203', 'F204'], 'mouse')).subjects).toMatchObject({ isCertain: true });
+});

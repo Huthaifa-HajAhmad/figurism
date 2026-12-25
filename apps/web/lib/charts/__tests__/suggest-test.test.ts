@@ -149,7 +149,7 @@ describe('the same subjects in several groups', () => {
   });
 
   it('suggests nothing for repeated subjects in bars with two columns of groups', () => {
-    const rows = ['Day 1', 'Day 2'].flatMap((day) => ['WT', 'KO'].flatMap((type) => FIVE.map((y, i) => ({ day, type, y, patient_id: `${type}-${i}` }))));
+    const rows = ['Day 1', 'Day 2'].flatMap((day) => ['WT', 'KO'].flatMap((type) => FIVE.map((y, i) => ({ day, type, y, patient_id: `${type}-${i + 11}` }))));
     expect(suggest(rows, { x: 'day', y: 'y', group: 'type' }, 'bar-chart')!.choices).toEqual([]);
   });
 });

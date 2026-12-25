@@ -54,11 +54,15 @@ const SHORT_TIME = /^[dwt]#$/i;
 /** A minus after a letter or a number is a hyphen, as in "40-59" and "40 - 59". */
 const NUMBER = /(?:(?<![\p{L}\d)%]|[\d)%] )-)?\d+(?:\.\d+)?(?:[eE][+-]?\d+(?![\p{L}\d]))?/gu;
 
+/** A number without a sign, also as "1e6". */
+const AMOUNT = '\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?';
+
 /** Gives both ends of a range the unit: "6-12 months" is "6 months-12 months". "<18" and "60+" are ranges with an open end. */
 const writeRange = (text: string) => text
-  .replace(/^[<≤]\s*(?=\d)/, '0-')
-  .replace(/^[>≥]\s*(\d+(?:\.\d+)?)|^(\d+(?:\.\d+)?)\s*\+/, '$1$2-1e9')
-  .replace(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?(?:e9)?)\s*([\p{L}µ%]+)/u, '$1 $3-$2 $3');
+  .replace(/^(<=?|≤)\s*(?=\d)/, '0-')
+  .replace(new RegExp(`^(?:>=?|≥)\\s*(${AMOUNT})|^(${AMOUNT})\\s*\\+`), '$1$2-1e9')
+  // The "e" of "1e9" is no unit.
+  .replace(new RegExp(`^(${AMOUNT})\\s*[-–]\\s*(${AMOUNT})\\s*(?!e\\d)([\\p{L}µ%]+)`, 'u'), '$1 $3-$2 $3');
 
 /** "1,5" can be one and a half or fifteen hundred with a mistake, and "5 mg/1 g" has two amounts. */
 const IS_UNCLEAR = /\d,\d|\/\s*\d/;

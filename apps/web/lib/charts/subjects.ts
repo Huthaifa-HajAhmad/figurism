@@ -41,6 +41,21 @@ export function nameKindOf(column: string): 'subject' | 'unclear' | null {
   return words.length > 0 && words.every((word) => UNCLEAR_WORDS.test(word) || NAMING_WORDS.test(word)) && words.some((word) => UNCLEAR_WORDS.test(word)) ? 'unclear' : null;
 }
 
+/** "PT" is a patient, and in a laboratory also the prothrombin time in seconds. */
+const isBarePt = (column: string) => /^pts?$/.test(toWords(column).join(' '));
+
+/**
+ * What a column with numbers holds, when its name can mean subjects: "sample" with 1, 2 and 3 names samples.
+ * "patients" and "mice" count them, and "PT" with 11.2 is a measurement.
+ */
+export function numbersNameSubjects(column: string, numbers: number[]): boolean {
+  const kind = nameKindOf(column);
+  const isAmount = /^(mice|.*s)$/.test(toWords(column).at(-1) ?? '');
+  return kind !== null && !isAmount && ((kind === 'subject' && !isBarePt(column)) || numbers.every(Number.isInteger));
+}
+
+const areNumbers = (labels: string[]) => labels.every((label) => Number.isFinite(Number(label)));
+
 const labelsOf = ({ subjects = [] }: ComparedGroup) => subjects.filter((label) => label !== null);
 
 /** The same names once in every group, such as genes. Numbers are measurements, such as a dose. */
@@ -55,8 +70,10 @@ function isCrossed({ groups }: Candidate): boolean {
 function isSimpleCount(labels: string[]): boolean {
   if (labels.every((label) => /^[a-z]$/i.test(label))) return true;
   const parts = labels.map((label) => /^(\D*)0*(\d+)$/.exec(label));
-  const numbers = parts.map((part) => Number(part?.[2]));
-  return parts.every((part) => part && part[1] === parts[0]![1]) && min(numbers)! <= 3 && max(numbers)! <= 2 * labels.length;
+  if (parts.includes(null)) return false;
+  // "M1, M2, F1, F2": males and females can have a count of their own.
+  const counts = rollup(parts, (list) => list.map((part) => Number(part![2])), (part) => part![1]);
+  return [...counts.values()].every((numbers) => min(numbers)! <= 3 && max(numbers)! <= 2 * numbers.length);
 }
 
 /** People come back for the next visit. Each point in time can have its own animals. */
@@ -70,15 +87,16 @@ function countSubjects({ column, groups, kind }: Candidate, areTimePoints: boole
   const placesOf = (label: string) => places.get(label)!;
   const repeated = all.filter((label) => counts.some((count) => (count.get(label) ?? 0) > 1));
   const shared = all.filter((label) => placesOf(label) > 1);
+  const inAll = shared.filter((label) => placesOf(label) === groups.length);
   return {
     column,
-    inAllGroups: shared.filter((label) => placesOf(label) === groups.length).length,
+    inAllGroups: inAll.length,
     inSeveralGroups: shared.length,
     total: all.length,
     repeatedInGroup: repeated.length,
-    example: repeated[0] ?? shared[0] ?? all[0],
+    example: repeated[0] ?? inAll[0] ?? shared[0] ?? all[0],
     // Inside one group there is only one count, so a repeated name is the same subject.
-    isCertain: kind === 'subject' && (comeBack(column, areTimePoints) || repeated.length > 0 || !isSimpleCount(all)),
+    isCertain: kind === 'subject' && !(isBarePt(column) && areNumbers(all)) && (comeBack(column, areTimePoints) || repeated.length > 0 || !isSimpleCount(all)),
   };
 }
 
@@ -92,7 +110,10 @@ export function findSubjects(columns: string[], readGroups: (column: string) => 
   const read = (wanted: Candidate['kind']): Candidate[] => kinds
     .filter(({ kind }) => kind === wanted)
     .map((found) => ({ ...found, groups: readGroups(found.column) }))
-    .filter(({ groups }) => groups.some((group) => labelsOf(group).length > 0));
+    .filter(({ column, groups }) => {
+      const labels = groups.flatMap(labelsOf);
+      return labels.length > 0 && (wanted === null || !areNumbers(labels) || numbersNameSubjects(column, labels.map(Number)));
+    });
   const count = (candidate: Candidate) => countSubjects(candidate, areTimePoints);
   const isRepeated = ({ inSeveralGroups, repeatedInGroup }: SubjectFacts) => inSeveralGroups + repeatedInGroup > 0;
   const named = read('subject');

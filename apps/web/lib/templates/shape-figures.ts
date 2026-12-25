@@ -35,7 +35,7 @@ function suggestLine(facts: TableFacts, namesFor: NamesFor): ShapeFigure[] {
   if (!x || !y) return [];
   const drawn = facts.rows.filter((row) => readLabel(row[x.name]) !== null && readMeasurement(row[y.name]) !== null && (!series || readLabel(row[series.name]) !== null));
   const points = [...rollup(drawn, (rows) => new Set(rows.map((row) => readLabel(row[x.name]))).size, (row) => (series ? readLabel(row[series.name]) : '')).values()];
-  if (points.length === 0) return [];
+  if (points.length === 0 || Math.max(...points) < FEWEST_POINTS) return [];
   const kind = timed ? 'points in time' : 'steps';
   return [{
     id: 'line-chart',

@@ -2,7 +2,7 @@ import { ascending, extent, quantileSorted } from 'd3';
 import { axisOfSlot, canUseLogScale } from '@/components/editor/chart-kind';
 import { readPathways, readRatio, USUAL_PATHWAYS } from '@/lib/charts/enrichment';
 import { namedRoles, SMALL_GROUP, smallestGroupSize, type NamedRole } from '@/lib/charts/groups';
-import { readMeasurement } from '@/lib/charts/limits';
+import { isLimit, readMeasurement } from '@/lib/charts/limits';
 import { findXKind } from '@/lib/charts/line-points';
 import { findNaturalOrder, type NaturalOrder } from '@/lib/charts/natural-order';
 import { holdsLogarithms, readLabel, readNumber, type Row } from '@/lib/charts/values';
@@ -50,13 +50,16 @@ function readDrawnValues(chartType: string, axis: 'x' | 'y', data: Row[], mappin
     const { pathway, ratio, size, significance } = mappings;
     // The user can show more pathways later, so none of them can be 0.
     if (!pathway || data.some((row) => (readRatio(row[ratio]) ?? 1) <= 0)) return [];
-    return readPathways(data, { pathway, ratio, size: size || undefined, significance: significance || undefined }, USUAL_PATHWAYS).pathways.map((found) => found.ratio);
+    return readPathways(data, { pathway, ratio, size: size || undefined, significance: significance || undefined }, USUAL_PATHWAYS).pathways
+      .filter(({ row }) => !isLimit(row[ratio])).map((found) => found.ratio);
   }
-  const placed = Object.entries(mappings).flatMap(([slot, column]) => (column && axisOfSlot(slot) ? [{ column, isWanted: axisOfSlot(slot) === axis }] : []));
+  const placed = Object.entries(mappings).flatMap(([slot, column]) => {
+    const own = axisOfSlot(slot);
+    return column && own ? [{ column, isWanted: own === axis, isNumber: chartType === 'scatter-plot' || (chartType === 'line-chart' && own === 'y') }] : [];
+  });
   const column = placed.find(({ isWanted }) => isWanted)!.column;
   if (chartType === 'line-chart' && axis === 'x' && findXKind(data.map((row) => row[column])) !== 'number') return [];
-  const isNumber = chartType === 'scatter-plot';
-  const drawn = data.filter((row) => placed.every((other) => other.column === column || (isNumber ? readMeasurement(row[other.column]) : readLabel(row[other.column])) !== null));
+  const drawn = data.filter((row) => placed.every((other) => other.column === column || (other.isNumber ? readMeasurement(row[other.column]) : readLabel(row[other.column])) !== null));
   if (drawn.some((row) => (readMeasurement(row[column])?.value ?? 1) <= 0)) return [];
   return drawn.map((row) => readNumber(row[column])).filter((value) => value !== null);
 }

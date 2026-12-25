@@ -59,7 +59,8 @@ function takeUnit(parts: string[]): { words: string[]; unit?: string } | null {
 function readWord(word: string, i: number, words: string[]): string | null {
   const known = KNOWN[word.toLowerCase()];
   if (known) return known;
-  if (words[i - 1] === 'per') return PER[word] ?? UNITS[word] ?? word.toLowerCase();
+  const unit = words[i - 1] === 'per' ? PER[word] ?? UNITS[word] : undefined;
+  if (unit) return unit;
   // Minutes or a minimum.
   if (word.toLowerCase() === 'min' || UNCLEAR.test(word)) return null;
   // Words that the split could not separate, as in "WeightKg".

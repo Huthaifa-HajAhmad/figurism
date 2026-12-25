@@ -19,6 +19,7 @@ const read = ({ rows }: TableFacts, column: string) => rows.map((row) => readMea
 const labels = ({ rows }: TableFacts, column: string) => rows.map((row) => readLabel(row[column])).filter((label) => label !== null);
 /** The rows that have a number in all of these columns, so a chart can draw them. */
 const countRows = ({ rows }: TableFacts, columns: string[]) => rows.filter((row) => columns.every((column) => readMeasurement(row[column]) !== null)).length;
+const countOf = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 const isShare = (value: number) => value >= 0 && value <= 1;
 const isCount = (value: number) => Number.isInteger(value) && value > 0;
 const CHROMOSOME = /^(chr)?([1-9]|1\d|2[0-6]|x|y|xy|m|mt)$/i;
@@ -37,22 +38,22 @@ const volcano: Check = (facts, { x, y }) => {
   const values = read(facts, y);
   // A column named "y" with numbers below 1 can be anything.
   if (values.length === 0 || !(isPValueColumn(y, values) || (holdsLogarithms(y) && values.every((value) => value >= 0)))) return null;
-  return `"${x}" holds the change and "${y}" the p-value of ${countRows(facts, [x, y])} rows.`;
+  const count = countRows(facts, [x, y]);
+  return count > 0 ? `"${x}" holds the change and "${y}" the p-value of ${countOf(count, 'row')}.` : null;
 };
 
 const manhattan: Check = (facts, { chromosome, position, pvalue }) => {
   const names = labels(facts, chromosome);
   const fits = names.length > 0 && names.every((name) => CHROMOSOME.test(name)) && read(facts, position).every((value) => Number.isInteger(value) && value >= 0);
   const values = read(facts, pvalue);
-  if (!fits || !(values.every(isShare) || holdsLogarithms(pvalue))) return null;
-  const count = new Set(names).size;
-  return `"${pvalue}" has ${values.length} p-values at positions on ${count} ${count === 1 ? 'chromosome' : 'chromosomes'}.`;
+  if (!fits || values.length === 0 || !(values.every(isShare) || holdsLogarithms(pvalue))) return null;
+  return `"${pvalue}" has ${countOf(values.length, 'p-value')} at positions on ${countOf(new Set(names).size, 'chromosome')}.`;
 };
 
 const forest: Check = ({ rows }, { effect, ci_lower: lower, ci_upper: upper }) => {
   const limits = rows.map((row) => [lower, effect, upper].map((column) => readNumber(row[column]))).filter((values) => values.every((value) => value !== null));
   if (limits.length === 0 || limits.some(([low, value, high]) => low! > value! || value! > high!)) return null;
-  return `"${effect}" lies between "${lower}" and "${upper}" in ${limits.length} rows, as an effect with its confidence interval.`;
+  return `"${effect}" lies between "${lower}" and "${upper}" in ${countOf(limits.length, 'row')}, as an effect with its confidence interval.`;
 };
 
 const roc: Check = (facts, { fpr, tpr, score, outcome, group }) => {
@@ -70,7 +71,7 @@ const isInProtein = ({ pos, count, ...others }: Record<string, string>) =>
 const lollipop: Check = (facts, mappings) => {
   const { pos, count } = mappings;
   const [positions, counts] = [read(facts, pos), read(facts, count)];
-  return isInProtein(mappings) && positions.length > 0 && counts.length > 0 && positions.every(isCount) && counts.every(isCount) ? `"${count}" counts the changes at ${new Set(positions).size} positions in "${pos}".` : null;
+  return isInProtein(mappings) && positions.length > 0 && counts.length > 0 && positions.every(isCount) && counts.every(isCount) ? `"${count}" counts the changes at ${countOf(new Set(positions).size, 'position')} in "${pos}".` : null;
 };
 
 /** The column marks a few rows and leaves the others empty or says "no". A row number and a body mass index do not. */
@@ -100,8 +101,8 @@ const enrichment: Check = (facts, { pathway, ratio, size, significance }) => {
   const names = labels(facts, pathway);
   const ratios = facts.rows.filter((row) => readRatio(row[ratio]) !== null).length;
   const hasInterval = withRole(facts, 'error').length >= 2;
-  if (!(size || significance) || hasInterval || new Set(names).size < names.length || ratios < 0.9 * names.length || ratios === 0) return null;
-  return `"${pathway}" names ${names.length} pathways, with "${ratio}" and "${significance ?? size}" for each.`;
+  if (!(size || significance) || hasInterval || new Set(names).size < names.length || ratios < 0.9 * names.length || ratios === 0 || names.length === 0) return null;
+  return `"${pathway}" names ${countOf(names.length, 'pathway')}, with "${ratio}" and "${significance ?? size}" for each.`;
 };
 
 /** Only words for a sample or its number. "tumor_volume" is a measurement, and "sample_type" sorts the samples into groups. */
@@ -113,7 +114,7 @@ const oncoprint: Check = ({ rows, columns }, { sample, gene, change }) => {
   const { sampleCount, geneCount, kinds, changes } = countChanges(rows, { sample, gene, change });
   // Entries that are different in most rows are exact changes such as "p.R175H", and not kinds of change.
   if (sampleCount < 3 || geneCount < 2 || kinds.length === 0 || kinds.length > MOST_KINDS || kinds.length * 2 > changes) return null;
-  return `"${change}" names ${kinds.length} ${kinds.length === 1 ? 'kind' : 'kinds'} of change in ${geneCount} genes of ${sampleCount} samples.`;
+  return `"${change}" names ${countOf(kinds.length, 'kind')} of change in ${geneCount} genes of ${sampleCount} samples.`;
 };
 
 /** The column says yes for some rows and no for others. Other numbers are measurements. */
