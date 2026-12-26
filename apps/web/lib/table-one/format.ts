@@ -30,13 +30,16 @@ function describeGroup(sorted: number[], display: NumberDisplay) {
   return { middle: quantileSorted(sorted, 0.5)!, spread: quantileSorted(sorted, 0.75)! - quantileSorted(sorted, 0.25)! };
 }
 
-/** The calculated numbers of a group that a reader could take for zero: the middle, and its spread or its quartiles. */
+/** The calculated numbers of a group that a reader could take for zero: the middle, and its spread or its quartiles. None of them is zero. */
 function findSmallNumbers(sorted: number[], display: NumberDisplay): number[] {
   const { middle, spread = 0 } = describeGroup(sorted, display);
   const places = display === 'median-iqr' ? [quantileSorted(sorted, 0.25)!, middle, quantileSorted(sorted, 0.75)!] : [middle];
-  // With values on both sides of zero, a middle close to zero is only their balance.
+  // With values on both sides of zero, a middle close to zero is only their balance. The spread still shows how small they are.
   const isOneSided = sorted[0] >= 0 || sorted.at(-1)! <= 0;
-  return [...(isOneSided ? places : []), ...(display === 'mean-sd' ? [spread] : [])];
+  const usesSpread = display === 'mean-sd' || (display === 'median-iqr' && !isOneSided);
+  // The SD of three equal values can be 1e-17, which is only a rounding error.
+  const smallest = Math.max(-sorted[0], sorted.at(-1)!) * ROUNDING_ERROR;
+  return [...(isOneSided ? places : []), ...(usesSpread ? [spread] : [])].filter((value) => Math.abs(value) > smallest);
 }
 
 /**
@@ -50,9 +53,7 @@ function chooseDecimals(groups: number[][], display: NumberDisplay): { calculate
   const { middle, spread } = describeGroup(all, display);
   const size = spread || middle;
   const forSpread = size === 0 ? 0 : 1 - Math.floor(Math.log10(Math.abs(size)) + 1e-9);
-  // The SD of three equal values can be 1e-17, which is only a rounding error.
-  const isReal = (value: number) => Math.abs(value) > Math.max(-all[0], all.at(-1)!) * ROUNDING_ERROR;
-  const forSmall = max(filled.flatMap((values) => findSmallNumbers(values, display)).filter(isReal), firstDigit) ?? 0;
+  const forSmall = max(filled.flatMap((values) => findSmallNumbers(values, display)), firstDigit) ?? 0;
   const calculated = Math.min(MOST_DECIMALS, Math.max(1, Math.min(2, inData), forSpread, forSmall));
   const ends = max(filled, (values) => Math.max(firstDigit(values[0]), firstDigit(values.at(-1)!)))!;
   // The lowest and the highest value are in the data as they are.

@@ -72,3 +72,15 @@ it('lets the number decide when "not" stands behind the event', () => {
   expect(parseEvents(['0:Death not observed', '1:Death observed'])).toEqual([false, true]);
   expect(parseEvents(['0:Alive', '1:Died, not of the tumor'])).toEqual([false, true]);
 });
+
+it.each([
+  ['0:Never progressed', '1:Progressed'],
+  ['0:Absence of recurrence', '1:Recurrence'],
+  ['0:Progression absent', '1:Progression present'],
+  ['0:Recurrence: No', '1:Recurrence: Yes'],
+  ['0:Death: None', '1:Death: Yes'],
+])('does not count "%s" as an event', (without, withEvent) => expect(parseEvents([without, withEvent])).toEqual([false, true]));
+
+it('reads "no" for every event that "or" connects', () => {
+  expect(parseEvents(['1:No progression or death', '0:Other'])).toEqual([false, null]);
+});

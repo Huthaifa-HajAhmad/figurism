@@ -83,7 +83,7 @@ export function stripPii(
       if (!people.has(name)) return;
       const id = numberFor(SUBJECT, name.trim());
       // "Jane Doe" and "Jane Doe " are two columns, and each needs its own name.
-      newHeaders[i] = newHeaders.slice(0, i).includes(id) ? numberFor(SUBJECT, name) : id;
+      newHeaders[i] = newHeaders.slice(0, i).includes(id) ? numberFor(SUBJECT, `${name} (column ${i + 1})`) : id;
     });
   }
 
