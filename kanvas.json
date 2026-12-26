@@ -1517,7 +1517,7 @@
     {
       "id": "SAE-06",
       "title": "Open a backup file",
-      "state": "review",
+      "state": "done",
       "group": "SAE",
       "deps": ["SAE-05"],
       "at": "2026-12-26T09:40:32Z",
