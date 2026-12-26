@@ -12,7 +12,7 @@ const IS_DURATION = new RegExp(`^(t|${DURATION})$`);
 const HAS_DURATION = new RegExp(`\\b${DURATION}\\b`);
 
 /** Names that end with a time, such as "Follow-up time" and "Treatment duration", and times of patients, such as the overall survival. */
-const ENDS_WITH_DURATION = /\b(follow ?up|duration|incubation)( time| period)?$|^(os|pfs|dfs|efs|rfs|age)$|\bsurvival$/;
+const ENDS_WITH_DURATION = /\b(follow ?up|duration|incubation)( time| period)?$|^(os|pfs|dfs|efs|rfs|age|age at \w+)$|\bsurvival( time)?$|^time to /;
 
 /** A slash means "per" in "visits/year" and "screen_time/day". In "Time/h", "Retention time/min" and "Duration/days" it stands between a name and its unit. */
 function hasPerSlash(name: string): boolean {

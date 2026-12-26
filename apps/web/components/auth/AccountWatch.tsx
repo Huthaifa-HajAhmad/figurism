@@ -15,10 +15,12 @@ function startAgain() {
   reloadPage()
 }
 
+/**
+ * A page that does not know its user can show the work of this one, so it stops too. The last change is not stored:
+ * the other tab already removed the copies that name the owner, and the work would then stay here as the work of a guest.
+ */
 async function followSignOut(userId: string) {
   if (isSavingStopped() || (userId !== getPageAccount() && !isUserUnknown())) return
-  // A page that does not know its user can also hold work of a guest, which stays.
-  if (isUserUnknown()) window.dispatchEvent(new Event(KEEP_WORK_NOW))
   await forgetAccount(userId)
   openLoginPage()
 }

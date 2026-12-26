@@ -127,6 +127,20 @@ describe('a page that never heard who is signed in, for example because it was o
     expect(forget).toHaveBeenCalledTimes(1);
   });
 
+  it('does not store the last change again, because the owner of the work is not known any more', async () => {
+    signedIn(null);
+    render(<AccountWatch />);
+    await openPaper(paperWith());
+    fireEvent.change(screen.getByLabelText('Title of the paper'), { target: { value: 'Last change' } });
+    // The other tab removes the copies of the account before this page hears about it.
+    localStorage.clear();
+    announceSignOut('ann');
+    await waitFor(() => expect(page.openLoginPage).toHaveBeenCalledTimes(1));
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+    expect(JSON.stringify(localStorage)).not.toContain('Last change');
+  });
+
   it('stays open when the server said that nobody is signed in', async () => {
     keepCopies();
     rememberUserId(null);

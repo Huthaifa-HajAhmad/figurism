@@ -43,6 +43,7 @@ describe('entries', () => {
 describe('a slash before one unit of time', () => {
   it.each([
     'Follow-up time / day', 'Follow-up/month', 'Treatment duration / week', 'Incubation time / hour', 'Retention time / minute', 'OS/mo', 'PFS/mo', 'Age/yr', 'Overall survival/month',
+    'Survival time / month', 'Time to event / day', 'Time to progression / month', 'Age at diagnosis / yr',
   ])('%s is a time', (name) => expect(isRateName(name)).toBe(false));
   it.each(['screen_time/day', 'follow_up_visits/year', 'dose_mg/day', 'visits/year'])('%s is a rate', (name) => expect(isRateName(name)).toBe(true));
 });
