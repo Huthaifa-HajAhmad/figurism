@@ -66,3 +66,22 @@ it.each([
   const table = Object.entries(types).map(([name, inferredType]) => ({ name, inferredType }));
   expect(completeMappings(TemplateRegistry.getById('roc-curve')!, table, chosen)).toEqual(expected);
 });
+
+describe('groups that are written as numbers', () => {
+  const profile = (name: string, values: number[]) => ({ name, inferredType: 'numerical' as const, uniqueCount: new Set(values).size, sampleValues: values.slice(0, 5) });
+  const table = [profile('treatment', [0, 1, 0, 1]), profile('tumor_volume', [10, 11, 12, 13, 14, 15, 16, 17])];
+
+  it.each([
+    ['box-plot', { x: 'treatment', y: 'tumor_volume' }],
+    ['bar-chart', { x: 'treatment', y: 'tumor_volume' }],
+    ['violin-plot', { group: 'treatment', value: 'tumor_volume' }],
+  ])('are the groups of a %s, and not its values', (id, mappings) => {
+    expect(completeMappings(TemplateRegistry.getById(id)!, table, {})).toEqual(mappings);
+    expect(completeMappings(TemplateRegistry.getById(id)!, [...table].reverse(), {})).toEqual(mappings);
+  });
+
+  it('stay the last choice when a column holds names', () => {
+    const arms = { name: 'arm', inferredType: 'categorical' as const, uniqueCount: 2, sampleValues: ['A', 'B'] };
+    expect(completeMappings(TemplateRegistry.getById('box-plot')!, [profile('score', [1, 2, 3]), arms], {})).toEqual({ x: 'arm', y: 'score' });
+  });
+});

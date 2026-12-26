@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pairValues, readComparedGroups } from '../compared-groups';
 import type { Row } from '../values';
 import { readGroupFacts } from '../group-facts';
 import { suggestTest } from '../suggest-test';
@@ -220,5 +221,25 @@ describe('columns that only look like repeated subjects', () => {
 
   it('asks about counted animals when the first one is missing', () => {
     expect(suggest(withSubjects(groups({ Control: [10, 12, 15, 11], Drug: [14, 12, 9, 13] }), ['M2', 'M3', 'M4', 'M5'], 'mouse'))!.question).toBe('Is "M2" the same subject in every group?');
+  });
+});
+
+describe('a missing value or a limit between numbers', () => {
+  const rows = groups({ Control: [5, 6, 7, 8], Drug: [6, 8, 9, 11] });
+
+  it.each([
+    ['PT', [11.2, 12.1, 13.4, 'NA']], ['PT', [11.2, 12.1, 13.4, '<10']], ['PT', [11, 12, 13, '<10']],
+    ['patients', [10, 12, 15, 'NA']], ['mice', [10, 12, 14, '<10']],
+  ])('does not make "%s" with %j a list of subjects', (column, values) => {
+    expect(tests(suggest(withSubjects(rows, values, column)))).toEqual(['welch']);
+  });
+
+  it('still leads to a question when whole numbers can be patients', () => {
+    expect(suggest(withSubjects(rows, [11, 12, 13, 'NA'], 'PT'))!.question).toBeDefined();
+  });
+
+  it('is nobody, so it makes no pair', () => {
+    const [a, b] = readComparedGroups(withSubjects(rows, ['P11', 'P27', 'NA', 'P45']), { names: ['arm'], value: 'crp' }, 'patient_id');
+    expect(pairValues(a, b).first).toHaveLength(3);
   });
 });

@@ -1,4 +1,4 @@
-import { isLimit } from './limits';
+import { isLimit, readMeasurement } from './limits';
 import { readLabel, readNumber, type Row } from './values';
 
 /** Says how many rows are not in the figure, for example "2 patients without a time are left out". */
@@ -28,7 +28,7 @@ export function describeLimits(rows: Row[], columns: string[], fate: 'drawn' | '
 
 /** Programs write 0 for p-values that are too small for them. On a logarithmic axis, 0 has no place of its own (see negativeLog10). */
 export function describeZeroPValues(rows: Row[], column: string): string {
-  const count = rows.filter((row) => readNumber(row[column]) === 0).length;
+  const count = rows.filter((row) => readMeasurement(row[column])?.value === 0).length;
   if (count === 0) return '';
   return `${count === 1 ? '1 value' : `${count} values`} of 0 in "${column}" ${count === 1 ? 'is' : 'are'} drawn at ${Number.MIN_VALUE}, the smallest number of a computer`;
 }

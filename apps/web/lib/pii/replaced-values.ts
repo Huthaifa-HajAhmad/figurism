@@ -95,7 +95,8 @@ export function removeFromFigure<Figure extends FigureTexts>(figure: Figure, rep
   const clean = (text: string) => replaceInText(text, replaced) ?? '';
   const titles = TITLES.filter((name) => styles[name]).map((name) => [name, clean(styles[name]!)]);
   // The new name of a column is known, so the figure still finds it.
-  const newColumn = (column: string) => (replaced.has(column) ? replaced.get(column) ?? '' : column);
+  // The removed names have no spaces around them, but a column of the file can.
+  const newColumn = (column: string) => (replaced.has(column.trim()) ? replaced.get(column.trim()) ?? '' : column);
   const mappings = Object.entries(columnMappings).map(([slot, column]) => [slot, newColumn(column)]);
   // An answered suggestion holds the name of its column, such as "order-x:Jane Doe".
   const answered = styles.dismissedSuggestions?.flatMap((id) => {

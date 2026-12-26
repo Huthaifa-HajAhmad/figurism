@@ -1,5 +1,5 @@
 import { TemplateRegistry } from '@/lib/templates/registry';
-import { isTypeCompatible } from '@/lib/templates/column-matching';
+import { isTypeCompatible } from '@/lib/templates/column-types';
 import { toWords } from '@/lib/templates/column-words';
 import { inferColumnTypes } from './column-inference';
 import type { ParsedData } from './types';

@@ -26,9 +26,16 @@ const WORDS = /^\p{L}[\p{L}'’.-]*(?:,? \p{L}[\p{L}'’.-]*){0,3}$/u;
 const wordsOf = (text: string) => text.toLowerCase().split(/[,\s]+/);
 const shareOf = (texts: string[], fits: (text: string) => boolean) => texts.filter(fits).length / texts.length;
 
-/** Words of an experiment. "Jan Baseline", "Kim WT" and "Mark Intensity" are no people, although they begin with a first name. */
-const EXPERIMENT_WORDS =
-  /\b(baseline|follow-?up|visit|control|treated|untreated|treatment|placebo|vehicle|drug|wt|ko|wild|mutant|low|high|mean|median|intensity|area|size|count|score|level|cohort|study|group|cells?|tumou?r)\b/i;
+/**
+ * Words of an experiment. "Jan Baseline", "Kim WT" and "Mark Intensity" are no people, although they begin with a first name.
+ * Words that are also names, such as "Day" and "Gene", are left out, because a name that is not found stays in the table.
+ */
+const EXPERIMENT_WORDS = new RegExp(
+  '\\b(baseline|follow-?up|visit|control|treated|untreated|treatment|placebo|vehicle|drug|wt|ko|wild|mutant|low|high|mean|median|' +
+  '(intensity|area|size|count|score|level|cohort|study|group|cell|tumou?r|dose|batch|sample|signal|value|rate|ratio|time|week|month|year|' +
+  'expression|protein|fold|change|symbol|volume|weight|height|length|stage|grade|type|status|outcome|response|survival|peak|marker|index)s?)\\b',
+  'i'
+);
 
 /** True for a full name such as "jane doe", with one of the common first names. */
 const hasFirstName = (text: string) =>

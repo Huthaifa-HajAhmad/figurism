@@ -17,6 +17,7 @@ const isNumberDisplay = (display: Display): display is NumberDisplay => display 
 
 /** What a column of the data gives to the table. The user can still change its name, so the name comes last. */
 type NameColumn = (label: string) => Pick<TableOne, 'rows' | 'notes'>;
+type NameWithMissing = (label: string) => ReturnType<NameColumn> & { hasMissing: boolean };
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
 
@@ -83,12 +84,12 @@ function countMissing(columns: Column[], column: string): Omit<TableRow, 'fullNa
   return { label: 'Missing', isDetail: true, cells: counts.map((count, i) => ({ text: formatCount(count, columns[i].count), isSmall: false })) };
 }
 
-function calculateColumn(columns: Column[], column: string, display: Display): NameColumn {
+function calculateColumn(columns: Column[], column: string, display: Display): NameWithMissing {
   const nameColumn = isNumberDisplay(display) ? calculateNumbers(columns, column, display) : calculateEntries(columns, column, display);
   const missing = countMissing(columns, column);
   return (label) => {
     const { rows, notes } = nameColumn(label);
-    return { rows: missing ? [...rows, { ...missing, fullName: `${label}: Missing` }] : rows, notes };
+    return { rows: missing ? [...rows, { ...missing, fullName: `${label}: Missing` }] : rows, notes, hasMissing: missing !== null };
   };
 }
 
@@ -112,7 +113,7 @@ function describeTable(shown: ShownRow[], hasMissing: boolean, leftOut: number, 
 export function prepareTableOne(facts: TableFacts, group: string | null): (choices: RowChoice[]) => TableOne {
   const columns = readColumns(facts, group);
   const leftOut = facts.rows.length - columns.at(-1)!.count;
-  const calculated = new Map<string, NameColumn>();
+  const calculated = new Map<string, NameWithMissing>();
   const calculate = (column: string, display: Display) => {
     const key = JSON.stringify([column, display]);
     const found = calculated.get(key) ?? calculateColumn(columns, column, display);
@@ -123,7 +124,7 @@ export function prepareTableOne(facts: TableFacts, group: string | null): (choic
     const shown = choices.filter((choice): choice is ShownRow => choice.isIncluded && choice.display !== null && choice.column !== group);
     const parts = shown.map(({ column, display, label }) => calculate(column, display)(label));
     const rows = parts.flatMap((part) => part.rows);
-    const hasMissing = parts.some((part) => part.rows.at(-1)?.label === 'Missing');
+    const hasMissing = parts.some((part) => part.hasMissing);
     return {
       columns: columns.map(({ name, count }) => ({ name, count })),
       rows,

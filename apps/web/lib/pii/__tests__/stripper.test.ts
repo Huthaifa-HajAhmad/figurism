@@ -176,3 +176,17 @@ it('never gives a number that already stands for somebody else in the table', ()
 it('also replaces record numbers that look like the new ones', () => {
   expect(strip(['mrn'], [['MRN_1234567'], ['MRN_001']]).rows).toEqual([['MRN_002'], ['MRN_003']]);
 });
+
+const stripAll = (headers: string[], rows: unknown[][]) => stripPii(headers, rows, detectPii(headers, rows).matches);
+
+it('gives nobody a number that the table already has with spaces around it', () => {
+  expect(stripAll(['patient_name', 'crp'], [['Jane Doe', 1], [' SUBJECT_001 ', 2]]).rows).toEqual([['SUBJECT_002', 1], ['SUBJECT_001', 2]]);
+});
+
+it('keeps two columns apart whose names differ only in spaces', () => {
+  expect(stripAll(['Gene', 'Jane Doe', 'Jane Doe ', 'John Smith'], [['TP53', 1, 2, 3]]).headers).toEqual(['Gene', 'SUBJECT_001', 'SUBJECT_002', 'SUBJECT_003']);
+});
+
+it('does not take the end of a phone number for a year', () => {
+  expect(stripAll(['visit_date'], [['2024-02-28'], ['Call 555-1999']]).rows).toEqual([[2024], ['REDACTED']]);
+});

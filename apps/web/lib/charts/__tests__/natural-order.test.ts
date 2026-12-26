@@ -140,3 +140,8 @@ it('reads "Day +14" as the day 14', () => {
 it.each([['Drug + 5 mg', 'Drug 10 mg'], ['Drug 5 mg', 'Drug +5 mg'], ['Media 10% FBS', 'Media +5% FBS'], ['5 mg', '+10 mg'], ['CD4 +', 'CD8 +']])('takes the plus in %s and %s for something that was added', (...names) => {
   expect(findNaturalOrder(names)).toBeNull();
 });
+
+it('sorts ranges of numbers with an exponent and without a unit', () => {
+  expect(orderOf('>5e-3', '1e-3-5e-3', '<1e-3')).toEqual(['<1e-3', '1e-3-5e-3', '>5e-3']);
+  expect(orderOf('>1E6', '1E3-1E6', '<1E3')).toEqual(['<1E3', '1E3-1E6', '>1E6']);
+});

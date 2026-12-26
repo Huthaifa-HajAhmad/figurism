@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readableAxisName } from '@/lib/charts/axis-names';
 import { parseText } from '@/lib/parser/csv-parser';
 import { readTableFacts } from '@/lib/templates/table-facts';
+import { formatNumbers, type NumberDisplay } from '../format';
 import { findSmallCounts } from '../small-counts';
 import { findParticipants, findRepeats, suggestGroup, suggestRows } from '../suggest';
 import { buildTableOne, prepareTableOne } from '../summarize';
@@ -216,4 +217,28 @@ describe('small counts', () => {
     const few = tableOf({ arm: ['A', 'A', 'B', 'B', 'B', 'B', 'B'], age: [1, 2, 3, 4, 5, 6, 7] });
     expect(findSmallCounts(buildTableOne(few, 'arm', [choice('age', 'mean-sd')])).groups).toEqual(['A']);
   });
+});
+
+describe('small values beside zeros and larger groups', () => {
+  it.each<[string, number[][], NumberDisplay, string[]]>([
+    ['the highest value', [[0, 0, 0, 0, 0, 0, 0, 0.0001]], 'median-range', ['0.00 (0.0000–0.0001)']],
+    ['a quartile of one group', [[0, 0, 0, 0.0001, 0.0002], [0, 0, 0], [0, 0, 0, 0, 0, 0, 0.0001, 0.0002]], 'median-iqr',
+      ['0.000000 (0.000000–0.000100)', '0.000000 (0.000000–0.000000)', '0.000000 (0.000000–0.000025)']],
+    ['a small negative group', [[-0.003, -0.002, -0.001], [10, 20, 30], [-0.003, -0.002, -0.001, 10, 20, 30]], 'mean-sd',
+      ['-0.002 (0.001)', '20.000 (10.000)', '9.999 (12.650)']],
+  ])('are not written as zero: %s', (_name, groups, display, texts) => expect(formatNumbers(groups, display)).toEqual(texts));
+
+  it('get no decimals from rounding errors of the computer', () => {
+    expect(formatNumbers([[0.1, 0.1, 0.1], [5, 6, 7], [0.1, 0.1, 0.1, 5, 6, 7]], 'mean-sd')[0]).toBe('0.1 (0.0)');
+  });
+});
+
+it('reads 0, 1 and "<1" as measurements and not as codes', () => {
+  const facts = tableOf({ arm: ['A', 'A', 'A', 'A', 'B', 'B', 'B', 'B'], crp: [0, 0, 1, '<1', 0, 1, '<1', '<1'] });
+  expect(suggestionFor(facts, 'crp', 'arm').reason).not.toMatch(/codes|counted/);
+});
+
+it('explains missing values only when some are missing, and not for an entry called "Missing"', () => {
+  const facts = tableOf({ sex: ['Female', 'Male', 'Missing'] });
+  expect(buildTableOne(facts, null, [choice('sex', 'entries')]).notes).toEqual([]);
 });

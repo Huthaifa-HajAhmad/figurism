@@ -51,6 +51,7 @@ export const VALUE_PATTERNS: [PiiType, RegExp][] = [
   ['PHONE', /^(?:\+\d{1,3}[-.\s]?\(?\d{1,4}\)?(?:[-.\s]?\d{2,4}){2,4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})$/],
   // Without a country code, such as "030 12345678". Dates such as "01 02 2020" and lists such as "01 02 03 04" also start with a zero.
   ['PHONE', /^0\d{1,5}[ /](?!\d\d (?:\d\d){1,2}(?: \d+)?$)(?=(?:\D*\d){6,10}$)[\d ]+$/],
+  ['PHONE', /^\(0\d{1,5}\) ?\d(?:[ -]?\d){4,9}$/],
   // With "-", only long numbers count: dates and the numbers of samples are shorter.
   ['PHONE', /^(?=(?:\D*\d){10,12}$)0\d{1,5}(?:-\d{3,8}){1,3}$/],
   ['MEDICAL_RECORD_NUMBER', /^MRN[-: ]?\d{4,10}$/i],

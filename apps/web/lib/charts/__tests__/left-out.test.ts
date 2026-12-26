@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeLimits, describeUnusableRows, describeUnusedValues } from '../left-out';
+import { describeLimits, describeUnusableRows, describeUnusedValues, describeZeroPValues } from '../left-out';
 
 describe('describeUnusableRows', () => {
   it('counts the rows and names the columns', () => {
@@ -38,4 +38,8 @@ it('gives every row that is left out exactly one reason', () => {
     '2 rows without a usable value in "v" are left out',
     '1 row with only a limit ("<5") is left out',
   ]);
+});
+
+it('mentions a p-value of "<0", which is drawn like 0', () => {
+  expect(describeZeroPValues([{ p: '<0' }, { p: 0.01 }], 'p')).toMatch(/^1 value of 0 in "p" is drawn at/);
 });

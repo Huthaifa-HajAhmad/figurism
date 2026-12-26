@@ -8,16 +8,22 @@ const MISSING_CODES = [9, 99, 999, -9, -99, -999];
 /** A number with its meaning, such as "1:DECEASED" in the tables of TCGA. */
 const CODED = /^(\d):\s*(\S[\s\S]*)$/;
 const EVENT_PART = /\b(yes|event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b/;
-/** The event did not happen, as in "no event", "not recurred", "progression free" or "DiseaseFree". */
-const NO_EVENT_PART = /\b(?:no|not|without) (?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b|\b\w+[ -]?free\b/g;
+/** The event did not happen, as in "no event", "no evidence of disease progression", "progression free" or "DiseaseFree". */
+const NO_EVENT_PART =
+  /\b(?:no|not|non|without|free of|free from) (?:(?:evidence|signs?|of|known|documented|further|local|distant|clinical|disease|tumou?r) ){0,5}(?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b|\b\w+ ?free\b/g;
+/** "Not yet progressed" and "death not observed": other words belong to the "not", so it is not clear what did not happen. */
+const UNCLEAR_PART =
+  /\b(?:no|not|non|without)\b[^,;.()]*\b(?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b|\b(?:event|death|recurr\w*|relapsed?|progress\w*)\b[^,;.()]*\bnot\b/;
 const CENSORED_PART = /^no\b(?! \w)|\b(censored|alive|living)\b/;
 
 const textOf = (value: unknown) => String(value ?? '').trim().toLowerCase();
 
 /** What the words after a code say. null: nothing, or both, as in "0:ALIVE OR DEAD TUMOR FREE". */
-function readWords(words: string): boolean | null {
+function readWords(text: string): boolean | null {
+  const words = text.replace(/[_-]+/g, ' ');
   // "No event" also contains the word "event".
   const others = words.replace(NO_EVENT_PART, '');
+  if (UNCLEAR_PART.test(others)) return null;
   const isCensored = others !== words || CENSORED_PART.test(words);
   const isEvent = EVENT_PART.test(others);
   return isEvent === isCensored ? null : isEvent;

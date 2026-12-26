@@ -1,5 +1,5 @@
 import { group } from 'd3';
-import { readMeasurement } from '../charts/limits';
+import { isLimit, readMeasurement } from '../charts/limits';
 import { nameKindOf, numbersNameSubjects } from '../charts/subjects';
 import { isPValueColumn, readLabel, type Row } from '../charts/values';
 import { rowsToRecords } from '../parser/records';
@@ -40,13 +40,16 @@ const GROUP_WORD = /^(group|arm|treatment|cohort|cluster|condition|batch|genotyp
 const MOST_CODES = 6;
 const P_WORDS = /^(p|q|fdr|padj|pval|pvalue|qval|qvalue)$/;
 
-function roleOfNumbers(name: string, numbers: number[], entryCount: number): ColumnRole {
+function roleOfNumbers(name: string, numbers: number[], entries: string[]): ColumnRole {
   const words = toWords(name);
   if (numbersNameSubjects(name, numbers)) return 'subject';
   if (words.some((word) => ERROR_WORDS.test(word))) return 'error';
   if (words.some((word) => P_WORDS.test(word)) && isPValueColumn(name, numbers)) return 'p';
   // The user can also call a column of words a number.
   if (numbers.length === 0) return 'measure';
+  // Nobody writes "<1" for a group or for a yes.
+  if (entries.some(isLimit)) return 'measure';
+  const entryCount = new Set(numbers).size;
   if (entryCount <= MOST_CODES && GROUP_WORD.test(words.at(-1) ?? '') && numbers.every(Number.isInteger)) return 'code';
   return entryCount === 2 && numbers.every((value) => value === 0 || value === 1) ? 'flag' : 'measure';
 }
@@ -59,7 +62,7 @@ function readColumn(rows: Row[], profile: ColumnProfile): ColumnFacts {
   const role = (): ColumnRole => {
     if (labels.length === 0) return 'empty';
     if (inferredType === 'date') return 'date';
-    if (inferredType === 'numerical') return roleOfNumbers(name, numbers, new Set(numbers).size);
+    if (inferredType === 'numerical') return roleOfNumbers(name, numbers, entries);
     return nameKindOf(name) === 'subject' ? 'subject' : 'name';
   };
   return { name, profile, role: role(), entries, numbers, filledCount: labels.length };

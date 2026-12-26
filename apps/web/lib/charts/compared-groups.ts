@@ -1,12 +1,13 @@
 import { group } from 'd3';
 import { barName } from './bars';
+import { MISSING_VALUE } from '../parser/column-inference';
 import { readLabel, readNumber, type Row } from './values';
 
 /** A group that a chart shows, with the values of its rows. */
 export interface ComparedGroup {
   name: string;
   values: number[];
-  /** The subject of each value, such as a patient. Only for paired tests. An empty cell gives null. */
+  /** The subject of each value, such as a patient. Only for paired tests. An empty cell and "NA" give null. */
   subjects?: (string | null)[];
 }
 
@@ -38,13 +39,18 @@ export function groupNameOf(row: Row, names: string[]): string | null {
   return barName(category, second ?? '');
 }
 
+function readSubject(cell: unknown): string | null {
+  const label = readLabel(cell);
+  return label === null || MISSING_VALUE.test(label) ? null : label;
+}
+
 /** The groups in the order of the data, with the same values that the chart draws. */
 export function readComparedGroups(data: Row[], { names, value }: ComparisonColumns, subjectColumn?: string): ComparedGroup[] {
   const drawn = data.filter((row) => groupNameOf(row, names) !== null && readNumber(row[value]) !== null);
   return [...group(drawn, (row) => groupNameOf(row, names)!)].map(([name, rows]) => ({
     name,
     values: rows.map((row) => readNumber(row[value])!),
-    ...(subjectColumn ? { subjects: rows.map((row) => readLabel(row[subjectColumn])) } : {}),
+    ...(subjectColumn ? { subjects: rows.map((row) => readSubject(row[subjectColumn])) } : {}),
   }));
 }
 

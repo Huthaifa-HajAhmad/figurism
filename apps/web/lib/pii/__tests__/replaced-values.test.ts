@@ -83,3 +83,11 @@ it('cleans the answered suggestions, which hold the name of a column', () => {
   const replaced = new Map([['Jane Doe', 'SUBJECT_001'], ['Ann', null]]);
   expect(removeFromFigure(figure, replaced).styles.dismissedSuggestions).toEqual(['order-x:SUBJECT_001', 'log-y:dose']);
 });
+
+it('finds a removed column name also when the file has spaces around it', () => {
+  const replaced = findReplacedValues([['Gene', ' Jane Doe ', ' ann@x.org ']], [['Gene', 'SUBJECT_001', 'SUBJECT_002']]);
+  const styles = { testSubject: ' ann@x.org ', dismissedSuggestions: ['log-y: Jane Doe '] };
+  const figure = removeFromFigure({ title: '', annotations: [], columnMappings: { x: 'Gene', y: ' Jane Doe ' }, styles }, replaced);
+  expect(figure.columnMappings).toEqual({ x: 'Gene', y: 'SUBJECT_001' });
+  expect(figure.styles).toMatchObject({ testSubject: 'SUBJECT_002', dismissedSuggestions: ['log-y:SUBJECT_001'] });
+});

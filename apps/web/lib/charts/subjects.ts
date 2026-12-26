@@ -1,6 +1,7 @@
 import { max, min, rollup } from 'd3';
 import { toWords } from '../templates/column-words';
 import type { ComparedGroup } from './compared-groups';
+import { isLimit } from './limits';
 
 /** What the table says about subjects, such as patients or animals, that gave more than one value. */
 export interface SubjectFacts {
@@ -56,6 +57,12 @@ export function numbersNameSubjects(column: string, numbers: number[]): boolean 
 }
 
 const areNumbers = (labels: string[]) => labels.every((label) => Number.isFinite(Number(label)));
+
+/** False when the entries are amounts. A limit such as "<10" is always one. */
+function canNameSubjects(column: string, labels: string[]): boolean {
+  const exact = labels.filter((label) => !isLimit(label));
+  return !areNumbers(exact) || (exact.length === labels.length && numbersNameSubjects(column, exact.map(Number)));
+}
 
 const labelsOf = ({ subjects = [] }: ComparedGroup) => subjects.filter((label) => label !== null);
 
@@ -113,7 +120,7 @@ export function findSubjects(columns: string[], readGroups: (column: string) => 
     .map((found) => ({ ...found, groups: readGroups(found.column) }))
     .filter(({ column, groups }) => {
       const labels = groups.flatMap(labelsOf);
-      return labels.length > 0 && (wanted === null || !areNumbers(labels) || numbersNameSubjects(column, labels.map(Number)));
+      return labels.length > 0 && (wanted === null || canNameSubjects(column, labels));
     });
   const count = (candidate: Candidate) => countSubjects(candidate, areTimePoints);
   const isRepeated = ({ inSeveralGroups, repeatedInGroup }: SubjectFacts) => inSeveralGroups + repeatedInGroup > 0;

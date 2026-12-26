@@ -41,11 +41,11 @@ const FEWEST_VALUES = 4;
 /** "log10_titer" and "lfc" hold logarithms already. */
 const isLogarithm = (column: string) => holdsLogarithms(column) || toWords(column).some((word) => /^(lfc|ln|log(\d.*)?)$/.test(word));
 
-/** A violin and a line without the name of their group are left out, when other rows have one. */
+/** A violin and a line without the name of their group are left out. When no row has one, a line chart draws a single line, and a violin plot draws nothing. */
 function withGroupName(chartType: string, data: Row[], { group, color }: Record<string, string>): Row[] {
   const column = { 'violin-plot': group, 'line-chart': color }[chartType];
   const named = column ? data.filter((row) => readLabel(row[column]) !== null) : [];
-  return named.length > 0 ? named : data;
+  return named.length > 0 || chartType === 'violin-plot' ? named : data;
 }
 
 /**
