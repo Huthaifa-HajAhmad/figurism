@@ -75,3 +75,8 @@ it('does not take answers about parents for people', () => {
 it('keeps the words for a missing person', () => {
   expect(strip(['patient_name', 'father'], [['Jane Doe', 'unknown'], ['John Doe', 'NA'], ['Ann Doe', 'John Doe']]).map((row) => row[1])).toEqual(['unknown', 'NA', 'SUBJECT_002']);
 });
+
+it('links parents also when a column of codes, such as the sex, shares more of their small numbers', () => {
+  const rows = [['1', '1', '1'], ['3', '2', '2'], ['4', '0', '1']];
+  expect(strip(['patient_id', 'father_id', 'sex'], rows)).toEqual([['MRN_001', 'MRN_001', '1'], ['MRN_002', 'MRN_004', '2'], ['MRN_003', '0', '1']]);
+});

@@ -1,26 +1,20 @@
 import { isCorrectedPValue } from '../charts/values';
-import type { ColumnType } from '../parser/types';
+import type { ColumnProfile, ColumnType } from '../parser/types';
+import { fits, freeTypeOf, isTypeCompatible } from './column-types';
 import { toWords } from './column-words';
-import type { TemplateConfig } from './schema';
+import type { TemplateConfig, TemplateSlot } from './schema';
 import { allSlots, keepOneTable, keepOpenSlots } from './slots';
 
-export interface MatchableColumn {
+/** With the values of the column, a chart can also use the numbers 0 and 1 as groups. */
+export interface MatchableColumn extends Partial<Pick<ColumnProfile, 'uniqueCount' | 'sampleValues'>> {
   name: string;
   inferredType?: ColumnType;
 }
 
-const TYPE_MAP: Record<string, string[]> = {
-  numerical: ['number', 'integer', 'float'],
-  categorical: ['string', 'text'],
-  text: ['string', 'categorical'],
-  date: ['time', 'datetime'],
-  boolean: ['bool', 'categorical'],
-  genomic_id: ['gene', 'string', 'text'],
-};
-
-export function isTypeCompatible(type: ColumnType | undefined, acceptedTypes: string[]): boolean {
-  if (!type || acceptedTypes.includes(type)) return true;
-  return acceptedTypes.some((accepted) => TYPE_MAP[type]?.includes(accepted));
+/** Only general charts take numbers as groups. In the others, a number in the role of a name would mislead. */
+function canTake({ category }: TemplateConfig, { inferredType, uniqueCount, sampleValues }: MatchableColumn, slot: TemplateSlot): boolean {
+  if (category !== 'universal' || !inferredType || uniqueCount === undefined || !sampleValues) return isTypeCompatible(inferredType, slot.acceptedTypes);
+  return fits(freeTypeOf({ inferredType, uniqueCount, sampleValues }), slot);
 }
 
 /**
@@ -51,7 +45,7 @@ export function matchByName(template: TemplateConfig, columns: MatchableColumn[]
   const candidates = allSlots(template).flatMap((slot) =>
     [slot.name, ...(hints[slot.name] ?? [])].flatMap((hint) =>
       columns
-        .filter((column) => isTypeCompatible(column.inferredType, slot.acceptedTypes))
+        .filter((column) => canTake(template, column, slot))
         .map((column) => ({ slot: slot.name, column: column.name, score: score(slot.name, column.name, hint) }))
         .filter((candidate) => candidate.score > 0)
     )
@@ -89,13 +83,14 @@ export function suggestMappings(template: TemplateConfig, columns: MatchableColu
   // General charts work with any column of the right type, so an open role takes the first free one.
   // Specialized charts stay incomplete instead: guessing which column is a p-value would mislead.
   if (template.category !== 'universal') return mappings;
-  for (const slot of template.dataRequirements.requiredSlots) {
+  const isNumber = (slot: TemplateSlot) => isTypeCompatible('numerical', slot.acceptedTypes);
+  // Roles for names choose first. Otherwise, the first number would be the value, also when it is the code of a group.
+  const slots = [...template.dataRequirements.requiredSlots].sort((a, b) => Number(isNumber(a)) - Number(isNumber(b)));
+  for (const slot of slots) {
     if (mappings[slot.name]) continue;
-    const used = Object.values(mappings);
-    const free = columns.find(
-      ({ name, inferredType }) => inferredType && !used.includes(name) && isTypeCompatible(inferredType, slot.acceptedTypes)
-    );
-    if (free) mappings[slot.name] = free.name;
+    const free = columns.filter((column) => column.inferredType && !Object.values(mappings).includes(column.name) && canTake(template, column, slot));
+    const found = free.find(({ inferredType }) => isTypeCompatible(inferredType, slot.acceptedTypes)) ?? free[0];
+    if (found) mappings[slot.name] = found.name;
   }
   return mappings;
 }

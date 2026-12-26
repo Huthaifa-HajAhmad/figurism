@@ -46,6 +46,9 @@ export function holdsLogarithms(name: string): boolean {
 /** A "q_score" is the quality of a read, a "p_cutoff" is a limit that somebody chose, and "p_hat" is an estimated share. */
 const NOT_A_RESULT = /^(score|quality|phred|cutoff|threshold|filter|hat|change)$/;
 
+/** Here "p" is a share that a model estimated, and not the result of a test. */
+const IS_SHARE = /^p (pred(icted)?|est(imated?)?|rate|auc)\b/;
+
 /** Names of p-values that are corrected for many tests, such as "padj", "q_value", "FDR_BH" or "Bonferroni". */
 export function isCorrectedPValue(name: string): boolean {
   const words = toWords(name);
@@ -64,7 +67,7 @@ export function isPValueColumn(name: string, values: (number | null)[]): boolean
   // R writes "Pr(>F)". "PR" alone can be the precision and recall of a model.
   const isNamed = /pval|padj|fdr|qval/i.test(name) || words.includes('p') || /^pr (f|t|z|chi|chisq)$/.test(words.join(' ')) || isCorrectedPValue(name);
   const known = values.filter((value) => value !== null);
-  return isNamed && !words.some((word) => NOT_A_RESULT.test(word)) && !holdsLogarithms(name) && known.length > 0 && known.every((value) => value >= 0 && value <= 1);
+  return isNamed && !IS_SHARE.test(words.join(' ')) && !words.some((word) => NOT_A_RESULT.test(word)) && !holdsLogarithms(name) && known.length > 0 && known.every((value) => value >= 0 && value <= 1);
 }
 
 /** Turns a p-value into -log10(p), so that a smaller p-value is drawn higher. The logarithm of 0 is infinite, so 0 becomes the smallest number of a computer. */

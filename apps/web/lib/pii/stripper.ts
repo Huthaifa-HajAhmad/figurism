@@ -24,7 +24,7 @@ const DEFAULT_STRATEGIES: Record<PiiType, ReplacementStrategy> = {
  * same person as a patient. That is also true when one column holds names and the other one record numbers. A "SUBJECT_001" that the table already has stays, and nobody else gets this number.
  */
 function createNumbering(headers: string[], rows: unknown[][]) {
-  const taken = new Set([...headers, ...rows.flat()].filter((cell) => typeof cell === 'string' && /^(SUBJECT|MRN)_\d+$/.test(cell)));
+  const taken = new Set([...headers, ...rows.flat()].map(cellToText).filter((text) => /^(SUBJECT|MRN)_\d+$/.test(text)));
   const ids = new Map<string, string>();
   const countOf = new Map<string, number>();
   return (prefix: string, text: string): string => {
@@ -47,7 +47,8 @@ function createNumbering(headers: string[], rows: unknown[][]) {
 function keepYear(dateStr: string): number | 'REDACTED' {
   // A text with more digits than a date and a time have other numbers, such as a phone number.
   const [day] = dateStr.split(/[T ]\d{1,2}:/);
-  if (day.replace(/\D/g, '').length > 8) return 'REDACTED';
+  // "555-1999" is a phone number too.
+  if (day.replace(/\D/g, '').length > 8 || /(?<!\d)\d{3}[-. ]\d{4}(?!\d)/.test(day)) return 'REDACTED';
   const year = dateStr.match(/(?<!\d)(?:19|20)\d\d(?!\d)/)?.[0];
   return year ? Number(year) : 'REDACTED';
 }
@@ -78,7 +79,12 @@ export function stripPii(
 
   if (matches.some(({ columnIndex }) => columnIndex === COLUMN_NAMES)) {
     const people = new Set(findPeople(headers));
-    headers.forEach((name, i) => { if (people.has(name)) newHeaders[i] = numberFor(SUBJECT, name.trim()); });
+    headers.forEach((name, i) => {
+      if (!people.has(name)) return;
+      const id = numberFor(SUBJECT, name.trim());
+      // "Jane Doe" and "Jane Doe " are two columns, and each needs its own name.
+      newHeaders[i] = newHeaders.slice(0, i).includes(id) ? numberFor(SUBJECT, name) : id;
+    });
   }
 
   for (const match of matches.filter(({ columnIndex }) => columnIndex !== COLUMN_NAMES)) {

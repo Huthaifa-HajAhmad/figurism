@@ -1,5 +1,5 @@
 import { rollup } from 'd3';
-import { isTypeCompatible } from './column-matching';
+import { fits, freeTypeOf, type FreeType } from './column-types';
 import { TemplateConfig, TemplateSchema, type TemplateSlot } from './schema';
 import barChart from '../../../../templates/universal/bar-chart.json';
 import scatterPlot from '../../../../templates/universal/scatter-plot.json';
@@ -31,17 +31,7 @@ const rawTemplates = [
 
 export const templates: TemplateConfig[] = rawTemplates.map((t) => TemplateSchema.parse(t));
 export type { ColumnProfile } from '../parser/types';
-import type { ColumnProfile, ColumnType } from '../parser/types';
-
-/** "code" is a number that can also be the name of a group, such as 0 and 1. */
-type FreeType = ColumnType | 'code';
-const MOST_CODES = 6;
-
-const freeTypeOf = ({ inferredType, uniqueCount, sampleValues }: ColumnProfile): FreeType =>
-  inferredType === 'numerical' && uniqueCount <= MOST_CODES && sampleValues.every((value) => Number.isInteger(Number(value))) ? 'code' : inferredType;
-
-const fits = (type: FreeType, { acceptedTypes }: TemplateSlot) =>
-  (type === 'code' ? (['numerical', 'categorical'] as const) : [type]).some((possible) => isTypeCompatible(possible, acceptedTypes));
+import type { ColumnProfile } from '../parser/types';
 
 /**
  * True when each role can have a column of its own. "free" counts the columns of each type that have no role yet.

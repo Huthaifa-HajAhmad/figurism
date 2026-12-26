@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getPageAccount, isSavingStopped } from '../storage/current-user';
-import { completeMappings, isTypeCompatible, type MatchableColumn } from './column-matching';
+import { completeMappings, type MatchableColumn } from './column-matching';
+import { isTypeCompatible } from './column-types';
 import type { TemplateConfig } from './schema';
 import { allSlots, keepOpenSlots } from './slots';
 

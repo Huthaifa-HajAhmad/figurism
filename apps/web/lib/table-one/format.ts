@@ -5,6 +5,7 @@ import type { Display } from './types';
 const NOTHING = '—';
 /** Rounding errors of a computer start behind this. */
 const MOST_DECIMALS = 12;
+const ROUNDING_ERROR = 1e-12;
 
 export type NumberDisplay = Exclude<Display, 'entries' | 'yes'>;
 
@@ -29,23 +30,33 @@ function describeGroup(sorted: number[], display: NumberDisplay) {
   return { middle: quantileSorted(sorted, 0.5)!, spread: quantileSorted(sorted, 0.75)! - quantileSorted(sorted, 0.25)! };
 }
 
+/** The calculated numbers of a group that a reader could take for zero: the middle, and its spread or its quartiles. */
+function findSmallNumbers(sorted: number[], display: NumberDisplay): number[] {
+  const { middle, spread = 0 } = describeGroup(sorted, display);
+  const places = display === 'median-iqr' ? [quantileSorted(sorted, 0.25)!, middle, quantileSorted(sorted, 0.75)!] : [middle];
+  // With values on both sides of zero, a middle close to zero is only their balance.
+  const isOneSided = sorted[0] >= 0 || sorted.at(-1)! <= 0;
+  return [...(isOneSided ? places : []), ...(display === 'mean-sd' ? [spread] : [])];
+}
+
 /**
- * One decimal, or two when the data has them. Small values get more: the spread keeps two digits that count,
- * and no middle of a group is written as zero, because a concentration of 0.0012 would otherwise be shown as 0.0.
+ * One decimal, or two when the data has them. Small values get more: the spread of all keeps two digits that count,
+ * and no number of a group is written as zero, because a concentration of 0.0012 would otherwise be shown as 0.0.
  */
 function chooseDecimals(groups: number[][], display: NumberDisplay): { calculated: number; measured: number } {
   const all = groups.at(-1)!;
+  const filled = groups.filter((values) => values.length > 0);
   const inData = max(all, decimalsOf)!;
-  const middles = groups.filter((values) => values.length > 0).map((values) => describeGroup(values, display));
-  const { middle, spread } = middles.at(-1)!;
+  const { middle, spread } = describeGroup(all, display);
   const size = spread || middle;
   const forSpread = size === 0 ? 0 : 1 - Math.floor(Math.log10(Math.abs(size)) + 1e-9);
-  // With negative values, a mean close to zero is only the balance of both sides.
-  const forMiddles = all[0] >= 0 ? max(middles, (group) => firstDigit(group.middle))! : 0;
-  const calculated = Math.min(MOST_DECIMALS, Math.max(1, Math.min(2, inData), forSpread, forMiddles));
-  const lowest = max(groups, (values) => (values.length > 0 ? firstDigit(values[0]) : 0))!;
+  // The SD of three equal values can be 1e-17, which is only a rounding error.
+  const isReal = (value: number) => Math.abs(value) > Math.max(-all[0], all.at(-1)!) * ROUNDING_ERROR;
+  const forSmall = max(filled.flatMap((values) => findSmallNumbers(values, display)).filter(isReal), firstDigit) ?? 0;
+  const calculated = Math.min(MOST_DECIMALS, Math.max(1, Math.min(2, inData), forSpread, forSmall));
+  const ends = max(filled, (values) => Math.max(firstDigit(values[0]), firstDigit(values.at(-1)!)))!;
   // The lowest and the highest value are in the data as they are.
-  return { calculated, measured: Math.min(inData, MOST_DECIMALS, Math.max(calculated, lowest)) };
+  return { calculated, measured: Math.min(inData, MOST_DECIMALS, Math.max(calculated, ends)) };
 }
 
 /** Writes the numbers of each group, for example "52.1 (8.3)". Each list goes from the lowest to the highest value, and the last list holds all groups. */

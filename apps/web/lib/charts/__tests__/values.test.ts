@@ -47,3 +47,5 @@ describe('pickColumn', () => {
     expect(pickColumn(data, '', ['group'])).toBeUndefined();
   });
 });
+
+it.each(['p_pred', 'p_est', 'p_rate', 'p_auc'])('does not take the share "%s" for a p-value', (name) => expect(isPValueColumn(name, [0.1, 0.5])).toBe(false));

@@ -51,3 +51,24 @@ describe('parseEvents', () => {
     expect(parseEvents([1, 2, 9])).toEqual([false, true, null]);
   });
 });
+
+it.each([
+  ['0:No disease progression', '1:Disease progression'],
+  ['0:No evidence of recurrence', '1:Recurrence'],
+  ['0:Not-recurred', '1:Recurred'],
+  ['0:Non-relapse', '1:Relapse'],
+  ['0:Free of progression', '1:Progression'],
+  ['1:NO_EVENT', '2:EVENT'],
+  // The word between is not known, so the number decides.
+  ['0:Not yet progressed', '1:Progressed'],
+])('reads "%s" as no event', (without, withEvent) => expect(parseEvents([without, withEvent])).toEqual([false, true]));
+
+it('never reads a denied event as an event', () => {
+  expect(parseEvents(['1:No-event', '0:Other'])).toEqual([false, null]);
+  expect(parseEvents(['1:Died, no autopsy', '0:Alive'])).toEqual([true, false]);
+});
+
+it('lets the number decide when "not" stands behind the event', () => {
+  expect(parseEvents(['0:Death not observed', '1:Death observed'])).toEqual([false, true]);
+  expect(parseEvents(['0:Alive', '1:Died, not of the tumor'])).toEqual([false, true]);
+});

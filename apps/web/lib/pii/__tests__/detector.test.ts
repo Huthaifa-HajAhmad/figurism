@@ -264,3 +264,23 @@ it.each(['sample', 'sample_id', 'sampleName'])('finds patients in the column "%s
 it('finds an e-mail address with spaces around it in a column name', () => {
   expect(detectPii(['Gene', ' ann@x.org '], []).hasPii).toBe(true);
 });
+
+it.each([
+  [['Gene', 'Jan Dose', 'Jan Batch', 'Feb Dose', 'Feb Batch']],
+  [['Gene', 'Mark Signal', 'Mark Value', 'Peak Signal', 'Peak Value']],
+])('finds no people in the measurements %j', (headers) => {
+  expect(detectPii(headers, [['TP53', 1, 2, 3, 4]]).matches).toEqual([]);
+});
+
+it('finds no people in the names of batches', () => {
+  expect(detectPii(['cohort', 'crp'], [['Jan Batch', 1], ['Feb Batch', 2], ['Jan Dose', 3], ['Feb Dose', 4]]).matches).toEqual([]);
+});
+
+it('finds only the people when measurements stand beside them', () => {
+  const [match] = detectPii(['Gene', 'Fold Change', 'Gene Expression', 'Jane Doe', 'John Smith'], [['TP53', 1, 2, 3, 4]]).matches;
+  expect(match.sampleMatches).toEqual(['Jane Doe', 'John Smith']);
+});
+
+it('finds a phone number with its area code in brackets', () => {
+  expect(detectPii(['reach'], [['(030) 12345678']]).matches.map(({ piiType }) => piiType)).toEqual(['PHONE']);
+});

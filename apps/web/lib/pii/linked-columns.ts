@@ -56,9 +56,11 @@ function findPossiblePeople(values: Set<string>, source: Column): Set<string> {
 }
 
 /** The column with personal data that a column about a relative points to. */
-function findSourceOfRelative(column: Column, sources: Column[], others: Column[]): Column | undefined {
+function findSourceOfRelative(column: Column, sources: Column[], harmless: Column[]): Column | undefined {
   const shared = (other: Column) => countShared(column.values, other.values);
   const [best] = [...sources].sort((a, b) => shared(b) - shared(a));
+  // A column that tells the same people apart has as many values. The codes 1 and 2 for the sex do not.
+  const others = harmless.filter(({ values }) => values.size >= best.values.size);
   if (shared(best) > 0) {
     // "father id" can also point to a column with harmless codes, such as "individual id".
     return others.some((other) => shared(other) > shared(best)) ? undefined : best;

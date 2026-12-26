@@ -62,7 +62,7 @@ const writeRange = (text: string) => text
   .replace(/^(<=?|≤)\s*(?=\d)/, '0-')
   .replace(new RegExp(`^(?:>=?|≥)\\s*(${AMOUNT})|^(${AMOUNT})\\s*\\+`), '$1$2-1e9')
   // The "e" of "1e9" is no unit.
-  .replace(new RegExp(`^(${AMOUNT})\\s*[-–]\\s*(${AMOUNT})\\s*(?!e\\d)([\\p{L}µ%]+)`, 'u'), '$1 $3-$2 $3');
+  .replace(new RegExp(`^(${AMOUNT})\\s*[-–]\\s*(${AMOUNT})\\s*(?![eE][+-]?\\d)([\\p{L}µ%]+)`, 'u'), '$1 $3-$2 $3');
 
 /** The plus in "Day +14" and "+14 days" is a sign. In "Drug +5 mg" it says that something was added. */
 const PLUS_SIGN = /(?<=\b(?:minute|hour|day|week|month|year|time|timepoint)s?\s*)\+(?=\d)|^\+(?=[\d.]+\s*(?:min|h|hr|hour|minute|d|day|week|month|year)s?\b)/gi;

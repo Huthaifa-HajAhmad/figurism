@@ -155,3 +155,8 @@ describe('rows that the chart leaves out', () => {
     expect(idsOf('enrichment-dot-plot', rows, mappings, { maxPathways: 5 })).toEqual([]);
   });
 });
+
+it('suggests nothing for a violin plot without any group name, because it draws nothing', () => {
+  const nameless = [0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000].map((titer) => ({ arm: '', titer }));
+  expect(suggest('violin-plot', nameless, { group: 'arm', value: 'titer' })).toEqual([]);
+});
