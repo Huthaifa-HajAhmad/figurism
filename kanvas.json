@@ -1517,7 +1517,7 @@
     {
       "id": "SAE-06",
       "title": "Open a backup file",
-      "state": "todo",
+      "state": "review",
       "group": "SAE",
       "deps": ["SAE-05"],
       "at": "2026-12-26T09:40:32Z",
@@ -1528,8 +1528,22 @@
           "at": "2026-12-26T13:28:15Z",
           "by": "claude-code",
           "text": "The owner said \"proceed\" in the conversation before accepting SAE-05, so the code is being written now. The board shows this task as blocked until SAE-05 is accepted.\n\nDecided by the owner:\n- When a chart or paper is different here and in the file, the version in this browser stays unless the user chooses the other one.\n- The app also says when the browser's own list of papers, charts or unsaved changes is damaged."
+        },
+        {
+          "at": "2026-12-26T14:07:36Z",
+          "by": "claude-code",
+          "text": "Plan: check the whole file, compare it with this browser, ask about differences, then write all of it or nothing. Built and reviewed already; the summary follows."
+        },
+        {
+          "at": "2026-12-26T14:07:36Z",
+          "by": "claude-code",
+          "text": "You can now open a backup file: 'Open backup' on 'Your papers' shows what is in the file and adds it after a click.\n\nPlease check:\n- Download a backup, open 'Your papers' in a private window, and open the file there. Papers, charts, unsaved changes and tables should be back.\n- Open the same file again: the app says that everything is already here.\n- Change the title of a paper, and open the file again: the app asks which version you want. Yours stays unless you choose the file.\n- Leave that paper open in a second tab and choose the file: the app asks you to close it there first.\n\nGood to know:\n- If something fails, for example because there is no space, nothing changes.\n- With an account, charts from a file need a new decision about personal data before they are uploaded.\n- The app now also says when the browser's own list of papers, charts or unsaved changes is damaged.\n\nGemini Neon reviewed it and found seven problems. All are fixed, each with a test. The worst one: on a shared computer, a file could replace unsent work of another account. The fixes had no second review.\n\nAll 2911 tests, the style check, the type check and the build pass, together with the latest changes of the other threads. Not yet tried by hand in a real browser."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-26T14:07:36Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SAE-07",
