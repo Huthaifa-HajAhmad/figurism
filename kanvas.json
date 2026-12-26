@@ -1548,7 +1548,7 @@
     {
       "id": "SAE-07",
       "title": "Show what is saved in this browser, and suggest a backup",
-      "state": "review",
+      "state": "done",
       "group": "SAE",
       "deps": ["SAE-06"],
       "at": "2026-12-26T09:40:32Z",
