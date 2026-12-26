@@ -59,13 +59,13 @@ function findPossiblePeople(values: Set<string>, source: Column): Set<string> {
 function findSourceOfRelative(column: Column, sources: Column[], harmless: Column[]): Column | undefined {
   const shared = (other: Column) => countShared(column.values, other.values);
   const [best] = [...sources].sort((a, b) => shared(b) - shared(a));
-  // A column that tells the same people apart has as many values. The codes 1 and 2 for the sex do not.
-  const others = harmless.filter(({ values }) => values.size >= best.values.size);
   if (shared(best) > 0) {
     // "father id" can also point to a column with harmless codes, such as "individual id".
-    return others.some((other) => shared(other) > shared(best)) ? undefined : best;
+    // The codes 1 and 2 for the sex name nobody: they are fewer than the people, and small numbers.
+    const canNamePeople = ({ values }: Column) => values.size >= best.values.size || [...values].some(isTelling);
+    return harmless.some((other) => shared(other) > shared(best) && canNamePeople(other)) ? undefined : best;
   }
-  if (others.some((other) => shared(other) > 0)) return undefined;
+  if (harmless.some((other) => shared(other) > 0)) return undefined;
   // The parents have no row of their own. Their numbers are still of the same kind.
   if (column.match) return sources.find(({ match }) => match!.piiType === column.match!.piiType);
   const numbered = sources.filter(({ match }) => match!.piiType === 'MEDICAL_RECORD_NUMBER');

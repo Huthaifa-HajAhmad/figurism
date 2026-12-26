@@ -226,6 +226,10 @@ describe('small values beside zeros and larger groups', () => {
       ['0.000000 (0.000000–0.000100)', '0.000000 (0.000000–0.000000)', '0.000000 (0.000000–0.000025)']],
     ['a small negative group', [[-0.003, -0.002, -0.001], [10, 20, 30], [-0.003, -0.002, -0.001, 10, 20, 30]], 'mean-sd',
       ['-0.002 (0.001)', '20.000 (10.000)', '9.999 (12.650)']],
+    ['a group beside very large numbers', [[0.001, 0.002, 0.003], [1e10, 2e10, 3e10], [0.001, 0.002, 0.003, 1e10, 2e10, 3e10]], 'mean-sd',
+      ['0.002 (0.001)', '20000000000.000 (10000000000.000)', '10000000000.001 (12649110640.673)']],
+    ['quartiles on both sides of zero', [[-0.002, -0.001, 0.001, 0.002], [10, 20, 30, 40], [-0.002, -0.001, 0.001, 0.002, 10, 20, 30, 40]], 'median-iqr',
+      ['0.000 (-0.001–0.001)', '25.000 (17.500–32.500)', '5.001 (0.001–22.500)']],
   ])('are not written as zero: %s', (_name, groups, display, texts) => expect(formatNumbers(groups, display)).toEqual(texts));
 
   it('get no decimals from rounding errors of the computer', () => {
@@ -241,4 +245,9 @@ it('reads 0, 1 and "<1" as measurements and not as codes', () => {
 it('explains missing values only when some are missing, and not for an entry called "Missing"', () => {
   const facts = tableOf({ sex: ['Female', 'Male', 'Missing'] });
   expect(buildTableOne(facts, null, [choice('sex', 'entries')]).notes).toEqual([]);
+});
+
+it('reads whole numbers with a limit as a measurement, also when the name could mean "patient"', () => {
+  const facts = tableOf({ arm: ['A', 'A', 'A', 'A', 'B', 'B', 'B', 'B'], PT: [11, 12, 13, '<10', 11, 12, 13, '<10'] });
+  expect(suggestionFor(facts, 'PT', 'arm').reason).not.toMatch(/names the participants/);
 });

@@ -11,10 +11,20 @@ export interface MatchableColumn extends Partial<Pick<ColumnProfile, 'uniqueCoun
   inferredType?: ColumnType;
 }
 
-/** Only general charts take numbers as groups. In the others, a number in the role of a name would mislead. */
-function canTake({ category }: TemplateConfig, { inferredType, uniqueCount, sampleValues }: MatchableColumn, slot: TemplateSlot): boolean {
-  if (category !== 'universal' || !inferredType || uniqueCount === undefined || !sampleValues) return isTypeCompatible(inferredType, slot.acceptedTypes);
-  return fits(freeTypeOf({ inferredType, uniqueCount, sampleValues }), slot);
+const takesNumbers = (slot: TemplateSlot) => isTypeCompatible('numerical', slot.acceptedTypes);
+
+/**
+ * Tells which column can have which role. Only general charts take numbers as groups: in the others, a number in the role of a name would mislead.
+ * They do it only for a role that they need, and only when enough other numbers are left for the values.
+ */
+function findFit({ category, dataRequirements: { requiredSlots } }: TemplateConfig, columns: MatchableColumn[]) {
+  const numberCount = columns.filter(({ inferredType }) => inferredType === 'numerical').length;
+  const canSpareNumbers = category === 'universal' && numberCount > requiredSlots.filter(takesNumbers).length;
+  return ({ inferredType, uniqueCount, sampleValues }: MatchableColumn, slot: TemplateSlot): boolean => {
+    if (isTypeCompatible(inferredType, slot.acceptedTypes)) return true;
+    if (!canSpareNumbers || !requiredSlots.includes(slot) || !inferredType || uniqueCount === undefined || !sampleValues) return false;
+    return fits(freeTypeOf({ inferredType, uniqueCount, sampleValues }), slot);
+  };
 }
 
 /**
@@ -37,6 +47,7 @@ function scoreName(columnName: string, hint: string): number {
  */
 export function matchByName(template: TemplateConfig, columns: MatchableColumn[]): Record<string, string> {
   const hints = template.detectionRules?.columnNameHints ?? {};
+  const canTake = findFit(template, columns);
 
   // A chart that knows corrected p-values prefers them: uncorrected ones make too many results look significant.
   const score = (slot: string, column: string, hint: string) =>
@@ -45,7 +56,7 @@ export function matchByName(template: TemplateConfig, columns: MatchableColumn[]
   const candidates = allSlots(template).flatMap((slot) =>
     [slot.name, ...(hints[slot.name] ?? [])].flatMap((hint) =>
       columns
-        .filter((column) => canTake(template, column, slot))
+        .filter((column) => canTake(column, slot))
         .map((column) => ({ slot: slot.name, column: column.name, score: score(slot.name, column.name, hint) }))
         .filter((candidate) => candidate.score > 0)
     )
@@ -83,12 +94,12 @@ export function suggestMappings(template: TemplateConfig, columns: MatchableColu
   // General charts work with any column of the right type, so an open role takes the first free one.
   // Specialized charts stay incomplete instead: guessing which column is a p-value would mislead.
   if (template.category !== 'universal') return mappings;
-  const isNumber = (slot: TemplateSlot) => isTypeCompatible('numerical', slot.acceptedTypes);
+  const canTake = findFit(template, columns);
   // Roles for names choose first. Otherwise, the first number would be the value, also when it is the code of a group.
-  const slots = [...template.dataRequirements.requiredSlots].sort((a, b) => Number(isNumber(a)) - Number(isNumber(b)));
+  const slots = [...template.dataRequirements.requiredSlots].sort((a, b) => Number(takesNumbers(a)) - Number(takesNumbers(b)));
   for (const slot of slots) {
     if (mappings[slot.name]) continue;
-    const free = columns.filter((column) => column.inferredType && !Object.values(mappings).includes(column.name) && canTake(template, column, slot));
+    const free = columns.filter((column) => column.inferredType && !Object.values(mappings).includes(column.name) && canTake(column, slot));
     const found = free.find(({ inferredType }) => isTypeCompatible(inferredType, slot.acceptedTypes)) ?? free[0];
     if (found) mappings[slot.name] = found.name;
   }

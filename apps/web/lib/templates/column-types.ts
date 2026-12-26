@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from '../parser/column-inference';
 import type { ColumnProfile, ColumnType } from '../parser/types';
 import type { TemplateSlot } from './schema';
 
@@ -19,8 +20,11 @@ export function isTypeCompatible(type: ColumnType | undefined, acceptedTypes: st
 export type FreeType = ColumnType | 'code';
 const MOST_CODES = 6;
 
-export const freeTypeOf = ({ inferredType, uniqueCount, sampleValues }: Pick<ColumnProfile, 'inferredType' | 'uniqueCount' | 'sampleValues'>): FreeType =>
-  inferredType === 'numerical' && uniqueCount <= MOST_CODES && sampleValues.every((value) => Number.isInteger(Number(value))) ? 'code' : inferredType;
+export function freeTypeOf({ inferredType, uniqueCount, sampleValues }: Pick<ColumnProfile, 'inferredType' | 'uniqueCount' | 'sampleValues'>): FreeType {
+  if (inferredType !== 'numerical' || uniqueCount > MOST_CODES) return inferredType;
+  const known = sampleValues.filter((value) => !MISSING_VALUE.test(String(value).trim()));
+  return known.length > 0 && known.every((value) => Number.isInteger(Number(value))) ? 'code' : inferredType;
+}
 
 /** True when a column of this type can have the role. */
 export const fits = (type: FreeType, { acceptedTypes }: TemplateSlot) =>

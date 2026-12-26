@@ -7,13 +7,16 @@ const MISSING_CODES = [9, 99, 999, -9, -99, -999];
 
 /** A number with its meaning, such as "1:DECEASED" in the tables of TCGA. */
 const CODED = /^(\d):\s*(\S[\s\S]*)$/;
-const EVENT_PART = /\b(yes|event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b/;
-/** The event did not happen, as in "no event", "no evidence of disease progression", "progression free" or "DiseaseFree". */
-const NO_EVENT_PART =
-  /\b(?:no|not|non|without|free of|free from) (?:(?:evidence|signs?|of|known|documented|further|local|distant|clinical|disease|tumou?r) ){0,5}(?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b|\b\w+ ?free\b/g;
-/** "Not yet progressed" and "death not observed": other words belong to the "not", so it is not clear what did not happen. */
-const UNCLEAR_PART =
-  /\b(?:no|not|non|without)\b[^,;.()]*\b(?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b|\b(?:event|death|recurr\w*|relapsed?|progress\w*)\b[^,;.()]*\bnot\b/;
+const HAPPENING = String.raw`(?:event|died|dead|death|deceased|recurr\w*|relapsed?|progress\w*)\b`;
+const EVENT_PART = new RegExp(String.raw`\b(?:yes\b|${HAPPENING})`);
+const NO = '(?:no|not|non|never|without|absence of|free of|free from)';
+const FILLER = '(?:(?:evidence|signs?|of|known|documented|further|local|distant|clinical|disease|tumou?r) ){0,5}';
+/** The event did not happen, as in "no event", "no evidence of progression or death", "progression free" or "DiseaseFree". */
+const NO_EVENT_PART = new RegExp(String.raw`\b${NO} ${FILLER}${HAPPENING}(?: (?:or|and) ${FILLER}${HAPPENING})*|\b\w+ ?free\b`, 'g');
+/** "Not yet progressed" and "death: no": other words or signs stand between, so it is not clear what did not happen. "Died, no autopsy" is clear. */
+const UNCLEAR_PART = new RegExp(
+  String.raw`\b(?:no|not|non|never|without)\b[^,;.()]*\b${HAPPENING}|\b(?:event|death|recurr\w*|relapsed?|progress\w*)\b[^,;.()]*\b(?:not?|none|absent)\b`
+);
 const CENSORED_PART = /^no\b(?! \w)|\b(censored|alive|living)\b/;
 
 const textOf = (value: unknown) => String(value ?? '').trim().toLowerCase();

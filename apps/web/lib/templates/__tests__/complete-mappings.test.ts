@@ -1,3 +1,4 @@
+import { inferColumnTypes } from '@/lib/parser/column-inference';
 import { describe, expect, it } from 'vitest';
 import { completeMappings } from '../column-matching';
 import { TemplateRegistry } from '../registry';
@@ -84,4 +85,19 @@ describe('groups that are written as numbers', () => {
     const arms = { name: 'arm', inferredType: 'categorical' as const, uniqueCount: 2, sampleValues: ['A', 'B'] };
     expect(completeMappings(TemplateRegistry.getById('box-plot')!, [profile('score', [1, 2, 3]), arms], {})).toEqual({ x: 'arm', y: 'score' });
   });
+});
+
+it.each([
+  ['bar-chart', ['sample', 'treatment_dose'], [['S1', 0], ['S2', 10], ['S3', 50], ['S4', 100]], { x: 'sample', y: 'treatment_dose' }],
+  ['bar-chart', ['patient', 'treatment_dose'], [['P1', 0], ['P2', 10], ['P3', 50], ['P4', 100]], { x: 'patient', y: 'treatment_dose' }],
+  ['scatter-plot', ['age', 'treatment_dose'], [[40, 0], [50, 10], [60, 50], [70, 100]], { x: 'age', y: 'treatment_dose' }],
+  ['line-chart', ['day', 'treatment_dose'], [[0, 0], [7, 10], [14, 50], [21, 100]], { x: 'day', y: 'treatment_dose' }],
+])('keeps the only numbers for the values of a %s: %j', (id, headers, rows, mappings) => {
+  expect(completeMappings(TemplateRegistry.getById(id)!, inferColumnTypes(headers, rows), {})).toEqual(mappings);
+});
+
+it('uses the groups 0 and 1 also when one of them is missing', () => {
+  const columns = inferColumnTypes(['treatment', 'tumor_volume'], [[0, 10], [1, 20], [0, 12], [1, 22], ['NA', 15], [0, 11], [1, 25]]);
+  expect(completeMappings(TemplateRegistry.getById('box-plot')!, columns, {})).toEqual({ x: 'treatment', y: 'tumor_volume' });
+  expect(TemplateRegistry.getPossible(columns).map(({ id }) => id)).toEqual(expect.arrayContaining(['box-plot', 'violin-plot', 'bar-chart']));
 });

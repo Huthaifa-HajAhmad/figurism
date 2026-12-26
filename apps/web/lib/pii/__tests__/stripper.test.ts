@@ -183,8 +183,8 @@ it('gives nobody a number that the table already has with spaces around it', () 
   expect(stripAll(['patient_name', 'crp'], [['Jane Doe', 1], [' SUBJECT_001 ', 2]]).rows).toEqual([['SUBJECT_002', 1], ['SUBJECT_001', 2]]);
 });
 
-it('keeps two columns apart whose names differ only in spaces', () => {
-  expect(stripAll(['Gene', 'Jane Doe', 'Jane Doe ', 'John Smith'], [['TP53', 1, 2, 3]]).headers).toEqual(['Gene', 'SUBJECT_001', 'SUBJECT_002', 'SUBJECT_003']);
+it.each([['Jane Doe', 'Jane Doe '], ['Jane Doe ', 'Jane Doe']])('keeps two columns apart whose names differ only in spaces: %j, %j', (first, second) => {
+  expect(stripAll(['Gene', first, second, 'John Smith'], [['TP53', 1, 2, 3]]).headers).toEqual(['Gene', 'SUBJECT_001', 'SUBJECT_002', 'SUBJECT_003']);
 });
 
 it('does not take the end of a phone number for a year', () => {

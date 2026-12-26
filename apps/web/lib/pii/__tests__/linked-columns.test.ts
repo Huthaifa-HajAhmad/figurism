@@ -80,3 +80,8 @@ it('links parents also when a column of codes, such as the sex, shares more of t
   const rows = [['1', '1', '1'], ['3', '2', '2'], ['4', '0', '1']];
   expect(strip(['patient_id', 'father_id', 'sex'], rows)).toEqual([['MRN_001', 'MRN_001', '1'], ['MRN_002', 'MRN_004', '2'], ['MRN_003', '0', '1']]);
 });
+
+it.each([[['I1', 'I2', ''], 'I1'], [['1', '2', ''], '1']])('leaves a father who points to harmless codes, also when one code is missing: %j', (ids, father) => {
+  const rows = [[ids[0], 'H1', null], [ids[1], 'H2', father], [ids[2], 'H3', null]];
+  expect(strip(['individual_id', 'patient_id', 'father_id'], rows).map((row) => row[2])).toEqual([null, father, null]);
+});

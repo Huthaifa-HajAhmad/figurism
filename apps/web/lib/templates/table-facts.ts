@@ -42,13 +42,13 @@ const P_WORDS = /^(p|q|fdr|padj|pval|pvalue|qval|qvalue)$/;
 
 function roleOfNumbers(name: string, numbers: number[], entries: string[]): ColumnRole {
   const words = toWords(name);
-  if (numbersNameSubjects(name, numbers)) return 'subject';
+  // Nobody writes "<1" for a person, for a group or for a yes.
+  const hasLimit = entries.some(isLimit);
+  if (!hasLimit && numbersNameSubjects(name, numbers)) return 'subject';
   if (words.some((word) => ERROR_WORDS.test(word))) return 'error';
   if (words.some((word) => P_WORDS.test(word)) && isPValueColumn(name, numbers)) return 'p';
   // The user can also call a column of words a number.
-  if (numbers.length === 0) return 'measure';
-  // Nobody writes "<1" for a group or for a yes.
-  if (entries.some(isLimit)) return 'measure';
+  if (numbers.length === 0 || hasLimit) return 'measure';
   const entryCount = new Set(numbers).size;
   if (entryCount <= MOST_CODES && GROUP_WORD.test(words.at(-1) ?? '') && numbers.every(Number.isInteger)) return 'code';
   return entryCount === 2 && numbers.every((value) => value === 0 || value === 1) ? 'flag' : 'measure';
