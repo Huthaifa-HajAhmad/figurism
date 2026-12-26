@@ -1565,7 +1565,7 @@
     {
       "id": "SAE-08",
       "title": "Save snapshots by itself into a folder",
-      "state": "doing",
+      "state": "review",
       "group": "SAE",
       "deps": ["SAE-06"],
       "at": "2026-12-26T10:39:56Z",
@@ -1576,6 +1576,11 @@
           "at": "2026-12-26T14:23:22Z",
           "by": "claude-code",
           "text": "Plan: remember the chosen folder in the browser; write one ordinary backup file for each day after a short pause; keep the last 30 days; show the last snapshot and any problem on 'Your papers'; describe it on the privacy page. Tests first, and an independent review by Gemini Neon before this comes to you."
+        },
+        {
+          "at": "2026-12-26T14:53:09Z",
+          "by": "claude-code",
+          "text": "Figurism can now save your work into a folder by itself: 'Turn on automatic snapshots' on 'Your papers', in Chrome or Edge on a computer.\n\nPlease check (I could not: these windows need a person):\n- Turn it on and choose a folder in the real window of the browser. A file 'figurism-snapshot-...' should be there at once.\n- Close the browser, open Figurism again: it either goes on, or 'Your papers' says that the browser asks for permission again, and 'Continue' solves it.\n- Open the file with 'Open backup' in a private window.\n\nGood to know:\n- Changes are saved about every five minutes, and when you leave the page. One file for each day; the last 30 days with a snapshot stay.\n- An emptied browser never replaces the good files, and an incomplete snapshot gets its own file.\n- Only the work of the person who chose the folder goes there. Signing out forgets the folder.\n- The files are not encrypted. A cloud folder sends them to that company. The window and the privacy page say so.\n\nGemini Neon reviewed it and found nine problems. All are fixed, with tests. The two worst: work of a person who signs in at the wrong moment could reach the folder, and a full disk could leave an empty file. The fixes had no second review.\n\nAll 2962 tests, the style check, the type check and the build pass. Tried in Edge with example data and a stand-in folder: saved, deleted the work, and got it back from the file."
         }
       ],
       "started": {
