@@ -33,7 +33,7 @@ async function emptyBrowser() {
 
 async function makeBackup(): Promise<Backup> {
   await inTableOrder(async () => {});
-  return await readBackupFile(writeBackupFile((await collectWork()).work, new Date())) as Backup;
+  return await readBackupFile(await writeBackupFile((await collectWork()).work, new Date())) as Backup;
 }
 
 const statuses = ({ papers, charts }: ComparedWork) => Object.fromEntries([...papers, ...charts].map(({ id, status }) => [id, status]));

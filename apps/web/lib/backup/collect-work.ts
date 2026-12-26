@@ -12,6 +12,8 @@ export interface CollectedWork {
   missing: string[];
   /** False when the server did not answer, so an account can hold more work than this. */
   isComplete: boolean;
+  /** The person whose work this is, null for a guest, and undefined when that is not sure. */
+  userId: string | null | undefined;
   /** Lists that this browser cannot read, for example "charts". What was in them is not in "work". */
   damaged: string[];
 }
@@ -53,6 +55,8 @@ export async function collectWork(): Promise<CollectedWork> {
     work: { papers: papers.items.map((paper) => ({ ...paper, ...LOCAL_FIELDS })), charts, drafts, tables },
     missing: [...missing],
     isComplete: papers.isComplete && saved.isComplete,
+    // Another person can sign in between the two answers. Then this is the work of nobody in particular.
+    userId: papers.userId === saved.userId ? papers.userId : undefined,
     damaged: findDamagedLists(),
   };
 }

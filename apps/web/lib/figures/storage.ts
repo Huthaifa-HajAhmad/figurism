@@ -36,6 +36,8 @@ export interface FigureList {
   isComplete: boolean;
   /** Changes in this browser that were never saved. */
   drafts: Draft[];
+  /** The person whose charts these are, null for a guest, and undefined when the server did not say it. */
+  userId: string | null | undefined;
 }
 
 /** Lists the charts without their tables. */
@@ -46,7 +48,7 @@ export async function getSavedFigures(): Promise<FigureList> {
   const { items, isComplete, userId } = await saved.list();
   // The list drops copies of charts that were deleted on another computer.
   void forgetTables(before);
-  return { figures: items, isComplete, drafts: listDrafts().filter((draft) => isShownTo(draft, userId)) };
+  return { figures: items, isComplete, drafts: listDrafts().filter((draft) => isShownTo(draft, userId)), userId };
 }
 
 /** A chart with its table. Null when one of them cannot be found. */

@@ -1565,12 +1565,23 @@
     {
       "id": "SAE-08",
       "title": "Save snapshots by itself into a folder",
-      "state": "todo",
+      "state": "doing",
       "group": "SAE",
       "deps": ["SAE-06"],
       "at": "2026-12-26T10:39:56Z",
       "by": "claude-code",
-      "desc": "The user chooses a folder once. After that, Figurism saves snapshots there by itself, so the work is safe also when nobody thinks about a backup. If the folder belongs to OneDrive, Google Drive or a similar program, there is also a copy outside of this computer.\n\nFinished means:\n- 'Turn on automatic snapshots' explains what is stored, asks for a folder, and saves the first snapshot at once.\n- While Figurism is open, a changed state is saved after a short pause. There is one file for each day, and the last 30 days stay. The app removes only files that it made itself, and only after the new one is safely written.\n- A snapshot is an ordinary backup file, so 'Open a backup file' brings it back.\n- The page 'Your papers' shows the time of the last snapshot. When saving fails, or the browser asks for permission again, the app says so clearly and one click continues.\n- The app warns that the files hold research data and are not encrypted, and that a cloud folder sends them to that company. The privacy page says it too.\n\nLimits: this works only in Chrome, Edge and similar browsers on a computer. Firefox and Safari do not let a website write into a folder. There, the app keeps the reminder of SAE-07 and says why."
+      "desc": "The user chooses a folder once. After that, Figurism saves snapshots there by itself, so the work is safe also when nobody thinks about a backup. If the folder belongs to OneDrive, Google Drive or a similar program, there is also a copy outside of this computer.\n\nFinished means:\n- 'Turn on automatic snapshots' explains what is stored, asks for a folder, and saves the first snapshot at once.\n- While Figurism is open, a changed state is saved after a short pause. There is one file for each day, and the last 30 days stay. The app removes only files that it made itself, and only after the new one is safely written.\n- A snapshot is an ordinary backup file, so 'Open a backup file' brings it back.\n- The page 'Your papers' shows the time of the last snapshot. When saving fails, or the browser asks for permission again, the app says so clearly and one click continues.\n- The app warns that the files hold research data and are not encrypted, and that a cloud folder sends them to that company. The privacy page says it too.\n\nLimits: this works only in Chrome, Edge and similar browsers on a computer. Firefox and Safari do not let a website write into a folder. There, the app keeps the reminder of SAE-07 and says why.",
+      "notes": [
+        {
+          "at": "2026-12-26T14:23:22Z",
+          "by": "claude-code",
+          "text": "Plan: remember the chosen folder in the browser; write one ordinary backup file for each day after a short pause; keep the last 30 days; show the last snapshot and any problem on 'Your papers'; describe it on the privacy page. Tests first, and an independent review by Gemini Neon before this comes to you."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T14:23:22Z",
+        "by": "claude-code"
+      }
     }
   ]
 }

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
+import { canUseFolders } from '@/lib/snapshots/folder';
 import { countOf } from './count-of';
 import { useBackupDownload, type BackupState } from './useBackupDownload';
 
@@ -46,6 +47,11 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
         <h2 className="text-h2 font-semibold">Download backup</h2>
         <p className="text-sm text-text-secondary">One file with all your papers, charts, unsaved changes and tables.</p>
         <Notice tone="warning">The file contains your research data and is not encrypted. Everyone who has the file can read the data.</Notice>
+        {!canUseFolders() && (
+          <p className="text-sm text-text-secondary">
+            This browser does not let a website write into a folder. In Chrome or Edge on a computer, Figurism can save such files by itself.
+          </p>
+        )}
         {/* It is always there, because screen readers only say what changes in a part that they know already. */}
         <div aria-live="polite" className="space-y-4"><Result state={state} /></div>
         <div ref={buttons} className="flex justify-end gap-2">

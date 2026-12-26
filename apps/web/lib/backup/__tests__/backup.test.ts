@@ -37,7 +37,7 @@ it('holds papers, charts, unsaved changes and each table once', async () => {
   writeDraft(chart('b', 2, { title: 'Not saved yet' }));
 
   const { work, missing, isComplete } = await collectWork();
-  const content = contentOf(writeBackupFile(work, new Date('2026-12-26T10:00:00Z')));
+  const content = contentOf(await writeBackupFile(work, new Date('2026-12-26T10:00:00Z')));
 
   expect([missing, isComplete]).toEqual([[], true]);
   expect(content).toMatchObject({ app: 'figurism', version: 1, createdAt: '2026-12-26T10:00:00.000Z' });
@@ -49,7 +49,7 @@ it('holds papers, charts, unsaved changes and each table once', async () => {
 
 it('keeps every table so that its checksum can prove it later', async () => {
   await saveFigure(chart('a', 1));
-  const { tables } = contentOf(writeBackupFile((await collectWork()).work, new Date()));
+  const { tables } = contentOf(await writeBackupFile((await collectWork()).work, new Date()));
   for (const [id, content] of Object.entries(tables)) expect(checksumOf(writeTableText(content as never))).toBe(id);
   expect(Object.keys(tables)).toHaveLength(1);
 });
@@ -97,7 +97,7 @@ it('says nothing about the account, and leaves out the work of other accounts', 
   await savePaper(paperWith());
   writeDraft(chart('mine', 1, { title: 'Changed' }));
 
-  const text = JSON.stringify(contentOf(writeBackupFile((await collectWork()).work, new Date())));
+  const text = JSON.stringify(contentOf(await writeBackupFile((await collectWork()).work, new Date())));
   expect(text).toContain('"mine"');
   expect(text).not.toMatch(/theirs|other-person|ana-account|owner|isUploaded/);
 });

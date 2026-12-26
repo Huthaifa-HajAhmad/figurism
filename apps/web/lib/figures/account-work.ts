@@ -1,4 +1,5 @@
 import { paperCopies } from '@/lib/papers/storage';
+import { forgetFolderOf } from '@/lib/snapshots/snapshot-settings';
 import { stopSaving } from '@/lib/storage/current-user';
 import type { LocalCopy } from '@/lib/storage/local-copies';
 import { forgetAllColumns } from '@/lib/templates/remembered-columns';
@@ -39,4 +40,5 @@ export async function forgetAccount(owner: string): Promise<void> {
   const tables = [...figureCopies.read(), ...listDrafts()].filter((stored) => stored.owner === owner).map(({ tableId }) => tableId);
   removeAccountCopies(owner);
   await forgetTables([...tables, ...await tablesOf(owner)]);
+  await forgetFolderOf(owner);
 }

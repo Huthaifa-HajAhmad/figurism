@@ -1,3 +1,5 @@
+import { SnapshotKeeper } from '@/components/snapshots/SnapshotKeeper';
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <main>{children}</main>;
+  return <main><SnapshotKeeper />{children}</main>;
 }

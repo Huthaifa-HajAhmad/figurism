@@ -26,7 +26,7 @@ const paper = paperWith();
 /** A backup with one paper and one chart. The browser is empty afterwards. */
 async function makeFile() {
   storeInBrowser([paper], [savedChart('a')]);
-  const bytes = writeBackupFile((await collectWork()).work, new Date('2026-12-26T10:00:00Z'));
+  const bytes = await writeBackupFile((await collectWork()).work, new Date('2026-12-26T10:00:00Z'));
   localStorage.clear();
   return withBytes(bytes, 'my.figurism');
 }
@@ -115,7 +115,7 @@ it('keeps the keyboard in the window after each step', async () => {
 
 it('does not say that everything is here when the file cannot be read', async () => {
   const strange = { ...paper, journal: 'unknown' as never };
-  await choose(withBytes(writeBackupFile({ papers: [strange], charts: [], drafts: [], tables: {} }, new Date()), 'my.figurism'));
+  await choose(withBytes(await writeBackupFile({ papers: [strange], charts: [], drafts: [], tables: {} }, new Date()), 'my.figurism'));
   expect(await screen.findByText(/Nothing in this file can be added/)).toBeTruthy();
   expect(screen.queryByText(/already in this browser/)).toBeNull();
 });

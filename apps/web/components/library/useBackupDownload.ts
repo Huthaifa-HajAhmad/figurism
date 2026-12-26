@@ -23,8 +23,10 @@ export function useBackupDownload() {
     const { papers, charts, drafts } = collected.work;
     if (papers.length + charts.length + drafts.length === 0) return setState({ step: 'empty', collected });
     const now = new Date();
+    const file = await writeBackupFile(collected.work, now);
+    if (!isOpen.current) return;
     // A general type: Safari can unpack a file by itself when it is told that the file is compressed.
-    downloadBlob(new Blob([writeBackupFile(collected.work, now)], { type: 'application/octet-stream' }), backupFileName(now));
+    downloadBlob(new Blob([file], { type: 'application/octet-stream' }), backupFileName(now));
     setState({ step: 'done', collected });
   };
 

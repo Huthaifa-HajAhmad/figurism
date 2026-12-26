@@ -26,7 +26,8 @@ export function createAccountServer() {
   function save(kind: 'figure' | 'paper', { table, ...item }: { table?: TableContent }): Response {
     if (state.saveStatus !== 200) return answer({}, state.saveStatus);
     if (kind === 'paper') return answer({ paper: store(state.papers, item as Paper), persisted: true });
-    const figure = item as ChartRecord;
+    // The browser does not send this time, and the real server adds it.
+    const figure = { createdAt: '2026-01-01T00:00:00.000Z', ...item } as ChartRecord;
     if (table) state.tables.set(figure.tableId, table);
     if (!state.tables.has(figure.tableId)) return answer({}, 424);
     return answer({ figure: store(state.figures, figure), persisted: true });

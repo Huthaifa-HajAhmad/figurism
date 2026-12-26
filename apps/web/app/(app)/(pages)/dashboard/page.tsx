@@ -10,6 +10,7 @@ import { NewPaperDialog } from "@/components/library/NewPaperDialog";
 import { PaperRow } from "@/components/library/PaperRow";
 import { UnsortedRow } from "@/components/library/UnsortedRow";
 import { useLibraryActions } from "@/components/library/useLibraryActions";
+import { SnapshotStatus } from "@/components/snapshots/SnapshotStatus";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { findUnsorted } from "@/lib/papers/paper";
@@ -58,6 +59,7 @@ export default function LibraryPage() {
           This browser cannot read its list of {damaged.join(" and ")} any more, so they are missing here. If you have a backup file, open it to get them back.
         </Notice>
       )}
+      <SnapshotStatus hasWork={hasWork} />
       <DraftList drafts={drafts} onDelete={discardDraft} />
       {!isLoaded && <p role="status" className="px-12 text-text-secondary max-tablet:px-5">Loading your papers…</p>}
       {isLoaded && isComplete && !hasWork && damaged.length === 0 && <NothingYet />}

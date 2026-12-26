@@ -11,7 +11,7 @@ export interface StoredTable {
 const DATABASE = 'figurism';
 const TABLES = 'tables';
 
-const answerOf = <Result>(request: IDBRequest<Result>) =>
+export const answerOf = <Result>(request: IDBRequest<Result>) =>
   new Promise<Result>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

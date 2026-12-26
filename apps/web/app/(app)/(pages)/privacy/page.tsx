@@ -31,6 +31,11 @@ export default function PrivacyPage() {
           the file can read them. Your browser makes the file on your device, and it also reads the file there when you open it. The file is never sent to us.
         </p>
         <p>
+          If you turn on automatic snapshots, your browser writes such files into a folder that you choose, while Figurism is open. It remembers the folder,
+          and it keeps the files of the last 30 days. They are not encrypted and not sent to us. If the folder belongs to a cloud service such as OneDrive or
+          Google Drive, that service receives them. You can turn the snapshots off on the page &quot;Your papers&quot;. The files then stay in the folder until you delete them.
+        </p>
+        <p>
           Figurism looks for personal data in your tables and offers to remove it. This check also runs in your browser. It cannot find everything,
           so please remove data that identifies people before you load a table.
         </p>
