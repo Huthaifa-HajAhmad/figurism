@@ -1,3 +1,4 @@
+import { forgetHistoryOf } from '@/lib/backup/backup-history';
 import { paperCopies } from '@/lib/papers/storage';
 import { forgetFolderOf } from '@/lib/snapshots/snapshot-settings';
 import { stopSaving } from '@/lib/storage/current-user';
@@ -39,6 +40,7 @@ export async function forgetAccount(owner: string): Promise<void> {
   stopWork();
   const tables = [...figureCopies.read(), ...listDrafts()].filter((stored) => stored.owner === owner).map(({ tableId }) => tableId);
   removeAccountCopies(owner);
+  forgetHistoryOf(owner);
   await forgetTables(tables, owner);
   await forgetFolderOf(owner);
 }

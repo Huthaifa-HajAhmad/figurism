@@ -51,6 +51,7 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   It never holds an account, an upload mark or remembered column names. Work that is stored in a new place must be added there, or backups leave it out.
   `read-backup.ts` checks the whole file before anything changes, `compare-work.ts` finds what is new or different, and `restore-work.ts` writes all of it or nothing.
   A new field of a chart or a paper must be added to the schemas that `backup-schema.ts` uses, or opening a backup drops it. Raise `BACKUP_VERSION` when an older app could not read the new files correctly.
+  `backup-history.ts` remembers the files and which version of each paper and chart is in one. `work-status.ts` says from that where each item is saved, and when to suggest a backup.
 - `lib/snapshots`: automatic backup files in a folder of the user (Chrome and Edge only). `components/snapshots/SnapshotKeeper.tsx` looks for changes while a page of the app is open.
   A good file must never be replaced by a worse one: the mark of the browser in the name (`snapshot-files.ts`) is lost together with the work, and an incomplete snapshot has its own name.
   The folder belongs to the person who chose it, and the work of nobody else goes there. Signing out forgets it.

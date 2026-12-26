@@ -1,4 +1,4 @@
-import { draftKey, removeDraft, storeDraft } from '@/lib/figures/drafts';
+import { draftKey, listDrafts, removeDraft, storeDraft } from '@/lib/figures/drafts';
 import { figureCopies } from '@/lib/figures/local-copies';
 import { keepAllTables } from '@/lib/figures/tables';
 import type { ChartRecord } from '@/lib/figures/types';
@@ -11,6 +11,7 @@ import { listOpenWork } from '@/lib/storage/open-work';
 import { timeAfter } from '@/lib/storage/synced-list';
 import { writeAllOrNothing } from '@/lib/storage/write-all';
 import type { Work } from './backup-file';
+import { recordBackup, type BackupRecord } from './backup-history';
 import { stampsHere, type Compared, type ComparedWork } from './compare-work';
 
 /**
@@ -78,4 +79,17 @@ export async function restoreWork({ papers, charts, lostTables }: ComparedWork, 
   if (!isDone) return obstacle ?? 'full';
   void forgetTables(newCharts.flatMap(({ here }) => tablesOf(here)));
   return 'done';
+}
+
+/** Remembers after opening a file which papers and charts of this browser are in it. */
+export function recordOpened(file: Pick<BackupRecord, 'at' | 'name'>, { papers, charts, userId }: ComparedWork, fromFile: Set<string>): void {
+  const stamps = stampsHere();
+  // A saved chart that is not in the file stayed here, so the file does not hold all of this chart.
+  // Another tab can have changed a chart after it was compared, and then it is not the same any more.
+  const isInFile = ({ id, status, here, file, stamp }: Compared<unknown>) =>
+    (status === 'new' || (status === 'same' && stamps.get(id) === stamp) || (status === 'different' && fromFile.has(id))) && !(here.saved && !file.saved);
+  const ids = new Set([...papers, ...charts].filter(isInFile).map(({ id }) => id));
+  const isKnown = ({ id }: { id: string }) => ids.has(id);
+  const work = { papers: paperCopies.read().filter(isKnown), charts: figureCopies.read().filter(isKnown), drafts: listDrafts().filter(isKnown) };
+  recordBackup({ kind: 'opened', ...file, isIncomplete: false }, work, userId);
 }

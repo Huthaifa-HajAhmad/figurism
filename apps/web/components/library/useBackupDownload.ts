@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { backupFileName, writeBackupFile } from '@/lib/backup/backup-file';
+import { recordBackup } from '@/lib/backup/backup-history';
 import { collectWork, type CollectedWork } from '@/lib/backup/collect-work';
 import { downloadBlob } from '@/lib/export/save-figure';
 
@@ -27,6 +28,8 @@ export function useBackupDownload() {
     if (!isOpen.current) return;
     // A general type: Safari can unpack a file by itself when it is told that the file is compressed.
     downloadBlob(new Blob([file], { type: 'application/octet-stream' }), backupFileName(now));
+    const isIncomplete = collected.missing.length + collected.damaged.length > 0 || !collected.isComplete;
+    recordBackup({ kind: 'download', at: now.toISOString(), name: backupFileName(now), isIncomplete }, collected.work, collected.userId);
     setState({ step: 'done', collected });
   };
 

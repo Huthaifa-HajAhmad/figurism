@@ -33,6 +33,8 @@ export interface ComparedWork {
   charts: Compared<ChartRecord>[];
   /** Tables of charts in this browser that are lost or damaged here, but not in the file. */
   lostTables: string[];
+  /** The person who was signed in, null for a guest, and undefined when the server did not say it. */
+  userId: string | null | undefined;
 }
 
 /** The times of everything in this browser, also of work that the user cannot see. Another time means that it was changed. */
@@ -102,5 +104,6 @@ export async function compareWork(work: Work): Promise<ComparedWork> {
     papers: compareItems({ saved: work.papers }, { saved: papers.items }, readPaper, state),
     charts: compareItems({ saved: work.charts, draft: work.drafts }, { saved: figures, draft: drafts }, readChart, state),
     lostTables,
+    userId: papers.userId,
   };
 }
