@@ -1548,7 +1548,7 @@
     {
       "id": "SAE-07",
       "title": "Show what is saved in this browser, and suggest a backup",
-      "state": "done",
+      "state": "review",
       "group": "SAE",
       "deps": ["SAE-06"],
       "at": "2026-12-26T09:40:32Z",
@@ -1564,10 +1564,15 @@
           "at": "2026-12-26T15:28:04Z",
           "by": "claude-code",
           "text": "Plan: remember for each paper and chart which version is in the last backup or snapshot; show 'Your work in this browser' on 'Your papers' with one status for each, what is not saved first, and the list of downloads; suggest a backup only from facts; ask the browser not to clear the work by itself. Tests first, and a review by Gemini Neon."
+        },
+        {
+          "at": "2026-12-26T18:22:39Z",
+          "by": "claude-code",
+          "text": "'Your papers' has the list 'Your work in this browser' with one status for each paper and chart, what is not saved first, and the backups that this browser saved or opened. The app suggests a backup when 5 papers or charts are in none in their present version, or when one has waited for a day. 'Not now' hides it for a week. It suggests nothing while automatic snapshots are on. The browser is asked once a week at most to keep the work.\nThe review by Gemini Neon found 8 problems. All are fixed. 2,985 tests, lint, types, build and a trial in Edge with example data passed. The fixes had no second review."
         }
       ],
       "started": {
-        "at": "2026-12-26T15:28:04Z",
+        "at": "2026-12-26T18:22:39Z",
         "by": "claude-code"
       }
     },
