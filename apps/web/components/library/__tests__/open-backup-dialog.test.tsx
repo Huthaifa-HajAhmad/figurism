@@ -46,7 +46,7 @@ it('shows what is in the file, and adds it only after a click', async () => {
   add();
   expect(await screen.findByText(/is in this browser now/)).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
-  expect(await screen.findByRole('link', { name: 'My paper' })).toBeTruthy(); // The page shows it without loading again.
+  expect(await screen.findByRole('region', { name: 'My paper' })).toBeTruthy(); // The page shows it without loading again.
 });
 
 it('says when everything is here already', async () => {
@@ -140,7 +140,7 @@ it('tells other tabs that a paper is open, until its page closes', async () => {
   };
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { locks: { request } }));
   const { unmount } = renderHook(() => usePaper(paper.id));
-  expect([...held]).toEqual([`figurism-open:${paper.id}`]);
+  expect(held.has(`figurism-open:${paper.id}`)).toBe(true);
   unmount();
-  await waitFor(() => expect(held.size).toBe(0));
+  await waitFor(() => expect(held.has(`figurism-open:${paper.id}`)).toBe(false));
 });

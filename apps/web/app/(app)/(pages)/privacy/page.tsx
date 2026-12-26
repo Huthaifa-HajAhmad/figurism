@@ -29,6 +29,7 @@ export default function PrivacyPage() {
         <p>
           On the same page you can download a backup file. It holds your papers, figures, tables and unsaved changes, and it is not encrypted: everyone who has
           the file can read them. Your browser makes the file on your device, and it also reads the file there when you open it. The file is never sent to us.
+          Your browser remembers the names and dates of your backups, and which papers and figures are in them.
         </p>
         <p>
           If you turn on automatic snapshots, your browser writes such files into a folder that you choose, while Figurism is open. It remembers the folder,

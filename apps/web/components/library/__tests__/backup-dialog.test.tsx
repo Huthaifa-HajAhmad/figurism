@@ -33,7 +33,7 @@ it('warns about the research data before it downloads anything', async () => {
   expect(download).not.toHaveBeenCalled();
   expect(await findProblems(document.body)).toEqual([]);
   startDownload();
-  expect(await screen.findByText(/1 paper, 1 chart and 0 unsaved changes/)).toBeTruthy();
+  expect(await screen.findByText(/The file with 1 paper, 1 chart and 0 unsaved changes/)).toBeTruthy();
   expect(download).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^figurism-backup-.*\.figurism$/));
 });
 

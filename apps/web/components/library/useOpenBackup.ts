@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { compareWork, type ComparedWork } from '@/lib/backup/compare-work';
 import { MAX_BACKUP_BYTES, readBackupFile, type Backup, type BackupProblem } from '@/lib/backup/read-backup';
-import { restoreWork, type RestoreResult } from '@/lib/backup/restore-work';
+import { recordOpened, restoreWork, type RestoreResult } from '@/lib/backup/restore-work';
 
 export interface ReviewedBackup {
+  fileName: string;
   backup: Backup;
   compared: ComparedWork;
 }
@@ -18,7 +19,7 @@ async function readFile(file: File): Promise<OpeningState> {
   if (file.size > MAX_BACKUP_BYTES) return { step: 'choose', problem: 'too-large' };
   const backup = await readBackupFile(new Uint8Array(await file.arrayBuffer()));
   if (typeof backup === 'string') return { step: 'choose', problem: backup };
-  return { step: 'review', backup, compared: await compareWork(backup.work) };
+  return { step: 'review', fileName: file.name, backup, compared: await compareWork(backup.work) };
 }
 
 /** Reads a backup file, and adds its work to this browser after the user has seen what is in it. */
@@ -38,11 +39,12 @@ export function useOpenBackup(onAdded: () => void) {
     readFile(file).then(setState, () => setState({ step: 'choose', problem: 'unknown' }));
   };
 
-  const add = async ({ backup, compared }: ReviewedBackup) => {
-    setState({ step: 'adding', backup, compared });
+  const add = async ({ fileName, backup, compared }: ReviewedBackup) => {
+    setState({ step: 'adding', fileName, backup, compared });
     try {
       const result = await restoreWork(compared, backup.work.tables, new Set(fromFile), () => !isOpen.current);
       if (result === 'done') {
+        recordOpened({ at: backup.createdAt, name: fileName }, compared, new Set(fromFile));
         onAdded();
         return setState({ step: 'done' });
       }
@@ -50,9 +52,9 @@ export function useOpenBackup(onAdded: () => void) {
       // The user must see what is different now, and choose again, before anything is added.
       if (result === 'changed') setFromFile(new Set());
       const latest = result === 'changed' ? await compareWork(backup.work) : compared;
-      setState({ step: 'review', backup, compared: latest, failure: result });
+      setState({ step: 'review', fileName, backup, compared: latest, failure: result });
     } catch {
-      setState({ step: 'review', backup, compared, failure: 'unknown' });
+      setState({ step: 'review', fileName, backup, compared, failure: 'unknown' });
     }
   };
 

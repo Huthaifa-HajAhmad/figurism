@@ -1,4 +1,5 @@
 import { writeBackupFile } from '@/lib/backup/backup-file';
+import { recordBackup } from '@/lib/backup/backup-history';
 import { collectWork, type CollectedWork } from '@/lib/backup/collect-work';
 import { stampsHere } from '@/lib/backup/compare-work';
 import { checksumOf } from '@/lib/figures/table-content';
@@ -41,7 +42,9 @@ async function write(settings: SnapshotSettings): Promise<void> {
   // The user can have signed out, turned it off or chosen another folder in the meantime.
   if (isSavingStopped() || (await snapshotSettings.read())?.id !== settings.id) return;
   const saved = { at: now.toISOString(), stamp, isIncomplete: isIncomplete(collected, settings) };
-  await writeFile(settings.folder, snapshotName(now, saved.isIncomplete), bytes);
+  const name = snapshotName(now, saved.isIncomplete);
+  await writeFile(settings.folder, name, bytes);
+  recordBackup({ kind: 'snapshot', at: saved.at, name, isIncomplete: saved.isIncomplete }, collected.work, settings.owner);
   await snapshotSettings.update(settings.id, { saved, problem: undefined });
   await removeOldSnapshots(settings.folder).catch((err) => console.warn('Old snapshots could not be removed:', err));
 }

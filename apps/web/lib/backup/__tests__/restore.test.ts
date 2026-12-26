@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listDrafts, readDraft, writeDraft } from '@/lib/figures/drafts';
 import { figureCopies } from '@/lib/figures/local-copies';
-import { getFigureById, saveFigure } from '@/lib/figures/storage';
+import { deleteFigure, getFigureById, getSavedFigures, saveFigure } from '@/lib/figures/storage';
 import { tableIdOf } from '@/lib/figures/table-content';
 import { dropTable } from '@/lib/figures/tables';
 import { inTableOrder } from '@/lib/figures/table-lock';
@@ -12,11 +12,13 @@ import { rememberUserId } from '@/lib/storage/current-user';
 import { tableStore } from '@/lib/storage/table-store';
 import { createAccountServer, type AccountServer } from '@/test/account-server';
 import { paperWith, savedChart } from '@/test/papers';
+import { readHistory } from '../backup-history';
 import { writeBackupFile } from '../backup-file';
 import { collectWork } from '../collect-work';
 import { compareWork, type ComparedWork } from '../compare-work';
 import { readBackupFile, type Backup } from '../read-backup';
-import { restoreWork } from '../restore-work';
+import { listWork } from '../work-status';
+import { recordOpened, restoreWork } from '../restore-work';
 
 const table = (value: number) => ({ headers: ['dose', 'effect'], rows: [[1, value]], isPersonalDataReviewed: true });
 const chart = (id: string, value = 1, changes: Partial<SavedFigure> = {}) => savedChart(id, { dataSnapshot: table(value), ...changes });
@@ -296,6 +298,20 @@ describe('while the file is being added', () => {
     expect(await restoreWork(compared, backup.work.tables, new Set(), () => isClosed)).toBe('cancelled');
     expect([figureCopies.read(), await tableStore.has(tableIdOf(table(1)))]).toEqual([[], false]);
   });
+});
+
+it('does not count a change of another tab as a part of the opened file', async () => {
+  await saveFigure(chart('a', 1));
+  await saveFigure(chart('b', 1));
+  const backup = await makeBackup();
+  await deleteFigure('b');
+  const compared = await compareWork(backup.work);
+  await saveFigure(chart('a', 2, { title: 'From another tab' }));
+  expect(await restoreWork(compared, backup.work.tables, new Set())).toBe('done');
+  recordOpened({ at: backup.createdAt, name: 'file' }, compared, new Set());
+  const { figures } = await getSavedFigures();
+  const items = listWork({ papers: [], charts: figures, drafts: [] }, readHistory(null), null);
+  expect(items.map(({ id, isInBackup }) => [id, isInBackup]).sort()).toEqual([['a', false], ['b', true]]);
 });
 
 it('replaces a damaged list, which was empty for the app', async () => {
