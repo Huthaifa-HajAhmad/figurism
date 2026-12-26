@@ -288,7 +288,6 @@
       "title": "Choose the hosting and put Figurism online",
       "state": "todo",
       "group": "AAL",
-      "deps": ["AAL-02", "AAL-03"],
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
       "desc": "No launch is planned soon, so this can wait.\n\nNeeds from you: the choice of the hosting provider.",
@@ -1483,16 +1482,42 @@
     {
       "id": "SAE-05",
       "title": "Download all my work as one backup file",
-      "state": "proposed",
+      "state": "review",
       "group": "SAE",
       "at": "2026-12-26T09:40:32Z",
       "by": "claude-code",
-      "desc": "People can save an editable copy of everything on their own computer, so clearing the browser or a closed website does not have to cost them their work.\n\nFinished means:\n- 'Download backup' on the page 'Your papers' saves one file with all papers, charts, unsaved changes and tables. A table that several charts use is in it once.\n- If a table cannot be read, the app names the chart instead of silently leaving it out.\n- Before the download, the app says that the file contains the research data and is not encrypted: anyone who has the file can read it.\n- The file holds no account details and no remembered column names.\n- The privacy page mentions the file.\n\nPlease release it together with 'Open a backup file': a backup is only useful when it can be opened again."
+      "desc": "People can save an editable copy of everything on their own computer, so clearing the browser or a closed website does not have to cost them their work.\n\nFinished means:\n- 'Download backup' on the page 'Your papers' saves one file with all papers, charts, unsaved changes and tables. A table that several charts use is in it once.\n- If a table cannot be read, the app names the chart instead of silently leaving it out.\n- Before the download, the app says that the file contains the research data and is not encrypted: anyone who has the file can read it.\n- The file holds no account details and no remembered column names.\n- The privacy page mentions the file.\n\nPlease release it together with 'Open a backup file': a backup is only useful when it can be opened again.",
+      "notes": [
+        {
+          "at": "2026-12-26T10:19:08Z",
+          "by": "claude-code",
+          "text": "Plan: collect papers, charts, unsaved changes and tables; write them into one compressed file with a version number; add a window with the warning about research data on 'Your papers'; mention the file on the privacy page. Tests first."
+        },
+        {
+          "at": "2026-12-26T10:25:10Z",
+          "by": "claude-code",
+          "text": "You can now save an editable copy of all your work: 'Download backup' on 'Your papers' makes one file with all papers, charts, unsaved changes and tables. It cannot be opened again yet; that is the next task, so please do not release this one alone.\n\nPlease check:\n- Open 'Your papers' with at least one chart, choose 'Download backup', read the warning, and download the file.\n- The message afterwards names the right number of papers, charts and unsaved changes.\n- The new sentences about the backup file on the privacy page.\n\nThe app names charts whose table could not be read, and says when the server did not answer. The file holds no account details and no remembered column names.\n\nChecked with automatic tests and the full project check. Not yet tried by hand in a real browser. A table with 300,000 rows took about 3 seconds to compress."
+        },
+        {
+          "at": "2026-12-26T10:39:57Z",
+          "by": "claude-code",
+          "text": "The owner asked for an independent review by Gemini Neon before this is accepted. Please wait for its result."
+        },
+        {
+          "at": "2026-12-26T11:04:01Z",
+          "by": "claude-code",
+          "text": "Gemini Neon reviewed this and found real problems. Fixed, each with a test unless noted:\n- When nothing could be read, no empty file is made any more, and the user can try again.\n- Closing the window stops the download.\n- A damaged table counts as missing, because the backup could not be opened with it.\n- Each missing chart is named once, also when it has no title.\n- The keyboard moves to 'Close' when the file is ready.\n- A neutral file type, so that Safari does not unpack the file (a precaution, not tried in Safari).\n\nLeft open for the owner's decision: if the browser's own list of papers, charts or unsaved changes is damaged, the app shows that list as empty everywhere, and the backup does not say so either. This is very unlikely, because browsers write such a list completely or not at all. Suggestion: solve it with SAE-06.\n\nAll 2822 tests, the style check, the type check and the build pass. Not yet tried by hand in a real browser, and the fixes had no second review."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T10:19:08Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "SAE-06",
       "title": "Open a backup file",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "deps": ["SAE-05"],
       "at": "2026-12-26T09:40:32Z",
@@ -1502,12 +1527,29 @@
     {
       "id": "SAE-07",
       "title": "Show what is saved in this browser, and suggest a backup",
-      "state": "proposed",
+      "state": "todo",
       "group": "SAE",
       "deps": ["SAE-06"],
       "at": "2026-12-26T09:40:32Z",
       "by": "claude-code",
-      "desc": "The 'session manager': people see that their work is only in this browser, and notice when a new backup makes sense.\n\nFinished means:\n- 'Your work in this browser' on the page 'Your papers' shows the number of papers, charts and unsaved changes, and the date of the last download.\n- The app suggests a backup only from facts, for example '6 changes since your last backup on 12 December'. The user can dismiss it.\n- The app asks the browser not to clear the work by itself when space is low. The browser can refuse, so the app does not promise it.\n\nNot included: switching between several named sessions. A paper already groups work that belongs together, and switching could disturb other open tabs."
+      "desc": "The 'session manager': people see that their work is only in this browser, and notice when a new backup makes sense.\n\nFinished means:\n- 'Your work in this browser' on the page 'Your papers' shows the number of papers, charts and unsaved changes, and the date of the last download.\n- The app suggests a backup only from facts, for example '6 changes since your last backup on 12 December'. The user can dismiss it.\n- The app asks the browser not to clear the work by itself when space is low. The browser can refuse, so the app does not promise it.\n\nNot included: switching between several named sessions. A paper already groups work that belongs together, and switching could disturb other open tabs.",
+      "notes": [
+        {
+          "at": "2026-12-26T10:19:08Z",
+          "by": "claude-code",
+          "text": "The owner said what the session manager must show: the work that is saved now, and what is not saved. So it is a list, not only totals:\n- Every paper and chart has the time of its last change and one status: 'Not saved', 'Saved in this browser only' (new or changed since the last backup) or 'In your last backup'.\n- What is not saved comes first, and one click opens it.\n- It also lists the backups downloaded from this browser, with date, file name and counts. The app cannot know whether a file still exists."
+        }
+      ]
+    },
+    {
+      "id": "SAE-08",
+      "title": "Save snapshots by itself into a folder",
+      "state": "todo",
+      "group": "SAE",
+      "deps": ["SAE-06"],
+      "at": "2026-12-26T10:39:56Z",
+      "by": "claude-code",
+      "desc": "The user chooses a folder once. After that, Figurism saves snapshots there by itself, so the work is safe also when nobody thinks about a backup. If the folder belongs to OneDrive, Google Drive or a similar program, there is also a copy outside of this computer.\n\nFinished means:\n- 'Turn on automatic snapshots' explains what is stored, asks for a folder, and saves the first snapshot at once.\n- While Figurism is open, a changed state is saved after a short pause. There is one file for each day, and the last 30 days stay. The app removes only files that it made itself, and only after the new one is safely written.\n- A snapshot is an ordinary backup file, so 'Open a backup file' brings it back.\n- The page 'Your papers' shows the time of the last snapshot. When saving fails, or the browser asks for permission again, the app says so clearly and one click continues.\n- The app warns that the files hold research data and are not encrypted, and that a cloud folder sends them to that company. The privacy page says it too.\n\nLimits: this works only in Chrome, Edge and similar browsers on a computer. Firefox and Safari do not let a website write into a folder. There, the app keeps the reminder of SAE-07 and says why."
     }
   ]
 }

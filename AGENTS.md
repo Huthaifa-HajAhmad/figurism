@@ -47,6 +47,8 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   It learns a column that the user chose by hand (`components/editor/useColumnMemory.ts`), when the figure is saved or exported. The list belongs to the account that was signed in. It fills open roles of a new figure, and never changes a choice or a saved figure. Signing out empties it.
 - `lib/figures/drafts.ts`: unsaved work, only in this browser. `components/editor/useDraft.ts` writes it while the user edits,
   and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
+- `lib/backup`: the backup file. `collect-work.ts` reads all work that the user may see, and `backup-file.ts` writes it into one compressed file with a version number.
+  It never holds an account, an upload mark or remembered column names. Work that is stored in a new place must be added there, or backups leave it out.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 - Code in `lib` and `stores` never imports from `components` or `app`. The lint check refuses it.

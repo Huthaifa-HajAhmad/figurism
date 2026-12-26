@@ -27,6 +27,10 @@ export default function PrivacyPage() {
         </p>
         <p>You can delete figures, papers and unsaved changes on the page &quot;Your papers&quot;. Deleting the website data in your browser removes everything.</p>
         <p>
+          On the same page you can download a backup file. It holds your papers, figures, tables and unsaved changes, and it is not encrypted: everyone who has
+          the file can read them. Your browser makes the file on your device, and it is never sent to us.
+        </p>
+        <p>
           Figurism looks for personal data in your tables and offers to remove it. This check also runs in your browser. It cannot find everything,
           so please remove data that identifies people before you load a table.
         </p>

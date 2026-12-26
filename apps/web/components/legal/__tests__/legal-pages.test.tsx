@@ -75,3 +75,7 @@ it.each([['privacy', PrivacyPage], ['terms', TermsPage]])('can be read with a sc
   render(<PagesLayout><Page /></PagesLayout>);
   expect(await findProblems(document.body)).toEqual([]);
 });
+
+it('says that a backup file holds the research data and is not sent to us', () => {
+  expect(textOf(PrivacyPage)).toMatch(/backup file.*not encrypted.*never sent to us/);
+});
