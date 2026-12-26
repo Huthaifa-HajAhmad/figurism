@@ -111,3 +111,13 @@ it('counts the changes of a large table quickly', () => {
   expect(countChanges(data, COLUMNS)).toMatchObject({ sampleCount: 5000, geneCount: 15_000, kinds: ['Missense'] });
   expect(process.cpuUsage(start).user / 1000).toBeLessThan(2000);
 });
+
+it.each(['N/D', 'n/d', 'ND', 'N/A'])('reads "%s" as an unknown result and not as a change', (unknown) => {
+  const data = rows(['S1', 'TP53', 'Missense'], ['S2', 'TP53', unknown]);
+  expect(summary(data)).toEqual(['TP53 1/1']);
+  expect(read(data).kinds).toEqual(['Missense']);
+});
+
+it('keeps a sample whose gene has no name in the number of all samples', () => {
+  expect(summary(rows(['S1', 'TP53', 'Missense'], ['S2', 'TP53', 'Missense'], ['S3', '', 'Missense']))).toEqual(['TP53 2/3']);
+});

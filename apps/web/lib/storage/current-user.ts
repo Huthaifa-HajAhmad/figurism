@@ -11,6 +11,9 @@ let pageAccount: string | undefined;
 
 export const getPageAccount = () => pageAccount;
 
+/** True while the server did not say who is signed in, for example offline. The page then shows the work of everybody, see isShownTo. */
+export const isUserUnknown = () => lastKnown === undefined;
+
 /** A signed-out user leaves nothing behind: until the page loads again, it stores and sends no work any more. */
 let isStopped = false;
 export const stopSaving = () => { isStopped = true; };

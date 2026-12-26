@@ -29,6 +29,8 @@ async function deleteAccount(userId: string) {
   const fail = failWith('Your account could not be deleted. Please try again.')
   const res = await askServer('/api/account', { method: 'DELETE', headers: { [ACCOUNT_HEADER]: userId } }).catch(fail)
   if (!res.ok) fail()
+  // The other tabs must stop also when signing out fails now.
+  announceSignOut(userId)
   await forgetAccount(userId)
   await leave(userId).catch(failWith('Your account was deleted, but signing out did not work. Please try to sign out again.'))
 }

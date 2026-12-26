@@ -11,13 +11,16 @@ const DURATION = '(time|timepoints?|time points?|visit|duration|follow ?up|incub
 const IS_DURATION = new RegExp(`^(t|${DURATION})$`);
 const HAS_DURATION = new RegExp(`\\b${DURATION}\\b`);
 
+/** Names that end with a time, such as "Follow-up time" and "Treatment duration", and times of patients, such as the overall survival. */
+const ENDS_WITH_DURATION = /\b(follow ?up|duration|incubation)( time| period)?$|^(os|pfs|dfs|efs|rfs|age)$|\bsurvival$/;
+
 /** A slash means "per" in "visits/year" and "screen_time/day". In "Time/h", "Retention time/min" and "Duration/days" it stands between a name and its unit. */
 function hasPerSlash(name: string): boolean {
   const [, before, unit] = SLASH_TIME.exec(name) ?? [];
   // A unit in the plural belongs to a time. isRateName knows the exceptions, such as "beats/mins".
   if (unit === undefined || /s$/i.test(unit)) return false;
   const quantity = toWords(before).join(' ');
-  return !IS_DURATION.test(quantity) && !(HAS_DURATION.test(quantity) && /^(min|hr?)$/i.test(unit));
+  return !IS_DURATION.test(quantity) && !ENDS_WITH_DURATION.test(quantity) && !(HAS_DURATION.test(quantity) && /^(min|minute|hr?)$/i.test(unit));
 }
 
 /** "dose per day" and "cups a day", but not "arm a day", because this "a" is the name of an arm. */
@@ -56,5 +59,8 @@ export function isRateName(name: string): boolean {
     || RATE_WORDS.test(words) || PEOPLE_IN_TIME.test(toWords(name.replace(PEOPLE_SLASH, ' per ')).join(' '));
 }
 
+/** "5 mg/24 hours". With spaces around the slash, as in "10 ng / 24 h", it can also be a dose and a time. */
+const ENTRY_IN_TIME = new RegExp(`${UNIT}/[\\d.]+[\\s_-]*(${TIME_UNITS})(?![a-z])`, 'iu');
+
 /** True for entries such as "5 mg/day". */
-export const isRateEntry = (entry: string) => RATE.test(entry) || hasExponent(entry);
+export const isRateEntry = (entry: string) => RATE.test(entry) || ENTRY_IN_TIME.test(entry) || hasExponent(entry);

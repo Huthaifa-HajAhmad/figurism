@@ -7,7 +7,8 @@ import { describeDrawing } from "./chart-notes";
 import type { ChartProps } from "./renderers/BarChart";
 
 export type ChartSvg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
-export type DrawChart = (svg: ChartSvg, props: ChartProps, size: { width: number; height: number }) => void;
+/** Gives the names of the drawn groups when only the drawing knows them, for the text alternative. */
+export type DrawChart = (svg: ChartSvg, props: ChartProps, size: { width: number; height: number }) => string[] | void;
 
 /** Draws a chart with D3, in the units of lib/charts/print-scale.ts, and draws it again when the data or a setting changes. */
 export function useChart(props: ChartProps, draw: DrawChart, fallbackSize = { width: 600, height: 400 }) {
@@ -21,8 +22,8 @@ export function useChart(props: ChartProps, draw: DrawChart, fallbackSize = { wi
     svg.selectAll("*").remove();
     const shownAnnotations = annotations ?? styles?.annotations;
     const size = resolveChartDimensions(journalPreset, width, height, fallbackSize.width, fallbackSize.height);
-    draw(svg, { ...props, annotations: shownAnnotations }, toUnits(size, journalPreset));
-    if (text) svg.attr("aria-label", describeDrawing(svgRef.current, text));
+    const drawnGroups = draw(svg, { ...props, annotations: shownAnnotations }, toUnits(size, journalPreset));
+    if (text) svg.attr("aria-label", describeDrawing(svgRef.current, text, drawnGroups || undefined));
     // "props" is a new object on every render, so its parts are listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, config, styles, annotations, journalPreset, width, height, draw, text]);

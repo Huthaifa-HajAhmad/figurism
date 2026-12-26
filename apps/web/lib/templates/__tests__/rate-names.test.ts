@@ -39,3 +39,13 @@ describe('entries', () => {
   it.each(['5 mg/day', '10 mg per week', 'every 3 weeks', '2 cups a day', '5 mg day-1', '5mg day-1', '5 mg day⁻¹'])('%s is a rate', (entry) => expect(isRateEntry(entry)).toBe(true));
   it.each(['Visit 3 / Day +14', 'Visit 1 / Day -7', 'Visit 1 / 6 months', 'Week 4', 'Arm A Day 0', 'Group A Week 4', 'Day -1'])('%s is no rate', (entry) => expect(isRateEntry(entry)).toBe(false));
 });
+
+describe('a slash before one unit of time', () => {
+  it.each([
+    'Follow-up time / day', 'Follow-up/month', 'Treatment duration / week', 'Incubation time / hour', 'Retention time / minute', 'OS/mo', 'PFS/mo', 'Age/yr', 'Overall survival/month',
+  ])('%s is a time', (name) => expect(isRateName(name)).toBe(false));
+  it.each(['screen_time/day', 'follow_up_visits/year', 'dose_mg/day', 'visits/year'])('%s is a rate', (name) => expect(isRateName(name)).toBe(true));
+});
+
+it.each(['5 mg/24 hours', '10 mg/24h', '20 mg/2 weeks', '50 ug/12 hr'])('reads the entry "%s" as an amount in a time', (entry) => expect(isRateEntry(entry)).toBe(true));
+it.each(['10 mg / Day 7', '10 ng / 24 h', 'CRP mg/L / 6 months'])('does not read the entry "%s" as a rate, because it can name a dose and a time', (entry) => expect(isRateEntry(entry)).toBe(false));

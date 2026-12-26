@@ -52,7 +52,9 @@ function planWidths({ sets, overlaps }: Overlaps, narrow: EditorStyles, size: Si
   const numbers = textWidth([writeCount(overlaps[0].count)], nameSize) + 10;
   const left = Math.max(names, numbers) + TITLE_ROOM;
   const { innerWidth, margin } = layoutFrame(size, narrow, { left });
-  const sizeRoom = SPACE + Math.max(textWidth([SIZE_TITLE], TEXT_SIZE) - margin.right + 2, SHORTEST_SIZE_BAR + textWidth(sets.map((set) => String(set.size)), nameSize) + 4);
+  // In a narrow figure, the space on the right is smaller than the margin.
+  const right = size.width - margin.left - innerWidth;
+  const sizeRoom = SPACE + Math.max(textWidth([SIZE_TITLE], TEXT_SIZE) - right + 2, SHORTEST_SIZE_BAR + textWidth(sets.map((set) => String(set.size)), nameSize) + 4);
   // The numbers above the bars must not touch each other.
   const columnWidth = Math.max(8, textWidth(overlaps.map(({ count }) => String(count)), TEXT_SIZE) + 4);
   return { left, columnWidth, listsWidth: innerWidth - Math.max(innerWidth * SIZE_ROOM, sizeRoom) };
@@ -168,8 +170,11 @@ const draw: DrawChart = (svg, props, size) => {
   drawYAxis({ ...frame, innerHeight: barsHeight, margin: { ...margin, bottom: titleRoom - barsHeight } }, ticks, title, styles);
   drawMembers(frame, shown, found.sets.map(({ name }) => name), x, rowY, Math.min(rowHeight * 0.32, x.step() * 0.4));
   drawLists(frame, found.sets, plan, rowY, color, styles?.yTickColor);
+  // The title stands in the middle below the combinations. A long name of the column could go over the edge of the figure.
+  const middle = margin.left + listsWidth / 2;
+  const isTitleInside = textWidth([`Combinations of ${set}`], styles?.xAxisFontSize || 12) / 2 <= Math.min(middle, size.width - middle);
   // Only the title of this axis. The names of the lists stand on the left. An axis with numbers has its title 32 below the plot.
-  drawXAxis({ ...frame, innerWidth: listsWidth, innerHeight: height + TITLE_BELOW - 32, margin: { ...margin, bottom: 0 } }, d3.axisBottom(x).tickValues([]).tickSize(0), `Combinations of ${set}`, styles);
+  drawXAxis({ ...frame, innerWidth: listsWidth, innerHeight: height + TITLE_BELOW - 32, margin: { ...margin, bottom: 0 } }, d3.axisBottom(x).tickValues([]).tickSize(0), isTitleInside ? `Combinations of ${set}` : "Combinations", styles);
   g.select(".x-axis").remove();
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);

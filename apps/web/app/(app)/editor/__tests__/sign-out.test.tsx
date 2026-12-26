@@ -2,6 +2,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { rememberUserId } from '@/lib/storage/current-user';
+import { ForgottenError } from '@/lib/storage/synced-list';
 import { listDrafts } from '@/lib/figures/drafts';
 import type { SavedFigure } from '@/lib/figures/types';
 import { useDataStore } from '@/stores/data-store';
@@ -16,7 +17,7 @@ const login = vi.hoisted(() => ({ openLoginPage: vi.fn(), reloadPage: vi.fn() })
 vi.mock('@/components/auth/open-login-page', () => login);
 
 const storage = vi.hoisted(() => ({
-  createFigureId: () => 'fig_new', getFigureById: vi.fn(), getSavedFigures: async () => ({ figures: [], drafts: [], isComplete: true }), saveFigure: vi.fn(),
+  createFigureId: () => 'fig_new', getFigureById: vi.fn(), getFigureTime: async () => '2026-01-01T10:00:00.000Z', getSavedFigures: async () => ({ figures: [], drafts: [], isComplete: true }), saveFigure: vi.fn(),
 }));
 vi.mock('@/lib/figures/storage', () => storage);
 
@@ -86,5 +87,17 @@ it('signing out in the editor removes the last change too, after a question', as
   fireEvent.click(button('Delete and sign out'));
   await waitFor(() => expect(login.openLoginPage).toHaveBeenCalled());
   cleanup();
+  expect(listDrafts()).toEqual([]);
+});
+
+it('a save that ends after signing out in another tab does not bring the draft back', async () => {
+  session.useSession.mockReturnValue({ data: { user: { id: 'ann', name: 'Ann' } } });
+  render(<EditorClient figureId="fig_1" />);
+  await findTitle('Saved title');
+  rename('Private cohort');
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+  storage.saveFigure.mockRejectedValue(new ForgottenError());
+  fireEvent.click(button(/^save/i));
+  await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('removed from this browser')));
   expect(listDrafts()).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import { max } from "d3";
+import { describeGroups } from "@/lib/charts/describe-chart";
 import type { ChartText } from "./chart-description";
 
 /** The height of one line of a note, and a careful guess of the width of one letter, in pixels. */
@@ -38,10 +39,10 @@ const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
  * The text alternative of a chart after it was drawn. It repeats the notes in the figure, such as the number of
  * rows that are left out, and the comparisons above brackets. When a message stands in place of the chart, only this message is read.
  */
-export function describeDrawing(svg: SVGSVGElement, { name, description }: ChartText): string {
+export function describeDrawing(svg: SVGSVGElement, { name, description }: ChartText, drawnGroups: string[] = []): string {
   const message = svg.querySelector(".message")?.textContent;
   if (message) return `${name} ${asSentence(message)}`;
   const notes = [...svg.querySelectorAll<SVGTextElement>(".note")].map((note) => note.dataset.text ?? note.textContent!);
   const comparisons = [...svg.querySelectorAll<SVGTextElement>(".annotation-bracket text")].map((label) => label.dataset.text!);
-  return [description, ...[...notes, ...comparisons].map(asSentence)].join(" ");
+  return [description, describeGroups(drawnGroups), ...[...notes, ...comparisons].map(asSentence)].filter(Boolean).join(" ");
 }

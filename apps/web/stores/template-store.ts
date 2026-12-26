@@ -5,7 +5,7 @@ import { addRemembered, readRemembered } from '@/lib/templates/remembered-column
 import { useDataStore } from './data-store';
 
 /**
- * The columns that came with the chart, and for the open roles the ones that the user chose in earlier figures.
+ * The columns that came with the chart, and for the open roles that it needs the ones that the user chose in earlier figures.
  * A suggestion says which columns it uses. An optional role that it leaves out stays empty, or the figure would not be the described one.
  */
 function startMappings(id: string, mappings: Record<string, string>): Record<string, string> {
@@ -15,7 +15,7 @@ function startMappings(id: string, mappings: Record<string, string>): Record<str
   const started = addRemembered(template, columns, mappings, readRemembered());
   if (Object.keys(mappings).length === 0) return started;
   const completed = completeMappings(template, columns, started);
-  const leftOut = template.dataRequirements.optionalSlots.filter(({ name }) => completed[name] && !(name in started));
+  const leftOut = template.dataRequirements.optionalSlots.filter(({ name }) => completed[name] && !(name in mappings));
   return { ...started, ...Object.fromEntries(leftOut.map(({ name }) => [name, ''])) };
 }
 

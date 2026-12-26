@@ -83,7 +83,12 @@ function createReader<Item extends Saved>(copies: LocalCopies<Item>, server: Ser
   };
 }
 
-const FORGOTTEN = 'This was removed from this browser before it was saved.';
+/** The user signed out or deleted the item while it was being saved, so nothing may write it again. */
+export class ForgottenError extends Error {
+  constructor() {
+    super('This was removed from this browser before it was saved.');
+  }
+}
 
 function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: ListOptions<Item>, server: Server<Item>) {
   const inOrder = createQueues();
@@ -108,7 +113,7 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
     const isForgotten = () => isSavingStopped() || (isSavedHere && !copies.find(item.id));
     // The data of a guest must not leave the browser, and neither must personal data that the user has not decided about.
     const userId = await getUserId();
-    if (isForgotten()) throw new Error(FORGOTTEN);
+    if (isForgotten()) throw new ForgottenError();
     // Another person can be signed in by now, in another tab. The work must not go to that account.
     const isOfOther = Boolean(ownerBefore && ownerBefore !== userId);
     const answer = !userId || isOfOther ? 'browser' : needsReview?.(item) ? 'needs-review' : await server.send(item, ownerBefore ?? userId);
@@ -134,7 +139,7 @@ function createWriter<Item extends Saved>({ copies, needsReview, fullMessage }: 
      * "version" is the time of this change. The item can have a later one, when another computer changed it.
      */
     async save(item: Item): Promise<{ item: Item; place: SavePlace; version: string }> {
-      if (isSavingStopped()) throw new Error(FORGOTTEN);
+      if (isSavingStopped()) throw new ForgottenError();
       const before = copies.find(item.id);
       const updated = {
         ...item, createdAt: before?.createdAt ?? item.createdAt,

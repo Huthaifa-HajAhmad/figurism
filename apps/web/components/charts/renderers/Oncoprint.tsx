@@ -78,10 +78,16 @@ function layOutCells(table: OncoTable, { styles, journalPreset }: ChartProps, si
     notes: [...describeCells(drawn, table), angle === null ? `Each column is one of ${samples.length} samples` : "", ...table.notes, note, describeShortened(shortened)],
   });
   const heightWith = (shortened: number) => layoutFrame(size, plain, spaceFor(shortened)).innerHeight;
-  const { shortened } = fit(heightWith(0) / geneNames.length);
-  const innerHeight = heightWith(shortened);
+  // The note about shortened names needs room of its own, which can make the rows lower and shorten more names.
+  let [shortened, innerHeight] = [0, heightWith(0)];
+  let names = fit(innerHeight / geneNames.length);
+  while (names.shortened > shortened) {
+    shortened = names.shortened;
+    innerHeight = heightWith(shortened);
+    names = fit(innerHeight / geneNames.length);
+  }
   return {
-    table, legend, counts, samples, angle, space: spaceFor(shortened), names: fit(innerHeight / geneNames.length),
+    table, legend, counts, samples, angle, space: spaceFor(shortened), names,
     /** The number of genes with rows that are high enough for the smallest text. */
     roomFor: Math.max(1, Math.floor(innerHeight / (smallest * NAME_LINE))),
   };
@@ -156,6 +162,7 @@ const draw: DrawChart = (svg, props, size) => {
   drawLegend(frame, styles);
   renderAnnotations(g, annotations, { xScale: x, yScale: y, innerWidth, innerHeight });
   drawTitles(svg, frame, size.width, styles, config);
+  return legend.map(({ label }) => label);
 };
 
 export function Oncoprint(props: ChartProps) {

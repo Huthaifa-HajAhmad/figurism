@@ -145,3 +145,7 @@ it('sorts ranges of numbers with an exponent and without a unit', () => {
   expect(orderOf('>5e-3', '1e-3-5e-3', '<1e-3')).toEqual(['<1e-3', '1e-3-5e-3', '>5e-3']);
   expect(orderOf('>1E6', '1E3-1E6', '<1E3')).toEqual(['<1E3', '1E3-1E6', '>1E6']);
 });
+
+it.each([['wk'], ['mo'], ['yr'], ['s'], ['min']])('reads the plus in "+2 %s" as a sign', (unit) => {
+  expect(orderOf(`+2 ${unit}`, `0 ${unit}`, `-1 ${unit}`)).toEqual([`-1 ${unit}`, `0 ${unit}`, `+2 ${unit}`]);
+});

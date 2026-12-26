@@ -6,6 +6,7 @@ import type { EditorStyles, FigureAnnotation, SavedFigure } from '@/lib/figures/
 import { chosenTypesOf } from '@/lib/parser/chosen-types';
 import { isSampleFile } from '@/lib/sample-data/samples';
 import { completeMappings } from '@/lib/templates/column-matching';
+import { ForgottenError } from '@/lib/storage/synced-list';
 import { TemplateRegistry } from '@/lib/templates/registry';
 import { readRemembered, recallColumns } from '@/lib/templates/remembered-columns';
 import { chooseColumn } from '@/lib/templates/slots';
@@ -96,7 +97,8 @@ async function saveInPlaceOfDraft(snapshot: SavedFigure, known: string | undefin
     if (result.figure.updatedAt > result.version) throw new Error(KEPT_ELSEWHERE);
     return result;
   }).catch((err) => {
-    if (!readDraft(snapshot.id)) writeDraft({ ...snapshot, owner: draft?.owner });
+    // A draft of an account that signed out must not come back.
+    if (!(err instanceof ForgottenError) && !readDraft(snapshot.id)) writeDraft({ ...snapshot, owner: draft?.owner });
     throw err;
   });
 }

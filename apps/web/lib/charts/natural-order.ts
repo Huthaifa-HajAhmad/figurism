@@ -65,7 +65,7 @@ const writeRange = (text: string) => text
   .replace(new RegExp(`^(${AMOUNT})\\s*[-–]\\s*(${AMOUNT})\\s*(?![eE][+-]?\\d)([\\p{L}µ%]+)`, 'u'), '$1 $3-$2 $3');
 
 /** The plus in "Day +14" and "+14 days" is a sign. In "Drug +5 mg" it says that something was added. */
-const PLUS_SIGN = /(?<=\b(?:minute|hour|day|week|month|year|time|timepoint)s?\s*)\+(?=\d)|^\+(?=[\d.]+\s*(?:min|h|hr|hour|minute|d|day|week|month|year)s?\b)/gi;
+const PLUS_SIGN = /(?<=\b(?:minute|hour|day|week|month|year|time|timepoint)s?\s*)\+(?=\d)|^\+(?=[\d.]+\s*(?:ms|s|sec|second|min|minute|h|hr|hour|d|day|wk|week|mo|month|yr|y|year)s?\b)/gi;
 
 /** "1,5" can be one and a half or fifteen hundred with a mistake, and "5 mg/1 g" has two amounts. */
 const IS_UNCLEAR = /\d,\d|\/\s*\d/;

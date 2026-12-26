@@ -125,3 +125,13 @@ it('has a legend only for the kinds that are drawn, in their usual colors', () =
   expect(all('.legend-item').map((item) => item.textContent)).toEqual(['Missense']);
   expect(all('.alteration')[0].getAttribute('fill')).toBe('#222222');
 });
+
+it('counts all names of genes that lost their end, also after the note took its room', () => {
+  const names = ['A very long name of a gene that needs four lines or even more than that to be written beside its row of cells', ...Array.from({ length: 5 }, (_, i) => `Gene number ${i} with a longer name`)];
+  for (let height = 150; height <= 300; height += 10) {
+    const { all, notes, message } = draw(names.map((name) => row('S1', name, 'Missense')), undefined, { width: 336, height });
+    const count = all('.y-axis .tick text').filter((name) => name.textContent!.endsWith('…')).length;
+    if (!message) expect(notes.find((note) => note!.includes('shortened'))?.split(' ')[0], String(height)).toBe(count > 0 ? String(count) : undefined);
+    cleanup();
+  }
+});

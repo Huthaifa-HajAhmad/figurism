@@ -8,6 +8,7 @@ const page = vi.hoisted(() => ({ openLoginPage: vi.fn(), reloadPage: vi.fn() }))
 vi.mock('../open-login-page', () => page);
 
 import UserMenu from '../UserMenu';
+import { onSignOut } from '../sign-out-channel';
 import { rememberUserId } from '@/lib/storage/current-user';
 import { listDrafts, writeDraft } from '@/lib/figures/drafts';
 import { figureCopies } from '@/lib/figures/local-copies';
@@ -101,11 +102,16 @@ it('treats unsaved changes like figures that are only in this browser', async ()
 
 it('removes the copies of a deleted account, also when signing out fails', async () => {
   copy('1', true);
+  const heard = vi.fn();
+  const stopListening = onSignOut(heard);
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));
   nextAuth.signOut.mockRejectedValue(new Error('offline'));
   press('Delete account');
   press('Delete account and all my work');
   expect((await screen.findByRole('alert')).textContent).toMatch(/account was deleted, but signing out did not work/);
   expect(figureCopies.read()).toEqual([]);
+  // The other open tabs still show the work, and would write it again.
+  await waitFor(() => expect(heard).toHaveBeenCalledWith('ann'));
+  stopListening();
   vi.unstubAllGlobals();
 });

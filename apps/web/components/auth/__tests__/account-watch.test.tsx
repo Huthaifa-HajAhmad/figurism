@@ -1,9 +1,11 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORGET_WORK } from '@/lib/figures/account-work';
 import { getPageAccount, rememberUserId } from '@/lib/storage/current-user';
-import { openPaper, paperWith, storedPapers } from '@/test/papers';
+import { figureCopies } from '@/lib/figures/local-copies';
+import { splitFigure } from '@/lib/figures/table-content';
+import { openPaper, paperWith, savedChart, storedPapers } from '@/test/papers';
 
 const nextAuth = vi.hoisted(() => ({ useSession: vi.fn() }));
 vi.mock('next-auth/react', () => nextAuth);
@@ -107,4 +109,30 @@ it('loads again when the Back button brings back a page of an account from memor
   expect(page.reloadPage).not.toHaveBeenCalled();
   goBack(true);
   expect(page.reloadPage).toHaveBeenCalledTimes(1);
+});
+
+describe('a page that never heard who is signed in, for example because it was offline', () => {
+  const keepCopies = () => {
+    figureCopies.write(splitFigure(savedChart('of-ann')), { owner: 'ann', isUploaded: true });
+    figureCopies.write(splitFigure(savedChart('of-guest')), {});
+    signedIn(null);
+    render(<AccountWatch />);
+  };
+
+  it('also forgets the work of a user who signs out in another tab', async () => {
+    keepCopies();
+    announceSignOut('ann');
+    await waitFor(() => expect(page.openLoginPage).toHaveBeenCalledTimes(1));
+    expect(figureCopies.read().map(({ id }) => id)).toEqual(['of-guest']);
+    expect(forget).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open when the server said that nobody is signed in', async () => {
+    keepCopies();
+    rememberUserId(null);
+    announceSignOut('ann');
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+    expect(forget).not.toHaveBeenCalled();
+    expect(page.openLoginPage).not.toHaveBeenCalled();
+  });
 });

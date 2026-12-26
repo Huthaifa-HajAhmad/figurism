@@ -3,7 +3,7 @@
 import { useSession } from 'next-auth/react'
 import { useEffect } from 'react'
 import { forgetAccount, KEEP_WORK_NOW, stopWork } from '@/lib/figures/account-work'
-import { ACCOUNT_CHANGED, getPageAccount, isSavingStopped, rememberUserId } from '@/lib/storage/current-user'
+import { ACCOUNT_CHANGED, getPageAccount, isSavingStopped, isUserUnknown, rememberUserId } from '@/lib/storage/current-user'
 import { openLoginPage, reloadPage } from './open-login-page'
 import { onSignOut } from './sign-out-channel'
 
@@ -16,7 +16,9 @@ function startAgain() {
 }
 
 async function followSignOut(userId: string) {
-  if (isSavingStopped() || userId !== getPageAccount()) return
+  if (isSavingStopped() || (userId !== getPageAccount() && !isUserUnknown())) return
+  // A page that does not know its user can also hold work of a guest, which stays.
+  if (isUserUnknown()) window.dispatchEvent(new Event(KEEP_WORK_NOW))
   await forgetAccount(userId)
   openLoginPage()
 }

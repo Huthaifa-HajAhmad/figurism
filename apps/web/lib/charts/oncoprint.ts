@@ -41,7 +41,7 @@ export const USUAL_GENES = 20;
 export const MOST_KINDS = 20;
 
 const UNCHANGED = /^(0|no|none|false|wt|wild[ _-]?type|negative|normal|neutral|diploid|absent|un(changed|altered|mutated)|(no|not)[ _-](change|mutation|alteration|variant|changed|mutated|altered|detected|found)s?)$/i;
-const UNKNOWN = /^(#?n\/?a!?|nan|null|[-–—.?]|nd|unknown|missing|failed|no[ _-](data|call|result|coverage)|not[ _-](tested|done|known|available|sequenced|assessed|covered|profiled|analy[sz]ed))$/i;
+const UNKNOWN = /^(#?n\/?a!?|nan|null|[-–—.?]|n\/?d|unknown|missing|failed|no[ _-](data|call|result|coverage)|not[ _-](tested|done|known|available|sequenced|assessed|covered|profiled|analy[sz]ed))$/i;
 
 type Entry = { kinds: string[] } | { state: 'unchanged' | 'unknown' };
 

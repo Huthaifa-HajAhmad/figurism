@@ -25,3 +25,9 @@ it('draws a suggestion as it was described, without a column that it left out', 
 it('still finds all columns for a chart that the user picked without a suggestion', () => {
   expect(pick().color).toBe('cohort');
 });
+
+it('does not add a column to a suggestion that the user chose for an optional role in an earlier figure', () => {
+  localStorage.setItem('figurism_column_names_v1', JSON.stringify({ names: [{ chart: 'scatter-plot', role: 'color', column: 'cohort' }] }));
+  expect(pick({ x: 'weight', y: 'length' }).color).toBeFalsy();
+  expect(pick().color).toBe('cohort');
+});

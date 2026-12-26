@@ -127,6 +127,7 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 - The exported element is the one with `data-figure`. Buttons contain SVG icons, so never select just `svg`.
 - The text alternative of a chart comes from `lib/charts/describe-chart.ts`. `SvgCanvas` and `PedigreeCanvas` put it on the exported element,
   and `useChart` adds the notes of the figure, or the message that stands in place of the chart.
+  When only the drawing knows which groups have room, as in an oncoprint, the `draw` function returns their names for this text.
 
 - When each row has a mark of its own, connect them with `connectMarks` (`components/charts/row-marks.ts`). The table beside the
   figure and the list of fixes read this. Lines and names that the user can drag use `movable-parts.ts`.

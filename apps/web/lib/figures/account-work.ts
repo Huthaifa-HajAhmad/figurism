@@ -5,7 +5,7 @@ import type { LocalCopy } from '@/lib/storage/local-copies';
 import { forgetAllColumns } from '@/lib/templates/remembered-columns';
 import { listDrafts, removeDraft } from './drafts';
 import { figureCopies } from './local-copies';
-import { forgetTables, tablesOf } from './unused-tables';
+import { forgetTables } from './unused-tables';
 
 const isNotUploaded = (owner: string) => (copy: LocalCopy<unknown>) => copy.owner === owner && !copy.isUploaded;
 
@@ -39,6 +39,6 @@ export async function forgetAccount(owner: string): Promise<void> {
   stopWork();
   const tables = [...figureCopies.read(), ...listDrafts()].filter((stored) => stored.owner === owner).map(({ tableId }) => tableId);
   removeAccountCopies(owner);
-  await forgetTables([...tables, ...await tablesOf(owner)]);
+  await forgetTables(tables, owner);
   await forgetFolderOf(owner);
 }

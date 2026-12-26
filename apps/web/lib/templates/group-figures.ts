@@ -33,9 +33,13 @@ export function suggestForGroups(facts: TableFacts, groups: ColumnFacts[], names
     return { id, x: preferred(groups, own[group] ?? usual.x), y: preferred(values, own[value] ?? usual.y) };
   });
   const isSame = (a: (typeof pairs)[number], b: (typeof pairs)[number]) => a.x === b.x && a.y === b.y;
+  // A remembered column changes what a chart shows, and not how well the chart fits.
+  const usualOrder = compareGroups(facts, groups, { x: preferred(groups, usual.x), y: preferred(values, usual.y) }).map(({ id }) => id);
+  const placeOf = ({ id }: ShapeFigure) => (usualOrder.includes(id) ? usualOrder.indexOf(id) : usualOrder.length);
   const different = pairs.filter((pair, i) => pairs.findIndex((other) => isSame(pair, other)) === i);
   return different.flatMap((pair) =>
-    compareGroups(facts, groups, pair).filter(({ id }) => pairs.some((other) => other.id === id && isSame(pair, other))));
+    compareGroups(facts, groups, pair).filter(({ id }) => pairs.some((other) => other.id === id && isSame(pair, other))))
+    .sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 function compareGroups(facts: TableFacts, groups: ColumnFacts[], { x, y }: { x?: ColumnFacts; y?: ColumnFacts }): ShapeFigure[] {

@@ -110,6 +110,7 @@ describe('UpsetPlot', () => {
       ['a long column name', data.map(({ gene, list }) => ({ gene_symbol: gene, list })), 'ajhg'],
       ['large lists', large({ A: 7000, B: 5000, C: 1000 }), undefined],
       ['many lists', manyLists, undefined],
+      ['long names of lists', lists({ 'Long treatment condition A': 'abcdef', 'Long treatment condition B': 'cdefg', 'Long treatment condition C': 'fgh' }), 'ajhg'],
     ])('keeps everything inside and readable: %s', (_name, rows, journal) => {
       const { container } = render(<UpsetPlot data={rows} config={{ mappings: { item: Object.keys(rows[0])[0], set: 'list' } }} {...size} journalPreset={journal} />);
       const all = (selector: string) => [...container.querySelectorAll<SVGElement>(selector)];
@@ -132,6 +133,22 @@ describe('UpsetPlot', () => {
       ticks.slice(1).forEach(({ y }, i) => expect(Math.abs(y - ticks[i].y)).toBeGreaterThanOrEqual(11));
       expect(Math.max(...all('.set-bar').map((bar) => number(bar, 'width')))).toBeGreaterThanOrEqual(15);
     });
+  });
+
+  it('keeps the title of the list sizes inside a narrow figure with a wide margin', () => {
+    const names = lists({ 'Long treatment condition A': 'abcdef', 'Long treatment condition B': 'bcdef' });
+    const { all, message } = draw(names, { marginRight: 60 }, { width: 158, height: 320 });
+    if (!message) expect(boxOf(all('.size-title')[0]).right).toBeLessThanOrEqual(158);
+  });
+
+  it.each([[314, 314], [220, 200], [600, 400]])('keeps the title of the combinations inside a figure of %i × %i', (width, height) => {
+    const rows = data.map(({ gene, list }) => ({ gene, experimental_condition_of_the_study: list }));
+    const { container } = render(<UpsetPlot data={rows} config={{ mappings: { item: 'gene', set: 'experimental_condition_of_the_study' } }} width={width} height={height} />);
+    const title = [...container.querySelectorAll<SVGElement>('.axis-title')].at(-1)!;
+    const [, , right] = container.querySelector('svg')!.getAttribute('viewBox')!.split(' ').map(Number);
+    expect(title.textContent).toMatch(/^Combinations/);
+    expect(boxOf(title).left).toBeGreaterThanOrEqual(0);
+    expect(boxOf(title).right).toBeLessThanOrEqual(right);
   });
 
   it('draws a few lists also in a small panel of a paper', () => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getUserId, rememberUserId } from '@/lib/storage/current-user';
+import { tableStore } from '@/lib/storage/table-store';
 import { createAccountServer, type AccountServer } from '@/test/account-server';
 import { forgetAccount, listUnsavedWork, removeAccountCopies } from '../account-work';
 import { getOwnDraft, listDrafts, readDraft, writeDraft } from '../drafts';
@@ -275,4 +276,20 @@ describe('work without a known owner', () => {
     const copy = await duplicateFigure('a');
     expect(listUnsavedWork('ann').map(({ id }) => id)).toEqual([copy!.id]);
   });
+});
+
+it('a table that is being stored while the user signs out does not stay in this browser', async () => {
+  rememberUserId('ann');
+  const write = tableStore.write;
+  let finish = () => {};
+  const wait = new Promise<void>((resolve) => { finish = resolve; });
+  const slow = vi.spyOn(tableStore, 'write').mockImplementationOnce(async (table) => { await wait; await write(table); });
+  const saving = saveFigure({ ...figure('a'), dataSnapshot: { headers: ['secret'], rows: [[1]], isPersonalDataReviewed: true } });
+  const isRefused = expect(saving).rejects.toThrow('removed from this browser');
+  await vi.waitFor(() => expect(slow).toHaveBeenCalled());
+  const forgetting = forgetAccount('ann');
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  finish();
+  await Promise.all([isRefused, forgetting]);
+  expect(await tableStore.listOf('ann')).toEqual([]);
 });

@@ -189,6 +189,16 @@ describe('suggestions with remembered names', () => {
     expect(find(figures, 'box-plot')?.mappings).toEqual({ x: 'arm', y: 'm1' });
   });
 
+  it('changes the columns of a chart and not its place among the charts for groups', () => {
+    const rows = Array.from({ length: 48 }, (_, i) => [i % 2 ? 'A' : 'B', i * 1.5 + 0.1, 90.3 - i * 1.1]);
+    const order = () => suggest(['arm', 'm1', 'm2'], rows).map(({ template }) => template.id);
+    const usual = order();
+    for (const [chart, role] of [['violin-plot', 'value'], ['box-plot', 'y'], ['bar-chart', 'y']]) {
+      remember([chart, role, 'm2']);
+      expect(order(), chart).toEqual(usual);
+    }
+  });
+
   it('does not lose a figure that the names of the table show without help', () => {
     const roc = Array.from({ length: 11 }, (_, i) => [i / 10, Math.sqrt(i / 10), i * 1.3]);
     remember(['roc-curve', 'score', 'm1']);

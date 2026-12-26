@@ -42,8 +42,8 @@ export function useAutosave(paper: Paper | null) {
     if (stored.current === next) {
       if (result) version.current = result.version;
       else stored.current = null;
+      setState(result?.place ?? 'failed');
     }
-    setState(result?.place ?? 'failed');
   }, []);
 
   const isSaving = state === 'saving';
@@ -66,6 +66,7 @@ export function useAutosave(paper: Paper | null) {
       newest.current = opened;
       stored.current = opened && from === 'opening' && isWaitingForUpload(opened) ? null : opened;
       version.current = opened?.updatedAt;
+      if (from === 'opening') setState(null);
     }, [store]),
     /**
      * True for a newer version that somebody else stored, while nothing here waits to be saved.

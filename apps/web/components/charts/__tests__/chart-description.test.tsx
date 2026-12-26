@@ -36,4 +36,15 @@ describe('the description follows what is really drawn', () => {
     expect(text).toContain('1 patient without a time, event or group is left out.');
     expect(text).toMatch(/Log-rank test: χ² = [\d.]+, df = 1, p = [\d.]+\./);
   });
+
+  it('names only the kinds of change that an oncoprint draws', async () => {
+    const changes = [['S1', 'B', 'Missense'], ['S2', 'B', 'Missense'], ['S1', 'A', 'Fusion']].map(([sample, gene, change]) => ({ sample, gene, change }));
+    const mappings = { sample: 'sample', gene: 'gene', change: 'change' };
+    expect(await read('oncoprint', changes, mappings, { maxGenes: 1 })).toContain('Groups: Missense.');
+    cleanup();
+    expect(await read('oncoprint', changes, mappings)).toContain('Groups: Missense, Fusion.');
+    cleanup();
+    // In a paper, one legend can explain all panels.
+    expect(await read('oncoprint', changes, mappings, { maxGenes: 1, groupColors: { Missense: '#123456' } })).toContain('Groups: Missense.');
+  });
 });
