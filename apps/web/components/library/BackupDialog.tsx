@@ -2,22 +2,21 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
+import { countOf } from './count-of';
 import { useBackupDownload, type BackupState } from './useBackupDownload';
-
-const count = (items: unknown[], one: string) => `${items.length} ${one}${items.length === 1 ? '' : 's'}`;
 
 function Result({ state }: { state: BackupState }) {
   if (state.step === 'failed') {
     return <Notice tone="error" role="alert">The file could not be made. Your work in this browser has not changed. Please try again.</Notice>;
   }
   if (!('collected' in state)) return null;
-  const { work, missing, isComplete } = state.collected;
+  const { work, missing, isComplete, damaged } = state.collected;
   const isDone = state.step === 'done';
   return (
     <>
       {isDone && (
         <p className="text-sm">
-          The file with {count(work.papers, 'paper')}, {count(work.charts, 'chart')} and {count(work.drafts, 'unsaved change')} is
+          The file with {countOf(work.papers, 'paper')}, {countOf(work.charts, 'chart')} and {countOf(work.drafts, 'unsaved change')} is
           ready. Your browser saves it like every other download. Check that it is there, and keep it in a safe place.
         </p>
       )}
@@ -27,6 +26,7 @@ function Result({ state }: { state: BackupState }) {
           {missing.length > 0 && `These charts are not in the file, because their tables could not be read: ${missing.join(', ')}.`}
         </Notice>
       )}
+      {damaged.length > 0 && <Notice tone="error" role="alert">The file does not hold your {damaged.join(' and ')}, because this browser cannot read them any more.</Notice>}
       {!isComplete && <Notice tone="warning">The server did not answer. Only the work in this browser could be read.</Notice>}
     </>
   );

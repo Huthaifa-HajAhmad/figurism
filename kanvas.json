@@ -286,7 +286,7 @@
     {
       "id": "AAL-04",
       "title": "Choose the hosting and put Figurism online",
-      "state": "todo",
+      "state": "done",
       "group": "AAL",
       "at": "2026-12-24T08:53:40Z",
       "by": "claude-code",
@@ -1482,7 +1482,7 @@
     {
       "id": "SAE-05",
       "title": "Download all my work as one backup file",
-      "state": "review",
+      "state": "done",
       "group": "SAE",
       "at": "2026-12-26T09:40:32Z",
       "by": "claude-code",
@@ -1522,7 +1522,14 @@
       "deps": ["SAE-05"],
       "at": "2026-12-26T09:40:32Z",
       "by": "claude-code",
-      "desc": "Work from a backup comes back in an empty browser, on another computer, or when Figurism moves to another web address.\n\nFinished means:\n- The app checks the whole file first and shows what is in it. A damaged file, a file that is too large, or one from a newer version of the app changes nothing and gives a clear message.\n- Opening adds work and never deletes any. Opening the same file twice makes no copies.\n- When a chart or paper is different here and in the file, the app lists it and asks. The version in this browser stays unless the user chooses the one from the file. An unsaved change is never hidden or lost without a question.\n- When the browser has no space left, everything is as it was before.\n- Other open tabs do not overwrite the restored work.\n- Charts from a file need a new decision about personal data before they can ever go to an account.\n- Test: make a backup, clear the browser, open the file, and every paper, chart and table is the same.\n\nNot included: keeping both versions of a changed chart."
+      "desc": "Work from a backup comes back in an empty browser, on another computer, or when Figurism moves to another web address.\n\nFinished means:\n- The app checks the whole file first and shows what is in it. A damaged file, a file that is too large, or one from a newer version of the app changes nothing and gives a clear message.\n- Opening adds work and never deletes any. Opening the same file twice makes no copies.\n- When a chart or paper is different here and in the file, the app lists it and asks. The version in this browser stays unless the user chooses the one from the file. An unsaved change is never hidden or lost without a question.\n- When the browser has no space left, everything is as it was before.\n- Other open tabs do not overwrite the restored work.\n- Charts from a file need a new decision about personal data before they can ever go to an account.\n- Test: make a backup, clear the browser, open the file, and every paper, chart and table is the same.\n\nNot included: keeping both versions of a changed chart.",
+      "notes": [
+        {
+          "at": "2026-12-26T13:28:15Z",
+          "by": "claude-code",
+          "text": "The owner said \"proceed\" in the conversation before accepting SAE-05, so the code is being written now. The board shows this task as blocked until SAE-05 is accepted.\n\nDecided by the owner:\n- When a chart or paper is different here and in the file, the version in this browser stays unless the user chooses the other one.\n- The app also says when the browser's own list of papers, charts or unsaved changes is damaged."
+        }
+      ]
     },
     {
       "id": "SAE-07",

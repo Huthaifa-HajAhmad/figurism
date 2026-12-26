@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { record, redo, startHistory, undo, type History } from '@/components/editor/figure-history';
 import type { Paper } from '@/lib/papers/paper';
 import { getPaper, paperCopies } from '@/lib/papers/storage';
+import { useOpenMark } from '@/components/workspace/useOpenMark';
 import { useAutosave } from './useAutosave';
 
 export type ChangePaper = (edit: (paper: Paper) => Partial<Paper>, group?: string) => void;
@@ -23,6 +24,7 @@ function useChangesElsewhere(paperId: string | undefined, onFound: (paper: Paper
 
 /** One paper with its undo steps. It saves itself. Without an id, there is no paper. */
 export function usePaper(paperId: string | undefined) {
+  useOpenMark(paperId);
   const [history, setHistory] = useState<History<Paper> | null>(null);
   const [isMissing, setIsMissing] = useState(false);
   const paper = history?.present ?? null;

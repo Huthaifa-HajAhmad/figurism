@@ -49,6 +49,9 @@ Run `pnpm check` in the main folder, not in `apps/web`.
   and `useOpenedFigure.ts` opens it again and knows whether something is unsaved.
 - `lib/backup`: the backup file. `collect-work.ts` reads all work that the user may see, and `backup-file.ts` writes it into one compressed file with a version number.
   It never holds an account, an upload mark or remembered column names. Work that is stored in a new place must be added there, or backups leave it out.
+  `read-backup.ts` checks the whole file before anything changes, `compare-work.ts` finds what is new or different, and `restore-work.ts` writes all of it or nothing.
+  A new field of a chart or a paper must be added to the schemas that `backup-schema.ts` uses, or opening a backup drops it. Raise `BACKUP_VERSION` when an older app could not read the new files correctly.
+- `lib/storage/open-work.ts`: which papers and charts are open in any tab (`useOpenMark`). Opening a backup does not replace them, because an open page would write over them.
 - `components/workspace/workspace-view.ts`: what is open around the figure (table, side panel, focus). Undo does not change it.
 - Charts draw only what they get as props. They never read a store.
 - Code in `lib` and `stores` never imports from `components` or `app`. The lint check refuses it.

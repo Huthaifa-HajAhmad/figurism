@@ -4,6 +4,7 @@ import { readTable } from '@/lib/figures/tables';
 import type { ChartRecord, TableContent } from '@/lib/figures/types';
 import { getPapers } from '@/lib/papers/storage';
 import type { Work } from './backup-file';
+import { findDamagedLists } from './damaged-lists';
 
 export interface CollectedWork {
   work: Work;
@@ -11,6 +12,8 @@ export interface CollectedWork {
   missing: string[];
   /** False when the server did not answer, so an account can hold more work than this. */
   isComplete: boolean;
+  /** Lists that this browser cannot read, for example "charts". What was in them is not in "work". */
+  damaged: string[];
 }
 
 /** What only this browser needs. JSON leaves out fields that are undefined. */
@@ -50,5 +53,6 @@ export async function collectWork(): Promise<CollectedWork> {
     work: { papers: papers.items.map((paper) => ({ ...paper, ...LOCAL_FIELDS })), charts, drafts, tables },
     missing: [...missing],
     isComplete: papers.isComplete && saved.isComplete,
+    damaged: findDamagedLists(),
   };
 }

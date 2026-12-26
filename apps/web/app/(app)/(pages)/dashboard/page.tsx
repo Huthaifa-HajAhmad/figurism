@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { BackupDialog } from "@/components/library/BackupDialog";
 import { DraftList } from "@/components/library/DraftList";
+import { OpenBackupDialog } from "@/components/library/OpenBackupDialog";
 import { NewPaperDialog } from "@/components/library/NewPaperDialog";
 import { PaperRow } from "@/components/library/PaperRow";
 import { UnsortedRow } from "@/components/library/UnsortedRow";
@@ -30,17 +31,18 @@ function NothingYet() {
 
 export default function LibraryPage() {
   const { library, newPaper, setNewPaper, createPaper, deletePaper, discardDraft, charts: chartActions } = useLibraryActions();
-  const { papers, charts, drafts, isComplete, isLoaded } = library;
+  const { papers, charts, drafts, damaged, isComplete, isLoaded } = library;
   const unsorted = findUnsorted(papers, charts);
   const hasWork = papers.length + charts.length + drafts.length > 0;
-  const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [backup, setBackup] = useState<"download" | "open" | null>(null);
 
   return (
     <div className="pb-16">
       <header className="flex flex-wrap items-center justify-between gap-4 px-12 pb-7 pt-9 max-tablet:px-5">
         <h1 className="text-[36px] font-semibold leading-[1.1] tracking-[-0.03em]">Your papers</h1>
         <div className="flex flex-wrap gap-2">
-          {hasWork && <Button size="md" variant="quiet" onClick={() => setIsBackupOpen(true)}>Download backup</Button>}
+          {hasWork && <Button size="md" variant="quiet" onClick={() => setBackup("download")}>Download backup</Button>}
+          <Button size="md" variant="quiet" onClick={() => setBackup("open")}>Open backup</Button>
           <Button size="md" onClick={() => setNewPaper({})}>New paper</Button>
           <Link href="/upload" className={buttonClass("primary", "md")}><Plus className="h-4 w-4" />New chart</Link>
         </div>
@@ -51,14 +53,20 @@ export default function LibraryPage() {
           The papers and charts on the server could not be loaded. This list shows only what is saved in this browser.
         </Notice>
       )}
+      {damaged.length > 0 && (
+        <Notice tone="error" role="alert" className="mx-12 mb-7 max-tablet:mx-5">
+          This browser cannot read its list of {damaged.join(" and ")} any more, so they are missing here. If you have a backup file, open it to get them back.
+        </Notice>
+      )}
       <DraftList drafts={drafts} onDelete={discardDraft} />
       {!isLoaded && <p role="status" className="px-12 text-text-secondary max-tablet:px-5">Loading your papers…</p>}
-      {isLoaded && isComplete && !hasWork && <NothingYet />}
+      {isLoaded && isComplete && !hasWork && damaged.length === 0 && <NothingYet />}
 
       {papers.map((paper) => <PaperRow key={paper.id} paper={paper} charts={charts} onDelete={() => deletePaper(paper)} />)}
       {unsorted.length > 0 && <UnsortedRow charts={unsorted} papers={papers} actions={chartActions} />}
       {newPaper && <NewPaperDialog onCreate={createPaper} onClose={() => setNewPaper(null)} />}
-      {isBackupOpen && <BackupDialog onClose={() => setIsBackupOpen(false)} />}
+      {backup === "download" && <BackupDialog onClose={() => setBackup(null)} />}
+      {backup === "open" && <OpenBackupDialog onAdded={library.reload} onClose={() => setBackup(null)} />}
     </div>
   );
 }

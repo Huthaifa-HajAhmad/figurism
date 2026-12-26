@@ -3,7 +3,7 @@ import type { ChartRecord, TableContent } from '@/lib/figures/types';
 import type { Paper } from '@/lib/papers/paper';
 
 /** Raise it when an older version of the app could not read a new file correctly. */
-const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 1;
 
 /** The work of a user. Charts and drafts name their table, and each table is there once, under its checksum. */
 export interface Work {

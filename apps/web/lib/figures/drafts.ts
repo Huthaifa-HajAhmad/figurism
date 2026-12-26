@@ -12,6 +12,7 @@ export interface Draft extends ChartRecord {
 
 /** Each draft has its own place, so that a change in one figure does not write the others again. */
 const PREFIX = 'figurism_draft_v1:';
+export const draftKey = (id: string) => PREFIX + id;
 
 function parseDraft(text: string | null): Draft | null {
   try {
@@ -24,10 +25,14 @@ function parseDraft(text: string | null): Draft | null {
 
 export const readDraft = (id: string): Draft | null => parseDraft(localStorage.getItem(PREFIX + id));
 
+const draftKeys = () => Object.keys(localStorage).filter((key) => key.startsWith(PREFIX));
+
+/** True when a draft is stored that cannot be read any more. */
+export const hasDamagedDraft = () => draftKeys().some((key) => parseDraft(localStorage.getItem(key)) === null);
+
 /** All drafts in this browser, the newest first. */
 export const listDrafts = (): Draft[] =>
-  Object.keys(localStorage)
-    .filter((key) => key.startsWith(PREFIX))
+  draftKeys()
     .map((key) => parseDraft(localStorage.getItem(key)))
     .filter((draft) => draft !== null)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -39,7 +44,8 @@ const findOwner = ({ id, owner }: { id: string; owner?: string }) =>
 /** The last version of each draft that this page wrote. A table that is stored later belongs only to that one. */
 const lastWritten = new Map<string, Draft>();
 
-function store(draft: Draft): boolean {
+/** Stores a draft whose table is in its own place already, or in the draft. Returns false when the browser refuses. */
+export function storeDraft(draft: Draft): boolean {
   lastWritten.set(draft.id, draft);
   try {
     localStorage.setItem(PREFIX + draft.id, JSON.stringify(draft));
@@ -58,7 +64,7 @@ export async function moveTableOfDraft(draft: Draft): Promise<void> {
   await keepTableFor(draft, draft.table!, (isKept) => {
     // Another tab can have changed or removed the draft in the meantime.
     const isCurrent = lastWritten.get(draft.id) === draft && localStorage.getItem(PREFIX + draft.id) === before;
-    if (isKept && isCurrent && !isSavingStopped()) store({ ...draft, table: undefined });
+    if (isKept && isCurrent && !isSavingStopped()) storeDraft({ ...draft, table: undefined });
   });
 }
 
@@ -71,9 +77,9 @@ export async function moveTableOfDraft(draft: Draft): Promise<void> {
 export function writeDraft(figure: SavedFigure & { owner?: string }, hasTable = false): boolean {
   if (isSavingStopped()) return false;
   const draft = { ...splitFigure(figure), owner: findOwner(figure) };
-  if (hasTable) return store({ ...draft, table: undefined });
+  if (hasTable) return storeDraft({ ...draft, table: undefined });
   // When it is too large for the small storage: the table was in the large one before, and is most likely still there.
-  const isStored = store(draft) || (isTableKept(draft.tableId) && store({ ...draft, table: undefined }));
+  const isStored = storeDraft(draft) || (isTableKept(draft.tableId) && storeDraft({ ...draft, table: undefined }));
   void moveTableOfDraft(draft);
   return isStored;
 }
@@ -83,7 +89,7 @@ export function claimDraft(id: string): void {
   const draft = readDraft(id);
   if (!draft || draft.owner || isSavingStopped()) return;
   const claimed = { ...draft, owner: findOwner(draft) };
-  store(claimed);
+  storeDraft(claimed);
   if (claimed.table) void moveTableOfDraft(claimed);
 }
 

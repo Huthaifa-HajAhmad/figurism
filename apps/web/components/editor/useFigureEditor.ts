@@ -16,6 +16,7 @@ import { useChartData } from './useChartData';
 import { useCloseWarning } from './useCloseWarning';
 import { useColumnMemory } from './useColumnMemory';
 import { useDraft } from './useDraft';
+import { useOpenMark } from '@/components/workspace/useOpenMark';
 import { useFigureHistory, type ChangeFigure, type Figure } from './useFigureHistory';
 import { useNewerFigure } from './useNewerFigure';
 import { useOpenedFigure } from './useOpenedFigure';
@@ -123,6 +124,7 @@ export function useFigureEditor(openedId?: string, plannedId?: string) {
   const { figure, change, replace, removeValues, undo, redo, canUndo, canRedo } = useFigureHistory();
   const [figureId, setFigureId] = useState(openedId);
   const [newId] = useState(() => plannedId ?? createFigureId());
+  useOpenMark(figureId ?? newId);
   const content = { figure, parsedData };
   const { status, isChanged, isFromDraft, openedDraft, discardDraft, markAsSaved, version, showSaved } = useOpenedFigure(openedId, content, replace);
   useUndoKeys(undo, redo);

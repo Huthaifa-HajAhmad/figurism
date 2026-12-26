@@ -35,6 +35,34 @@ export async function keepTableFor<Result>({ tableId, owner }: { tableId: string
   return result;
 }
 
+/** True when this browser has exactly this table. */
+export const isTableSound = async (id: string, table: TableContent): Promise<boolean> =>
+  (await tableStore.read(id).catch(() => null)) === writeTableText(table);
+
+/**
+ * Stores several tables, and then at once what points to them. "write" gives false when it could not write its part.
+ * When one step fails, the new tables are removed again and the answer is false. A damaged table is replaced.
+ */
+export async function keepAllTables(tables: [id: string, table: TableContent][], write: () => Promise<boolean>): Promise<boolean> {
+  let isDone = false;
+  await inTableOrder(async () => {
+    const added: string[] = [];
+    try {
+      for (const [id, table] of tables) {
+        if (await isTableSound(id, table)) continue;
+        await tableStore.write({ id, text: writeTableText(table), owner: getPageAccount() ?? '', keptAt: Date.now() });
+        added.push(id);
+        recent.delete(id);
+      }
+      isDone = await write();
+    } catch (err) {
+      console.warn('The browser could not store all tables:', err);
+    }
+    if (!isDone) await Promise.all(added.map(dropTable));
+  });
+  return isDone;
+}
+
 export async function dropTable(id: string): Promise<void> {
   kept.delete(id);
   recent.delete(id);

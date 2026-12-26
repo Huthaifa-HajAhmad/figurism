@@ -20,11 +20,16 @@ export type LocalCopy<Item> = Item & CopyState;
  * "upgrade" turns an item that an earlier version of the app stored into the form of today.
  */
 export function createLocalCopies<Item extends Saved>(key: string, upgrade: (stored: LocalCopy<Item>) => LocalCopy<Item> = (stored) => stored) {
+  /** Throws when the stored text is damaged. */
+  function parse(): LocalCopy<Item>[] {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw).map(upgrade) : [];
+  }
+
   function read(): LocalCopy<Item>[] {
     if (typeof window === 'undefined') return [];
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw).map(upgrade) : [];
+      return parse();
     } catch (err) {
       console.error('Failed to read from localStorage:', err);
       return [];
@@ -43,12 +48,28 @@ export function createLocalCopies<Item extends Saved>(key: string, upgrade: (sto
     }
   }
 
+  /** Stores items in place of their older copies. Returns false when the browser refuses. */
+  function writeMany(items: LocalCopy<Item>[]): boolean {
+    const ids = new Set(items.map(({ id }) => id));
+    return writeAll([...items, ...read().filter(({ id }) => !ids.has(id))]);
+  }
+
   return {
     key,
     read,
+    /** True when something is stored that cannot be read any more. "read" gives an empty list then. */
+    isDamaged(): boolean {
+      try {
+        parse();
+        return false;
+      } catch {
+        return true;
+      }
+    },
     find: (id: string) => read().find((copy) => copy.id === id) ?? null,
     /** Stores one item in place of its older copy. Returns false when the browser refuses. */
-    write: (item: Item, { owner, isUploaded }: CopyState) => writeAll([{ ...item, owner, isUploaded }, ...read().filter(({ id }) => id !== item.id)]),
+    write: (item: Item, { owner, isUploaded }: CopyState) => writeMany([{ ...item, owner, isUploaded }]),
+    writeMany,
     /** Changes copies in place. Their time stays, because the user changed nothing. */
     update: (change: (copy: LocalCopy<Item>) => LocalCopy<Item>) => writeAll(read().map(change)),
     remove: (isRemoved: (copy: LocalCopy<Item>) => boolean) => { writeAll(read().filter((copy) => !isRemoved(copy))); },

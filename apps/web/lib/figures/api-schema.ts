@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { COLUMN_TYPES } from '@/lib/parser/types';
 import type { ChartRecord, FigureEditorState, TableFacts } from './types';
 
-const tableSchema = z.object({
+export const tableSchema = z.object({
   headers: z.array(z.string()),
   rows: z.array(z.array(z.unknown())),
   canvasData: z.record(z.string(), z.unknown()).optional(),

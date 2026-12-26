@@ -22,7 +22,7 @@ interface ListOptions<Item extends Saved> extends ServerRoute<Item> {
  * whose clock is ahead. The server keeps this time and never writes its own, so the later time is always the later change:
  * an upload that takes long does not make an old version look new.
  */
-function timeAfter(versions: string[]): string {
+export function timeAfter(versions: string[]): string {
   return new Date(Math.max(Date.now(), ...versions.map((version) => Date.parse(version) + 1))).toISOString();
 }
 
