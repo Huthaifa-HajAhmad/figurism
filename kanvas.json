@@ -235,6 +235,16 @@
           "at": "2026-12-25T10:59:32Z",
           "by": "human",
           "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-25T19:59:56Z",
+          "by": "claude-code",
+          "text": "Plan: set up a test-only PostgreSQL on this computer (after your yes), create Google sign-in keys together, create the tables, then test sign-in, saving, opening, changing and deleting a figure and a paper with made-up data, and check the database itself. Bugs get a failing test first. This is a test, not a launch."
+        },
+        {
+          "at": "2026-12-26T09:31:07Z",
+          "by": "claude-code",
+          "text": "Paused at the owner's request: a backup file for work in the browser comes first. Nothing is installed yet. Next step here: the owner decides where the test database runs (suggested: PostgreSQL 16 from the official zip on this computer, for the test only), then the Google keys."
         }
       ]
     },
@@ -302,6 +312,11 @@
           "at": "2026-12-25T19:31:04Z",
           "by": "claude-code",
           "text": "Figures and papers now open from one finished page each: about 2 ms in place of 13 ms on the trial. Checked in a real browser: a new figure keeps its undo history when its address appears, and reload, back and links work. Branch feature/cloudflare, not merged."
+        },
+        {
+          "at": "2026-12-25T22:52:37Z",
+          "by": "claude-code",
+          "text": "Merged into development after a second review. GitHub's check and the Cloudflare build passed, and the trial site runs this version. All pages except the server's data routes are finished pages now. A build without accounts also ends sessions from earlier builds. Open before a launch: how long Cloudflare keeps technical data, the text about liability, and a check by a person with legal knowledge."
         }
       ]
     },
@@ -1464,6 +1479,35 @@
         "at": "2026-12-25T19:01:30Z",
         "by": "claude-code"
       }
+    },
+    {
+      "id": "SAE-05",
+      "title": "Download all my work as one backup file",
+      "state": "proposed",
+      "group": "SAE",
+      "at": "2026-12-26T09:40:32Z",
+      "by": "claude-code",
+      "desc": "People can save an editable copy of everything on their own computer, so clearing the browser or a closed website does not have to cost them their work.\n\nFinished means:\n- 'Download backup' on the page 'Your papers' saves one file with all papers, charts, unsaved changes and tables. A table that several charts use is in it once.\n- If a table cannot be read, the app names the chart instead of silently leaving it out.\n- Before the download, the app says that the file contains the research data and is not encrypted: anyone who has the file can read it.\n- The file holds no account details and no remembered column names.\n- The privacy page mentions the file.\n\nPlease release it together with 'Open a backup file': a backup is only useful when it can be opened again."
+    },
+    {
+      "id": "SAE-06",
+      "title": "Open a backup file",
+      "state": "proposed",
+      "group": "SAE",
+      "deps": ["SAE-05"],
+      "at": "2026-12-26T09:40:32Z",
+      "by": "claude-code",
+      "desc": "Work from a backup comes back in an empty browser, on another computer, or when Figurism moves to another web address.\n\nFinished means:\n- The app checks the whole file first and shows what is in it. A damaged file, a file that is too large, or one from a newer version of the app changes nothing and gives a clear message.\n- Opening adds work and never deletes any. Opening the same file twice makes no copies.\n- When a chart or paper is different here and in the file, the app lists it and asks. The version in this browser stays unless the user chooses the one from the file. An unsaved change is never hidden or lost without a question.\n- When the browser has no space left, everything is as it was before.\n- Other open tabs do not overwrite the restored work.\n- Charts from a file need a new decision about personal data before they can ever go to an account.\n- Test: make a backup, clear the browser, open the file, and every paper, chart and table is the same.\n\nNot included: keeping both versions of a changed chart."
+    },
+    {
+      "id": "SAE-07",
+      "title": "Show what is saved in this browser, and suggest a backup",
+      "state": "proposed",
+      "group": "SAE",
+      "deps": ["SAE-06"],
+      "at": "2026-12-26T09:40:32Z",
+      "by": "claude-code",
+      "desc": "The 'session manager': people see that their work is only in this browser, and notice when a new backup makes sense.\n\nFinished means:\n- 'Your work in this browser' on the page 'Your papers' shows the number of papers, charts and unsaved changes, and the date of the last download.\n- The app suggests a backup only from facts, for example '6 changes since your last backup on 12 December'. The user can dismiss it.\n- The app asks the browser not to clear the work by itself when space is low. The browser can refuse, so the app does not promise it.\n\nNot included: switching between several named sessions. A paper already groups work that belongs together, and switching could disturb other open tabs."
     }
   ]
 }
