@@ -1,7 +1,7 @@
 // jsdom has no IndexedDB, the large storage of a browser. This one lives in memory, as long as one test file.
 import 'fake-indexeddb/auto';
 import { configure } from '@testing-library/react';
-import { vi } from 'vitest';
+import { afterAll, vi } from 'vitest';
 
 /**
  * jsdom, the browser imitation of the tests, has no layout, so nothing in it ever changes its size.
@@ -30,3 +30,12 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
 // A test goes on as soon as the page has changed. This limit only stops a test whose page never changes.
 // It is long, because a busy computer can need many seconds for one change.
 configure({ asyncUtilTimeout: 20000 });
+
+/**
+ * The editor stores a draft in the background, also when it closes at the end of a test. Wait for that before the test file ends,
+ * because the storage of the imitated browser is gone afterwards. The import is here and not at the top, so that tests can still replace the module.
+ */
+afterAll(async () => {
+  const { inTableOrder } = await import('@/lib/figures/table-lock');
+  await inTableOrder(async () => {});
+});
