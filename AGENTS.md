@@ -94,6 +94,7 @@ This is the core principle of the product (`PRD.md`, section 4): the app recogni
 
 - Never show a value, group name, result or uncertainty that is not in the user's data. If a column is missing, say which one.
 - An empty cell is not zero. Read cells with `readNumber` and `readLabel` from `lib/charts/values.ts`.
+- Before review, test new code that reads a table with messy data: empty and "NA" cells, limits ("<0.5"), text in a number column, values below 0.001, a group with one row, a column with no name or named "constructor", and 100,000 rows.
 - A limit such as "<0.001" is not an exact number. A chart with one mark for each value reads it with `readMeasurement` (`lib/charts/limits.ts`) and draws it at the limit.
   A chart that calculates (mean, box, area) leaves it out. Both say so in a note, as they do for every row that is left out (`lib/charts/left-out.ts`).
 - `lib/pii/linked-columns.ts` finds columns that name the people of another column, such as the parents in a family table. Both get the same new numbers, and one decision counts for both.
